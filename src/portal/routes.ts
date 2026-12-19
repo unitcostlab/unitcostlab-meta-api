@@ -220,6 +220,15 @@ export function registerPortalRoutes<E extends Env>(
     return c.json(webMcpManifest);
   });
 
+  // --- Official MCP Registry HTTP Domain Proof (public key record from env) ---
+  app.get('/.well-known/mcp-registry-auth', (c) => {
+    const record = process.env.MCP_REGISTRY_AUTH_RECORD?.trim();
+    if (!record) return c.text('Not Found', 404);
+    c.header('Content-Type', 'text/plain; charset=utf-8');
+    c.header('Cache-Control', PUBLIC_HTML_CACHE);
+    return c.body(record);
+  });
+
   // --- Three-Way Content Negotiation on GET / (JSON default for machine clients | HTML for browsers | Markdown for AI Agents) ---
   app.get('/', async (c) => {
     const forceJson = c.req.query('format') === 'json';
