@@ -1,9 +1,12 @@
 import { webGeo } from '../../workbench_kit/index.mjs';
 import type { AppRuntime } from '../core/runtime.js';
 import { STRIPE_CREDIT_PACKS } from '../shells/stripe-webhook.js';
+import { SUPPLIER_AUDIT_SEO_METADATA } from '../tools/china-supplier-audit/schema.js';
 import { TOOL_SEO_METADATA } from '../tools/cn-us-landed-cost/schema.js';
+import { PACKAGING_CLIFF_SEO_METADATA } from '../tools/packaging-fee-cliff/schema.js';
+import { COMPLIANCE_GUARD_SEO_METADATA } from '../tools/us-compliance-guard/schema.js';
 import { PORTAL_ASSET_VERSION } from './assets.js';
-import type { ComputedPortalPreset } from './presets.js';
+import type { ComputedPortalPreset, PortalShowcaseData } from './presets.js';
 
 const {
   escHtml,
@@ -87,25 +90,21 @@ function renderSealSvg(lineText: string): string {
 function buildSnippets(baseUrl: string): Record<string, { title: string; code: string }> {
   return {
     curl: {
-      title: 'cURL · Deterministic Mode A (POST /v1/cn-us-landed-cost)',
+      title: 'cURL · 4 Live REST Endpoints (1 API Key)',
       code: [
+        `# #1 CN-US Landed Cost & Tariff (1 credit / $0.12)`,
         `curl -X POST ${baseUrl}/v1/cn-us-landed-cost \\`,
-        `  -H "Authorization: Bearer ama_live_YOUR_KEY" \\`,
-        `  -H "Content-Type: application/json" \\`,
-        `  -d '{`,
-        `    "hts_code": "9503.00.0073",`,
-        `    "origin_country": "CN",`,
-        `    "unit_fob_usd": 2.4,`,
-        `    "quantity": 500,`,
-        `    "shipping_mode": "express_air",`,
-        `    "unit_weight_kg": 0.08,`,
-        `    "carton_cm": { "length": 50, "width": 40, "height": 30 },`,
-        `    "units_per_carton": 100`,
-        `  }'`,
+        `  -H "Authorization: Bearer ama_live_YOUR_KEY" -H "Content-Type: application/json" \\`,
+        `  -d '{"hts_code":"9503.00.0073","unit_fob_usd":2.4,"quantity":500,"etd_date":"2026-12-20"}'`,
+        ``,
+        `# #2 Packaging Fee-Cliff Optimizer (1 credit / $0.12)`,
+        `curl -X POST ${baseUrl}/v1/packaging-fee-cliff \\`,
+        `  -H "Authorization: Bearer ama_live_YOUR_KEY" -H "Content-Type: application/json" \\`,
+        `  -d '{"length_cm":44.5,"width_cm":34,"height_cm":20.8,"unit_weight_kg":1.4,"annual_units":12000}'`,
       ].join('\n'),
     },
     mcp: {
-      title: 'Remote MCP · Claude / Cursor / Streamable HTTP (/mcp)',
+      title: 'Remote MCP · All 4 Tools via Streamable HTTP (/mcp)',
       code: JSON.stringify(
         {
           mcpServers: {
@@ -124,36 +123,33 @@ function buildSnippets(baseUrl: string): Record<string, { title: string; code: s
     ts: {
       title: 'TypeScript · Zero-Dependency Fetch Client',
       code: [
-        `const res = await fetch('${baseUrl}/v1/cn-us-landed-cost', {`,
+        `const headers = {`,
+        `  Authorization: 'Bearer ' + process.env.UNITCOSTLAB_API_KEY,`,
+        `  'Content-Type': 'application/json',`,
+        `};`,
+        `const audit = await fetch('${baseUrl}/v1/china-supplier-audit', {`,
         `  method: 'POST',`,
-        `  headers: {`,
-        `    Authorization: 'Bearer ' + process.env.UNITCOSTLAB_API_KEY,`,
-        `    'Content-Type': 'application/json',`,
-        `  },`,
+        `  headers,`,
         `  body: JSON.stringify({`,
-        `    hts_code: '9503.00.0073',`,
-        `    origin_country: 'CN',`,
-        `    unit_fob_usd: 3.5,`,
-        `    quantity: 100,`,
-        `    shipping_mode: 'express_air',`,
-        `    unit_weight_kg: 0.056,`,
-        `    carton_cm: { length: 50, width: 30, height: 28 },`,
-        `    units_per_carton: 100,`,
+        `    supplier_name: 'Dongguan Huachuang Precision Molding Manufacturing Co., Ltd.',`,
+        `    city_or_address: 'Dongguan, Guangdong',`,
+        `    product_category: 'molding',`,
         `  }),`,
-        `});`,
-        `const quote = await res.json();`,
-        `console.log(quote.landed_cost_summary.landed_cost_per_unit_usd);`,
+        `}).then((r) => r.json());`,
+        `console.log(audit.verdict, audit.sanctions_screening.status);`,
       ].join('\n'),
     },
     monid: {
-      title: 'Monid Connector · Discovery & Tool Invocation',
+      title: 'Monid Connector · 4-Tool Discovery & Settlement',
       code: [
-        `# 1. Inspect provider connector manifest (free)`,
+        `# 1. Inspect 4-endpoint provider manifest (free)`,
         `curl -s ${baseUrl}/monid-connector.json`,
         ``,
-        `# 2. Billing policy: charge_on_200_only ($0.12 / call, max 3072 B)`,
-        `# Tool ID: calculate_cn_us_landed_cost`,
-        `# OpenAPI: ${baseUrl}/openapi.json`,
+        `# 2. Live Tools (billing_policy: charge_on_200_only):`,
+        `# - calculate_cn_us_landed_cost  ($0.12 / 1 credit)`,
+        `# - check_packaging_fee_cliff    ($0.12 / 1 credit)`,
+        `# - check_us_product_compliance  ($0.12 / 1 credit)`,
+        `# - audit_china_supplier         ($0.24 / 2 credits)`,
       ].join('\n'),
     },
   };
@@ -211,7 +207,7 @@ function renderShell(params: {
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <p class="footer-note">UnitCostLab Meta-API Studio · USITC ${escHtml(htsMeta.releaseName)} (${escHtml(htsMeta.recordCount.toLocaleString('en-US'))} rows) · CBP FY2027 · Deterministic estimate, not a binding CBP ruling.</p>
+      <p class="footer-note">UnitCostLab Meta-API Studio · 4 Live APIs · USITC ${escHtml(htsMeta.releaseName)} (${escHtml(htsMeta.recordCount.toLocaleString('en-US'))} rows) · ${escHtml(runtime.sanctionsStore.totalEntries.toLocaleString('en-US'))} DHS/OFAC Records · Not a binding CBP ruling.</p>
       <nav class="footer-nav" aria-label="Footer discovery links">
         <a href="/">Studio</a>
         <a href="/docs">Docs</a>
@@ -254,11 +250,12 @@ function renderCostRulerSvg(preset: ComputedPortalPreset): string {
 </svg>`;
 }
 
-export function renderHomePage(runtime: AppRuntime, presets: readonly ComputedPortalPreset[]): string {
-  const { config, htsStore } = runtime;
+export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData): string {
+  const { config, htsStore, sanctionsStore } = runtime;
   const base = config.publicBaseUrl;
   const origin = normalizeOrigin(base);
   const packs = resolvePacks(runtime);
+  const presets = showcase.presets;
   const first = presets[0];
   if (!first) {
     throw new Error('renderHomePage requires at least one computed preset');
@@ -273,6 +270,10 @@ export function renderHomePage(runtime: AppRuntime, presets: readonly ComputedPo
   const ub = first.unitBreakdown;
   const snippets = buildSnippets(base);
   const x402Status = config.x402.enabled ? `Live (${config.x402.network})` : 'Pending Base Payout Wallet';
+
+  const pkgSample = showcase.matrix.packaging;
+  const compSample = showcase.matrix.compliance;
+  const supSample = showcase.matrix.supplier;
 
   const jsonLdScript = renderJsonLdScript([
     buildOrganizationJsonLd({
@@ -291,7 +292,8 @@ export function renderHomePage(runtime: AppRuntime, presets: readonly ComputedPo
       origin,
       pageUrl: '/',
       name: 'UnitCostLab CN–US Trade Meta-API Studio',
-      description: TOOL_SEO_METADATA.description,
+      description:
+        'Four deterministic CN/HK to US cross-border commerce Meta-APIs & Remote MCP tools: Landed Cost & Tariff (USITC 2026), Packaging Fee-Cliff Optimizer (2026 FBA/UPS/FedEx), US Product Compliance & CPSC eFiling Guard, and China Supplier Audit (DHS UFLPA / OFAC SDN + R13).',
       applicationCategory: 'DeveloperApplication',
       operatingSystem: 'Any',
       inLanguage: 'en',
@@ -318,7 +320,7 @@ export function renderHomePage(runtime: AppRuntime, presets: readonly ComputedPo
             <span class="pack-name">${escHtml(pk.name)}</span>
             <span class="price-val">$${escHtml(String(pk.priceUsd))}</span>
           </div>
-          <p class="pack-meta">${escHtml(pk.credits.toLocaleString('en-US'))} calls · $${escHtml(pk.unitPrice)}/call</p>
+          <p class="pack-meta">${escHtml(pk.credits.toLocaleString('en-US'))} credits · $${escHtml(pk.unitPrice)}/credit</p>
           <a class="${pk.isPrimary ? 'btn-primary' : 'btn-secondary'}" ${renderLinkAttrs(pk.href, pk.external)}>${escHtml(pk.ctaLabel)}</a>
         </div>`,
     )
@@ -326,11 +328,11 @@ export function renderHomePage(runtime: AppRuntime, presets: readonly ComputedPo
 
   const mainHtml = `<div class="layout-grid">
       <section class="stage-col ledger-stage" data-subject aria-labelledby="page-h1">
-        ${renderSealSvg(`API-7501 · ${htsStore.meta.releaseName} · 400/503=$0`)}
+        ${renderSealSvg(`API-7501 · 4 LIVE APIS · 400/503=$0`)}
         <div class="ledger-inner">
           <div class="stage-head">
             <h1 id="page-h1">CN–US Trade Meta-API Studio</h1>
-            <p class="stage-lead">Deterministic CN/HK → US tariff, CBP FY2027 clearance &amp; CPSC compliance API/MCP backed by live USITC <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code> (${escHtml(htsStore.meta.recordCount.toLocaleString('en-US'))} rows). Compact <code class="inline-code">&lt;= 3 KB</code> JSON · $${escHtml(config.endpointPriceUsd.toFixed(2))}/call list — HTTP 400/429/503 always $0.00.</p>
+            <p class="stage-lead">Four deterministic US-China sourcing &amp; fulfillment APIs on one Remote MCP server: Landed Cost (<code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code>), 2026 FBA/UPS/FedEx Packaging Cliffs, July 2026 CPSC eFiling Guard, and China Supplier Sanctions Audit (${escHtml(sanctionsStore.totalEntries.toLocaleString('en-US'))} DHS/OFAC rows). HTTP 400/429/503 always $0.00.</p>
           </div>
 
           <div class="inspector-section">
@@ -495,24 +497,24 @@ export function renderHomePage(runtime: AppRuntime, presets: readonly ComputedPo
         <section class="rail-card" aria-labelledby="rail-packs-heading">
           <div class="rail-card-head">
             <h2 id="rail-packs-heading">Prepaid API Credits</h2>
-            <p>List $${escHtml(config.endpointPriceUsd.toFixed(2))}/call · 400/503 = $0.00 · Instant <code class="inline-code">ama_live_</code> key</p>
+            <p>1 credit ($0.12) for #1–#3 · 2 credits ($0.24) for #4 · Instant <code class="inline-code">ama_live_</code> key</p>
           </div>
           <div class="pack-list">
             ${railPacksHtml}
           </div>
-          <p class="rail-footnote">Credits work across REST and <code class="inline-code">/mcp</code>. Balance lookup at <code class="inline-code">GET /v1/account/balance</code> is always free.</p>
+          <p class="rail-footnote">One credit balance covers all 4 REST endpoints and <code class="inline-code">/mcp</code>. <code class="inline-code">GET /v1/account/balance</code> is always free.</p>
         </section>
 
         <section class="rail-card" aria-labelledby="rail-mcp-heading">
           <div class="rail-card-head">
-            <h2 id="rail-mcp-heading">Remote MCP Endpoint</h2>
-            <p>Stateless Streamable HTTP for Claude, Cursor &amp; agents</p>
+            <h2 id="rail-mcp-heading">Remote MCP Server</h2>
+            <p>4 live tools on Streamable HTTP for Claude, Cursor &amp; agents</p>
           </div>
           <div class="mcp-url-box">
             <code id="mcp-endpoint-url">${escHtml(base)}/mcp</code>
             <button id="copy-mcp-url" type="button" class="btn-copy-dark" data-copy-btn data-copy="${escAttr(`${base}/mcp`)}" aria-label="Copy Remote MCP endpoint URL">Copy</button>
           </div>
-          <p class="inspector-summary">Tool: <code class="inline-code">calculate_cn_us_landed_cost</code> · <code class="inline-code">tools/list</code> is always $0.00.</p>
+          <p class="inspector-summary">Tools: <code class="inline-code">calculate_cn_us_landed_cost</code> · <code class="inline-code">check_packaging_fee_cliff</code> · <code class="inline-code">check_us_product_compliance</code> · <code class="inline-code">audit_china_supplier</code>.</p>
         </section>
 
         <section class="rail-card" aria-labelledby="rail-contract-heading">
@@ -522,8 +524,12 @@ export function renderHomePage(runtime: AppRuntime, presets: readonly ComputedPo
           </div>
           <div class="contract-list">
             <div class="contract-row">
-              <span>HTTP 200 OK</span>
-              <span class="contract-ok">$${escHtml(config.endpointPriceUsd.toFixed(2))} (1 credit)</span>
+              <span>#1–#3 HTTP 200 OK</span>
+              <span class="contract-ok">1 credit ($0.12)</span>
+            </div>
+            <div class="contract-row">
+              <span>#4 Supplier Audit 200</span>
+              <span class="contract-ok">2 credits ($0.24)</span>
             </div>
             <div class="contract-row">
               <span>HTTP 400 / 429 / 503</span>
@@ -531,7 +537,7 @@ export function renderHomePage(runtime: AppRuntime, presets: readonly ComputedPo
             </div>
           </div>
           <ul class="rail-links">
-            <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1 Spec<span>JSON</span></a></li>
+            <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1 Spec<span>4 APIs</span></a></li>
             <li><a class="rail-link" href="/monid-connector.json">Monid Connector<span>JSON</span></a></li>
             <li><a class="rail-link" href="/llms.txt">LLMs Index<span>TEXT</span></a></li>
             <li><a class="rail-link" href="/healthz">Live Health &amp; HTS<span>JSON</span></a></li>
@@ -544,67 +550,123 @@ export function renderHomePage(runtime: AppRuntime, presets: readonly ComputedPo
     <section class="ledger-stage registry-band" aria-labelledby="registry-heading">
       <div class="ledger-inner">
         <div class="section-bar">
-          <h2 id="registry-heading">Meta-API Full Product Registry</h2>
-          <span class="mono-meta">1 Live Production API · 2 Planned Roadmap APIs</span>
+          <h2 id="registry-heading">Meta-API 4-Flagship Live Product Matrix</h2>
+          <span class="mono-meta">4 Live Production APIs · 1 Unified Credit Ledger · 4 Settlement Channels</span>
         </div>
 
-        <div class="registry-asym-grid">
-          <article class="endpoint-live">
-            <div class="endpoint-top">
-              <h3>#1 CN–US Landed Cost &amp; Compliance API</h3>
-              <span class="status-live">■ LIVE · v1.0.0 · $${escHtml(config.endpointPriceUsd.toFixed(2))} / call</span>
-            </div>
-            <div class="endpoint-path">POST /v1/cn-us-landed-cost  ·  MCP: calculate_cn_us_landed_cost  ·  USITC ${escHtml(htsStore.meta.releaseName)} (${escHtml(htsStore.meta.recordCount.toLocaleString('en-US'))} rows)</div>
-            <p class="endpoint-desc">Replaces five fragmented lookups in one deterministic call: 10-digit USITC classification, stacked 2026 MFN + Section 301 Lists 1–4A + July 2026 12.5% Forced Labor (<code class="inline-code">9903.05.31</code>) + Section 232 (confirming IEEPA terminated), CBP FY2027 MPF/HMF, volumetric carton height proof, and mandatory CPSC/FDA/FCC/DOT PGA red flags.</p>
-            <div class="channel-strip">
-              <div class="channel-chip">
-                <strong>Stripe Credits</strong>
-                <span class="is-live-txt">■ Live ($0.095–$0.118)</span>
+        <div class="registry-matrix-grid">
+          <article class="endpoint-card">
+            <div>
+              <div class="endpoint-top">
+                <h3>#1 CN–US Landed Cost &amp; Tariff API</h3>
+                <span class="status-live">■ LIVE · v1.1 · 1 credit ($${escHtml(config.endpointPriceUsd.toFixed(2))})</span>
               </div>
-              <div class="channel-chip">
-                <strong>Remote MCP</strong>
-                <span class="is-live-txt">■ Live (/mcp)</span>
-              </div>
-              <div class="channel-chip">
-                <strong>Apify PPE &amp; Monid</strong>
-                <span class="is-live-txt">■ Live ($0.12/call)</span>
-              </div>
-              <div class="channel-chip">
-                <strong>x402 Base USDC</strong>
-                <span class="${config.x402.enabled ? 'is-live-txt' : ''}">${config.x402.enabled ? '■ ' : ''}${escHtml(x402Status)}</span>
-              </div>
+              <div class="endpoint-path">POST /v1/cn-us-landed-cost · MCP: calculate_cn_us_landed_cost</div>
+              <p class="endpoint-desc">10-digit USITC <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code> (${escHtml(htsStore.meta.recordCount.toLocaleString('en-US'))} rows), stacked MFN + Section 301 Lists 1–4A + Forced Labor <code class="inline-code">9903.05.31</code> + Section 232 (confirming IEEPA terminated), CBP FY2027 MPF/HMF, R03 HTS disambiguation question, and R04 transit tariff window alerts.</p>
+              <div class="endpoint-proof">Live proof: 500× $2.40 FOB plush → $${escHtml(sum.landed_cost_per_unit_usd.toFixed(2))}/unit · ${escHtml(duty.effective_total_duty_pct.toFixed(1))}% duty · MPF $${escHtml(cbp.mpf_usd.toFixed(2))}</div>
             </div>
             <div class="endpoint-links">
-              <a href="/docs">Read API Reference</a>
-              <a href="/openapi.json">OpenAPI 3.1 Spec</a>
-              <a href="/monid-connector.json">Monid Connector JSON</a>
-              <a href="/pricing">Pricing &amp; Channels</a>
+              <a href="/docs#tool-landed-cost">Schema &amp; R03/R04</a>
+              <a href="/openapi.json">OpenAPI 3.1</a>
             </div>
           </article>
 
-          <div class="planned-stack">
-            <article class="endpoint-planned">
+          <article class="endpoint-card">
+            <div>
               <div class="endpoint-top">
-                <h3>#2 China Supplier Audit API</h3>
-                <span class="status-planned">PLANNED · NEXT</span>
+                <h3>#2 Packaging Fee-Cliff Optimizer</h3>
+                <span class="status-live">■ LIVE · v1.0 · 1 credit ($${escHtml(PACKAGING_CLIFF_SEO_METADATA.priceUsd.toFixed(2))})</span>
               </div>
-              <p><code>POST /v1/china-supplier-audit</code> · Target $0.29–$0.35 / call</p>
-              <p>Factory vs. trading-company verification, customs export-record gap detection, U.S. ITA/BIS entity screening &amp; 1688 supplier red flags. Not yet live.</p>
-            </article>
-            <article class="endpoint-planned">
+              <div class="endpoint-path">POST /v1/packaging-fee-cliff · MCP: check_packaging_fee_cliff</div>
+              <p class="endpoint-desc">Detects 2026 US Amazon FBA size-tier jumps and UPS/FedEx Ground AHS ($29.50–$41) &amp; LPS ($205–$295) dimensional cliffs in &lt;50ms. Reverse-calculates exact millimeter carton trims with manufacturing bulge tolerance (default 2mm) and hard-blocks weight-locked false savings.</p>
+              <div class="endpoint-proof">Live proof: 44.5×34×20.8 cm (1.4kg) → trim [${escHtml(pkgSample.output.best_action.trim_mm_by_axis?.join(', ') ?? '0')}] mm saves $${escHtml(pkgSample.output.best_action.savings_per_unit_usd.toFixed(2))}/unit ($${escHtml(pkgSample.output.best_action.annual_savings_usd.toLocaleString('en-US'))}/yr)</div>
+              <details class="sample-details">
+                <summary><span>Inspect Live Sample JSON (#2)</span><span>${escHtml(String(pkgSample.responseBytes))} B</span></summary>
+                <div class="sample-details-body">
+                  <div class="dark-slot">
+                    <div class="dark-slot-bar"><span class="slot-accent">HTTP 200 SAMPLE</span><span>POST /v1/packaging-fee-cliff</span></div>
+                    <pre class="is-compact">${escHtml(JSON.stringify(pkgSample.output, null, 2))}</pre>
+                  </div>
+                </div>
+              </details>
+            </div>
+            <div class="endpoint-links">
+              <a href="/docs#tool-packaging-cliff">Schema &amp; Rules</a>
+              <a href="/openapi.json">OpenAPI 3.1</a>
+            </div>
+          </article>
+
+          <article class="endpoint-card">
+            <div>
               <div class="endpoint-top">
-                <h3>#3 IP Merch Guard</h3>
-                <span class="status-planned">PLANNED · ROADMAP</span>
+                <h3>#3 US Product Compliance &amp; Recall Guard</h3>
+                <span class="status-live">■ LIVE · v1.0 · 1 credit ($${escHtml(COMPLIANCE_GUARD_SEO_METADATA.priceUsd.toFixed(2))})</span>
               </div>
-              <p><code>POST /v1/ip-merch-sourcing-guard</code> · Free / Low-fee guard</p>
-              <p>Combined tariff + factory risk pre-flight for creator and brand custom merchandise runs with physical bulk order handoff. Not yet live.</p>
-            </article>
+              <div class="endpoint-path">POST /v1/us-compliance-guard · MCP: check_us_product_compliance</div>
+              <p class="endpoint-desc">Pre-listing compliance gate for Amazon US, TikTok Shop US, Shopify &amp; CBP import: mandatory July 8, 2026 CPSC eFiling determination, CPC/GCC/Reese’s Law/FCC/UN38.3/MoCRA document checklist with lab cost ranges, Amazon TCG false-positive toy appeal warnings, GTIN leading-zero check, and live CPSC recall screening.</p>
+              <div class="endpoint-proof">Live proof: 14+ TCG box + magnets (UPC ${escHtml(compSample.output.upc_validation.normalized_upc ?? '')}) → eFiling ${escHtml(compSample.output.cpsc_efiling.status)} · ${escHtml(String(compSample.output.mandatory_documents.length))} docs · ${escHtml(String(compSample.output.channel_listing_warnings.length))} channel warning</div>
+              <details class="sample-details">
+                <summary><span>Inspect Live Sample JSON (#3)</span><span>${escHtml(String(compSample.responseBytes))} B</span></summary>
+                <div class="sample-details-body">
+                  <div class="dark-slot">
+                    <div class="dark-slot-bar"><span class="slot-accent">HTTP 200 SAMPLE</span><span>POST /v1/us-compliance-guard</span></div>
+                    <pre class="is-compact">${escHtml(JSON.stringify(compSample.output, null, 2))}</pre>
+                  </div>
+                </div>
+              </details>
+            </div>
+            <div class="endpoint-links">
+              <a href="/docs#tool-compliance-guard">Schema &amp; eFiling</a>
+              <a href="/openapi.json">OpenAPI 3.1</a>
+            </div>
+          </article>
+
+          <article class="endpoint-card">
+            <div>
+              <div class="endpoint-top">
+                <h3>#4 China Supplier Sanctions &amp; R13 Audit</h3>
+                <span class="status-live">■ LIVE · v1.0 · 2 credits ($${escHtml(config.supplierAudit.priceUsd.toFixed(2))})</span>
+              </div>
+              <div class="endpoint-path">POST /v1/china-supplier-audit · MCP: audit_china_supplier</div>
+              <p class="endpoint-desc">&lt;5ms in-memory screening against ${escHtml(sanctionsStore.totalEntries.toLocaleString('en-US'))} official public-domain U.S. DHS UFLPA &amp; OFAC SDN federal records, GB 32100-2015 18-char USCC validator, factory vs. trader scoring across 14 China industrial belts, and the R13 proxy-export anti-false-negative protocol. Zero fabricated BOL rows.</p>
+              <div class="endpoint-proof">Live proof: Dongguan Molding Factory → ${escHtml(supSample.output.sanctions_screening.status)} · USCC ${supSample.output.uscc_verification.checksum_valid ? 'VALID' : 'CHECK'} · ${escHtml(supSample.output.entity_profile.classification)} · R13 ${escHtml(supSample.output.export_verification.status)}</div>
+              <details class="sample-details">
+                <summary><span>Inspect Live Sample JSON (#4)</span><span>${escHtml(String(supSample.responseBytes))} B</span></summary>
+                <div class="sample-details-body">
+                  <div class="dark-slot">
+                    <div class="dark-slot-bar"><span class="slot-accent">HTTP 200 SAMPLE</span><span>POST /v1/china-supplier-audit</span></div>
+                    <pre class="is-compact">${escHtml(JSON.stringify(supSample.output, null, 2))}</pre>
+                  </div>
+                </div>
+              </details>
+            </div>
+            <div class="endpoint-links">
+              <a href="/docs#tool-supplier-audit">Schema &amp; R13</a>
+              <a href="/openapi.json">OpenAPI 3.1</a>
+            </div>
+          </article>
+        </div>
+
+        <div class="channel-strip">
+          <div class="channel-chip">
+            <strong>Stripe Credits</strong>
+            <span class="is-live-txt">■ Live ($0.095–$0.118/cr)</span>
+          </div>
+          <div class="channel-chip">
+            <strong>Remote MCP</strong>
+            <span class="is-live-txt">■ Live (4 tools on /mcp)</span>
+          </div>
+          <div class="channel-chip">
+            <strong>Apify PPE &amp; Monid</strong>
+            <span class="is-live-txt">■ Live ($0.12 / $0.24)</span>
+          </div>
+          <div class="channel-chip">
+            <strong>x402 Base USDC</strong>
+            <span class="${config.x402.enabled ? 'is-live-txt' : ''}">${config.x402.enabled ? '■ ' : ''}${escHtml(x402Status)}</span>
           </div>
         </div>
       </div>
     </section>`;
-
-  const cleanMainHtml = mainHtml;
 
   const embeddedData = safeJsonForScript({
     presets: presets.map((p) => ({
@@ -624,19 +686,19 @@ export function renderHomePage(runtime: AppRuntime, presets: readonly ComputedPo
 
   return renderShell({
     runtime,
-    title: 'UnitCostLab Meta-API Studio — CN–US Tariff, Landed Cost & Compliance API/MCP',
+    title: 'UnitCostLab Meta-API Studio — 4 US-China Trade, Packaging, Compliance & Supplier APIs',
     description:
-      'Deterministic 2026 CN/HK to US landed cost, USITC HTSUS + Section 301 + CBP FY2027 MPF/HMF & CPSC compliance Meta-API and Remote MCP server.',
+      'Four deterministic CN/HK to US cross-border commerce Meta-APIs & Remote MCP tools: Landed Cost & Tariff (USITC 2026), 2026 FBA/UPS/FedEx Packaging Cliff Optimizer, 2026-07 CPSC eFiling Guard, and China Supplier Sanctions Audit.',
     canonicalPath: '/',
     activeNav: 'home',
     jsonLdScript,
-    mainHtml: cleanMainHtml,
+    mainHtml,
     extraScripts,
   });
 }
 
 export function renderDocsPage(runtime: AppRuntime): string {
-  const { config, htsStore } = runtime;
+  const { config, htsStore, sanctionsStore } = runtime;
   const base = config.publicBaseUrl;
   const origin = normalizeOrigin(base);
   const starter = resolvePacks(runtime)[0]!;
@@ -660,13 +722,13 @@ export function renderDocsPage(runtime: AppRuntime): string {
       id: 2,
       method: 'tools/call',
       params: {
-        name: TOOL_SEO_METADATA.mcpName,
+        name: PACKAGING_CLIFF_SEO_METADATA.mcpName,
         arguments: {
-          hts_code: '9503.00.0073',
-          origin_country: 'CN',
-          unit_fob_usd: 2.4,
-          quantity: 500,
-          shipping_mode: 'express_air',
+          length_cm: 44.5,
+          width_cm: 34.0,
+          height_cm: 20.8,
+          unit_weight_kg: 1.4,
+          annual_units: 12000,
         },
       },
     },
@@ -676,121 +738,111 @@ export function renderDocsPage(runtime: AppRuntime): string {
 
   const mainHtml = `<div class="layout-grid">
       <section class="stage-col ledger-stage" data-subject aria-labelledby="page-h1">
-        ${renderSealSvg(`API-7501 · SPEC · ${htsStore.meta.releaseName}`)}
+        ${renderSealSvg(`API-7501 · 4-API SPEC · v1.1`)}
         <div class="ledger-inner">
           <div class="stage-head">
-            <h1 id="page-h1">Meta-API Reference</h1>
-            <p class="stage-lead">Production specification for <code class="inline-code">POST /v1/cn-us-landed-cost</code>, Streamable HTTP <code class="inline-code">/mcp</code>, and <code class="inline-code">GET /v1/account/balance</code>. Active schedule: <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code> (${escHtml(htsStore.meta.recordCount.toLocaleString('en-US'))} rows).</p>
+            <h1 id="page-h1">Meta-API Reference (v1.1)</h1>
+            <p class="stage-lead">Production reference for all four live REST endpoints, Streamable HTTP <code class="inline-code">/mcp</code>, and <code class="inline-code">GET /v1/account/balance</code>. Active datasets: USITC <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code> (${escHtml(htsStore.meta.recordCount.toLocaleString('en-US'))} rows) and federal sanctions <code class="inline-code">${escHtml(sanctionsStore.version)}</code> (${escHtml(sanctionsStore.totalEntries.toLocaleString('en-US'))} records).</p>
           </div>
 
-          <section id="request-schema" class="doc-block" aria-labelledby="h-schema">
-            <h2 id="h-schema">1. Request Schema</h2>
-            <p>Endpoint: <code class="inline-code">POST /v1/cn-us-landed-cost</code>. Provide <code class="inline-code">hts_code</code> for Mode A 100% deterministic local SQLite lookup (&lt;150ms), or <code class="inline-code">product_description</code> for Mode B FTS5 + LLM classification. Max body size: 32 KB.</p>
+          <section id="tool-landed-cost" class="doc-block" aria-labelledby="h-t1">
+            <h2 id="h-t1">1. POST /v1/cn-us-landed-cost (1 credit · $0.12)</h2>
+            <p>MCP: <code class="inline-code">calculate_cn_us_landed_cost</code>. Pass <code class="inline-code">hts_code</code> for instant Mode A local lookup (&lt;150ms) or <code class="inline-code">product_description</code> for Mode B FTS5 + LLM classification. Includes <strong>R03</strong> HTS disambiguation questions (<code class="inline-code">classification.disambiguation</code>) and optional <strong>R04</strong> transit tariff window risk via <code class="inline-code">etd_date</code> / <code class="inline-code">entry_date</code> (<code class="inline-code">YYYY-MM-DD</code>).</p>
             <div class="table-wrap">
               <table class="ledger-table">
                 <thead>
-                  <tr>
-                    <th>Field</th>
-                    <th>Type</th>
-                    <th>Required</th>
-                    <th>Default / Constraints</th>
-                  </tr>
+                  <tr><th>Field</th><th>Type</th><th>Req</th><th>Default / Constraints</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td data-label="Field">hts_code</td><td class="is-half-mobile" data-label="Type">string</td><td class="is-half-mobile" data-label="Req">Cond.</td><td class="is-block-mobile" data-label="Notes">6/8/10 digits (e.g. 9503.00.0073); required if product_description omitted</td></tr>
-                  <tr><td data-label="Field">product_description</td><td class="is-half-mobile" data-label="Type">string</td><td class="is-half-mobile" data-label="Req">Cond.</td><td class="is-block-mobile" data-label="Notes">5–400 chars plain English; triggers Mode B when hts_code omitted</td></tr>
-                  <tr><td data-label="Field">origin_country</td><td class="is-half-mobile" data-label="Type">enum</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">CN (supports CN or HK only in v1.0)</td></tr>
-                  <tr><td data-label="Field">destination_country</td><td class="is-half-mobile" data-label="Type">enum</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">US (supports US only in v1.0)</td></tr>
-                  <tr><td data-label="Field">unit_fob_usd</td><td class="is-half-mobile" data-label="Type">number</td><td class="is-half-mobile" data-label="Req">Yes</td><td class="is-block-mobile" data-label="Notes">&gt; 0 and &lt;= 1,000,000 USD per unit</td></tr>
-                  <tr><td data-label="Field">quantity</td><td class="is-half-mobile" data-label="Type">integer</td><td class="is-half-mobile" data-label="Req">Yes</td><td class="is-block-mobile" data-label="Notes">1 to 10,000,000 units</td></tr>
-                  <tr><td data-label="Field">shipping_mode</td><td class="is-half-mobile" data-label="Type">enum</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">express_air (express_air | air_freight | ocean_lcl | ocean_fcl)</td></tr>
-                  <tr><td data-label="Field">freight_usd</td><td class="is-half-mobile" data-label="Type">num | null</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Omit to estimate from volumetric/actual weight rate card</td></tr>
-                  <tr><td data-label="Field">unit_weight_kg</td><td class="is-half-mobile" data-label="Type">number</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">&gt; 0 kg per unit; enables volumetric vs actual comparison</td></tr>
-                  <tr><td data-label="Field">carton_cm</td><td class="is-half-mobile" data-label="Type">object</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">{ length, width, height } cm (&gt;0, &lt;=1500)</td></tr>
-                  <tr><td data-label="Field">units_per_carton</td><td class="is-half-mobile" data-label="Type">integer</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">&gt;= 1 units per master carton</td></tr>
-                  <tr><td data-label="Field">target_audience</td><td class="is-half-mobile" data-label="Type">enum</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">general | children_under_12 | adult_collectible_14plus</td></tr>
-                  <tr><td data-label="Field">material_flags</td><td class="is-half-mobile" data-label="Type">string[]</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Up to 8: steel, aluminum, lithium_battery, button_battery, wireless_rf, food_contact, cosmetic_skin, wood_plant</td></tr>
-                  <tr><td data-label="Field">include_cpsc_recalls</td><td class="is-half-mobile" data-label="Type">boolean</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">true (set false to skip live CPSC recall lookup)</td></tr>
+                  <tr><td data-label="Field">hts_code / product_description</td><td class="is-half-mobile" data-label="Type">string</td><td class="is-half-mobile" data-label="Req">Cond.</td><td class="is-block-mobile" data-label="Notes">6/8/10-digit HTS (Mode A) or 5–400 char description (Mode B)</td></tr>
+                  <tr><td data-label="Field">unit_fob_usd / quantity</td><td class="is-half-mobile" data-label="Type">num / int</td><td class="is-half-mobile" data-label="Req">Yes</td><td class="is-block-mobile" data-label="Notes">Positive unit FOB USD and integer quantity (1–10M)</td></tr>
+                  <tr><td data-label="Field">origin_country / shipping_mode</td><td class="is-half-mobile" data-label="Type">enum</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">CN | HK → US; express_air | air_freight | ocean_lcl | ocean_fcl</td></tr>
+                  <tr><td data-label="Field">unit_weight_kg / carton_cm</td><td class="is-half-mobile" data-label="Type">num / obj</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Enables exact rate-card DIM vs actual weight comparison</td></tr>
+                  <tr><td data-label="Field">etd_date / entry_date</td><td class="is-half-mobile" data-label="Type">YYYY-MM-DD</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">R04 19 CFR 141.68 transit tariff cutover &amp; exclusion window alerts</td></tr>
                 </tbody>
               </table>
             </div>
           </section>
 
-          <section id="response-fields" class="doc-block" aria-labelledby="h-response">
-            <h2 id="h-response">2. Response Blocks (&lt;= 3 KB)</h2>
-            <p>Every <code class="inline-code">HTTP 200</code> response returns seven audited blocks plus <code class="inline-code">X-Tariff-Version</code>, <code class="inline-code">X-Billing-Channel</code>, and <code class="inline-code">X-Credits-Remaining</code> headers.</p>
+          <section id="tool-packaging-cliff" class="doc-block" aria-labelledby="h-t2">
+            <h2 id="h-t2">2. POST /v1/packaging-fee-cliff (1 credit · $0.12)</h2>
+            <p>MCP: <code class="inline-code">check_packaging_fee_cliff</code>. Evaluates 2026 US Amazon FBA size tiers (Small Standard → Extra-Large) and 2026 UPS/FedEx Ground AHS/LPS/Over-Max penalties. Reverse-calculates millimeter carton reductions with <code class="inline-code">tolerance_mm</code> bulge safety and hard-guards against weight-locked false savings.</p>
             <div class="table-wrap">
               <table class="ledger-table">
                 <thead>
-                  <tr>
-                    <th>Block</th>
-                    <th>Key Fields</th>
-                    <th>Source / Guarantee</th>
-                  </tr>
+                  <tr><th>Field</th><th>Type</th><th>Req</th><th>Default / Constraints</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td data-label="Block">meta</td><td class="is-block-mobile" data-label="Key Fields">tariff_schedule_version, execution_mode, cache_hit, latency_ms</td><td class="is-block-mobile" data-label="Source">Live USITC ${escHtml(htsStore.meta.releaseName)} metadata</td></tr>
-                  <tr><td data-label="Block">classification</td><td class="is-block-mobile" data-label="Key Fields">hts_code, description_short, confidence, alternatives</td><td class="is-block-mobile" data-label="Source">Exact local SQLite or top-2 FTS5 alternatives</td></tr>
-                  <tr><td data-label="Block">duty_stack</td><td class="is-block-mobile" data-label="Key Fields">mfn_rate_pct, section_301_list_pct, section_301_forced_labor_pct (12.5% 9903.05.31), section_232_pct, ieepa_status</td><td class="is-block-mobile" data-label="Source">Explicitly confirms IEEPA TERMINATED_2026_02_20</td></tr>
-                  <tr><td data-label="Block">customs_clearance</td><td class="is-block-mobile" data-label="Key Fields">de_minimis_eligible (false), entry_type, mpf_usd ($34.58–$670.86), hmf_usd (0.125% ocean)</td><td class="is-block-mobile" data-label="Source">CBP FY2027 schedule; Section 321 suspended</td></tr>
-                  <tr><td data-label="Block">logistics</td><td class="is-block-mobile" data-label="Key Fields">actual_weight_kg, volumetric_weight_kg, chargeable_weight_kg, freight_usd, packaging_optimization_hint</td><td class="is-block-mobile" data-label="Source">Full rate-card recalculation via @website/crossborder</td></tr>
-                  <tr><td data-label="Block">landed_cost_summary</td><td class="is-block-mobile" data-label="Key Fields">customs_value_fob_usd, total_duty_usd, customs_fees_usd, total_landed_cost_usd, landed_cost_per_unit_usd</td><td class="is-block-mobile" data-label="Source">Deterministic 2-decimal USD accounting</td></tr>
-                  <tr><td data-label="Block">compliance_red_flags</td><td class="is-block-mobile" data-label="Key Fields">risk_level, pga_agencies, flags[], cpsc_recent_recalls_count</td><td class="is-block-mobile" data-label="Source">CPSC, FDA, FCC, DOT/PHMSA &amp; 16 CFR 1200 checks</td></tr>
+                  <tr><td data-label="Field">length_cm, width_cm, height_cm</td><td class="is-half-mobile" data-label="Type">number</td><td class="is-half-mobile" data-label="Req">Cond.</td><td class="is-block-mobile" data-label="Notes">Or pass imperial length_in, width_in, height_in</td></tr>
+                  <tr><td data-label="Field">unit_weight_kg / unit_weight_lb</td><td class="is-half-mobile" data-label="Type">number</td><td class="is-half-mobile" data-label="Req">Yes</td><td class="is-block-mobile" data-label="Notes">Actual packaged unit weight; locks out unattainable lighter tiers</td></tr>
+                  <tr><td data-label="Field">channels / zone / unit_price_usd</td><td class="is-half-mobile" data-label="Type">array/enum</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">amazon_fba_us, ups_ground, fedex_ground; zone 2 | 3_4 | 5_6 | 7_8; $25 default</td></tr>
+                  <tr><td data-label="Field">tolerance_mm / min_inner_mm</td><td class="is-half-mobile" data-label="Type">num / obj</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Default 2mm bulge margin; optional {length, width, height} physical floor</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="tool-compliance-guard" class="doc-block" aria-labelledby="h-t3">
+            <h2 id="h-t3">3. POST /v1/us-compliance-guard (1 credit · $0.12)</h2>
+            <p>MCP: <code class="inline-code">check_us_product_compliance</code>. Checks mandatory July 8, 2026 CPSC eFiling Product Registry &amp; CBP PGA Message Set obligations, lists required certificates (CPC, GCC, Reese’s Law 16 CFR 1263, FCC Part 15, UN38.3, FDA Food Contact/MoCRA, Prop 65), detects Amazon TCG adult-collectible false-positive traps, validates GTIN/UPC preserving leading zeros, and screens CPSC recalls.</p>
+            <div class="table-wrap">
+              <table class="ledger-table">
+                <thead>
+                  <tr><th>Field</th><th>Type</th><th>Req</th><th>Default / Constraints</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td data-label="Field">product_description</td><td class="is-half-mobile" data-label="Type">string</td><td class="is-half-mobile" data-label="Req">Yes</td><td class="is-block-mobile" data-label="Notes">5–400 chars product title/spec</td></tr>
+                  <tr><td data-label="Field">upc / brand / model</td><td class="is-half-mobile" data-label="Type">string</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">8–14 digit string preserving leading zeros + GS1 Mod-10 check digit</td></tr>
+                  <tr><td data-label="Field">hts_code / material_flags</td><td class="is-half-mobile" data-label="Type">str / arr</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Optional HTS + up to 9 material flags (includes magnets, button_battery, lithium_battery)</td></tr>
+                  <tr><td data-label="Field">sales_channel / target_audience</td><td class="is-half-mobile" data-label="Type">enum</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">amazon_us | shopify_us | tiktok_shop_us | general_import</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="tool-supplier-audit" class="doc-block" aria-labelledby="h-t4">
+            <h2 id="h-t4">4. POST /v1/china-supplier-audit (2 credits · $0.24)</h2>
+            <p>MCP: <code class="inline-code">audit_china_supplier</code>. Performs &lt;5ms screening against official U.S. DHS UFLPA &amp; OFAC SDN snapshots (${escHtml(sanctionsStore.totalEntries.toLocaleString('en-US'))} records), GB 32100-2015 18-char USCC validation, factory vs. trader scoring across 14 China industrial clusters, and the <strong>R13</strong> proxy-export anti-false-negative protocol (zero fabricated BOL rows).</p>
+            <div class="table-wrap">
+              <table class="ledger-table">
+                <thead>
+                  <tr><th>Field</th><th>Type</th><th>Req</th><th>Default / Constraints</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td data-label="Field">supplier_name / supplier_name_en</td><td class="is-half-mobile" data-label="Type">string</td><td class="is-half-mobile" data-label="Req">Yes / No</td><td class="is-block-mobile" data-label="Notes">Chinese or English legal name; supply English alias for optimal UFLPA/OFAC recall</td></tr>
+                  <tr><td data-label="Field">uscc</td><td class="is-half-mobile" data-label="Type">string(18)</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">GB 32100-2015 18-char code; verified with modulo-31 checksum &amp; authority decoder</td></tr>
+                  <tr><td data-label="Field">city_or_address / product_category</td><td class="is-half-mobile" data-label="Type">string</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Cross-checked against 14 China manufacturing belts &amp; office vs plant signals</td></tr>
+                  <tr><td data-label="Field">provided_bol_count</td><td class="is-half-mobile" data-label="Type">int | null</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Optional caller BOL count; 0 triggers R13 proxy-export guidance instead of false rejection</td></tr>
                 </tbody>
               </table>
             </div>
           </section>
 
           <section id="error-contract" class="doc-block" aria-labelledby="h-errors">
-            <h2 id="h-errors">3. Zero-Charge Error Contract</h2>
-            <p>Zod schema validation runs before auth and payment gates. Only a completed <code class="inline-code">HTTP 200</code> debits 1 credit.</p>
+            <h2 id="h-errors">5. Zero-Charge Contract &amp; Remote MCP</h2>
+            <p>Zod validation runs before auth and payment gates on all four endpoints. Connect any MCP client to <code class="inline-code">${escHtml(base)}/mcp</code> with <code class="inline-code">Authorization: Bearer ama_live_...</code>. <code class="inline-code">tools/list</code> and <code class="inline-code">GET /v1/account/balance</code> are always $0.00.</p>
             <div class="table-wrap">
               <table class="ledger-table">
                 <thead>
-                  <tr>
-                    <th>Status</th>
-                    <th>Error Codes</th>
-                    <th>Charge</th>
-                    <th>Behavior</th>
-                  </tr>
+                  <tr><th>Status</th><th>Error Codes</th><th>Charge</th><th>Behavior</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td data-label="Status">200 OK</td><td class="is-block-mobile" data-label="Error Codes">—</td><td data-label="Charge" class="num-col">$0.12 / 1 credit</td><td class="is-block-mobile" data-label="Behavior">Atomic post-computation debit</td></tr>
-                  <tr><td data-label="Status">400 Bad Request</td><td class="is-block-mobile" data-label="Error Codes">INVALID_JSON, VALIDATION_ERROR, HTS_NOT_FOUND, CLASSIFICATION_NO_MATCH</td><td data-label="Charge" class="num-col">$0.00</td><td class="is-block-mobile" data-label="Behavior">Rejected before payment gate</td></tr>
-                  <tr><td data-label="Status">401 Unauthorized</td><td class="is-block-mobile" data-label="Error Codes">AUTH_REQUIRED, INVALID_API_KEY</td><td data-label="Charge" class="num-col">$0.00</td><td class="is-block-mobile" data-label="Behavior">Supply Bearer ama_live_... header</td></tr>
-                  <tr><td data-label="Status">402 Payment Req.</td><td class="is-block-mobile" data-label="Error Codes">INSUFFICIENT_CREDITS / x402 challenge</td><td data-label="Charge" class="num-col">$0.00</td><td class="is-block-mobile" data-label="Behavior">Top up prepaid pack or settle x402</td></tr>
-                  <tr><td data-label="Status">413 Too Large</td><td class="is-block-mobile" data-label="Error Codes">PAYLOAD_TOO_LARGE</td><td data-label="Charge" class="num-col">$0.00</td><td class="is-block-mobile" data-label="Behavior">JSON body exceeds 32 KB limit</td></tr>
-                  <tr><td data-label="Status">429 Rate Limited</td><td class="is-block-mobile" data-label="Error Codes">RATE_LIMIT_EXCEEDED</td><td data-label="Charge" class="num-col">$0.00</td><td class="is-block-mobile" data-label="Behavior">Includes Retry-After header</td></tr>
-                  <tr><td data-label="Status">503 Unavailable</td><td class="is-block-mobile" data-label="Error Codes">UPSTREAM_UNAVAILABLE / BudgetGuardError</td><td data-label="Charge" class="num-col">$0.00</td><td class="is-block-mobile" data-label="Behavior">Upstream cap or transient fault</td></tr>
+                  <tr><td data-label="Status">200 OK</td><td class="is-block-mobile" data-label="Error Codes">—</td><td data-label="Charge" class="num-col">1 or 2 credits</td><td class="is-block-mobile" data-label="Behavior">Atomic post-computation debit (#1–#3 = 1cr, #4 = 2cr)</td></tr>
+                  <tr><td data-label="Status">400 / 401 / 402</td><td class="is-block-mobile" data-label="Error Codes">VALIDATION_ERROR, HTS_NOT_FOUND, AUTH_REQUIRED, INSUFFICIENT_CREDITS</td><td data-label="Charge" class="num-col">$0.00</td><td class="is-block-mobile" data-label="Behavior">Rejected before or without credit debit</td></tr>
+                  <tr><td data-label="Status">413 / 429 / 503</td><td class="is-block-mobile" data-label="Error Codes">PAYLOAD_TOO_LARGE, RATE_LIMIT_EXCEEDED, BUDGET_GUARD_TRIPPED</td><td data-label="Charge" class="num-col">$0.00</td><td class="is-block-mobile" data-label="Behavior">Zero charge; includes Retry-After on 429</td></tr>
                 </tbody>
               </table>
             </div>
-          </section>
-
-          <section id="mcp-protocol" class="doc-block" aria-labelledby="h-mcp">
-            <h2 id="h-mcp">4. Remote MCP &amp; Balance</h2>
-            <p>Connect any MCP client to <code class="inline-code">${escHtml(base)}/mcp</code> with <code class="inline-code">Authorization: Bearer ama_live_...</code>. Listing tools (<code class="inline-code">tools/list</code>) and checking balance are always free.</p>
             <div class="payload-grid">
               <div class="dark-slot">
-                <div class="dark-slot-bar">
-                  <span class="slot-accent">POST /mcp · JSON-RPC 2.0</span>
-                  <span>Stateless</span>
-                </div>
+                <div class="dark-slot-bar"><span class="slot-accent">POST /mcp · JSON-RPC 2.0</span><span>4 Live Tools</span></div>
                 <pre class="is-compact">${escHtml(mcpCallJson)}</pre>
               </div>
               <div class="dark-slot">
-                <div class="dark-slot-bar">
-                  <span class="slot-accent">GET /v1/account/balance</span>
-                  <span>Always $0.00</span>
-                </div>
+                <div class="dark-slot-bar"><span class="slot-accent">GET /v1/account/balance</span><span>Always $0.00</span></div>
                 <pre class="is-compact">${escHtml(`curl -s ${base}/v1/account/balance \\\n  -H "Authorization: Bearer ama_live_YOUR_KEY"\n\n# Response:\n{\n  "key_prefix": "ama_live_...",\n  "credits_remaining": 84,\n  "total_purchased": 85,\n  "total_consumed": 1\n}`)}</pre>
               </div>
             </div>
-          </section>
-
-          <section id="roadmap-scope" class="doc-block" aria-labelledby="h-roadmap">
-            <h2 id="h-roadmap">5. v1.0 Scope &amp; v1.1 Roadmap</h2>
-            <p>v1.0 covers CN/HK → US imports using published USITC HTSUS + CBP FY2027 rules; it excludes company-specific AD/CVD orders and does not replace a binding CBP ruling. Planned next endpoints (not yet live): <code class="inline-code">POST /v1/china-supplier-audit</code> and <code class="inline-code">POST /v1/ip-merch-sourcing-guard</code>.</p>
           </section>
         </div>
       </section>
@@ -802,25 +854,25 @@ export function renderDocsPage(runtime: AppRuntime): string {
             <p>Machine-readable Markdown via <code class="inline-code">Accept: text/markdown</code></p>
           </div>
           <ul class="rail-links">
-            <li><a class="rail-link" href="#request-schema">1. Request Schema<span>14 fields</span></a></li>
-            <li><a class="rail-link" href="#response-fields">2. Response Blocks<span>&lt;= 3 KB</span></a></li>
-            <li><a class="rail-link" href="#error-contract">3. Zero-Charge Errors<span>400–503</span></a></li>
-            <li><a class="rail-link" href="#mcp-protocol">4. MCP &amp; Balance<span>/mcp</span></a></li>
-            <li><a class="rail-link" href="#roadmap-scope">5. Scope &amp; Roadmap<span>v1.1</span></a></li>
+            <li><a class="rail-link" href="#tool-landed-cost">1. Landed Cost (v1.1)<span>1 cr</span></a></li>
+            <li><a class="rail-link" href="#tool-packaging-cliff">2. Packaging Cliff<span>1 cr</span></a></li>
+            <li><a class="rail-link" href="#tool-compliance-guard">3. US Compliance Guard<span>1 cr</span></a></li>
+            <li><a class="rail-link" href="#tool-supplier-audit">4. China Supplier Audit<span>2 cr</span></a></li>
+            <li><a class="rail-link" href="#error-contract">5. Zero-Charge &amp; MCP<span>/mcp</span></a></li>
           </ul>
         </section>
 
         <section class="rail-card" aria-labelledby="docs-buy-heading">
           <div class="rail-card-head">
             <h2 id="docs-buy-heading">Get an API Key</h2>
-            <p>Instant self-serve key claim after Stripe Checkout</p>
+            <p>One key works across all 4 APIs &amp; /mcp</p>
           </div>
           <div class="pack-row is-primary-pack">
             <div class="pack-top">
               <span class="pack-name">${escHtml(starter.name)}</span>
               <span class="price-val">$${escHtml(String(starter.priceUsd))}</span>
             </div>
-            <p class="pack-meta">${escHtml(String(starter.credits))} calls · $${escHtml(starter.unitPrice)} / call</p>
+            <p class="pack-meta">${escHtml(String(starter.credits))} credits · $${escHtml(starter.unitPrice)} / credit</p>
             <a class="btn-primary" ${renderLinkAttrs(starter.href, starter.external)}>${escHtml(starter.ctaLabel)}</a>
           </div>
           <a class="btn-secondary" href="/pricing">Compare All 3 Credit Packs</a>
@@ -832,9 +884,9 @@ export function renderDocsPage(runtime: AppRuntime): string {
             <p>Always free, zero auth required</p>
           </div>
           <ul class="rail-links">
-            <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1<span>JSON</span></a></li>
+            <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1<span>4 APIs</span></a></li>
             <li><a class="rail-link" href="/monid-connector.json">Monid Connector<span>JSON</span></a></li>
-            <li><a class="rail-link" href="/.well-known/webmcp.json">WebMCP Manifest<span>JSON</span></a></li>
+            <li><a class="rail-link" href="/.well-known/webmcp.json">WebMCP Manifest<span>6 Tools</span></a></li>
             <li><a class="rail-link" href="/llms.txt">LLMs Index<span>TEXT</span></a></li>
           </ul>
         </section>
@@ -843,9 +895,9 @@ export function renderDocsPage(runtime: AppRuntime): string {
 
   return renderShell({
     runtime,
-    title: 'API Reference — UnitCostLab Meta-API Studio',
+    title: 'API Reference — UnitCostLab 4-Tool Meta-API Studio',
     description:
-      'Complete REST, Streamable HTTP MCP, Schema, and Zero-Charge Error Contract reference for UnitCostLab CN–US Landed Cost Meta-API.',
+      'Complete REST and Streamable HTTP MCP reference for CN-US Landed Cost, Packaging Fee-Cliff Optimizer, US Product Compliance Guard, and China Supplier Sanctions Audit.',
     canonicalPath: '/docs',
     activeNav: 'docs',
     jsonLdScript,
@@ -857,27 +909,27 @@ const PRICING_FAQS: ReadonlyArray<{ question: string; answer: string }> = [
   {
     question: 'Am I ever charged for HTTP 400 validation errors, 429 rate limits, or 503 faults?',
     answer:
-      'No. Input validation runs before auth and payment gates, and credit debiting is strictly post-200. Every 400, 401, 402, 413, 429, and 503 response costs $0.00.',
+      'No. Input validation runs before auth and payment gates on all four endpoints, and credit debiting is strictly post-200. Every 400, 401, 402, 413, 429, and 503 response costs $0.00.',
   },
   {
-    question: 'How do I receive my ama_live_... API key after Stripe Checkout?',
+    question: 'How many credits does each of the four live endpoints consume?',
     answer:
-      'Stripe redirects straight to /checkout/success?session_id=... where your sealed key is claimed atomically after webhook confirmation and shown with ready-to-paste REST and MCP snippets.',
+      'CN-US Landed Cost, Packaging Fee-Cliff Optimizer, and US Product Compliance Guard cost 1 credit ($0.12 list) per HTTP 200 call. China Supplier Sanctions & R13 Audit costs 2 credits ($0.24 list) per HTTP 200 call.',
+  },
+  {
+    question: 'Does one API key work across all 4 REST endpoints and Remote MCP (/mcp)?',
+    answer:
+      'Yes. Pass Authorization: Bearer ama_live_... to any of the four /v1/* endpoints or to POST /mcp. Checking tools/list and GET /v1/account/balance is always free.',
   },
   {
     question: 'Do prepaid credits expire or require a monthly subscription?',
     answer:
-      'No subscription and no forced monthly expiry. Buy a one-time pack ($10, $49, or $199) and consume credits across both POST /v1/cn-us-landed-cost and Remote MCP /mcp.',
-  },
-  {
-    question: 'Does the same API key work for both REST and Remote MCP (/mcp)?',
-    answer:
-      'Yes. Pass Authorization: Bearer ama_live_... to either POST /v1/cn-us-landed-cost or POST /mcp. Checking tools/list and GET /v1/account/balance is always free.',
+      'No subscription and no forced monthly expiry. Buy a one-time pack ($10 = 85 credits, $49 = 460 credits, or $199 = 2,100 credits) and claim your sealed key immediately at /checkout/success.',
   },
   {
     question: 'What is the status of x402 Base USDC per-call payment?',
     answer:
-      'The x402 HTTP 402 middleware (eip155:8453 USDC $0.12 with Bazaar discovery) is built in and activates automatically whenever X402_ENABLED=true and a Base payout wallet is configured.',
+      'The x402 HTTP 402 middleware (eip155:8453 USDC $0.12 for #1–#3, $0.24 for #4, with Bazaar discovery) is built in and activates automatically whenever X402_ENABLED=true and a Base payout wallet is configured.',
   },
 ];
 
@@ -886,6 +938,7 @@ export function renderPricingPage(runtime: AppRuntime): string {
   const base = config.publicBaseUrl;
   const origin = normalizeOrigin(base);
   const packs = resolvePacks(runtime);
+  const scaleUnit = Number((STRIPE_CREDIT_PACKS.scale_2100!.priceUsd / STRIPE_CREDIT_PACKS.scale_2100!.credits).toFixed(4));
   const x402Status = config.x402.enabled ? `Live (${config.x402.network})` : 'Pending Base Payout Wallet';
 
   const jsonLdScript = renderJsonLdScript([
@@ -909,10 +962,10 @@ export function renderPricingPage(runtime: AppRuntime): string {
             <h3>${escHtml(pk.name)}</h3>
             <span class="price-val">$${escHtml(String(pk.priceUsd))}</span>
           </div>
-          <p class="pack-meta">${escHtml(pk.credits.toLocaleString('en-US'))} calls · $${escHtml(pk.unitPrice)}/call</p>
+          <p class="pack-meta">${escHtml(pk.credits.toLocaleString('en-US'))} credits · $${escHtml(pk.unitPrice)}/credit</p>
           <ul>
             <li>${escHtml(pk.note)}</li>
-            <li>REST &amp; Remote MCP (<code class="inline-code">/mcp</code>)</li>
+            <li>All 4 REST APIs &amp; Remote MCP (<code class="inline-code">/mcp</code>)</li>
             <li>Instant <code class="inline-code">ama_live_</code> key</li>
             <li>$0.00 on 400 / 429 / 503</li>
           </ul>
@@ -930,63 +983,74 @@ export function renderPricingPage(runtime: AppRuntime): string {
 
   const mainHtml = `<div class="layout-grid">
       <section class="stage-col ledger-stage" data-subject aria-labelledby="page-h1">
-        ${renderSealSvg(`API-7501 · $${config.endpointPriceUsd.toFixed(2)}/CALL · 400/503=$0`)}
+        ${renderSealSvg(`API-7501 · $0.12/CR · 400/503=$0`)}
         <div class="ledger-inner">
           <div class="stage-head">
             <h1 id="page-h1">Meta-API Pricing</h1>
-            <p class="stage-lead">One-time prepaid Stripe credit packs or pay-per-call settlement across four agent rails. Charged strictly on verified <code class="inline-code">HTTP 200</code> results — zero subscriptions, zero hidden seats.</p>
+            <p class="stage-lead">One prepaid credit balance covers all four live cross-border APIs and Remote MCP. Charged strictly on verified <code class="inline-code">HTTP 200</code> results — zero subscriptions, zero hidden seats.</p>
           </div>
 
           <section id="packs" class="doc-block" aria-labelledby="h-packs">
             <div class="section-bar">
               <h2 id="h-packs">1. Prepaid Credit Packs</h2>
-              <span class="mono-meta">List Rate $${escHtml(config.endpointPriceUsd.toFixed(2))} / call · Save up to 21%</span>
+              <span class="mono-meta">List Rate $0.12 / credit · Save up to 21%</span>
             </div>
             <div class="pricing-packs-grid">
               ${packCardsHtml}
             </div>
           </section>
 
-          <section id="channels" class="doc-block" aria-labelledby="h-channels">
-            <h2 id="h-channels">2. Four Settlement Channels</h2>
-            <p>One deterministic engine (<code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code>) exposed through four independent settlement shells.</p>
+          <section id="endpoint-rates" class="doc-block" aria-labelledby="h-rates">
+            <h2 id="h-rates">2. Credit Consumption Across All 4 Live APIs</h2>
+            <p>Shared ledger across REST and <code class="inline-code">/mcp</code> backed by USITC <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code> and official DHS/OFAC snapshots.</p>
             <div class="table-wrap">
               <table class="ledger-table">
                 <thead>
-                  <tr>
-                    <th>Channel</th>
-                    <th>Status</th>
-                    <th>Unit Price</th>
-                    <th>Auth / Discovery</th>
-                    <th>Best Fit</th>
-                  </tr>
+                  <tr><th>Endpoint</th><th>MCP Tool</th><th>Credits</th><th>List Rate</th><th>Scale Effective</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td data-label="Endpoint">POST /v1/cn-us-landed-cost</td><td class="is-block-mobile" data-label="MCP Tool">calculate_cn_us_landed_cost</td><td data-label="Credits" class="num-col">1</td><td data-label="List Rate" class="num-col">$0.12</td><td data-label="Scale Effective" class="num-col">$${escHtml(scaleUnit.toFixed(4))}</td></tr>
+                  <tr><td data-label="Endpoint">POST /v1/packaging-fee-cliff</td><td class="is-block-mobile" data-label="MCP Tool">check_packaging_fee_cliff</td><td data-label="Credits" class="num-col">1</td><td data-label="List Rate" class="num-col">$0.12</td><td data-label="Scale Effective" class="num-col">$${escHtml(scaleUnit.toFixed(4))}</td></tr>
+                  <tr><td data-label="Endpoint">POST /v1/us-compliance-guard</td><td class="is-block-mobile" data-label="MCP Tool">check_us_product_compliance</td><td data-label="Credits" class="num-col">1</td><td data-label="List Rate" class="num-col">$0.12</td><td data-label="Scale Effective" class="num-col">$${escHtml(scaleUnit.toFixed(4))}</td></tr>
+                  <tr><td data-label="Endpoint">POST /v1/china-supplier-audit</td><td class="is-block-mobile" data-label="MCP Tool">audit_china_supplier</td><td data-label="Credits" class="num-col">2</td><td data-label="List Rate" class="num-col">$0.24</td><td data-label="Scale Effective" class="num-col">$${escHtml((scaleUnit * 2).toFixed(4))}</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="channels" class="doc-block" aria-labelledby="h-channels">
+            <h2 id="h-channels">3. Four Settlement Channels</h2>
+            <div class="table-wrap">
+              <table class="ledger-table">
+                <thead>
+                  <tr><th>Channel</th><th>Status</th><th>Credit Rate</th><th>Auth / Discovery</th><th>Best Fit</th></tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td data-label="Channel">Stripe Prepaid Credits</td>
                     <td data-label="Status"><span class="status-live">■ Live</span></td>
-                    <td data-label="Unit Price" class="num-col">$0.0948–$0.1176</td>
+                    <td data-label="Credit Rate" class="num-col">$0.0948–$0.1176</td>
                     <td class="is-block-mobile" data-label="Auth / Discovery">Bearer ama_live_...</td>
                     <td class="is-block-mobile" data-label="Best Fit">Developers, SaaS backends, Claude/Cursor MCP</td>
                   </tr>
                   <tr>
                     <td data-label="Channel">Apify Standby PPE</td>
                     <td data-label="Status"><span class="status-live">■ Live</span></td>
-                    <td data-label="Unit Price" class="num-col">$0.1200</td>
+                    <td data-label="Credit Rate" class="num-col">$0.1200</td>
                     <td class="is-block-mobile" data-label="Auth / Discovery">Apify Actor Standby</td>
                     <td class="is-block-mobile" data-label="Best Fit">Apify Store workflows &amp; pay-per-event agents</td>
                   </tr>
                   <tr>
                     <td data-label="Channel">Monid Broker</td>
                     <td data-label="Status"><span class="status-live">■ Live</span></td>
-                    <td data-label="Unit Price" class="num-col">$0.1200</td>
+                    <td data-label="Credit Rate" class="num-col">$0.1200</td>
                     <td class="is-block-mobile" data-label="Auth / Discovery">/monid-connector.json</td>
                     <td class="is-block-mobile" data-label="Best Fit">Managed agent tool discovery &amp; settlement</td>
                   </tr>
                   <tr>
                     <td data-label="Channel">x402 Base USDC</td>
                     <td data-label="Status">${config.x402.enabled ? '<span class="status-live">■ Live</span>' : escHtml(x402Status)}</td>
-                    <td data-label="Unit Price" class="num-col">$0.1200 USDC</td>
+                    <td data-label="Credit Rate" class="num-col">$0.12 / $0.24 USDC</td>
                     <td class="is-block-mobile" data-label="Auth / Discovery">HTTP 402 (${escHtml(config.x402.network)})</td>
                     <td class="is-block-mobile" data-label="Best Fit">Zero-signup autonomous crypto-wallet agents</td>
                   </tr>
@@ -996,7 +1060,7 @@ export function renderPricingPage(runtime: AppRuntime): string {
           </section>
 
           <section id="faq" class="doc-block" aria-labelledby="h-faq">
-            <h2 id="h-faq">3. Billing &amp; Key Claim FAQ</h2>
+            <h2 id="h-faq">4. Billing &amp; Key Claim FAQ</h2>
             <dl class="faq-list">
               ${faqHtml}
             </dl>
@@ -1008,23 +1072,23 @@ export function renderPricingPage(runtime: AppRuntime): string {
         <section class="rail-card" aria-labelledby="pricing-guarantee-heading">
           <div class="rail-card-head">
             <h2 id="pricing-guarantee-heading">Zero-Charge Guarantee</h2>
-            <p>Built into server middleware &amp; golden test suite</p>
+            <p>Built into server middleware &amp; test suite</p>
           </div>
           <div class="contract-list">
             <div class="contract-row">
-              <span>POST /v1/cn-us-landed-cost (200)</span>
+              <span>#1–#3 (HTTP 200)</span>
               <span class="contract-ok">1 credit</span>
+            </div>
+            <div class="contract-row">
+              <span>#4 Supplier Audit (200)</span>
+              <span class="contract-ok">2 credits</span>
             </div>
             <div class="contract-row">
               <span>400 / 401 / 402 / 429 / 503</span>
               <span class="contract-zero">$0.00</span>
             </div>
             <div class="contract-row">
-              <span>GET /v1/account/balance</span>
-              <span class="contract-zero">$0.00</span>
-            </div>
-            <div class="contract-row">
-              <span>MCP tools/list &amp; /openapi.json</span>
+              <span>Balance &amp; MCP tools/list</span>
               <span class="contract-zero">$0.00</span>
             </div>
           </div>
@@ -1057,7 +1121,7 @@ export function renderPricingPage(runtime: AppRuntime): string {
     runtime,
     title: 'Pricing & Settlement Channels — UnitCostLab Meta-API Studio',
     description:
-      'Transparent prepaid Stripe credit packs ($10 / $49 / $199) and four settlement rails (Stripe, Apify PPE, Monid, x402 Base USDC) with strict zero-charge on errors.',
+      'Transparent prepaid Stripe credit packs ($10 / $49 / $199) covering all 4 live US-China trade APIs and Remote MCP with strict zero-charge on errors.',
     canonicalPath: '/pricing',
     activeNav: 'pricing',
     jsonLdScript,
@@ -1110,7 +1174,7 @@ export function renderCheckoutSuccessPage(runtime: AppRuntime, sessionIdParam = 
         <div class="ledger-inner">
           <div class="stage-head">
             <h1 id="page-h1">API Key Order Receipt</h1>
-            <p class="stage-lead">Self-serve credential claim for UnitCostLab CN/HK → US Landed Cost Meta-API &amp; Remote MCP (<code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code>). Served with <code class="inline-code">Cache-Control: no-store</code>.</p>
+            <p class="stage-lead">Self-serve credential claim for all four UnitCostLab Meta-APIs &amp; Remote MCP (<code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code>). Served with <code class="inline-code">Cache-Control: no-store</code>.</p>
           </div>
 
           <div id="claim-status" class="receipt-status" role="status" aria-live="polite">${escHtml(initialStatus)}</div>
@@ -1136,7 +1200,7 @@ export function renderCheckoutSuccessPage(runtime: AppRuntime, sessionIdParam = 
 
           <section class="doc-block" aria-labelledby="h-claim-quick">
             <h2 id="h-claim-quick">Immediate Verification Commands</h2>
-            <p>Once claimed, your key is active immediately across both REST and Streamable HTTP <code class="inline-code">/mcp</code>.</p>
+            <p>Once claimed, your key is active immediately across all 4 REST endpoints and Streamable HTTP <code class="inline-code">/mcp</code>.</p>
             <div class="payload-grid is-receipt">
               <div class="dark-slot">
                 <div class="dark-slot-bar">
@@ -1148,7 +1212,7 @@ export function renderCheckoutSuccessPage(runtime: AppRuntime, sessionIdParam = 
               <div class="dark-slot">
                 <div class="dark-slot-bar">
                   <span class="slot-accent">REMOTE MCP CONFIG</span>
-                  <span>POST /mcp</span>
+                  <span>POST /mcp (4 tools)</span>
                 </div>
                 <pre id="claim-mcp" class="is-compact">${escHtml(sampleMcp)}</pre>
               </div>
@@ -1161,11 +1225,7 @@ export function renderCheckoutSuccessPage(runtime: AppRuntime, sessionIdParam = 
             <div class="table-wrap">
               <table class="ledger-table">
                 <thead>
-                  <tr>
-                    <th>Stage</th>
-                    <th>HTTP Response</th>
-                    <th>What Happens</th>
-                  </tr>
+                  <tr><th>Stage</th><th>HTTP Response</th><th>What Happens</th></tr>
                 </thead>
                 <tbody>
                   <tr><td data-label="Stage">1. Webhook Settling</td><td data-label="HTTP Response">202 pending</td><td class="is-block-mobile" data-label="What Happens">Page automatically retries POST /v1/checkout/claim up to 6 times</td></tr>

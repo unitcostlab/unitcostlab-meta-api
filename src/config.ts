@@ -65,6 +65,13 @@ export interface AppConfig {
     maxBuckets: number;
   };
   cpscRecallsTimeoutMs: number;
+  supplierAudit: {
+    priceUsd: number;
+    maxUpstreamCostUsd: number;
+    tradeApiUrl: string;
+    tradeApiKey: string;
+    tradeApiTimeoutMs: number;
+  };
 }
 
 export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
@@ -129,6 +136,13 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
       maxBuckets: Math.min(2000, Math.max(100, Math.floor(envNum('RATE_LIMIT_MAX_BUCKETS', 1000)))),
     },
     cpscRecallsTimeoutMs: envNum('CPSC_RECALLS_TIMEOUT_MS', 1200),
+    supplierAudit: {
+      priceUsd: envNum('SUPPLIER_AUDIT_PRICE_USD', 0.24),
+      maxUpstreamCostUsd: envNum('SUPPLIER_AUDIT_MAX_UPSTREAM_COST_USD', 0.06),
+      tradeApiUrl: (process.env.SUPPLIER_TRADE_API_URL || '').trim(),
+      tradeApiKey: (process.env.SUPPLIER_TRADE_API_KEY || '').trim(),
+      tradeApiTimeoutMs: envNum('SUPPLIER_TRADE_API_TIMEOUT_MS', 2500),
+    },
   };
 
   return {
@@ -140,5 +154,6 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     stripeLinks: { ...base.stripeLinks, ...(overrides.stripeLinks ?? {}) },
     stripePaymentLinkIds: { ...base.stripePaymentLinkIds, ...(overrides.stripePaymentLinkIds ?? {}) },
     rateLimit: { ...base.rateLimit, ...(overrides.rateLimit ?? {}) },
+    supplierAudit: { ...base.supplierAudit, ...(overrides.supplierAudit ?? {}) },
   };
 }

@@ -1,27 +1,27 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "CN-US Tariff, Landed Cost & CPSC Compliance MCP (2026 HTSUS)",
-    "version": "1.0.0",
-    "description": "Deterministic 2026 China/Hong Kong to US landed cost, Section 301 (+12.5% 9903.05.31), CBP FY2027 MPF/HMF, volumetric freight, and CPSC/FDA/FCC PGA compliance API & Streamable HTTP MCP server."
+    "title": "UnitCostLab CN-US Tariff, FBA Cliff, Compliance & Supplier Audit MCP (2026)",
+    "version": "1.1.0",
+    "description": "Four deterministic 2026 China/Hong Kong to US sourcing & compliance APIs exposed via Standby REST and Streamable HTTP MCP (/mcp): Landed Cost & Tariffs (+R03/R04), FBA & UPS/FedEx Packaging Fee Cliff Optimizer, US Product Compliance & 2026-07 CPSC eFiling Guard, and China Supplier DHS UFLPA / OFAC SDN & R13 Proxy-Export Audit."
   },
   "paths": {
     "/health": {
       "get": {
-        "summary": "Health and 2026 HTSUS dataset readiness check",
+        "summary": "Health, 2026 HTSUS dataset & DHS UFLPA / OFAC sanctions snapshot readiness check",
         "operationId": "getHealth",
         "responses": {
           "200": {
-            "description": "Service is healthy and 2026 HTSUS dataset is loaded.",
+            "description": "Service is healthy and all 4 live tools, 2026 HTSUS dataset, and federal sanctions snapshot are loaded.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "ok": { "type": "boolean" },
+                    "status": { "type": "string" },
                     "service": { "type": "string" },
-                    "hts_release": { "type": "string" },
-                    "hts_records": { "type": "integer" }
+                    "version": { "type": "string" },
+                    "tools_live": { "type": "array", "items": { "type": "string" } }
                   }
                 }
               }
@@ -32,7 +32,7 @@
     },
     "/v1/cn-us-landed-cost": {
       "post": {
-        "summary": "Calculate 2026 CN/HK to US landed cost, stacked tariffs & CPSC/PGA red flags",
+        "summary": "Calculate 2026 CN/HK to US landed cost, stacked tariffs, R03 disambiguation & R04 transit tariff window (1 credit / $0.12)",
         "operationId": "calculateCnUsLandedCost",
         "requestBody": {
           "required": true,
@@ -42,46 +42,15 @@
                 "type": "object",
                 "required": ["unit_fob_usd", "quantity"],
                 "properties": {
-                  "hts_code": {
-                    "type": "string",
-                    "description": "6, 8, or 10-digit USITC HTSUS code (e.g. 9503.00.0073).",
-                    "example": "9503.00.0073"
-                  },
-                  "product_description": {
-                    "type": "string",
-                    "description": "Product description (5-400 chars) if hts_code is omitted."
-                  },
-                  "origin_country": {
-                    "type": "string",
-                    "enum": ["CN", "HK"],
-                    "default": "CN"
-                  },
-                  "destination_country": {
-                    "type": "string",
-                    "enum": ["US"],
-                    "default": "US"
-                  },
-                  "unit_fob_usd": {
-                    "type": "number",
-                    "example": 2.4
-                  },
-                  "quantity": {
-                    "type": "integer",
-                    "example": 500
-                  },
-                  "shipping_mode": {
-                    "type": "string",
-                    "enum": ["express_air", "air_freight", "ocean_lcl", "ocean_fcl"],
-                    "default": "express_air"
-                  },
-                  "freight_usd": {
-                    "type": "number",
-                    "nullable": true
-                  },
-                  "unit_weight_kg": {
-                    "type": "number",
-                    "example": 0.08
-                  },
+                  "hts_code": { "type": "string", "example": "9503.00.0073" },
+                  "product_description": { "type": "string" },
+                  "origin_country": { "type": "string", "enum": ["CN", "HK"], "default": "CN" },
+                  "destination_country": { "type": "string", "enum": ["US"], "default": "US" },
+                  "unit_fob_usd": { "type": "number", "example": 2.4 },
+                  "quantity": { "type": "integer", "example": 500 },
+                  "shipping_mode": { "type": "string", "enum": ["express_air", "air_freight", "ocean_lcl", "ocean_fcl"], "default": "express_air" },
+                  "freight_usd": { "type": "number", "nullable": true },
+                  "unit_weight_kg": { "type": "number", "example": 0.08 },
                   "carton_cm": {
                     "type": "object",
                     "properties": {
@@ -91,70 +60,138 @@
                     },
                     "example": { "length": 50, "width": 40, "height": 30 }
                   },
-                  "units_per_carton": {
-                    "type": "integer",
-                    "example": 100
-                  },
-                  "target_audience": {
-                    "type": "string",
-                    "enum": ["general", "children_under_12", "adult_collectible_14plus"],
-                    "default": "general"
-                  },
-                  "material_flags": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "enum": [
-                        "steel",
-                        "aluminum",
-                        "lithium_battery",
-                        "button_battery",
-                        "wireless_rf",
-                        "food_contact",
-                        "cosmetic_skin",
-                        "wood_plant"
-                      ]
-                    }
-                  },
-                  "include_cpsc_recalls": {
-                    "type": "boolean",
-                    "default": true
-                  }
+                  "units_per_carton": { "type": "integer", "example": 100 },
+                  "target_audience": { "type": "string", "enum": ["general", "children_under_12", "adult_collectible_14plus"], "default": "general" },
+                  "material_flags": { "type": "array", "items": { "type": "string" } },
+                  "include_cpsc_recalls": { "type": "boolean", "default": true },
+                  "etd_date": { "type": "string", "description": "Optional YYYY-MM-DD factory ETD for R04 transit tariff risk window" },
+                  "entry_date": { "type": "string", "description": "Optional YYYY-MM-DD US CBP entry date for R04 transit tariff risk window" }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": {
-            "description": "Structured 2026 CN-US landed cost and compliance report (charges 1 landed-cost-calc event).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "meta": { "type": "object" },
-                    "classification": { "type": "object" },
-                    "duty_stack": { "type": "object" },
-                    "customs_clearance": { "type": "object" },
-                    "logistics": { "type": "object" },
-                    "landed_cost_summary": { "type": "object" },
-                    "compliance_red_flags": { "type": "object" },
-                    "disclaimer": { "type": "string" }
-                  }
+          "200": { "description": "Structured 2026 CN-US landed cost report (charges 1 landed-cost-calc unit)." },
+          "400": { "description": "Validation error or unsupported corridor (never charged)." }
+        }
+      }
+    },
+    "/v1/packaging-fee-cliff": {
+      "post": {
+        "summary": "Optimize 2026 US Amazon FBA size tier & UPS/FedEx Ground AHS/LPS packaging cliffs (1 credit / $0.12)",
+        "operationId": "checkPackagingFeeCliff",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "length_cm": { "type": "number", "example": 44.5 },
+                  "width_cm": { "type": "number", "example": 34.0 },
+                  "height_cm": { "type": "number", "example": 20.8 },
+                  "length_in": { "type": "number" },
+                  "width_in": { "type": "number" },
+                  "height_in": { "type": "number" },
+                  "unit_weight_kg": { "type": "number", "example": 1.4 },
+                  "unit_weight_lb": { "type": "number" },
+                  "channels": {
+                    "type": "array",
+                    "items": { "type": "string", "enum": ["amazon_fba_us", "ups_ground", "fedex_ground"] }
+                  },
+                  "unit_price_usd": { "type": "number", "default": 25, "example": 29.99 },
+                  "zone": { "type": "string", "enum": ["2", "3_4", "5_6", "7_8"], "default": "5_6" },
+                  "annual_units": { "type": "integer", "default": 10000, "example": 12000 },
+                  "tolerance_mm": { "type": "number", "default": 2 },
+                  "min_inner_mm": {
+                    "type": "object",
+                    "properties": {
+                      "length": { "type": "number" },
+                      "width": { "type": "number" },
+                      "height": { "type": "number" }
+                    }
+                  },
+                  "include_fba_fuel_surcharge": { "type": "boolean", "default": true },
+                  "is_peak_season": { "type": "boolean", "default": false }
                 }
               }
             }
-          },
-          "400": {
-            "description": "Validation error or unsupported corridor (never charged)."
           }
+        },
+        "responses": {
+          "200": { "description": "FBA & UPS/FedEx cliff diagnosis with reverse-tolerance trim recommendations (charges 1 unit)." },
+          "400": { "description": "Validation error (never charged)." }
+        }
+      }
+    },
+    "/v1/us-compliance-guard": {
+      "post": {
+        "summary": "Audit 2026-07 CPSC eFiling, CPC/GCC/FCC/UN38.3/FDA certificates, UPC check digit & CPSC recalls (1 credit / $0.12)",
+        "operationId": "checkUsProductCompliance",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["product_description"],
+                "properties": {
+                  "product_description": { "type": "string", "example": "14+ collectible trading card booster box with acrylic deck holder and magnetic clasp" },
+                  "hts_code": { "type": "string", "example": "9504.40.0000" },
+                  "upc": { "type": "string", "example": "019621412345" },
+                  "brand": { "type": "string" },
+                  "model": { "type": "string" },
+                  "target_audience": { "type": "string", "enum": ["general", "children_under_12", "adult_collectible_14plus"], "default": "general" },
+                  "material_flags": { "type": "array", "items": { "type": "string" } },
+                  "sales_channel": { "type": "string", "enum": ["amazon_us", "shopify_us", "tiktok_shop_us", "general_import"], "default": "amazon_us" },
+                  "include_cpsc_recalls": { "type": "boolean", "default": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "2026 US compliance gate checklist, eFiling status & CPSC recall audit (charges 1 unit)." },
+          "400": { "description": "Validation error (never charged)." }
+        }
+      }
+    },
+    "/v1/china-supplier-audit": {
+      "post": {
+        "summary": "Screen China/HK supplier against DHS UFLPA & OFAC SDN, verify GB 32100 USCC & R13 proxy-export risk (2 credits / $0.24)",
+        "operationId": "auditChinaSupplier",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["supplier_name"],
+                "properties": {
+                  "supplier_name": { "type": "string", "example": "东莞市华创精密模塑制造有限公司" },
+                  "supplier_name_en": { "type": "string", "example": "Dongguan Huachuang Precision Molding Manufacturing Co., Ltd." },
+                  "uscc": { "type": "string", "example": "91441900MA51ABCD10" },
+                  "city_or_address": { "type": "string", "example": "Dongguan, Guangdong" },
+                  "business_scope": { "type": "string" },
+                  "product_category": { "type": "string", "example": "molding" },
+                  "claimed_certifications": { "type": "array", "items": { "type": "string" } },
+                  "claimed_direct_us_exports": { "type": "boolean", "default": false },
+                  "provided_bol_count": { "type": "integer", "nullable": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Sanctions screening, USCC verification, factory/trader profile & R13 audit (charges 2 units)." },
+          "400": { "description": "Validation error (never charged)." }
         }
       }
     },
     "/mcp": {
       "post": {
-        "summary": "Streamable HTTP Model Context Protocol (MCP) endpoint exposing calculate_cn_us_landed_cost",
+        "summary": "Streamable HTTP MCP endpoint exposing all 4 live tools (calculate_cn_us_landed_cost, check_packaging_fee_cliff, check_us_product_compliance, audit_china_supplier)",
         "operationId": "callMcpEndpoint",
         "requestBody": {
           "required": true,
@@ -173,9 +210,7 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "JSON-RPC 2.0 MCP response."
-          }
+          "200": { "description": "JSON-RPC 2.0 MCP response." }
         }
       }
     }

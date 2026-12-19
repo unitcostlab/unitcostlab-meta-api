@@ -542,6 +542,14 @@ export class CreditLedger {
    * Atomically debit 1 credit AFTER a successful HTTP 200 response is built.
    */
   debitOneByRawKey(rawKey: string, requestId: string): DebitResult {
+    return this.debitCreditsByRawKey(rawKey, 1, requestId, 'api_debit');
+  }
+
+  /**
+   * Atomically debit N credits AFTER a successful HTTP 200 / MCP response is built.
+   */
+  debitCreditsByRawKey(rawKey: string, credits: number, requestId: string, source = 'api_debit'): DebitResult {
+    const amount = Math.max(1, Math.floor(credits));
     const keyHash = hashApiKey(rawKey);
     const now = new Date().toISOString();
 
@@ -554,30 +562,30 @@ export class CreditLedger {
         this.db.exec('ROLLBACK');
         return { ok: false, creditsRemaining: 0, reason: 'INVALID_KEY' };
       }
-      if (Number(row.credits_remaining) < 1) {
+      if (Number(row.credits_remaining) < amount) {
         this.db.exec('ROLLBACK');
-        return { ok: false, creditsRemaining: 0, reason: 'INSUFFICIENT_CREDITS' };
+        return { ok: false, creditsRemaining: Number(row.credits_remaining), reason: 'INSUFFICIENT_CREDITS' };
       }
 
       this.db
         .prepare(
           `UPDATE api_accounts
-           SET credits_remaining = credits_remaining - 1,
-               total_consumed = total_consumed + 1,
+           SET credits_remaining = credits_remaining - ?,
+               total_consumed = total_consumed + ?,
                updated_at = ?
-           WHERE api_key_hash = ? AND credits_remaining >= 1`,
+           WHERE api_key_hash = ? AND credits_remaining >= ?`,
         )
-        .run(now, keyHash);
+        .run(amount, amount, now, keyHash, amount);
 
       this.db
         .prepare(
           `INSERT INTO credit_events (event_id, api_key_hash, delta_credits, source, amount_usd, created_at)
-           VALUES (?, ?, -1, 'api_debit', 0, ?)`,
+           VALUES (?, ?, ?, ?, 0, ?)`,
         )
-        .run(`debit_${requestId}`, keyHash, now);
+        .run(`debit_${requestId}`, keyHash, -amount, source, now);
 
       this.db.exec('COMMIT');
-      return { ok: true, creditsRemaining: Number(row.credits_remaining) - 1 };
+      return { ok: true, creditsRemaining: Number(row.credits_remaining) - amount };
     } catch (err) {
       try {
         this.db.exec('ROLLBACK');

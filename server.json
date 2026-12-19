@@ -1,14 +1,14 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.unitcostlab.api/cn-us-landed-cost",
-  "title": "UnitCostLab CN/HK to US Landed Cost & Tariff MCP",
-  "description": "2026 China/HK to US landed cost, Section 301 tariffs, CBP MPF/HMF, freight & CPSC red flags.",
+  "title": "UnitCostLab CN-US Tariff, FBA Cliff, Compliance & Supplier Audit MCP",
+  "description": "4 deterministic CN-US sourcing tools: 2026 tariffs, FBA/UPS cliffs, CPSC eFiling & UFLPA audit.",
   "websiteUrl": "https://api.unitcostlab.com",
   "repository": {
     "url": "https://github.com/unitcostlab/unitcostlab-meta-api",
     "source": "github"
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "remotes": [
     {
       "type": "streamable-http",

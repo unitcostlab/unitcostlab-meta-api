@@ -1,0 +1,48 @@
+{
+  "version": "2026-cn-supplier-audit-v1",
+  "effective_as_of": "2026-12-20",
+  "uscc_registration_authorities": {
+    "1": "Institution Organization Bureau",
+    "5": "Ministry of Civil Affairs",
+    "9": "Market Supervision Administration (AMR / Commercial Enterprise)",
+    "Y": "Other Registration Authority"
+  },
+  "uscc_entity_types_amr": {
+    "1": "Enterprise (Company / Factory / Trading Co.)",
+    "2": "Individual Business (Getihu / Small Workshop)",
+    "3": "Farmers' Professional Cooperative"
+  },
+  "factory_positive_signals": [
+    { "pattern": "制造|实业|精密|模塑|注塑|五金|印刷|包装厂|玩具厂|工艺品厂|塑胶|电子厂|科技制造|工业|制衣|纺织|陶瓷厂|家具厂", "weight": 26, "signal": "CN_FACTORY_LEGAL_NAME" },
+    { "pattern": "\\b(manufacturing|factory|industrial|molding|plastics|hardware|printing|packaging|garment|textile|precision|foundry|workshop)\\b", "weight": 22, "signal": "EN_FACTORY_LEGAL_NAME" },
+    { "pattern": "生产|加工|制造|组装|注塑|压铸|开模|印刷|织造|OEM|ODM", "weight": 20, "signal": "BUSINESS_SCOPE_PRODUCTION" },
+    { "pattern": "ISO\\s*9001|BSCI|SEDEX|SMETA|ICTI|FSC|GMP|UL\\s*factory", "weight": 15, "signal": "FACTORY_AUDIT_CERTIFICATION" }
+  ],
+  "trader_positive_signals": [
+    { "pattern": "贸易|进出口|供应链|跨境|电商|电子商务|商贸|国际贸易|工贸|百货|经营部|采购代理", "weight": 24, "signal": "CN_TRADING_LEGAL_NAME" },
+    { "pattern": "\\b(trading|import\\s*&?\\s*export|supply\\s*chain|e-?commerce|merchandise|sourcing|international\\s+trade|general\\s+merchandise)\\b", "weight": 24, "signal": "EN_TRADING_LEGAL_NAME" },
+    { "pattern": "批发|零售|互联网销售|货物进出口|技术进出口|销售代理|国内贸易代理", "weight": 16, "signal": "BUSINESS_SCOPE_TRADING_ONLY" },
+    { "pattern": "住宅|写字楼|大厦|商务中心|广场|室|Suite|Room\\s+\\d+|Tower|Plaza|CBD", "weight": 14, "signal": "OFFICE_ADDRESS_NOT_PLANT" }
+  ],
+  "industrial_belts": [
+    { "city_pattern": "深圳|shenzhen", "province": "Guangdong", "categories": ["electronics", "consumer_tech", "power_bank", "wireless", "audio", "led", "accessories", "3d_printing", "packaging"] },
+    { "city_pattern": "东莞|dongguan", "province": "Guangdong", "categories": ["toys", "plush", "vinyl_figure", "blind_box", "molding", "plastics", "packaging", "hardware", "electronics", "furniture"] },
+    { "city_pattern": "汕头|澄海|shantou|chenghai", "province": "Guangdong", "categories": ["toys", "plastic_toys", "building_blocks", "collectibles", "rc_toys"] },
+    { "city_pattern": "广州|番禺|白云|guangzhou", "province": "Guangdong", "categories": ["apparel", "cosmetics", "skincare", "bags", "leather", "jewelry", "printing", "packaging", "beauty"] },
+    { "city_pattern": "佛山|顺德|foshan|shunde", "province": "Guangdong", "categories": ["furniture", "appliances", "ceramics", "lighting", "aluminum", "building_materials"] },
+    { "city_pattern": "义乌|金华|yiwu|jinhua", "province": "Zhejiang", "categories": ["small_commodities", "jewelry", "crafts", "stationery", "party", "acrylic", "plush", "packaging", "trading_hub"] },
+    { "city_pattern": "温州|苍南|龙港|wenzhou|longgang|cangnan", "province": "Zhejiang", "categories": ["printing", "trading_cards", "packaging", "badges", "acrylic", "bags", "eyewear", "valves", "electrical"] },
+    { "city_pattern": "宁波|慈溪|余姚|ningbo|cixi|yuyao", "province": "Zhejiang", "categories": ["appliances", "plastics", "molding", "stationery", "hardware", "auto_parts", "kitchenware"] },
+    { "city_pattern": "杭州|绍兴|柯桥|hangzhou|shaoxing", "province": "Zhejiang", "categories": ["textiles", "apparel", "home_textile", "silk", "packaging"] },
+    { "city_pattern": "扬州|苏州|昆山|南通|yangzhou|suzhou|nantong", "province": "Jiangsu", "categories": ["plush", "stuffed_toys", "home_textile", "bedding", "electronics", "precision_machining"] },
+    { "city_pattern": "泉州|晋江|厦门|quanzhou|jinjiang|xiamen", "province": "Fujian", "categories": ["footwear", "apparel", "bags", "stone", "outdoor", "packaging"] },
+    { "city_pattern": "青岛|临沂|潍坊|qingdao|linyi", "province": "Shandong", "categories": ["eyelashes", "beauty", "jewelry", "wood", "hardware", "packaging", "tires"] },
+    { "city_pattern": "保定|白沟|沧州|baoding|baigou", "province": "Hebei", "categories": ["bags", "luggage", "plush", "hardware", "glassware"] },
+    { "city_pattern": "香港|hong\\s*kong", "province": "Hong Kong SAR", "categories": ["trading_hub", "holding_company", "export_billing_entity"] }
+  ],
+  "r13_proxy_export_verification_checklist": [
+    "Request a recent China VAT special invoice (增值税专用发票) or official enterprise credit report (国家企业信用信息公示系统) matching the exact RMB/USD beneficiary name.",
+    "Verify whether shipments leave China via an export agent / trading company (买单出口或代理出口) — lack of direct US Bill of Lading records is common for genuine tier-2 factories without an I/E license.",
+    "Ask for live video walkthrough showing factory signage, production machinery, and utility bill/lease matching the registered plant address (avoid CBD office-only entities claiming direct manufacturing)."
+  ]
+}

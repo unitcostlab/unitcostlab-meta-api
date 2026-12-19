@@ -1,11 +1,19 @@
 import type { Env, Hono } from 'hono';
 import { webGeo, webMarkdown, webSeo } from '../../workbench_kit/index.mjs';
 import type { AppRuntime } from '../core/runtime.js';
-import { CN_US_LANDED_COST_INPUT_JSON_SCHEMA } from '../shells/monid-connector.js';
+import {
+  CHINA_SUPPLIER_AUDIT_INPUT_JSON_SCHEMA,
+  CN_US_LANDED_COST_INPUT_JSON_SCHEMA,
+  PACKAGING_FEE_CLIFF_INPUT_JSON_SCHEMA,
+  US_COMPLIANCE_GUARD_INPUT_JSON_SCHEMA,
+} from '../shells/monid-connector.js';
+import { SUPPLIER_AUDIT_SEO_METADATA } from '../tools/china-supplier-audit/schema.js';
 import { TOOL_SEO_METADATA } from '../tools/cn-us-landed-cost/schema.js';
+import { PACKAGING_CLIFF_SEO_METADATA } from '../tools/packaging-fee-cliff/schema.js';
+import { COMPLIANCE_GUARD_SEO_METADATA } from '../tools/us-compliance-guard/schema.js';
 import { CHECKOUT_JS, FAVICON_SVG, PORTAL_CSS, PORTAL_JS } from './assets.js';
 import { renderDocsMarkdown, renderHomeMarkdown, renderPricingMarkdown } from './markdown.js';
-import { computePortalPresets, type ComputedPortalPreset } from './presets.js';
+import { computePortalShowcase, type PortalShowcaseData } from './presets.js';
 import {
   renderCheckoutSuccessPage,
   renderDocsPage,
@@ -37,33 +45,31 @@ export function registerPortalRoutes<E extends Env>(
   runtime: AppRuntime,
   buildRootDiscoveryJson: () => Record<string, unknown>,
 ): void {
-  const { config, htsStore } = runtime;
+  const { config, htsStore, sanctionsStore } = runtime;
   const origin = webGeo.normalizeOrigin(config.publicBaseUrl);
 
-  // Precompute deterministic golden presets once at startup (zero external I/O, bounded to 3 presets)
-  let presetsCache: ComputedPortalPreset[] | null = null;
-  let presetsInFlight: Promise<ComputedPortalPreset[]> | null = null;
+  // Precompute deterministic golden presets & 4-tool live samples once at startup (zero external I/O)
+  let showcaseCache: PortalShowcaseData | null = null;
+  let showcaseInFlight: Promise<PortalShowcaseData> | null = null;
 
-  const ensurePresets = async (): Promise<ComputedPortalPreset[]> => {
-    if (presetsCache) return presetsCache;
-    if (!presetsInFlight) {
-      presetsInFlight = computePortalPresets(runtime)
+  const ensureShowcase = async (): Promise<PortalShowcaseData> => {
+    if (showcaseCache) return showcaseCache;
+    if (!showcaseInFlight) {
+      showcaseInFlight = computePortalShowcase(runtime)
         .then((items) => {
-          presetsCache = items;
+          showcaseCache = items;
           return items;
         })
         .catch((err) => {
-          presetsInFlight = null;
+          showcaseInFlight = null;
           throw err;
         });
     }
-    return presetsInFlight;
+    return showcaseInFlight;
   };
 
-  // Warm deterministic presets immediately at app creation without risking unhandled rejection if closed early
-  void ensurePresets().catch(() => undefined);
+  void ensureShowcase().catch(() => undefined);
 
-  // Pre-build bounded static SEO / GEO / WebMCP discovery documents once per app instance
   const robotsTxt = webSeo.robots(origin, ['/metrics', '/webhooks/', '/checkout/'], {
     rules: [
       {
@@ -84,24 +90,44 @@ export function registerPortalRoutes<E extends Env>(
     origin,
     title: 'UnitCostLab Meta-API Studio',
     summary: [
-      `Deterministic CN/HK -> US landed cost, 2026 HTSUS + Section 301 + CBP FY2027 MPF/HMF & CPSC compliance Meta-API and Remote MCP server (${htsStore.meta.releaseName}, ${htsStore.meta.recordCount.toLocaleString('en-US')} HTS rows).`,
-      'Pay strictly on HTTP 200 ($0.12 list, down to $0.0948/call prepaid); HTTP 400/401/402/413/429/503 are always $0.00.',
+      `Four production CN/HK -> US trade, packaging fee-cliff, US compliance & China supplier audit APIs and Remote MCP server (${htsStore.meta.releaseName} with ${htsStore.meta.recordCount.toLocaleString('en-US')} USITC rows + ${sanctionsStore.totalEntries.toLocaleString('en-US')} official DHS UFLPA & OFAC SDN records).`,
+      'Pay strictly on HTTP 200 (1 credit = $0.12 list for Landed Cost / Packaging Cliff / US Compliance; 2 credits = $0.24 list for China Supplier Audit); HTTP 400/401/402/413/429/503 are always $0.00.',
     ],
     citationRule:
-      'Cite live USITC schedule version and CBP FY2027 figures from /healthz or /v1/cn-us-landed-cost. Endpoints marked PLANNED are roadmap items and not yet live.',
+      'Cite live USITC schedule version, 2026 FBA/UPS/FedEx fee-cliff rules, 2026-07-08 CPSC eFiling rules, and DHS/OFAC sanctions snapshot metadata directly from /healthz or tool responses.',
     sections: [
       {
-        heading: 'Live Endpoints & Documentation',
+        heading: 'Four Live Production APIs & MCP Tools',
         items: [
           {
-            title: 'Meta-API Studio & Payload Inspector',
+            title: '#1 CN-US Landed Cost & Tariff (v1.1: R03 + R04)',
+            url: TOOL_SEO_METADATA.routePath,
+            description: 'POST (1 credit / $0.12) · MCP: calculate_cn_us_landed_cost · 2026 HTSUS + Sec 301/232 + CBP FY2027 MPF/HMF + R03 HTS disambiguation + R04 transit tariff window.',
+          },
+          {
+            title: '#2 Packaging Fee-Cliff Reverse Optimizer',
+            url: PACKAGING_CLIFF_SEO_METADATA.routePath,
+            description: 'POST (1 credit / $0.12) · MCP: check_packaging_fee_cliff · 2026 US FBA size tiers & UPS/FedEx AHS/LPS reverse mm trim with bulge tolerance & weight-lock guard.',
+          },
+          {
+            title: '#3 US Product Compliance & CPSC eFiling Guard',
+            url: COMPLIANCE_GUARD_SEO_METADATA.routePath,
+            description: 'POST (1 credit / $0.12) · MCP: check_us_product_compliance · Mandatory 2026-07-08 CPSC eFiling, CPC/GCC/Reese’s Law/FCC/UN38.3/MoCRA checklist, Amazon TCG appeal trap & CPSC recalls.',
+          },
+          {
+            title: '#4 China Supplier Audit (UFLPA / OFAC + R13)',
+            url: SUPPLIER_AUDIT_SEO_METADATA.routePath,
+            description: 'POST (2 credits / $0.24) · MCP: audit_china_supplier · Official DHS UFLPA & OFAC SDN screening (<5ms), GB 32100 USCC validator, 14 China industrial belts & R13 proxy-export protocol.',
+          },
+          {
+            title: 'Meta-API Studio & Live Payload Inspector',
             url: '/',
-            description: 'Live golden samples, code snippets, and full product registry (supports Accept: text/markdown)',
+            description: 'Live golden samples for all 4 tools, code snippets & full registry (supports Accept: text/markdown)',
           },
           {
             title: 'API & MCP Reference',
             url: '/docs',
-            description: 'Request schema, <= 3 KB response blocks, zero-charge status contract, and /mcp JSON-RPC examples',
+            description: 'Schemas, zero-charge status contract, and /mcp JSON-RPC examples for all 4 tools',
           },
           {
             title: 'Pricing & Four Settlement Channels',
@@ -111,22 +137,17 @@ export function registerPortalRoutes<E extends Env>(
           {
             title: 'OpenAPI 3.1 Specification',
             url: '/openapi.json',
-            description: 'Machine-readable schema for POST /v1/cn-us-landed-cost and /health',
+            description: 'Machine-readable schema for all 4 POST endpoints, /v1/account/balance, and /health',
           },
           {
             title: 'Monid Provider Connector Manifest',
             url: '/monid-connector.json',
-            description: 'Agent marketplace discovery manifest with charge_on_200_only billing policy',
+            description: '4-tool agent marketplace manifest with charge_on_200_only billing policy',
           },
           {
             title: 'WebMCP Tool Manifest',
             url: '/.well-known/webmcp.json',
-            description: 'Read-only WebMCP tool declarations for browser and autonomous agent runtimes',
-          },
-          {
-            title: 'Health & Active USITC Schedule',
-            url: '/healthz',
-            description: 'Live HTS schedule release name, record count, and active billing channels',
+            description: 'Read-only WebMCP tool declarations for all 4 paid tools + balance + health',
           },
         ],
       },
@@ -153,6 +174,30 @@ export function registerPortalRoutes<E extends Env>(
         inputSchema: JSON.parse(JSON.stringify(CN_US_LANDED_COST_INPUT_JSON_SCHEMA)) as Record<string, unknown>,
       },
       {
+        name: PACKAGING_CLIFF_SEO_METADATA.mcpName,
+        description: PACKAGING_CLIFF_SEO_METADATA.description,
+        endpoint: PACKAGING_CLIFF_SEO_METADATA.routePath,
+        method: 'POST',
+        readOnly: true,
+        inputSchema: JSON.parse(JSON.stringify(PACKAGING_FEE_CLIFF_INPUT_JSON_SCHEMA)) as Record<string, unknown>,
+      },
+      {
+        name: COMPLIANCE_GUARD_SEO_METADATA.mcpName,
+        description: COMPLIANCE_GUARD_SEO_METADATA.description,
+        endpoint: COMPLIANCE_GUARD_SEO_METADATA.routePath,
+        method: 'POST',
+        readOnly: true,
+        inputSchema: JSON.parse(JSON.stringify(US_COMPLIANCE_GUARD_INPUT_JSON_SCHEMA)) as Record<string, unknown>,
+      },
+      {
+        name: SUPPLIER_AUDIT_SEO_METADATA.mcpName,
+        description: SUPPLIER_AUDIT_SEO_METADATA.description,
+        endpoint: SUPPLIER_AUDIT_SEO_METADATA.routePath,
+        method: 'POST',
+        readOnly: true,
+        inputSchema: JSON.parse(JSON.stringify(CHINA_SUPPLIER_AUDIT_INPUT_JSON_SCHEMA)) as Record<string, unknown>,
+      },
+      {
         name: 'check_account_balance',
         description: 'Check remaining prepaid Stripe API credits using Authorization: Bearer ama_live_... (always free).',
         endpoint: '/v1/account/balance',
@@ -162,7 +207,7 @@ export function registerPortalRoutes<E extends Env>(
       },
       {
         name: 'check_service_health',
-        description: 'Inspect service readiness, active USITC HTSUS release metadata, and enabled settlement channels.',
+        description: 'Inspect service readiness, active USITC HTSUS release metadata, and DHS/OFAC sanctions snapshot count.',
         endpoint: '/healthz',
         method: 'GET',
         readOnly: true,
@@ -171,7 +216,7 @@ export function registerPortalRoutes<E extends Env>(
     ],
   });
 
-  // --- Immutable Compiled Static Assets (zero sync disk I/O) ---
+  // --- Immutable Compiled Static Assets ---
   app.get('/assets/portal.css', (c) => {
     c.header('Content-Type', 'text/css; charset=utf-8');
     c.header('Cache-Control', IMMUTABLE_CACHE);
@@ -220,7 +265,6 @@ export function registerPortalRoutes<E extends Env>(
     return c.json(webMcpManifest);
   });
 
-  // --- Official MCP Registry HTTP Domain Proof (public key record from env) ---
   app.get('/.well-known/mcp-registry-auth', (c) => {
     const record = process.env.MCP_REGISTRY_AUTH_RECORD?.trim();
     if (!record) return c.text('Not Found', 404);
@@ -229,7 +273,7 @@ export function registerPortalRoutes<E extends Env>(
     return c.body(record);
   });
 
-  // --- Three-Way Content Negotiation on GET / (JSON default for machine clients | HTML for browsers | Markdown for AI Agents) ---
+  // --- Three-Way Content Negotiation on GET / ---
   app.get('/', async (c) => {
     const forceJson = c.req.query('format') === 'json';
     const accept = c.req.header('accept') || '';
@@ -241,15 +285,14 @@ export function registerPortalRoutes<E extends Env>(
       return c.json(buildRootDiscoveryJson());
     }
 
-    const presets = await ensurePresets();
-    const htmlRes = buildHtmlResponse(renderHomePage(runtime, presets), PUBLIC_HTML_CACHE);
+    const showcase = await ensureShowcase();
+    const htmlRes = buildHtmlResponse(renderHomePage(runtime, showcase), PUBLIC_HTML_CACHE);
     return webMarkdown.negotiate(c.req.raw, htmlRes, {
       isPublic: true,
-      markdown: () => renderHomeMarkdown(runtime, presets),
+      markdown: () => renderHomeMarkdown(runtime, showcase),
     });
   });
 
-  // --- Public Documentation & Pricing Pages (HTML + Accept: text/markdown) ---
   app.get('/docs', (c) => {
     const htmlRes = buildHtmlResponse(renderDocsPage(runtime), PUBLIC_HTML_CACHE);
     return webMarkdown.negotiate(c.req.raw, htmlRes, {
@@ -266,7 +309,6 @@ export function registerPortalRoutes<E extends Env>(
     });
   });
 
-  // --- Stripe Self-Serve Receipt Page (strict CSP, zero inline style/script, Cache-Control: no-store) ---
   app.get('/checkout/success', (c) => {
     const sessionId = c.req.query('session_id') || '';
     return buildHtmlResponse(renderCheckoutSuccessPage(runtime, sessionId), 'no-store');

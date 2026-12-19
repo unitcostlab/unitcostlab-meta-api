@@ -4,10 +4,19 @@ import { bazaarResourceServerExtension, declareDiscoveryExtension } from '@x402/
 import { paymentMiddleware, x402ResourceServer } from '@x402/hono';
 import type { MiddlewareHandler } from 'hono';
 import type { AppConfig } from '../config.js';
+import { SUPPLIER_AUDIT_SEO_METADATA } from '../tools/china-supplier-audit/schema.js';
 import { TOOL_SEO_METADATA } from '../tools/cn-us-landed-cost/schema.js';
+import { PACKAGING_CLIFF_SEO_METADATA } from '../tools/packaging-fee-cliff/schema.js';
+import { COMPLIANCE_GUARD_SEO_METADATA } from '../tools/us-compliance-guard/schema.js';
 import {
+  CHINA_SUPPLIER_AUDIT_INPUT_JSON_SCHEMA,
+  CHINA_SUPPLIER_AUDIT_OUTPUT_EXAMPLE,
   CN_US_LANDED_COST_INPUT_JSON_SCHEMA,
   CN_US_LANDED_COST_OUTPUT_EXAMPLE,
+  PACKAGING_FEE_CLIFF_INPUT_JSON_SCHEMA,
+  PACKAGING_FEE_CLIFF_OUTPUT_EXAMPLE,
+  US_COMPLIANCE_GUARD_INPUT_JSON_SCHEMA,
+  US_COMPLIANCE_GUARD_OUTPUT_EXAMPLE,
 } from './monid-connector.js';
 
 export interface CreateX402Options {
@@ -15,42 +24,92 @@ export interface CreateX402Options {
   syncFacilitatorOnStart?: boolean;
 }
 
-export function buildX402RoutesConfig(config: AppConfig): RoutesConfig {
-  const priceTag = `$${config.endpointPriceUsd.toFixed(2)}`;
-
+function buildRouteEntry(params: {
+  config: AppConfig;
+  priceUsd: number;
+  serviceName: string;
+  description: string;
+  tags: readonly string[];
+  inputExample: Record<string, unknown>;
+  inputSchema: Record<string, unknown>;
+  outputExample: Record<string, unknown>;
+}) {
+  const { config, priceUsd, serviceName, description, tags, inputExample, inputSchema, outputExample } = params;
+  const priceTag = `$${priceUsd.toFixed(2)}`;
   const discoveryExtensions = declareDiscoveryExtension({
     bodyType: 'json',
-    input: TOOL_SEO_METADATA.inputExample as Record<string, unknown>,
-    inputSchema: CN_US_LANDED_COST_INPUT_JSON_SCHEMA as Record<string, unknown>,
-    output: {
-      example: CN_US_LANDED_COST_OUTPUT_EXAMPLE as Record<string, unknown>,
-    },
+    input: inputExample,
+    inputSchema,
+    output: { example: outputExample },
   });
 
   return {
-    [`POST ${TOOL_SEO_METADATA.routePath}`]: {
-      accepts: {
-        scheme: 'exact',
-        price: priceTag,
-        network: config.x402.network,
-        payTo: config.x402.payTo,
-      },
-      description: TOOL_SEO_METADATA.description,
-      mimeType: 'application/json',
-      serviceName: 'US-China Landed Cost & Tariff Engine',
-      tags: [...TOOL_SEO_METADATA.tags],
-      extensions: discoveryExtensions,
-      unpaidResponseBody: () => ({
-        contentType: 'application/json',
-        body: {
-          error: 'PAYMENT_REQUIRED',
-          message: `Pay ${priceTag} USDC on ${config.x402.network} via x402 PAYMENT-SIGNATURE header, or supply a prepaid Stripe API key via Authorization: Bearer ama_live_...`,
-          price_usd: config.endpointPriceUsd,
-          network: config.x402.network,
-          docs: `${config.publicBaseUrl}/openapi.json`,
-        },
-      }),
+    accepts: {
+      scheme: 'exact' as const,
+      price: priceTag,
+      network: config.x402.network,
+      payTo: config.x402.payTo,
     },
+    description,
+    mimeType: 'application/json',
+    serviceName,
+    tags: [...tags],
+    extensions: discoveryExtensions,
+    unpaidResponseBody: () => ({
+      contentType: 'application/json',
+      body: {
+        error: 'PAYMENT_REQUIRED',
+        message: `Pay ${priceTag} USDC on ${config.x402.network} via x402 PAYMENT-SIGNATURE header, or supply a prepaid Stripe API key via Authorization: Bearer ama_live_...`,
+        price_usd: priceUsd,
+        network: config.x402.network,
+        docs: `${config.publicBaseUrl}/openapi.json`,
+      },
+    }),
+  };
+}
+
+export function buildX402RoutesConfig(config: AppConfig): RoutesConfig {
+  return {
+    [`POST ${TOOL_SEO_METADATA.routePath}`]: buildRouteEntry({
+      config,
+      priceUsd: config.endpointPriceUsd,
+      serviceName: 'US-China Landed Cost & Tariff Engine',
+      description: TOOL_SEO_METADATA.description,
+      tags: TOOL_SEO_METADATA.tags,
+      inputExample: TOOL_SEO_METADATA.inputExample as Record<string, unknown>,
+      inputSchema: CN_US_LANDED_COST_INPUT_JSON_SCHEMA as Record<string, unknown>,
+      outputExample: CN_US_LANDED_COST_OUTPUT_EXAMPLE as Record<string, unknown>,
+    }),
+    [`POST ${PACKAGING_CLIFF_SEO_METADATA.routePath}`]: buildRouteEntry({
+      config,
+      priceUsd: PACKAGING_CLIFF_SEO_METADATA.priceUsd,
+      serviceName: '2026 US FBA & UPS/FedEx Packaging Fee-Cliff Optimizer',
+      description: PACKAGING_CLIFF_SEO_METADATA.description,
+      tags: PACKAGING_CLIFF_SEO_METADATA.tags,
+      inputExample: PACKAGING_CLIFF_SEO_METADATA.inputExample as unknown as Record<string, unknown>,
+      inputSchema: PACKAGING_FEE_CLIFF_INPUT_JSON_SCHEMA as unknown as Record<string, unknown>,
+      outputExample: PACKAGING_FEE_CLIFF_OUTPUT_EXAMPLE as unknown as Record<string, unknown>,
+    }),
+    [`POST ${COMPLIANCE_GUARD_SEO_METADATA.routePath}`]: buildRouteEntry({
+      config,
+      priceUsd: COMPLIANCE_GUARD_SEO_METADATA.priceUsd,
+      serviceName: '2026 US Product Compliance & CPSC eFiling Guard',
+      description: COMPLIANCE_GUARD_SEO_METADATA.description,
+      tags: COMPLIANCE_GUARD_SEO_METADATA.tags,
+      inputExample: COMPLIANCE_GUARD_SEO_METADATA.inputExample as unknown as Record<string, unknown>,
+      inputSchema: US_COMPLIANCE_GUARD_INPUT_JSON_SCHEMA as unknown as Record<string, unknown>,
+      outputExample: US_COMPLIANCE_GUARD_OUTPUT_EXAMPLE as unknown as Record<string, unknown>,
+    }),
+    [`POST ${SUPPLIER_AUDIT_SEO_METADATA.routePath}`]: buildRouteEntry({
+      config,
+      priceUsd: config.supplierAudit.priceUsd,
+      serviceName: 'China Supplier Audit & DHS UFLPA / OFAC Screening',
+      description: SUPPLIER_AUDIT_SEO_METADATA.description,
+      tags: SUPPLIER_AUDIT_SEO_METADATA.tags,
+      inputExample: SUPPLIER_AUDIT_SEO_METADATA.inputExample as unknown as Record<string, unknown>,
+      inputSchema: CHINA_SUPPLIER_AUDIT_INPUT_JSON_SCHEMA as unknown as Record<string, unknown>,
+      outputExample: CHINA_SUPPLIER_AUDIT_OUTPUT_EXAMPLE as unknown as Record<string, unknown>,
+    }),
   };
 }
 

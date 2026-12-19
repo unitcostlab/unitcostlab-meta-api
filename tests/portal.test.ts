@@ -97,7 +97,10 @@ describe('UnitCostLab Meta-API Studio Portal (SSR, Content Negotiation, SEO/GEO/
     assert.ok(html.includes('https://buy.stripe.com/aFa3cvdQTds82YY7wSdnW00'));
     assert.ok(html.includes('$96.00 -\\u003e $74.75') && html.includes('22.14%'));
     assert.ok(html.includes('application/ld+json'));
-    assert.ok(html.includes('PLANNED'));
+    assert.ok(html.includes('/v1/packaging-fee-cliff'));
+    assert.ok(html.includes('/v1/us-compliance-guard'));
+    assert.ok(html.includes('/v1/china-supplier-audit'));
+    assert.ok(!html.includes('>PLANNED<'));
 
     // 4. AI Agent Accept: text/markdown -> @website/markdown negotiation
     const mdRes = await app.request('/', {
@@ -185,6 +188,9 @@ describe('UnitCostLab Meta-API Studio Portal (SSR, Content Negotiation, SEO/GEO/
     };
     assert.equal(webmcpJson.schemaVersion, '1.0');
     assert.ok(webmcpJson.tools.some((t) => t.name === 'calculate_cn_us_landed_cost'));
+    assert.ok(webmcpJson.tools.some((t) => t.name === 'check_packaging_fee_cliff'));
+    assert.ok(webmcpJson.tools.some((t) => t.name === 'check_us_product_compliance'));
+    assert.ok(webmcpJson.tools.some((t) => t.name === 'audit_china_supplier'));
 
     for (const asset of ['/assets/portal.css', '/assets/portal.js', '/assets/checkout.js', '/favicon.ico']) {
       const aRes = await app.request(asset);

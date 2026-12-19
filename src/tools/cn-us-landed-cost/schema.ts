@@ -31,6 +31,14 @@ export function formatHtsCode(digits: string): string {
   return d;
 }
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isValidIsoDate(val: string): boolean {
+  if (!ISO_DATE_RE.test(val)) return false;
+  const parsed = Date.parse(`${val}T00:00:00Z`);
+  return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === val;
+}
+
 export const CartonDimensionsSchema = z.object({
   length: z.number().finite().positive().max(1500),
   width: z.number().finite().positive().max(1500),
@@ -64,6 +72,16 @@ export const CnUsLandedCostInputBaseSchema = z.object({
   target_audience: z.enum(TARGET_AUDIENCES).default('general'),
   material_flags: z.array(z.enum(MATERIAL_FLAGS)).max(8).default([]),
   include_cpsc_recalls: z.boolean().default(true),
+  etd_date: z
+    .string()
+    .trim()
+    .refine(isValidIsoDate, { message: 'etd_date must be a valid ISO date YYYY-MM-DD' })
+    .optional(),
+  entry_date: z
+    .string()
+    .trim()
+    .refine(isValidIsoDate, { message: 'entry_date must be a valid ISO date YYYY-MM-DD' })
+    .optional(),
 });
 
 export const CnUsLandedCostInputSchema = CnUsLandedCostInputBaseSchema.superRefine((val, ctx) => {
@@ -99,6 +117,32 @@ export interface ClassificationAlternative {
   effective_total_duty_pct: number;
 }
 
+export interface ClassificationDisambiguation {
+  needed: boolean;
+  max_duty_delta_pct: number;
+  question: string | null;
+  impact_summary: string | null;
+}
+
+export interface TransitWindowAlert {
+  event_date: string;
+  code: string;
+  severity: 'LOW' | 'MEDIUM' | 'HIGH';
+  summary: string;
+}
+
+export interface TransitTariffRisk {
+  evaluated: boolean;
+  etd_date: string | null;
+  entry_date_used: string;
+  estimated_transit_days: number | null;
+  window_alerts: TransitWindowAlert[];
+  duty_exposure_range_pct: {
+    min_pct: number;
+    max_pct: number;
+  };
+}
+
 export interface ComplianceFlag {
   code: string;
   agency: string;
@@ -120,6 +164,7 @@ export interface CnUsLandedCostOutput {
     description_short: string;
     confidence: number;
     alternatives: ClassificationAlternative[];
+    disambiguation: ClassificationDisambiguation;
   };
   duty_stack: {
     mfn_rate_pct: number;
@@ -174,6 +219,7 @@ export interface CnUsLandedCostOutput {
     cpsc_recent_recalls_count: number | null;
     top_recall_hazards: string[];
   };
+  transit_tariff_risk?: TransitTariffRisk;
   disclaimer: string;
 }
 

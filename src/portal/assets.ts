@@ -1,4 +1,4 @@
-export const PORTAL_ASSET_VERSION = '20261220f';
+export const PORTAL_ASSET_VERSION = '20261220g';
 
 export const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
   <rect width="32" height="32" fill="#211C17"/>
@@ -755,6 +755,60 @@ button, input, select, textarea {
   align-items: start;
 }
 
+.registry-matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.endpoint-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background-color: var(--white);
+  border: 2px solid var(--ink);
+  padding: 16px;
+  min-width: 0;
+}
+
+.endpoint-proof {
+  margin-top: 10px;
+  padding: 8px 10px;
+  background-color: var(--bg-kraft);
+  border: 1px solid var(--rule-strong);
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.sample-details {
+  margin-top: 10px;
+  border: 1px solid var(--rule-strong);
+  background-color: var(--bg-sheet);
+}
+
+.sample-details summary {
+  min-height: 44px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sample-details-body {
+  padding: 10px;
+  border-top: 1px solid var(--rule);
+  background-color: var(--white);
+}
+
 .planned-stack {
   display: flex;
   flex-direction: column;
@@ -1341,7 +1395,8 @@ button, input, select, textarea {
 /* --- Responsive Breakpoints --- */
 @media (max-width: 1024px) {
   .layout-grid,
-  .registry-asym-grid {
+  .registry-asym-grid,
+  .registry-matrix-grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .pricing-packs-grid {
@@ -1489,6 +1544,7 @@ button, input, select, textarea {
   .inspector-box,
   .snippet-block,
   .endpoint-live,
+  .endpoint-card,
   .rail-card {
     padding: 12px;
   }

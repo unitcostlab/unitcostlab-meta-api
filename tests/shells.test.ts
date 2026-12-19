@@ -512,6 +512,53 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       assert.equal(gbpData.provisioned, true);
       assert.equal(gbpData.credits_remaining, 85);
     });
+
+    it('Allows unauthenticated MCP initialize and tools/list discovery under AUTH_REQUIRED=true while still gating tools/call with 401', async () => {
+      const app = createHttpApp(runtime);
+      const mcpHeaders = {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+      };
+
+      const listRes = await app.request('/mcp', {
+        method: 'POST',
+        headers: mcpHeaders,
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/list',
+          params: {},
+        }),
+      });
+      assert.equal(listRes.status, 200);
+      const listJson = (await listRes.json()) as { result?: { tools?: Array<{ name: string }> } };
+      assert.deepEqual(
+        listJson.result?.tools?.map((t) => t.name),
+        [
+          'calculate_cn_us_landed_cost',
+          'check_packaging_fee_cliff',
+          'check_us_product_compliance',
+          'audit_china_supplier',
+        ],
+      );
+
+      const callRes = await app.request('/mcp', {
+        method: 'POST',
+        headers: mcpHeaders,
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 2,
+          method: 'tools/call',
+          params: {
+            name: 'check_packaging_fee_cliff',
+            arguments: { length_cm: 46, width_cm: 35, height_cm: 20, unit_weight_kg: 1.5 },
+          },
+        }),
+      });
+      assert.equal(callRes.status, 401);
+      const callJson = (await callRes.json()) as { error?: string };
+      assert.equal(callJson.error, 'AUTH_REQUIRED');
+    });
   });
 
   describe('Shell 3 & 4: Apify Standby MCP + PPE, Monid Manifest & Rate Limiter', () => {
@@ -664,12 +711,18 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       const oaJson = (await openapi.json()) as { openapi: string; paths: Record<string, unknown> };
       assert.equal(oaJson.openapi, '3.1.0');
       assert.ok('/v1/cn-us-landed-cost' in oaJson.paths);
+      assert.ok('/v1/packaging-fee-cliff' in oaJson.paths);
+      assert.ok('/v1/us-compliance-guard' in oaJson.paths);
+      assert.ok('/v1/china-supplier-audit' in oaJson.paths);
 
       const monid = await app.request('/monid-connector.json');
       assert.equal(monid.status, 200);
       const mJson = (await monid.json()) as { endpoints: Array<{ price_usd: number; path: string }> };
+      assert.equal(mJson.endpoints.length, 4);
       assert.equal(mJson.endpoints[0]?.price_usd, 0.12);
       assert.equal(mJson.endpoints[0]?.path, '/v1/cn-us-landed-cost');
+      assert.equal(mJson.endpoints[3]?.price_usd, 0.24);
+      assert.equal(mJson.endpoints[3]?.path, '/v1/china-supplier-audit');
 
       // Exhaust rate limit (maxHits=8) from a fresh IP
       let saw429 = false;

@@ -1,0 +1,198 @@
+{
+  "version": "2026-us-fba-ups-fedex-v1",
+  "effective_as_of": "2026-12-20",
+  "notes": "2026 US Amazon FBA size tiers & non-peak baseline fulfillment rates (with 3.5% fuel surcharge option) + 2026 UPS & FedEx Ground dimensional AHS/LPS thresholds.",
+  "amazon_fba_us": {
+    "dim_divisor_in3_per_lb": 139,
+    "fuel_surcharge_pct": 3.5,
+    "peak_surcharge_usd_standard": 0.25,
+    "peak_surcharge_usd_bulky": 0.65,
+    "tiers": [
+      {
+        "id": "small_standard",
+        "label": "Small Standard-Size",
+        "max_longest_in": 15.0,
+        "max_median_in": 12.0,
+        "max_shortest_in": 0.75,
+        "max_length_plus_girth_in": null,
+        "max_weight_lb": 1.0,
+        "uses_dim_weight": false,
+        "weight_bands": [
+          { "max_lb": 0.125, "under_10": 2.43, "10_to_50": 3.22, "over_50": 3.48 },
+          { "max_lb": 0.25, "under_10": 2.49, "10_to_50": 3.31, "over_50": 3.58 },
+          { "max_lb": 0.375, "under_10": 2.56, "10_to_50": 3.40, "over_50": 3.68 },
+          { "max_lb": 0.5, "under_10": 2.66, "10_to_50": 3.49, "over_50": 3.78 },
+          { "max_lb": 0.75, "under_10": 2.84, "10_to_50": 3.68, "over_50": 3.98 },
+          { "max_lb": 1.0, "under_10": 3.06, "10_to_50": 3.88, "over_50": 4.22 }
+        ]
+      },
+      {
+        "id": "large_standard",
+        "label": "Large Standard-Size",
+        "max_longest_in": 18.0,
+        "max_median_in": 14.0,
+        "max_shortest_in": 8.0,
+        "max_length_plus_girth_in": null,
+        "max_weight_lb": 20.0,
+        "uses_dim_weight": true,
+        "weight_bands": [
+          { "max_lb": 0.25, "under_10": 2.91, "10_to_50": 3.68, "over_50": 3.94 },
+          { "max_lb": 0.5, "under_10": 3.13, "10_to_50": 3.90, "over_50": 4.18 },
+          { "max_lb": 0.75, "under_10": 3.38, "10_to_50": 4.15, "over_50": 4.45 },
+          { "max_lb": 1.0, "under_10": 3.78, "10_to_50": 4.55, "over_50": 4.86 },
+          { "max_lb": 1.25, "under_10": 4.22, "10_to_50": 4.99, "over_50": 5.32 },
+          { "max_lb": 1.5, "under_10": 4.60, "10_to_50": 5.37, "over_50": 5.71 },
+          { "max_lb": 1.75, "under_10": 4.75, "10_to_50": 5.52, "over_50": 5.87 },
+          { "max_lb": 2.0, "under_10": 5.00, "10_to_50": 5.77, "over_50": 6.13 },
+          { "max_lb": 2.5, "under_10": 5.33, "10_to_50": 6.10, "over_50": 6.48 },
+          { "max_lb": 3.0, "under_10": 5.65, "10_to_50": 6.42, "over_50": 6.82 }
+        ],
+        "above_3lb": {
+          "base_under_10": 6.20,
+          "base_10_to_50": 6.97,
+          "base_over_50": 7.38,
+          "step_lb": 0.25,
+          "per_step_usd": 0.08
+        }
+      },
+      {
+        "id": "small_bulky",
+        "label": "Small Bulky",
+        "max_longest_in": 37.0,
+        "max_median_in": 28.0,
+        "max_shortest_in": 20.0,
+        "max_length_plus_girth_in": 130.0,
+        "max_weight_lb": 50.0,
+        "uses_dim_weight": true,
+        "base_first_lb": { "under_10": 6.78, "10_to_50": 7.55, "over_50": 7.55 },
+        "per_additional_lb": 0.38
+      },
+      {
+        "id": "large_bulky",
+        "label": "Large Bulky",
+        "max_longest_in": 59.0,
+        "max_median_in": 33.0,
+        "max_shortest_in": 33.0,
+        "max_length_plus_girth_in": 130.0,
+        "max_weight_lb": 50.0,
+        "uses_dim_weight": true,
+        "base_first_lb": { "under_10": 8.58, "10_to_50": 9.35, "over_50": 9.35 },
+        "per_additional_lb": 0.38
+      },
+      {
+        "id": "extra_large_0_50",
+        "label": "Extra-Large (0 to 50 lb)",
+        "max_longest_in": 108.0,
+        "max_median_in": 108.0,
+        "max_shortest_in": 108.0,
+        "max_length_plus_girth_in": 165.0,
+        "max_weight_lb": 50.0,
+        "uses_dim_weight": true,
+        "base_first_lb": { "under_10": 25.56, "10_to_50": 26.33, "over_50": 26.33 },
+        "per_additional_lb": 0.38
+      },
+      {
+        "id": "extra_large_50_70",
+        "label": "Extra-Large (50+ to 70 lb)",
+        "max_longest_in": 108.0,
+        "max_median_in": 108.0,
+        "max_shortest_in": 108.0,
+        "max_length_plus_girth_in": 165.0,
+        "max_weight_lb": 70.0,
+        "uses_dim_weight": true,
+        "base_first_lb": { "under_10": 39.35, "10_to_50": 40.12, "over_50": 40.12 },
+        "per_additional_lb": 0.75,
+        "base_included_lb": 51
+      },
+      {
+        "id": "extra_large_70_150",
+        "label": "Extra-Large (70+ to 150 lb)",
+        "max_longest_in": 108.0,
+        "max_median_in": 108.0,
+        "max_shortest_in": 108.0,
+        "max_length_plus_girth_in": 165.0,
+        "max_weight_lb": 150.0,
+        "uses_dim_weight": true,
+        "base_first_lb": { "under_10": 54.04, "10_to_50": 54.81, "over_50": 54.81 },
+        "per_additional_lb": 0.75,
+        "base_included_lb": 71
+      }
+    ]
+  },
+  "carriers_us_2026": {
+    "ups_ground": {
+      "label": "UPS Ground (US Commercial Published 2026)",
+      "dim_divisor_in3_per_lb": 139,
+      "base_rate_first_lb_zone5": 12.15,
+      "per_additional_lb_zone5": 0.92,
+      "ahs": {
+        "max_longest_in": 48.0,
+        "max_second_longest_in": 30.0,
+        "max_length_plus_girth_in": 105.0,
+        "max_cubic_in": 10368,
+        "max_actual_weight_lb": 50.0,
+        "min_billable_weight_lb": 40.0,
+        "surcharge_usd_by_zone": {
+          "2": 29.50,
+          "3_4": 33.00,
+          "5_6": 38.50,
+          "7_8": 41.00
+        }
+      },
+      "lps": {
+        "max_longest_in": 96.0,
+        "max_length_plus_girth_in": 130.0,
+        "min_billable_weight_lb": 90.0,
+        "surcharge_usd_by_zone": {
+          "2": 225.00,
+          "3_4": 250.00,
+          "5_6": 275.00,
+          "7_8": 295.00
+        }
+      },
+      "over_maximum_limits": {
+        "max_longest_in": 108.0,
+        "max_length_plus_girth_in": 165.0,
+        "max_actual_weight_lb": 150.0,
+        "surcharge_usd": 1450.00
+      }
+    },
+    "fedex_ground": {
+      "label": "FedEx Ground / Home Delivery (US Published 2026)",
+      "dim_divisor_in3_per_lb": 139,
+      "base_rate_first_lb_zone5": 11.95,
+      "per_additional_lb_zone5": 0.90,
+      "ahs": {
+        "max_longest_in": 48.0,
+        "max_second_longest_in": 30.0,
+        "max_length_plus_girth_in": 105.0,
+        "max_cubic_in": 10368,
+        "max_actual_weight_lb": 50.0,
+        "min_billable_weight_lb": 40.0,
+        "surcharge_usd_by_zone": {
+          "2": 29.50,
+          "3_4": 32.75,
+          "5_6": 38.50,
+          "7_8": 40.75
+        }
+      },
+      "lps": {
+        "max_longest_in": 96.0,
+        "max_length_plus_girth_in": 130.0,
+        "min_billable_weight_lb": 90.0,
+        "surcharge_usd_by_zone": {
+          "2": 205.00,
+          "3_4": 230.00,
+          "5_6": 255.00,
+          "7_8": 275.00
+        }
+      },
+      "over_maximum_limits": {
+        "max_longest_in": 108.0,
+        "max_length_plus_girth_in": 165.0,
+        "max_actual_weight_lb": 150.0,
+        "surcharge_usd": 1350.00
+      }
+    }
+  }
+}

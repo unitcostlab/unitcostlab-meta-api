@@ -1,0 +1,133 @@
+import { z } from 'zod';
+
+export const PACKAGING_CHANNELS = ['amazon_fba_us', 'ups_ground', 'fedex_ground'] as const;
+export type PackagingChannel = (typeof PACKAGING_CHANNELS)[number];
+
+export const US_CARRIER_ZONES = ['2', '3_4', '5_6', '7_8'] as const;
+export type UsCarrierZone = (typeof US_CARRIER_ZONES)[number];
+
+export const MinInnerMmSchema = z.object({
+  length: z.number().finite().positive().max(3000),
+  width: z.number().finite().positive().max(3000),
+  height: z.number().finite().positive().max(3000),
+});
+
+export const PackagingFeeCliffInputBaseSchema = z.object({
+  length_cm: z.number().finite().positive().max(350).optional(),
+  width_cm: z.number().finite().positive().max(350).optional(),
+  height_cm: z.number().finite().positive().max(350).optional(),
+  length_in: z.number().finite().positive().max(140).optional(),
+  width_in: z.number().finite().positive().max(140).optional(),
+  height_in: z.number().finite().positive().max(140).optional(),
+  unit_weight_kg: z.number().finite().positive().max(100).optional(),
+  unit_weight_lb: z.number().finite().positive().max(220).optional(),
+  channels: z.array(z.enum(PACKAGING_CHANNELS)).min(1).max(3).default(['amazon_fba_us', 'ups_ground', 'fedex_ground']),
+  unit_price_usd: z.number().finite().positive().max(50_000).default(25),
+  zone: z.enum(US_CARRIER_ZONES).default('5_6'),
+  annual_units: z.number().int().min(1).max(50_000_000).default(10_000),
+  tolerance_mm: z.number().finite().min(0).max(25).default(2),
+  min_inner_mm: MinInnerMmSchema.optional(),
+  include_fba_fuel_surcharge: z.boolean().default(true),
+  is_peak_season: z.boolean().default(false),
+});
+
+export const PackagingFeeCliffInputSchema = PackagingFeeCliffInputBaseSchema.superRefine((val, ctx) => {
+  const hasMetric = val.length_cm !== undefined && val.width_cm !== undefined && val.height_cm !== undefined;
+  const hasImperial = val.length_in !== undefined && val.width_in !== undefined && val.height_in !== undefined;
+  if (!hasMetric && !hasImperial) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['length_cm'],
+      message: 'Provide either metric (length_cm, width_cm, height_cm) or imperial (length_in, width_in, height_in) dimensions',
+    });
+  }
+  if (val.unit_weight_kg === undefined && val.unit_weight_lb === undefined) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['unit_weight_kg'],
+      message: 'Provide either unit_weight_kg or unit_weight_lb',
+    });
+  }
+});
+
+export type PackagingFeeCliffInput = z.infer<typeof PackagingFeeCliffInputSchema>;
+
+export interface ChannelCliffEvaluation {
+  channel: PackagingChannel;
+  current_tier: string;
+  current_tier_label: string;
+  current_fee_usd: number;
+  surcharge_usd: number;
+  billable_weight_lb: number;
+  dim_weight_lb: number;
+  triggered_rules: string[];
+  target_tier: string | null;
+  target_tier_label: string | null;
+  target_fee_usd: number | null;
+  resize_effective: boolean;
+  blocked_reason: string | null;
+  recommended_outer_mm: [number, number, number] | null;
+  trim_mm_by_axis: [number, number, number] | null;
+  savings_per_unit_usd: number;
+  annual_savings_usd: number;
+  action_note: string;
+}
+
+export interface PackagingFeeCliffOutput {
+  meta: {
+    schema_version: '1.0';
+    rules_version: string;
+    effective_as_of: string;
+    latency_ms: number;
+  };
+  normalized_package: {
+    outer_mm_sorted: [number, number, number];
+    outer_in_sorted: [number, number, number];
+    length_plus_girth_in: number;
+    cubic_in: number;
+    actual_weight_lb: number;
+    dim_weight_lb_139: number;
+    tolerance_mm_applied: number;
+  };
+  channels: ChannelCliffEvaluation[];
+  best_action: {
+    has_achievable_savings: boolean;
+    best_channel: PackagingChannel | null;
+    savings_per_unit_usd: number;
+    annual_savings_usd: number;
+    recommended_outer_mm: [number, number, number] | null;
+    trim_mm_by_axis: [number, number, number] | null;
+    summary: string;
+  };
+  disclaimer: string;
+}
+
+export const PACKAGING_CLIFF_SEO_METADATA = {
+  mcpName: 'check_packaging_fee_cliff',
+  routePath: '/v1/packaging-fee-cliff',
+  creditsPerCall: 1,
+  priceUsd: 0.12,
+  title: '2026 US Amazon FBA & UPS/FedEx Packaging Fee-Cliff Reverse Optimizer',
+  description:
+    'Detect hidden 2026 US Amazon FBA size-tier jumps (Small Standard / Large Standard / Small Bulky / Large Bulky / Extra-Large) and UPS/FedEx Ground AHS ($29.50-$41) & LPS ($205-$295) dimensional surcharges in <50ms. Reverse-calculates the exact millimeter carton trim needed with manufacturing bulge tolerance (default 2mm), guards against weight-locked false savings and inner-dimension floors, and outputs exact per-unit and annualized ROI.',
+  tags: [
+    'amazon-fba',
+    'packaging-optimization',
+    'ups-surcharges',
+    'fedex-ahs',
+    'dimensional-weight',
+    'ecommerce-fulfillment',
+    'supply-chain',
+  ],
+  inputExample: {
+    length_cm: 44.5,
+    width_cm: 34.0,
+    height_cm: 20.8,
+    unit_weight_kg: 1.4,
+    channels: ['amazon_fba_us', 'ups_ground', 'fedex_ground'],
+    unit_price_usd: 29.99,
+    zone: '5_6',
+    annual_units: 12000,
+    tolerance_mm: 2,
+  },
+} as const;

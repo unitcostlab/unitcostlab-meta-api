@@ -2,17 +2,30 @@ import crypto from 'node:crypto';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import type { FacilitatorClient } from '@x402/core/server';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
+import type { z } from 'zod';
 import { BudgetGuardError } from '../core/cost-guard.js';
 import { logEvent } from '../core/logger.js';
 import type { AppRuntime } from '../core/runtime.js';
+import { registerPortalRoutes } from '../portal/routes.js';
+import {
+  ChinaSupplierAuditInputSchema,
+  SUPPLIER_AUDIT_SEO_METADATA,
+} from '../tools/china-supplier-audit/schema.js';
 import {
   CnUsLandedCostInputSchema,
   TOOL_SEO_METADATA,
-  type CnUsLandedCostInput,
 } from '../tools/cn-us-landed-cost/schema.js';
-import { DomainNotFoundError, type LandedCostExecutionResult } from '../tools/cn-us-landed-cost/service.js';
-import { registerPortalRoutes } from '../portal/routes.js';
-import { createStudioMcpServer } from './mcp-server.js';
+import { DomainNotFoundError } from '../tools/cn-us-landed-cost/service.js';
+import {
+  PACKAGING_CLIFF_SEO_METADATA,
+  PackagingFeeCliffInputSchema,
+} from '../tools/packaging-fee-cliff/schema.js';
+import {
+  COMPLIANCE_GUARD_SEO_METADATA,
+  UsComplianceGuardInputSchema,
+} from '../tools/us-compliance-guard/schema.js';
+import type { ApifyChargePayload } from './apify-entry.js';
+import { createStudioMcpServer, InsufficientCreditsError } from './mcp-server.js';
 import { buildMonidConnectorManifest, buildOpenApiSpec } from './monid-connector.js';
 import { getStripeClaimSealSecret, handleStripeWebhook, STRIPE_CREDIT_PACKS } from './stripe-webhook.js';
 import { createX402Middleware } from './x402-middleware.js';
@@ -20,23 +33,45 @@ import { createX402Middleware } from './x402-middleware.js';
 export interface CreateHttpServerOptions {
   x402FacilitatorClient?: FacilitatorClient;
   x402SyncOnStart?: boolean;
-  apifyChargeFn?: (params: {
-    eventName: string;
-    requestId: string;
-    result: LandedCostExecutionResult;
-  }) => Promise<void>;
+  apifyChargeFn?: (params: ApifyChargePayload) => Promise<void>;
 }
 
 interface RequestEnv {
   Variables: {
     requestId: string;
-    validatedLandedCostInput?: CnUsLandedCostInput;
+    validatedToolInput?: unknown;
     billingChannel?: 'x402' | 'apify' | 'stripe_credit' | 'monid' | 'open_dev';
     stripeRawKey?: string;
   };
 }
 
 const MAX_JSON_BODY_BYTES = 32 * 1024;
+const MAX_MCP_BODY_BYTES = 64 * 1024;
+const MCP_PUBLIC_DISCOVERY_METHODS = new Set([
+  'initialize',
+  'notifications/initialized',
+  'ping',
+  'tools/list',
+]);
+
+function isPublicMcpDiscoveryPayload(rawBody: string): boolean {
+  if (!rawBody || Buffer.byteLength(rawBody, 'utf8') > MAX_MCP_BODY_BYTES) return false;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawBody);
+  } catch {
+    return false;
+  }
+  const items = Array.isArray(parsed) ? parsed : [parsed];
+  if (items.length === 0) return false;
+  return items.every(
+    (item) =>
+      item !== null &&
+      typeof item === 'object' &&
+      typeof (item as { method?: unknown }).method === 'string' &&
+      MCP_PUBLIC_DISCOVERY_METHODS.has((item as { method: string }).method),
+  );
+}
 
 function extractClientRateKey(c: Context): string {
   const auth = c.req.header('authorization');
@@ -114,13 +149,24 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
   const healthPayload = () => ({
     status: 'ok',
     service: 'agent-meta-api-studio',
-    version: '1.0.0',
+    version: '1.1.0',
     public_base_url: config.publicBaseUrl,
     hts_schedule: {
       release_name: runtime.htsStore.meta.releaseName,
       release_date: runtime.htsStore.meta.releaseDate,
       record_count: runtime.htsStore.meta.recordCount,
     },
+    sanctions_snapshot: {
+      version: runtime.sanctionsStore.version,
+      synced_at: runtime.sanctionsStore.syncedAt,
+      record_count: runtime.sanctionsStore.totalEntries,
+    },
+    tools_live: [
+      TOOL_SEO_METADATA.routePath,
+      PACKAGING_CLIFF_SEO_METADATA.routePath,
+      COMPLIANCE_GUARD_SEO_METADATA.routePath,
+      SUPPLIER_AUDIT_SEO_METADATA.routePath,
+    ],
     channels: {
       x402_enabled: config.x402.enabled,
       x402_network: config.x402.network,
@@ -142,7 +188,7 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
 
     return {
       service: 'UnitCostLab Developer & Agent Meta-API Studio',
-      version: '1.0.0',
+      version: '1.1.0',
       website: 'https://unitcostlab.com',
       docs: {
         openapi: `${config.publicBaseUrl}/openapi.json`,
@@ -166,7 +212,32 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
           method: 'POST',
           path: TOOL_SEO_METADATA.routePath,
           mcp_tool: TOOL_SEO_METADATA.mcpName,
+          credits_per_call: 1,
           price_usd: config.endpointPriceUsd,
+          billing: ['x402_base_usdc', 'stripe_prepaid_credits', 'apify_ppe', 'monid'],
+        },
+        {
+          method: 'POST',
+          path: PACKAGING_CLIFF_SEO_METADATA.routePath,
+          mcp_tool: PACKAGING_CLIFF_SEO_METADATA.mcpName,
+          credits_per_call: PACKAGING_CLIFF_SEO_METADATA.creditsPerCall,
+          price_usd: PACKAGING_CLIFF_SEO_METADATA.priceUsd,
+          billing: ['x402_base_usdc', 'stripe_prepaid_credits', 'apify_ppe', 'monid'],
+        },
+        {
+          method: 'POST',
+          path: COMPLIANCE_GUARD_SEO_METADATA.routePath,
+          mcp_tool: COMPLIANCE_GUARD_SEO_METADATA.mcpName,
+          credits_per_call: COMPLIANCE_GUARD_SEO_METADATA.creditsPerCall,
+          price_usd: COMPLIANCE_GUARD_SEO_METADATA.priceUsd,
+          billing: ['x402_base_usdc', 'stripe_prepaid_credits', 'apify_ppe', 'monid'],
+        },
+        {
+          method: 'POST',
+          path: SUPPLIER_AUDIT_SEO_METADATA.routePath,
+          mcp_tool: SUPPLIER_AUDIT_SEO_METADATA.mcpName,
+          credits_per_call: SUPPLIER_AUDIT_SEO_METADATA.creditsPerCall,
+          price_usd: config.supplierAudit.priceUsd,
           billing: ['x402_base_usdc', 'stripe_prepaid_credits', 'apify_ppe', 'monid'],
         },
       ],
@@ -194,8 +265,10 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
       caches: {
         classification: runtime.classificationCache.stats(),
         cpsc_recalls: runtime.recallCache.stats(),
+        supplier_audit: runtime.supplierAuditCache.stats(),
       },
       hts_records: runtime.htsStore.meta.recordCount,
+      sanctions_records: runtime.sanctionsStore.totalEntries,
     });
   });
 
@@ -262,6 +335,9 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
         claim_grace_until: res.graceUntilIso,
         endpoints: {
           rest: `${config.publicBaseUrl}${TOOL_SEO_METADATA.routePath}`,
+          packaging_cliff: `${config.publicBaseUrl}${PACKAGING_CLIFF_SEO_METADATA.routePath}`,
+          compliance_guard: `${config.publicBaseUrl}${COMPLIANCE_GUARD_SEO_METADATA.routePath}`,
+          supplier_audit: `${config.publicBaseUrl}${SUPPLIER_AUDIT_SEO_METADATA.routePath}`,
           mcp: `${config.publicBaseUrl}/mcp`,
           balance: `${config.publicBaseUrl}/v1/account/balance`,
         },
@@ -281,220 +357,301 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     );
   });
 
-  // (GET /checkout/success is registered via registerPortalRoutes above with strict CSP + no-store)
-
-  // --- Core #1 Meta-API: POST /v1/cn-us-landed-cost ---
-  // Stage 1: Rate limit
-  // Stage 2: Body size + JSON parse + Zod pre-validation BEFORE any 402/auth gate (400 = ZERO CHARGE)
-  app.post(
-    TOOL_SEO_METADATA.routePath,
-    rateLimitGuard,
-    async (c, next) => {
-      const contentLength = Number.parseInt(c.req.header('content-length') || '0', 10);
-      if (Number.isFinite(contentLength) && contentLength > MAX_JSON_BODY_BYTES) {
-        runtime.recordMetric({ status: 413, charged: false });
-        return c.json({ error: 'PAYLOAD_TOO_LARGE', max_bytes: MAX_JSON_BODY_BYTES }, 413);
-      }
-
-      let rawJson: unknown;
-      try {
-        const text = await c.req.text();
-        if (Buffer.byteLength(text, 'utf8') > MAX_JSON_BODY_BYTES) {
+  // --- Reusable 5-Stage Paid Meta-API Route Helper (Strict Zero-Charge on 400/401/402/413/429/503) ---
+  function registerPaidToolRoute<
+    TInput,
+    TResult extends { output: unknown; upstreamCostUsd: number; responseBytes: number },
+  >(params: {
+    routePath: string;
+    toolKey: string;
+    creditsPerCall: number;
+    schema: z.ZodType<TInput, z.ZodTypeDef, unknown>;
+    execute: (input: TInput) => Promise<TResult> | TResult;
+    setExtraHeaders?: (c: Context<RequestEnv>, result: TResult) => void;
+    extractLogMeta?: (result: TResult) => Record<string, unknown>;
+  }) {
+    app.post(
+      params.routePath,
+      // Stage 1: Rate limit
+      rateLimitGuard,
+      // Stage 2: Body size + JSON parse + Zod pre-validation BEFORE any 402/auth gate (400 = ZERO CHARGE)
+      async (c, next) => {
+        const contentLength = Number.parseInt(c.req.header('content-length') || '0', 10);
+        if (Number.isFinite(contentLength) && contentLength > MAX_JSON_BODY_BYTES) {
           runtime.recordMetric({ status: 413, charged: false });
           return c.json({ error: 'PAYLOAD_TOO_LARGE', max_bytes: MAX_JSON_BODY_BYTES }, 413);
         }
-        rawJson = JSON.parse(text);
-      } catch {
-        runtime.recordMetric({ status: 400, charged: false });
-        return c.json(
-          { error: 'INVALID_JSON', message: 'Request body must be valid JSON' },
-          400,
-        );
-      }
 
-      const parsed = CnUsLandedCostInputSchema.safeParse(rawJson);
-      if (!parsed.success) {
-        runtime.recordMetric({ status: 400, charged: false });
-        return c.json(
-          {
-            error: 'VALIDATION_ERROR',
-            issues: parsed.error.issues.map((i) => ({
-              path: i.path.join('.'),
-              message: i.message,
-            })),
-          },
-          400,
-        );
-      }
-
-      c.set('validatedLandedCostInput', parsed.data);
-      await next();
-    },
-    // Stage 3: Multi-channel payment / auth gate
-    async (c, next) => {
-      const bearer = extractBearerKey(c);
-
-      if (bearer && bearer.startsWith('ama_live_')) {
-        const bal = runtime.creditLedger.getBalanceByRawKey(bearer);
-        if (!bal.exists) {
-          runtime.recordMetric({ status: 401, channel: 'stripe_credit', charged: false });
-          return c.json({ error: 'INVALID_API_KEY' }, 401);
+        let rawJson: unknown;
+        try {
+          const text = await c.req.text();
+          if (Buffer.byteLength(text, 'utf8') > MAX_JSON_BODY_BYTES) {
+            runtime.recordMetric({ status: 413, charged: false });
+            return c.json({ error: 'PAYLOAD_TOO_LARGE', max_bytes: MAX_JSON_BODY_BYTES }, 413);
+          }
+          rawJson = JSON.parse(text);
+        } catch {
+          runtime.recordMetric({ status: 400, charged: false });
+          return c.json({ error: 'INVALID_JSON', message: 'Request body must be valid JSON' }, 400);
         }
-        if (bal.creditsRemaining < 1) {
-          runtime.recordMetric({ status: 402, channel: 'stripe_credit', charged: false });
+
+        const parsed = params.schema.safeParse(rawJson);
+        if (!parsed.success) {
+          runtime.recordMetric({ status: 400, charged: false });
           return c.json(
             {
-              error: 'INSUFFICIENT_CREDITS',
-              credits_remaining: 0,
-              message: 'Purchase a prepaid credit pack ($10 = 85 calls, $49 = 460 calls) or pay per call via x402 Base USDC.',
+              error: 'VALIDATION_ERROR',
+              issues: parsed.error.issues.map((i) => ({
+                path: i.path.join('.'),
+                message: i.message,
+              })),
             },
-            402,
+            400,
           );
         }
-        c.set('billingChannel', 'stripe_credit');
-        c.set('stripeRawKey', bearer);
+
+        c.set('validatedToolInput', parsed.data);
         await next();
-        return;
-      }
+      },
+      // Stage 3: Multi-channel payment / auth gate
+      async (c, next) => {
+        const bearer = extractBearerKey(c);
 
-      if (options.apifyChargeFn) {
-        c.set('billingChannel', 'apify');
-        await next();
-        return;
-      }
-
-      if (x402Middleware) {
-        c.set('billingChannel', 'x402');
-        return x402Middleware(c, next);
-      }
-
-      if (config.auth.required) {
-        runtime.recordMetric({ status: 401, charged: false });
-        return c.json(
-          {
-            error: 'AUTH_REQUIRED',
-            message: 'Provide Authorization: Bearer ama_live_... or enable x402 payment',
-          },
-          401,
-        );
-      }
-
-      const monidHint = c.req.header('x-monid-request-id');
-      c.set('billingChannel', monidHint ? 'monid' : 'open_dev');
-      await next();
-    },
-    // Stage 4 & 5: Execute core tool -> atomic post-200 billing -> compact JSON
-    async (c) => {
-      const requestId = c.get('requestId');
-      const input = c.get('validatedLandedCostInput')!;
-      const channel = c.get('billingChannel') ?? 'open_dev';
-
-      try {
-        const result = await runtime.landedCostService.calculate(input);
-
-        let charged = false;
-        if (channel === 'stripe_credit') {
-          const rawKey = c.get('stripeRawKey')!;
-          const debit = runtime.creditLedger.debitOneByRawKey(rawKey, requestId);
-          if (!debit.ok) {
-            runtime.recordMetric({ status: 402, channel, charged: false });
+        if (bearer && bearer.startsWith('ama_live_')) {
+          const bal = runtime.creditLedger.getBalanceByRawKey(bearer);
+          if (!bal.exists) {
+            runtime.recordMetric({ status: 401, channel: 'stripe_credit', charged: false });
+            return c.json({ error: 'INVALID_API_KEY' }, 401);
+          }
+          if (bal.creditsRemaining < params.creditsPerCall) {
+            runtime.recordMetric({ status: 402, channel: 'stripe_credit', charged: false });
             return c.json(
               {
-                error: debit.reason ?? 'INSUFFICIENT_CREDITS',
-                credits_remaining: debit.creditsRemaining,
+                error: 'INSUFFICIENT_CREDITS',
+                credits_remaining: bal.creditsRemaining,
+                credits_required: params.creditsPerCall,
+                message: `This endpoint requires ${params.creditsPerCall} credit(s). Purchase a prepaid credit pack ($10 = 85 credits, $49 = 460 credits) or pay per call via x402 Base USDC.`,
               },
               402,
             );
           }
-          charged = true;
-          c.header('X-Credits-Remaining', String(debit.creditsRemaining));
-        } else if (channel === 'apify' && options.apifyChargeFn) {
-          await options.apifyChargeFn({
-            eventName: 'landed-cost-calc',
-            requestId,
-            result,
-          });
-          charged = true;
-        } else if (channel === 'x402' || channel === 'monid') {
-          charged = true;
+          c.set('billingChannel', 'stripe_credit');
+          c.set('stripeRawKey', bearer);
+          await next();
+          return;
         }
 
-        runtime.recordMetric({
-          status: 200,
-          channel,
-          charged,
-          upstreamCostUsd: result.upstreamCostUsd,
-        });
+        if (options.apifyChargeFn) {
+          c.set('billingChannel', 'apify');
+          await next();
+          return;
+        }
 
-        c.header('X-Cache', result.output.meta.cache_hit ? 'HIT' : 'MISS');
-        c.header('X-Tariff-Version', result.output.meta.tariff_schedule_version);
-        c.header('X-Upstream-Cost-Usd', result.upstreamCostUsd.toFixed(6));
-        c.header('X-Billing-Channel', channel);
+        if (x402Middleware) {
+          c.set('billingChannel', 'x402');
+          return x402Middleware(c, next);
+        }
 
-        logEvent({
-          level: 'info',
-          event: 'landed_cost_success',
-          request_id: requestId,
-          channel,
-          route: TOOL_SEO_METADATA.routePath,
-          status: 200,
-          charged,
-          execution_mode: result.output.meta.execution_mode,
-          cache_hit: result.output.meta.cache_hit,
-          upstream_cost_usd: result.upstreamCostUsd,
-          latency_ms: result.output.meta.latency_ms,
-          response_bytes: result.responseBytes,
-        });
+        if (config.auth.required) {
+          runtime.recordMetric({ status: 401, charged: false });
+          return c.json(
+            {
+              error: 'AUTH_REQUIRED',
+              message: 'Provide Authorization: Bearer ama_live_... or enable x402 payment',
+            },
+            401,
+          );
+        }
 
-        return c.json(result.output, 200);
-      } catch (err) {
-        if (err instanceof DomainNotFoundError) {
-          runtime.recordMetric({ status: err.httpStatus, channel, charged: false });
+        const monidHint = c.req.header('x-monid-request-id');
+        c.set('billingChannel', monidHint ? 'monid' : 'open_dev');
+        await next();
+      },
+      // Stage 4 & 5: Execute core tool -> atomic post-200 billing -> compact JSON
+      async (c) => {
+        const requestId = c.get('requestId');
+        const input = c.get('validatedToolInput') as TInput;
+        const channel = c.get('billingChannel') ?? 'open_dev';
+
+        try {
+          const result = await params.execute(input);
+
+          let charged = false;
+          if (channel === 'stripe_credit') {
+            const rawKey = c.get('stripeRawKey')!;
+            const debit = runtime.creditLedger.debitCreditsByRawKey(
+              rawKey,
+              params.creditsPerCall,
+              requestId,
+              `api_debit:${params.toolKey}`,
+            );
+            if (!debit.ok) {
+              runtime.recordMetric({ status: 402, channel, charged: false });
+              return c.json(
+                {
+                  error: debit.reason ?? 'INSUFFICIENT_CREDITS',
+                  credits_remaining: debit.creditsRemaining,
+                  credits_required: params.creditsPerCall,
+                },
+                402,
+              );
+            }
+            charged = true;
+            c.header('X-Credits-Remaining', String(debit.creditsRemaining));
+            c.header('X-Credits-Charged', String(params.creditsPerCall));
+          } else if (channel === 'apify' && options.apifyChargeFn) {
+            await options.apifyChargeFn({
+              eventName: 'landed-cost-calc',
+              count: params.creditsPerCall,
+              requestId,
+              result,
+            });
+            charged = true;
+          } else if (channel === 'x402' || channel === 'monid') {
+            charged = true;
+          }
+
+          runtime.recordMetric({
+            status: 200,
+            channel,
+            charged,
+            upstreamCostUsd: result.upstreamCostUsd,
+          });
+
+          c.header('X-Upstream-Cost-Usd', result.upstreamCostUsd.toFixed(6));
+          c.header('X-Billing-Channel', channel);
+          if (params.setExtraHeaders) {
+            params.setExtraHeaders(c, result);
+          }
+
           logEvent({
-            level: 'warn',
-            event: 'landed_cost_domain_error',
+            level: 'info',
+            event: `${params.toolKey}_success`,
             request_id: requestId,
             channel,
-            route: TOOL_SEO_METADATA.routePath,
-            status: err.httpStatus,
-            charged: false,
-            error_code: err.code,
+            route: params.routePath,
+            status: 200,
+            charged,
+            upstream_cost_usd: result.upstreamCostUsd,
+            response_bytes: result.responseBytes,
+            ...(params.extractLogMeta ? params.extractLogMeta(result) : {}),
           });
-          return c.json({ error: err.code, message: err.message }, err.httpStatus as 400 | 503);
-        }
 
-        const errorCode = err instanceof BudgetGuardError ? err.code : 'UPSTREAM_UNAVAILABLE';
-        const message = err instanceof Error ? err.message : 'Service temporarily unavailable';
-        runtime.recordMetric({ status: 503, channel, charged: false });
-        logEvent({
-          level: 'error',
-          event: 'landed_cost_server_error',
-          request_id: requestId,
-          channel,
-          route: TOOL_SEO_METADATA.routePath,
-          status: 503,
-          charged: false,
-          error_code: errorCode,
-        });
-        return c.json(
-          {
-            error: errorCode,
-            message,
+          return c.json(result.output as Record<string, unknown>, 200);
+        } catch (err) {
+          if (err instanceof DomainNotFoundError) {
+            runtime.recordMetric({ status: err.httpStatus, channel, charged: false });
+            logEvent({
+              level: 'warn',
+              event: `${params.toolKey}_domain_error`,
+              request_id: requestId,
+              channel,
+              route: params.routePath,
+              status: err.httpStatus,
+              charged: false,
+              error_code: err.code,
+            });
+            return c.json({ error: err.code, message: err.message }, err.httpStatus as 400 | 503);
+          }
+
+          const errorCode = err instanceof BudgetGuardError ? err.code : 'UPSTREAM_UNAVAILABLE';
+          const message = err instanceof Error ? err.message : 'Service temporarily unavailable';
+          runtime.recordMetric({ status: 503, channel, charged: false });
+          logEvent({
+            level: 'error',
+            event: `${params.toolKey}_server_error`,
+            request_id: requestId,
+            channel,
+            route: params.routePath,
+            status: 503,
             charged: false,
-          },
-          503,
-        );
-      }
-    },
-  );
+            error_code: errorCode,
+          });
+          return c.json(
+            {
+              error: errorCode,
+              message,
+              charged: false,
+            },
+            503,
+          );
+        }
+      },
+    );
+  }
 
-  // --- Stateless Streamable HTTP MCP Endpoint (/mcp) ---
+  // --- #1: POST /v1/cn-us-landed-cost (1 credit / $0.12) ---
+  registerPaidToolRoute({
+    routePath: TOOL_SEO_METADATA.routePath,
+    toolKey: 'landed_cost',
+    creditsPerCall: 1,
+    schema: CnUsLandedCostInputSchema,
+    execute: (input) => runtime.landedCostService.calculate(input),
+    setExtraHeaders: (c, result) => {
+      c.header('X-Cache', result.output.meta.cache_hit ? 'HIT' : 'MISS');
+      c.header('X-Tariff-Version', result.output.meta.tariff_schedule_version);
+    },
+    extractLogMeta: (result) => ({
+      execution_mode: result.output.meta.execution_mode,
+      cache_hit: result.output.meta.cache_hit,
+      latency_ms: result.output.meta.latency_ms,
+    }),
+  });
+
+  // --- #2: POST /v1/packaging-fee-cliff (1 credit / $0.12) ---
+  registerPaidToolRoute({
+    routePath: PACKAGING_CLIFF_SEO_METADATA.routePath,
+    toolKey: 'packaging_cliff',
+    creditsPerCall: PACKAGING_CLIFF_SEO_METADATA.creditsPerCall,
+    schema: PackagingFeeCliffInputSchema,
+    execute: (input) => runtime.packagingCliffService.evaluate(input),
+    setExtraHeaders: (c, result) => {
+      c.header('X-Rules-Version', result.output.meta.rules_version);
+    },
+    extractLogMeta: (result) => ({
+      latency_ms: result.output.meta.latency_ms,
+    }),
+  });
+
+  // --- #3: POST /v1/us-compliance-guard (1 credit / $0.12) ---
+  registerPaidToolRoute({
+    routePath: COMPLIANCE_GUARD_SEO_METADATA.routePath,
+    toolKey: 'compliance_guard',
+    creditsPerCall: COMPLIANCE_GUARD_SEO_METADATA.creditsPerCall,
+    schema: UsComplianceGuardInputSchema,
+    execute: (input) => runtime.complianceGuardService.check(input),
+    setExtraHeaders: (c, result) => {
+      c.header('X-Rules-Version', result.output.meta.rules_version);
+    },
+    extractLogMeta: (result) => ({
+      latency_ms: result.output.meta.latency_ms,
+    }),
+  });
+
+  // --- #4: POST /v1/china-supplier-audit (2 credits / $0.24) ---
+  registerPaidToolRoute({
+    routePath: SUPPLIER_AUDIT_SEO_METADATA.routePath,
+    toolKey: 'supplier_audit',
+    creditsPerCall: SUPPLIER_AUDIT_SEO_METADATA.creditsPerCall,
+    schema: ChinaSupplierAuditInputSchema,
+    execute: (input) => runtime.supplierAuditService.audit(input),
+    setExtraHeaders: (c, result) => {
+      c.header('X-Sanctions-Version', result.output.meta.sanctions_snapshot_version);
+    },
+    extractLogMeta: (result) => ({
+      latency_ms: result.output.meta.latency_ms,
+    }),
+  });
+
+  // --- Stateless Streamable HTTP MCP Endpoint (/mcp) exposing all 4 tools ---
   app.all('/mcp', rateLimitGuard, async (c) => {
     const requestId = c.get('requestId');
     const bearer = extractBearerKey(c);
 
     let channel: 'apify' | 'stripe_credit' | 'open_dev' = options.apifyChargeFn ? 'apify' : 'open_dev';
     let stripeRawKey: string | undefined;
+    let discoveryOnly = false;
+    let mcpRequest: Request = c.req.raw;
 
     if (bearer && bearer.startsWith('ama_live_')) {
       const bal = runtime.creditLedger.getBalanceByRawKey(bearer);
@@ -507,29 +664,73 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
       channel = 'stripe_credit';
       stripeRawKey = bearer;
     } else if (config.auth.required && !options.apifyChargeFn) {
-      return c.json({ error: 'AUTH_REQUIRED' }, 401);
+      if (bearer) {
+        return c.json({ error: 'INVALID_API_KEY' }, 401);
+      }
+      if (c.req.method === 'POST') {
+        const contentLength = Number.parseInt(c.req.header('content-length') || '0', 10);
+        if (Number.isFinite(contentLength) && contentLength > MAX_MCP_BODY_BYTES) {
+          return c.json({ error: 'PAYLOAD_TOO_LARGE', max_bytes: MAX_MCP_BODY_BYTES }, 413);
+        }
+        const rawBody = await c.req.text();
+        if (isPublicMcpDiscoveryPayload(rawBody)) {
+          discoveryOnly = true;
+          mcpRequest = new Request(c.req.raw.url, {
+            method: c.req.raw.method,
+            headers: c.req.raw.headers,
+            body: rawBody,
+          });
+        } else {
+          return c.json(
+            {
+              error: 'AUTH_REQUIRED',
+              message:
+                'Provide Authorization: Bearer ama_live_... to execute MCP tools. initialize and tools/list are publicly discoverable.',
+            },
+            401,
+          );
+        }
+      } else {
+        return c.json(
+          {
+            error: 'AUTH_REQUIRED',
+            message:
+              'Provide Authorization: Bearer ama_live_... to access /mcp. POST initialize and tools/list are publicly discoverable.',
+          },
+          401,
+        );
+      }
     }
 
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,
-      maxRequestBodySize: 64 * 1024,
+      maxRequestBodySize: MAX_MCP_BODY_BYTES,
     });
 
     const mcpServer = createStudioMcpServer(runtime, {
       channel,
+      discoveryOnly,
       onPostSuccessCharge:
         channel === 'stripe_credit' && stripeRawKey
-          ? () => {
-              const res = runtime.creditLedger.debitOneByRawKey(stripeRawKey!, requestId);
+          ? ({ toolName, creditsPerCall }) => {
+              const res = runtime.creditLedger.debitCreditsByRawKey(
+                stripeRawKey!,
+                creditsPerCall,
+                requestId,
+                `mcp:${toolName}`,
+              );
               if (!res.ok) {
-                throw new Error(res.reason || 'INSUFFICIENT_CREDITS');
+                throw new InsufficientCreditsError(
+                  `Requires ${creditsPerCall} credit(s); remaining balance is ${res.creditsRemaining}.`,
+                );
               }
             }
           : channel === 'apify' && options.apifyChargeFn
-            ? async (result) => {
+            ? async ({ creditsPerCall, result }) => {
                 await options.apifyChargeFn!({
                   eventName: 'landed-cost-calc',
+                  count: creditsPerCall,
                   requestId,
                   result,
                 });
@@ -539,7 +740,7 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
 
     try {
       await mcpServer.connect(transport);
-      return await transport.handleRequest(c.req.raw);
+      return await transport.handleRequest(mcpRequest);
     } finally {
       await mcpServer.close().catch(() => undefined);
     }

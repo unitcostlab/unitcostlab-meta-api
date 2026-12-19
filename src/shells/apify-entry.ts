@@ -1,18 +1,23 @@
 import { serve } from '@hono/node-server';
 import { logEvent } from '../core/logger.js';
 import { createAppRuntime } from '../core/runtime.js';
-import type { LandedCostExecutionResult } from '../tools/cn-us-landed-cost/service.js';
 import { createHttpApp } from './http-server.js';
 
 export interface ApifyChargePayload {
   eventName: string;
+  count?: number;
   requestId: string;
-  result: LandedCostExecutionResult;
+  result: {
+    output: unknown;
+    upstreamCostUsd: number;
+    responseBytes: number;
+  };
 }
 
 /**
  * Lightweight Apify Pay-Per-Event (PPE) charging client using Apify's official v2 Run Charge REST endpoint.
  * Runs ONLY after HTTP 200 / MCP tool success. Never charges on 400/429/503.
+ * Supports count=1 ($0.12) for #1/#2/#3 and count=2 ($0.24) for #4 supplier audit.
  */
 export function createApifyPpeCharger(): ((payload: ApifyChargePayload) => Promise<void>) | undefined {
   const token = process.env.APIFY_TOKEN?.trim();
@@ -21,7 +26,8 @@ export function createApifyPpeCharger(): ((payload: ApifyChargePayload) => Promi
 
   if (!token || !runId) return undefined;
 
-  return async ({ eventName, requestId }) => {
+  return async ({ eventName, count, requestId }) => {
+    const safeCount = Math.max(1, Math.floor(count ?? 1));
     const url = `${apiBase}/v2/actor-runs/${encodeURIComponent(runId)}/charge`;
     const res = await fetch(url, {
       method: 'POST',
@@ -30,7 +36,7 @@ export function createApifyPpeCharger(): ((payload: ApifyChargePayload) => Promi
         Authorization: `Bearer ${token}`,
         'Idempotency-Key': requestId,
       },
-      body: JSON.stringify({ eventName, count: 1 }),
+      body: JSON.stringify({ eventName, count: safeCount }),
       signal: AbortSignal.timeout(4000),
     });
     if (!res.ok) {
@@ -79,6 +85,7 @@ export function startApifyStandbyServer(): void {
       ppe_enabled: Boolean(apifyChargeFn),
       hts_release: runtime.htsStore.meta.releaseName,
       hts_records: runtime.htsStore.meta.recordCount,
+      sanctions_records: runtime.sanctionsStore.totalEntries,
     },
   });
 

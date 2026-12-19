@@ -1,8 +1,8 @@
 {
   "actorSpecification": 1,
   "name": "cn-us-landed-cost-tariff-mcp",
-  "title": "CN-US Tariff, Landed Cost & CPSC Compliance MCP (2026 HTSUS)",
-  "description": "Deterministic 2026 China/HK to US landed cost, Section 301 (+12.5% 9903.05.31), CBP FY2027 MPF/HMF, volumetric freight, and CPSC/FDA/FCC red flags in one call (<1.5s). Supports Standby REST and MCP (/mcp).",
+  "title": "UnitCostLab CN-US Tariff, FBA Cliff, Compliance & Supplier Audit MCP (2026)",
+  "description": "4 deterministic CN/HK -> US sourcing & compliance tools in one Standby REST + MCP (/mcp) server: 2026 HTSUS stacked tariffs + R03/R04, 2026 FBA & UPS/FedEx packaging cliff optimizer, 2026-07 CPSC eFiling & recalls guard, and DHS UFLPA / OFAC SDN + GB 32100 USCC + R13 China supplier audit.",
   "version": "1.0",
   "buildTag": "latest",
   "usesStandbyMode": true,
