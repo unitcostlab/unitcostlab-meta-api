@@ -360,8 +360,12 @@ export function createApifyPpeCharger(
  * rather than Apify Standby mode or standalone HTTP/MCP server mode.
  */
 export function isApifyStandardRunMode(env: NodeJS.ProcessEnv = process.env): boolean {
-  if (env.APIFY_META_ORIGIN === 'STANDBY') return false;
-  if (env.ACTOR_STANDBY_PORT?.trim()) return false;
+  const origin = env.APIFY_META_ORIGIN?.trim().toUpperCase();
+  if (origin === 'STANDBY') return false;
+  // Standby-enabled Actors on Apify still receive ACTOR_STANDBY_PORT during Standard Runs
+  // (e.g. APIFY_META_ORIGIN=WEB/API/SCHEDULER). Only treat ACTOR_STANDBY_PORT alone as
+  // Standby when APIFY_META_ORIGIN is absent.
+  if (!origin && env.ACTOR_STANDBY_PORT?.trim()) return false;
   if (env.APIFY_IS_AT_HOME !== '1') return false;
   const datasetId = env.ACTOR_DEFAULT_DATASET_ID?.trim() || env.APIFY_DEFAULT_DATASET_ID?.trim();
   const kvsId =

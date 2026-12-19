@@ -92,6 +92,7 @@ describe('Apify Standard Dataset Run mode, Public Tasks & Store Compliance', () 
       isApifyStandardRunMode({
         APIFY_IS_AT_HOME: '1',
         APIFY_META_ORIGIN: 'WEB',
+        ACTOR_STANDBY_PORT: '4321',
         ACTOR_DEFAULT_DATASET_ID: 'ds-123',
         ACTOR_DEFAULT_KEY_VALUE_STORE_ID: 'kvs-123',
       }),
@@ -101,6 +102,7 @@ describe('Apify Standard Dataset Run mode, Public Tasks & Store Compliance', () 
       isApifyStandardRunMode({
         APIFY_IS_AT_HOME: '1',
         APIFY_META_ORIGIN: 'STANDBY',
+        ACTOR_STANDBY_PORT: '4321',
         ACTOR_DEFAULT_DATASET_ID: 'ds-123',
         ACTOR_DEFAULT_KEY_VALUE_STORE_ID: 'kvs-123',
       }),
