@@ -274,6 +274,56 @@ describe('Apify Standard Dataset Run mode, Public Tasks & Store Compliance', () 
     }
   });
 
+  it('prices the Apify web form with untouched checkboxes and keeps Chapter 49 choices', async () => {
+    const schema = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, '.actor/input_schema.json'), 'utf8'));
+    const form = Object.fromEntries(Object.entries(schema.properties as Record<string, {
+      prefill?: unknown; default?: unknown; editor?: string;
+    }>).flatMap(([key, field]) => {
+      const value = field.prefill ?? field.default ?? (field.editor === 'checkbox' ? false : undefined);
+      return value === undefined ? [] : [[key, value]];
+    }));
+    const quote = { ...form, other_costs_usd: 150,
+      freight_quotes_usd: { express_air: 750.07, air_freight: 640.29, ocean_lcl: 639.50 } };
+    const env = {
+      APIFY_META_ORIGIN: 'WEB', APIFY_TOKEN: 'test', APIFY_ACTOR_RUN_ID: 'web-form',
+      ACTOR_DEFAULT_KEY_VALUE_STORE_ID: 'inputs', ACTOR_DEFAULT_DATASET_ID: 'outputs',
+      APIFY_API_BASE_URL: 'https://api.apify.test',
+    };
+    const priced = async (inputRecord: unknown) => {
+      const { fetchImpl, calls } = createMockApifyFetch({ inputRecord });
+      const item = await runApifyStandardTask({ runtime, env, fetchImpl });
+      assert.equal(item.tool, TOOL_SEO_METADATA.mcpName);
+      assert.equal(item.credits_charged, 12);
+      assert.deepEqual(calls.map(c => c.method), ['GET', 'POST', 'POST', 'PUT']);
+      assert.deepEqual(calls.filter(c => c.url.endsWith('/charge')).map(c => c.body),
+        [{ eventName: APIFY_PPE_EVENT_NAME, count: 12 }]);
+      return item.output as { duty_stack: { exemption_heading?: string };
+        shipping_comparison?: { lowest_mode: string; landed_usd: { air_freight: number } };
+        landed_cost_summary: { total_landed_cost_usd: number } };
+    };
+    assert.equal((await priced(form)).landed_cost_summary.total_landed_cost_usd, 1918.33);
+    const routes = (await priced(quote)).shipping_comparison!;
+    assert.equal(routes.lowest_mode, 'air_freight');
+    assert.equal(routes.landed_usd.air_freight, 2174.87);
+    const books = { ...form, hts_code: '4901.99.0093' };
+    assert.notEqual((await priced(books)).duty_stack.exemption_heading, '9903.05.92');
+    assert.equal((await priced({ ...books, informational_material: true })).duty_stack.exemption_heading, '9903.05.92');
+
+    const { tool, ...fields } = form;
+    for (const [origin, inputRecord, code] of [
+      ['WEB', { ...form, informational_material: true }, 'INFORMATIONAL_SCOPE_REQUIRED'],
+      ['WEB', { tool, payload: fields }, 'INFORMATIONAL_SCOPE_REQUIRED'],
+      ['API', form, 'INFORMATIONAL_SCOPE_REQUIRED'],
+      ['API', quote, 'VALIDATION_ERROR'],
+      ['WEB', { ...quote, freight_usd: 400 }, 'VALIDATION_ERROR'],
+      ['WEB', { ...form, quantity: undefined }, 'VALIDATION_ERROR'],
+    ] as const) {
+      const { fetchImpl, calls } = createMockApifyFetch({ inputRecord });
+      await assert.rejects(runApifyStandardTask({ runtime, env: { ...env, APIFY_META_ORIGIN: origin }, fetchImpl }), { code });
+      assert.deepEqual(calls.map(c => c.method), ['GET']);
+    }
+  });
+
   it('supports legacy flat INPUT object defaulting to calculate_cn_us_landed_cost', async () => {
     const { fetchImpl, calls } = createMockApifyFetch({
       inputRecord: {

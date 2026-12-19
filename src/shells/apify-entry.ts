@@ -373,7 +373,7 @@ export function isApifyStandardRunMode(env: NodeJS.ProcessEnv = process.env): bo
   return Boolean(datasetId && kvsId);
 }
 
-function resolveStandardTaskPayload(rawInput: unknown): { tool: string; payload: Record<string, unknown> } {
+function resolveStandardTaskPayload(rawInput: unknown, origin?: string): { tool: string; payload: Record<string, unknown> } {
   if (rawInput === null || typeof rawInput !== 'object' || Array.isArray(rawInput)) {
     throw new ApifyInputError('INVALID_INPUT', 'Actor INPUT must be a JSON object.');
   }
@@ -397,6 +397,18 @@ function resolveStandardTaskPayload(rawInput: unknown): { tool: string; payload:
   for (const [key, value] of Object.entries(inputObj)) {
     if (key === 'tool' || key === 'payload') continue;
     flatPayload[key] = value;
+  }
+  // The Console writes false for untouched checkboxes. Only normalize the
+  // flat web form. An explicit Chapter 49 denial can change the duty owed.
+  if (tool === TOOL_SEO_METADATA.mcpName && origin?.trim().toUpperCase() === 'WEB') {
+    const hts = flatPayload.hts_code;
+    if (flatPayload.informational_material === false && typeof hts === 'string' && !hts.trim().startsWith('49')) {
+      delete flatPayload.informational_material;
+    }
+    // The benchmark checkbox does not disable a separate set of carrier quotes.
+    if (flatPayload.compare_shipping === false && flatPayload.freight_quotes_usd !== undefined) {
+      delete flatPayload.compare_shipping;
+    }
   }
   return { tool, payload: flatPayload };
 }
@@ -459,7 +471,7 @@ export async function runApifyStandardTask(
     }
 
     // 2. Validate & execute tool BEFORE any Dataset push or PPE charge
-    const { tool, payload } = resolveStandardTaskPayload(rawInput);
+    const { tool, payload } = resolveStandardTaskPayload(rawInput, env.APIFY_META_ORIGIN);
     const executed = await executeStudioToolByName(runtime, tool, payload, { enabledTools });
 
     const datasetItem: ApifyDatasetItem = {
