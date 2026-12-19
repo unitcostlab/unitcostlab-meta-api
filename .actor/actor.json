@@ -1,12 +1,15 @@
 {
   "actorSpecification": 1,
   "name": "cn-us-landed-cost-tariff-mcp",
-  "title": "China to US Tariff, Landed Cost & CPSC Compliance Calculator (2026 HTSUS + Section 301)",
-  "description": "Deterministic 2026 China/HK to US landed cost, Section 301 (including July 2026 +12.5% 9903.05.31), CBP FY2027 MPF/HMF, volumetric weight freight, and CPSC/FDA/FCC PGA red flags in one call (<1.5s, 1-3 KB JSON). Supports both Standby REST (/v1/cn-us-landed-cost) and Streamable HTTP MCP (/mcp).",
+  "title": "CN-US Tariff, Landed Cost & CPSC Compliance MCP (2026 HTSUS)",
+  "description": "Deterministic 2026 China/HK to US landed cost, Section 301 (+12.5% 9903.05.31), CBP FY2027 MPF/HMF, volumetric freight, and CPSC/FDA/FCC red flags in one call (<1.5s). Supports Standby REST and MCP (/mcp).",
   "version": "1.0",
   "buildTag": "latest",
   "usesStandbyMode": true,
   "webServerMcpPath": "/mcp",
+  "webServerSchema": "./web_server_openapi.json",
+  "input": "./input_schema.json",
+  "output": "./output_schema.json",
   "dockerfile": "../Dockerfile",
   "readme": "../README.md"
 }

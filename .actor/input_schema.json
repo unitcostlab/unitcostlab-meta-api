@@ -1,0 +1,132 @@
+{
+  "title": "CN-US Tariff, Landed Cost & CPSC Compliance Input",
+  "description": "Input schema for the 2026 China/HK to US landed cost, Section 301 (+12.5% 9903.05.31), CBP FY2027 MPF/HMF, volumetric freight, and CPSC/FDA/FCC PGA compliance calculator. This Actor runs in Server (Standby) mode exposing Streamable HTTP MCP (/mcp) and REST (/v1/cn-us-landed-cost) endpoints; all fields are optional for Standby boot and mirror the calculate_cn_us_landed_cost request payload.",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "hts_code": {
+      "title": "USITC HTSUS Code (6, 8, or 10 digits)",
+      "type": "string",
+      "description": "10-digit USITC HTSUS code for 100% deterministic math (e.g. 9503.00.0073). Provide either hts_code or product_description.",
+      "editor": "textfield",
+      "prefill": "9503.00.0073"
+    },
+    "product_description": {
+      "title": "Product Description",
+      "type": "string",
+      "description": "Plain-text product description (5-400 chars) used for HTSUS lookup when hts_code is omitted.",
+      "editor": "textfield",
+      "prefill": "PVC blind box collectible figurine 8cm, adult desk ornament"
+    },
+    "origin_country": {
+      "title": "Origin Country",
+      "type": "string",
+      "description": "Country of origin (v1.0 supports China CN and Hong Kong HK).",
+      "editor": "select",
+      "enum": ["CN", "HK"],
+      "enumTitles": ["China (CN)", "Hong Kong (HK)"],
+      "default": "CN"
+    },
+    "destination_country": {
+      "title": "Destination Country",
+      "type": "string",
+      "description": "Destination customs territory (v1.0 supports United States US).",
+      "editor": "select",
+      "enum": ["US"],
+      "enumTitles": ["United States (US)"],
+      "default": "US"
+    },
+    "unit_fob_usd": {
+      "title": "Unit FOB Value (USD)",
+      "type": "number",
+      "description": "Per-unit Free On Board (FOB) customs value in USD.",
+      "editor": "number",
+      "default": 2.4,
+      "minimum": 0.01,
+      "maximum": 1000000,
+      "unit": "USD"
+    },
+    "quantity": {
+      "title": "Order Quantity",
+      "type": "integer",
+      "description": "Total number of units in the shipment.",
+      "editor": "number",
+      "default": 500,
+      "minimum": 1,
+      "maximum": 10000000,
+      "unit": "units"
+    },
+    "shipping_mode": {
+      "title": "Shipping Mode",
+      "type": "string",
+      "description": "Freight mode used to determine volumetric divisor, ocean HMF applicability, and benchmark freight estimation.",
+      "editor": "select",
+      "enum": ["express_air", "air_freight", "ocean_lcl", "ocean_fcl"],
+      "enumTitles": [
+        "Express Air (DHL/FedEx/UPS)",
+        "Air Freight",
+        "Ocean LCL",
+        "Ocean FCL"
+      ],
+      "default": "express_air"
+    },
+    "unit_weight_kg": {
+      "title": "Unit Weight (kg)",
+      "type": "number",
+      "description": "Optional actual weight per unit in kilograms for volumetric vs. actual weight comparison.",
+      "editor": "number",
+      "default": 0.08,
+      "minimum": 0.001,
+      "maximum": 10000,
+      "unit": "kg"
+    },
+    "carton_cm": {
+      "title": "Master Carton Dimensions (cm)",
+      "type": "object",
+      "description": "Optional carton dimensions { length, width, height } in centimeters for volumetric weight calculation.",
+      "editor": "json",
+      "default": {
+        "length": 50,
+        "width": 40,
+        "height": 30
+      }
+    },
+    "units_per_carton": {
+      "title": "Units per Carton",
+      "type": "integer",
+      "description": "Optional number of units packed in each master carton.",
+      "editor": "number",
+      "default": 100,
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "target_audience": {
+      "title": "Target Audience",
+      "type": "string",
+      "description": "Determines CPSC/CPSIA children's product compliance triggers (age grading, CPC, third-party lab testing).",
+      "editor": "select",
+      "enum": ["general", "children_under_12", "adult_collectible_14plus"],
+      "enumTitles": [
+        "General Consumer",
+        "Children Under 12 (CPC/CPSIA)",
+        "Adult Collectible 14+"
+      ],
+      "default": "adult_collectible_14plus"
+    },
+    "material_flags": {
+      "title": "Material & Regulatory Flags",
+      "type": "array",
+      "description": "Optional material triggers (steel, aluminum, lithium_battery, button_battery, wireless_rf, food_contact, cosmetic_skin, wood_plant) for Section 232 and PGA screening.",
+      "editor": "stringList",
+      "default": []
+    },
+    "include_cpsc_recalls": {
+      "title": "Include Live CPSC Recall Screening",
+      "type": "boolean",
+      "description": "Query official CPSC SaferProducts recall API for matching product hazard signals.",
+      "editor": "checkbox",
+      "default": true
+    }
+  },
+  "required": []
+}

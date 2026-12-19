@@ -1,0 +1,13 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "CN-US Tariff, Landed Cost & CPSC Compliance Output",
+  "description": "Deterministic 2026 China/HK to US landed cost breakdown returned by POST /v1/cn-us-landed-cost and Streamable HTTP MCP tool calculate_cn_us_landed_cost (10-digit HTS classification, stacked MFN + Section 301 + 9903.05.31 + Section 232 duties, CBP FY2027 MPF/HMF, volumetric freight, and CPSC/FDA/FCC PGA red flags).",
+  "properties": {
+    "results": {
+      "type": "string",
+      "title": "Landed Cost Results",
+      "description": "Default dataset items URL for stored landed cost calculation outputs.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    }
+  }
+}

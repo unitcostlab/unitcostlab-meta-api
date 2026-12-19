@@ -1,0 +1,183 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "CN-US Tariff, Landed Cost & CPSC Compliance MCP (2026 HTSUS)",
+    "version": "1.0.0",
+    "description": "Deterministic 2026 China/Hong Kong to US landed cost, Section 301 (+12.5% 9903.05.31), CBP FY2027 MPF/HMF, volumetric freight, and CPSC/FDA/FCC PGA compliance API & Streamable HTTP MCP server."
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health and 2026 HTSUS dataset readiness check",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "Service is healthy and 2026 HTSUS dataset is loaded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": { "type": "boolean" },
+                    "service": { "type": "string" },
+                    "hts_release": { "type": "string" },
+                    "hts_records": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cn-us-landed-cost": {
+      "post": {
+        "summary": "Calculate 2026 CN/HK to US landed cost, stacked tariffs & CPSC/PGA red flags",
+        "operationId": "calculateCnUsLandedCost",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["unit_fob_usd", "quantity"],
+                "properties": {
+                  "hts_code": {
+                    "type": "string",
+                    "description": "6, 8, or 10-digit USITC HTSUS code (e.g. 9503.00.0073).",
+                    "example": "9503.00.0073"
+                  },
+                  "product_description": {
+                    "type": "string",
+                    "description": "Product description (5-400 chars) if hts_code is omitted."
+                  },
+                  "origin_country": {
+                    "type": "string",
+                    "enum": ["CN", "HK"],
+                    "default": "CN"
+                  },
+                  "destination_country": {
+                    "type": "string",
+                    "enum": ["US"],
+                    "default": "US"
+                  },
+                  "unit_fob_usd": {
+                    "type": "number",
+                    "example": 2.4
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "example": 500
+                  },
+                  "shipping_mode": {
+                    "type": "string",
+                    "enum": ["express_air", "air_freight", "ocean_lcl", "ocean_fcl"],
+                    "default": "express_air"
+                  },
+                  "freight_usd": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "unit_weight_kg": {
+                    "type": "number",
+                    "example": 0.08
+                  },
+                  "carton_cm": {
+                    "type": "object",
+                    "properties": {
+                      "length": { "type": "number" },
+                      "width": { "type": "number" },
+                      "height": { "type": "number" }
+                    },
+                    "example": { "length": 50, "width": 40, "height": 30 }
+                  },
+                  "units_per_carton": {
+                    "type": "integer",
+                    "example": 100
+                  },
+                  "target_audience": {
+                    "type": "string",
+                    "enum": ["general", "children_under_12", "adult_collectible_14plus"],
+                    "default": "general"
+                  },
+                  "material_flags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "steel",
+                        "aluminum",
+                        "lithium_battery",
+                        "button_battery",
+                        "wireless_rf",
+                        "food_contact",
+                        "cosmetic_skin",
+                        "wood_plant"
+                      ]
+                    }
+                  },
+                  "include_cpsc_recalls": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Structured 2026 CN-US landed cost and compliance report (charges 1 landed-cost-calc event).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "meta": { "type": "object" },
+                    "classification": { "type": "object" },
+                    "duty_stack": { "type": "object" },
+                    "customs_clearance": { "type": "object" },
+                    "logistics": { "type": "object" },
+                    "landed_cost_summary": { "type": "object" },
+                    "compliance_red_flags": { "type": "object" },
+                    "disclaimer": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error or unsupported corridor (never charged)."
+          }
+        }
+      }
+    },
+    "/mcp": {
+      "post": {
+        "summary": "Streamable HTTP Model Context Protocol (MCP) endpoint exposing calculate_cn_us_landed_cost",
+        "operationId": "callMcpEndpoint",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "jsonrpc": { "type": "string", "example": "2.0" },
+                  "id": { "type": "integer", "example": 1 },
+                  "method": { "type": "string", "example": "tools/list" },
+                  "params": { "type": "object" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON-RPC 2.0 MCP response."
+          }
+        }
+      }
+    }
+  }
+}
