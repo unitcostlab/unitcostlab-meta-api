@@ -1,0 +1,56 @@
+{
+  "components": {
+    "crossborder": {
+      "id": "website-crossborder",
+      "path": "vendor/website-crossborder/website-crossborder-0.2.0.tgz",
+      "sha256": "ab44900fd1f3e8827889b76835a838910d8b6df29b86f01ecf54f286aba05d07",
+      "version": "0.2.0"
+    },
+    "limiter": {
+      "id": "website-limiter",
+      "path": "vendor/website-limiter/website-limiter-0.2.0.tgz",
+      "sha256": "441fc76847a634ada77ac0801976a95e2a4c156dae2d6e12f4171dcc2842d2bc",
+      "version": "0.2.0"
+    },
+    "payment": {
+      "id": "website-payment",
+      "path": "vendor/website-payment/website-payment-0.2.0.tgz",
+      "sha256": "8612e1bf62f947ea01ced797a882167959024dbf21734e44d2eda52a72d8c946",
+      "version": "0.2.0"
+    }
+  },
+  "files": {
+    "README.md": "f094dee6804c40a36535e40c7f4c9bba00a6c8b0f3f30ee50743f07efdd58e8d",
+    "check.mjs": "0b4ed51a259efddb62c1c3798378d9228007b2582b5d5157e3c480d3e360655f",
+    "index.mjs": "44206dd3e9e1c2238f1ced2b9049e53bd0502e49b212bbda66637464d6eb69f1",
+    "node_modules/@website/crossborder/README.md": "833f7b4bb3f4e0ffdcfe94c21c84dde0f033502495282e5af57365051d0d66e4",
+    "node_modules/@website/crossborder/entry.d.ts": "2c4ce1d50db7cc2e6094e553d3fcde44aee2f9404d04c619de6b784905b8a6df",
+    "node_modules/@website/crossborder/entry.js": "2c4ce1d50db7cc2e6094e553d3fcde44aee2f9404d04c619de6b784905b8a6df",
+    "node_modules/@website/crossborder/index.d.ts": "d49b5f5331ab8c65414cc203597cb68452da3b10d0c5ec1d7dd9b9c0cce6b310",
+    "node_modules/@website/crossborder/index.js": "30ee7313fe451979022033c2fcc690024bbb7d3c291aefb29e4bf491bcb4f593",
+    "node_modules/@website/crossborder/package.json": "8d4e00e92a1e617a69c8383e9be11312c8bed48b085c6127662c8542427c619d",
+    "node_modules/@website/limiter/README.md": "64d6e89b087cd7d820025eb41e906ccec9c06ca0dcc15d4befa206dc29359751",
+    "node_modules/@website/limiter/entry.d.ts": "9c8949dea6c4c3e6d7be5249d78c94ce64831f6dc23f096eb9d5beac28ddcdf7",
+    "node_modules/@website/limiter/entry.js": "9c8949dea6c4c3e6d7be5249d78c94ce64831f6dc23f096eb9d5beac28ddcdf7",
+    "node_modules/@website/limiter/index.d.ts": "8afe8c84f548497271a7eaca687acd6e334146ae50d66785aec870acda6f9c96",
+    "node_modules/@website/limiter/index.js": "71e229e3d9ab43b4ccc14ef24e2787273d6a81ee6f4fd70c5c614dd3a3400754",
+    "node_modules/@website/limiter/package.json": "fdf56a9d40cc6d72483af80df407e88248a35c4c1b34a1dc3ae4d2f81b903fda",
+    "node_modules/@website/payment/README.md": "998fb9fd9ed797a2f70ea21cef209e8f1c38d28fd9661c7cefae5118c194562a",
+    "node_modules/@website/payment/entry.d.ts": "3b3692e73f0a7a3d1435fbde6aab7ffc7f94181d9228c38dc8cbcc491d2708e8",
+    "node_modules/@website/payment/entry.js": "3b3692e73f0a7a3d1435fbde6aab7ffc7f94181d9228c38dc8cbcc491d2708e8",
+    "node_modules/@website/payment/index.d.ts": "6a1d594ca0664513baaa9bc69ae7062b9b5baf0283ee356b9c0e9e44d675d1da",
+    "node_modules/@website/payment/index.js": "b54a4956e3ef8916ea4e269f4a6b0b5cb9bde4debc182be4404a4156e5321112",
+    "node_modules/@website/payment/package.json": "7082298782dd63a1836146b5347ef293383fd3e3fd66da585b37a87627fe8058",
+    "package.json": "5304cd376fc99fe9020184d4f574b94367a8a5d567a98ef3e9f1caf588acbbe5",
+    "vendor/website-crossborder/website-crossborder-0.2.0.tgz": "ab44900fd1f3e8827889b76835a838910d8b6df29b86f01ecf54f286aba05d07",
+    "vendor/website-limiter/website-limiter-0.2.0.tgz": "441fc76847a634ada77ac0801976a95e2a4c156dae2d6e12f4171dcc2842d2bc",
+    "vendor/website-payment/website-payment-0.2.0.tgz": "8612e1bf62f947ea01ced797a882167959024dbf21734e44d2eda52a72d8c946"
+  },
+  "profile": "自选",
+  "schema": 1,
+  "selection": [
+    "crossborder",
+    "limiter",
+    "payment"
+  ]
+}

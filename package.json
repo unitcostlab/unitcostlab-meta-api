@@ -1,0 +1,36 @@
+{
+  "name": "agent-meta-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Global Agent Economy Meta-API Studio — One Core, Four Shells (x402 + Apify Standby MCP + Monid + Stripe REST)",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.check.json --noEmit",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "mcp:stdio": "tsx src/shells/mcp-stdio.ts",
+    "sync:hts": "tsx scripts/sync-usitc-hts.ts",
+    "sync:hts:seed": "tsx scripts/sync-usitc-hts.ts --seed-only",
+    "test": "tsx --test tests/golden.test.ts tests/shells.test.ts",
+    "bench": "tsx tests/bench.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.19.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@x402/core": "^2.34.0",
+    "@x402/evm": "^2.34.0",
+    "@x402/extensions": "^2.34.0",
+    "@x402/hono": "^2.34.0",
+    "hono": "^4.13.7",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.3"
+  }
+}

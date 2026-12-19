@@ -1,0 +1,16 @@
+# Dependencies & Build
+node_modules/
+dist/
+coverage/
+
+# Runtime SQLite & Local Secrets
+data/*.sqlite
+data/*.sqlite-wal
+data/*.sqlite-shm
+.env
+.env.local
+
+# Logs, Scratch & OS
+outputs/
+*.log
+.DS_Store

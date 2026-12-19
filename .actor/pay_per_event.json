@@ -1,0 +1,10 @@
+{
+  "events": [
+    {
+      "eventName": "landed-cost-calc",
+      "eventTitle": "US-China Landed Cost Calculation (HTTP 200 / MCP Success)",
+      "eventDescription": "Charged strictly after a successful 2026 CN/HK -> US tariff, CBP FY2027 fee, freight & compliance calculation. Validation errors (400), rate limits (429), and upstream errors (503) are never charged.",
+      "eventPriceUsd": 0.12
+    }
+  ]
+}

@@ -1,0 +1,249 @@
+{
+  "release_name": "2026HTSRev24",
+  "release_date": "2026-12-07",
+  "source": "USITC Official HTSUS Export (Curated Seed Snapshot)",
+  "records": [
+    {
+      "htsno": "9503.00.00.73",
+      "hts_digits": "9503000073",
+      "description": "Toys representing animals or non-human creatures, stuffed (plush toys, plush keychains), other than under 3 years",
+      "full_description": "Tricycles, scooters, dolls, other toys; stuffed toys representing animals or non-human creatures (plush toys and plush keychains)",
+      "general": "Free",
+      "special": "",
+      "other": "70%",
+      "units": ["No."],
+      "footnotes": []
+    },
+    {
+      "htsno": "9503.00.00.90",
+      "hts_digits": "9503000090",
+      "description": "Other toys, reduced-scale collectible models and action figures, anime figurines, PVC/resin figures",
+      "full_description": "Other toys; reduced-scale recreational models, collectible action figures, anime vinyl/PVC figures and blind box figurines",
+      "general": "Free",
+      "special": "",
+      "other": "70%",
+      "units": ["No."],
+      "footnotes": []
+    },
+    {
+      "htsno": "9504.40.00.00",
+      "hts_digits": "9504400000",
+      "description": "Playing cards, trading card game (TCG) decks, holographic foil collectible cards",
+      "full_description": "Video game consoles and machines, table or parlor games: Playing cards, trading card games (TCG), printed game cards",
+      "general": "Free",
+      "special": "",
+      "other": "10¢/pack + 20%",
+      "units": ["packs"],
+      "footnotes": []
+    },
+    {
+      "htsno": "9504.90.60.00",
+      "hts_digits": "9504906000",
+      "description": "Chess, checkers, parchisi, backgammon, darts and other board games and tabletop game sets",
+      "full_description": "Articles for arcade, table or parlor games: Board games, tabletop RPG game boxes and game accessories",
+      "general": "Free",
+      "special": "",
+      "other": "40%",
+      "units": ["X"],
+      "footnotes": []
+    },
+    {
+      "htsno": "7117.19.90.00",
+      "hts_digits": "7117199000",
+      "description": "Imitation jewelry of base metal, soft/hard enamel lapel pins, metal badges, decorative brooches",
+      "full_description": "Imitation jewelry of base metal, whether or not plated with precious metal: Other, including enamel pins, lapel badges and metal charms",
+      "general": "11%",
+      "special": "Free (A,AU,BH,CL,CO,D,E,IL,JO,KR,MA,OM,P,PA,PE,S,SG)",
+      "other": "110%",
+      "units": ["X"],
+      "footnotes": []
+    },
+    {
+      "htsno": "3926.90.99.85",
+      "hts_digits": "3926909985",
+      "description": "Other articles of plastics: acrylic standees, UV printed acrylic keychains, display stands, plastic card sleeves",
+      "full_description": "Other articles of plastics and articles of other materials of headings 3901 to 3914: Acrylic stands, shaker charms, display holders and protective sleeves",
+      "general": "5.3%",
+      "special": "Free (A,AU,B,BH,CL,CO,D,E,IL,JO,KR,MA,OM,P,PA,PE,S,SG)",
+      "other": "80%",
+      "units": ["X"],
+      "footnotes": []
+    },
+    {
+      "htsno": "4819.20.00.40",
+      "hts_digits": "4819200040",
+      "description": "Folding cartons, boxes and cases of non-corrugated paperboard, rigid magnetic gift boxes, collector PR boxes",
+      "full_description": "Cartons, boxes, cases, bags and other packing containers of paper or paperboard: Folding cartons, magnetic closure rigid gift packaging boxes",
+      "general": "Free",
+      "special": "",
+      "other": "35%",
+      "units": ["kg"],
+      "footnotes": []
+    },
+    {
+      "htsno": "6307.90.98.91",
+      "hts_digits": "6307909891",
+      "description": "Other made up textile articles: printed polyester lanyards, woven fabric wrist straps, tote pouches",
+      "full_description": "Other made up articles, including dress patterns: Polyester neck lanyards, ID badge straps and sewn textile accessories",
+      "general": "7%",
+      "special": "Free (A*,AU,B,BH,CL,CO,D,E,IL,JO,KR,MA,OM,P,PA,PE,S,SG)",
+      "other": "40%",
+      "units": ["kg"],
+      "footnotes": []
+    },
+    {
+      "htsno": "4202.92.31.20",
+      "hts_digits": "4202923120",
+      "description": "Travel, sports and similar bags with outer surface of man-made fibers: backpacks, ita bags, cosplay tote bags",
+      "full_description": "Trunks, suitcases, backpacks and travel bags with outer surface of textile materials of man-made fibers",
+      "general": "17.6%",
+      "special": "Free (AU,BH,CL,CO,IL,JO,KR,MA,OM,P,PA,PE,S,SG)",
+      "other": "65%",
+      "units": ["doz", "kg"],
+      "footnotes": []
+    },
+    {
+      "htsno": "8517.62.00.90",
+      "hts_digits": "8517620090",
+      "description": "Machines for reception, conversion and transmission of voice, images or other data: Bluetooth audio transceivers, smart wireless trackers, IoT wireless hubs",
+      "full_description": "Telephone sets and other apparatus for transmission or reception of voice/data: Wireless Bluetooth/Wi-Fi communication devices and hubs",
+      "general": "Free",
+      "special": "",
+      "other": "35%",
+      "units": ["No."],
+      "footnotes": []
+    },
+    {
+      "htsno": "8518.30.20.00",
+      "hts_digits": "8518302000",
+      "description": "Headphones and earphones, wireless Bluetooth earbuds and gaming headsets",
+      "full_description": "Microphones, loudspeakers, headphones and earphones, whether or not combined with a microphone: Wireless Bluetooth earbuds and headsets",
+      "general": "Free",
+      "special": "",
+      "other": "35%",
+      "units": ["No."],
+      "footnotes": []
+    },
+    {
+      "htsno": "8504.40.95.10",
+      "hts_digits": "8504409510",
+      "description": "Static converters: USB-C GaN wall chargers, AC/DC power adapters, portable charging bricks",
+      "full_description": "Electrical transformers, static converters (rectifiers) and inductors: Power supplies and USB-C wall chargers",
+      "general": "Free",
+      "special": "",
+      "other": "35%",
+      "units": ["No."],
+      "footnotes": []
+    },
+    {
+      "htsno": "8507.60.00.20",
+      "hts_digits": "8507600020",
+      "description": "Lithium-ion storage batteries, portable power banks, rechargeable battery packs",
+      "full_description": "Electric storage batteries, including separators therefor: Lithium-ion rechargeable batteries and power banks",
+      "general": "3.4%",
+      "special": "Free (A,AU,B,BH,CL,CO,D,E,IL,JO,KR,MA,OM,P,PA,PE,S,SG)",
+      "other": "40%",
+      "units": ["No.", "kg"],
+      "footnotes": []
+    },
+    {
+      "htsno": "7326.90.86.88",
+      "hts_digits": "7326908688",
+      "description": "Other articles of iron or steel: stamped steel brackets, hardware mounts, metal industrial enclosures and fasteners",
+      "full_description": "Other articles of iron or steel: Other stamped, machined or welded steel articles, brackets, fixtures and hardware",
+      "general": "2.9%",
+      "special": "Free (A,AU,B,BH,CL,CO,D,E,IL,JO,JP,KR,MA,OM,P,PA,PE,S,SG)",
+      "other": "45%",
+      "units": ["kg"],
+      "footnotes": []
+    },
+    {
+      "htsno": "9617.00.10.00",
+      "hts_digits": "9617001000",
+      "description": "Vacuum flasks and other vacuum vessels: 304 stainless steel insulated travel mugs, insulated tumblers, thermos water bottles not exceeding 1 liter",
+      "full_description": "Vacuum flasks and other vacuum vessels, complete with cases: Stainless steel double-wall insulated travel mugs, tumblers and water bottles <= 1L",
+      "general": "7.2%",
+      "special": "Free (A,AU,BH,CL,CO,D,E,IL,JO,KR,MA,OM,P,PA,PE,S,SG)",
+      "other": "55.5%",
+      "units": ["No."],
+      "footnotes": []
+    },
+    {
+      "htsno": "7323.93.00.60",
+      "hts_digits": "7323930060",
+      "description": "Table, kitchen or other household articles of stainless steel: single-wall stainless steel mugs, cups, bowls and cookware",
+      "full_description": "Table, kitchen or other household articles and parts thereof, of iron or steel: Of stainless steel (cooking and kitchen ware, non-vacuum cups/bowls)",
+      "general": "2%",
+      "special": "Free (A,AU,BH,CL,CO,D,E,IL,JO,KR,MA,OM,P,PA,PE,S,SG)",
+      "other": "40%",
+      "units": ["No.", "kg"],
+      "footnotes": []
+    },
+    {
+      "htsno": "7616.99.51.90",
+      "hts_digits": "7616995190",
+      "description": "Other articles of aluminum: CNC machined aluminum housings, keyboard cases, anodized aluminum brackets",
+      "full_description": "Other articles of aluminum: CNC machined aluminum enclosures, mechanical keyboard frames, brackets and hardware",
+      "general": "2.5%",
+      "special": "Free (A,AU,B,BH,CL,CO,D,E,IL,JO,KR,MA,OM,P,PA,PE,S,SG)",
+      "other": "45%",
+      "units": ["kg"],
+      "footnotes": []
+    },
+    {
+      "htsno": "9403.20.00.81",
+      "hts_digits": "9403200081",
+      "description": "Other metal furniture: retail metal display racks, trade show display stands, steel shelving",
+      "full_description": "Other furniture and parts thereof: Other metal furniture, commercial retail display stands and shelving racks",
+      "general": "Free",
+      "special": "",
+      "other": "45%",
+      "units": ["X"],
+      "footnotes": []
+    },
+    {
+      "htsno": "8207.70.30.60",
+      "hts_digits": "8207703060",
+      "description": "Tools for milling: solid carbide 6mm end mills, CNC milling cutters with cutting part >0.2% chromium/molybdenum/tungsten",
+      "full_description": "Interchangeable tools for hand tools or machine-tools: Tools for milling, carbide CNC end mills and cutters",
+      "general": "5%",
+      "special": "Free (A,AU,BH,CL,CO,D,E,IL,JO,KR,MA,OM,P,PA,PE,S,SG)",
+      "other": "60%",
+      "units": ["No."],
+      "footnotes": []
+    },
+    {
+      "htsno": "6115.95.90.00",
+      "hts_digits": "6115959000",
+      "description": "Cotton socks, grip pilates socks, knitted athletic crew socks",
+      "full_description": "Panty hose, tights, stockings, socks and other hosiery, knitted or crocheted: Of cotton, including non-slip pilates grip socks",
+      "general": "13.5%",
+      "special": "Free (AU,BH,CL,CO,IL,JO,KR,MA,OM,P,PA,PE,S,SG)",
+      "other": "51%",
+      "units": ["doz prs", "kg"],
+      "footnotes": []
+    },
+    {
+      "htsno": "6109.10.00.12",
+      "hts_digits": "6109100012",
+      "description": "T-shirts, singlets, tank tops and similar garments, knitted or crocheted, of cotton (men's or boys')",
+      "full_description": "T-shirts, singlets, tank tops and similar garments, knitted or crocheted: Of cotton, printed graphic tees",
+      "general": "16.5%",
+      "special": "Free (AU,BH,CL,CO,IL,JO,KR,MA,OM,P,PA,PE,S,SG)",
+      "other": "90%",
+      "units": ["doz", "kg"],
+      "footnotes": []
+    },
+    {
+      "htsno": "4901.99.00.93",
+      "hts_digits": "4901990093",
+      "description": "Printed books, artbooks, manga volumes, softcover/hardcover illustrated books (informational materials)",
+      "full_description": "Printed books, brochures, leaflets and similar printed matter: Other printed books and artbooks (informational materials)",
+      "general": "Free",
+      "special": "",
+      "other": "Free",
+      "units": ["No."],
+      "footnotes": []
+    }
+  ]
+}
