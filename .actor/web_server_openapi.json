@@ -119,25 +119,25 @@
                         "type": "number",
                         "minimum": 0,
                         "maximum": 5000000,
-                        "multipleOf": 0.01
+                        "description": "Total USD, up to two decimal places."
                       },
                       "air_freight": {
                         "type": "number",
                         "minimum": 0,
                         "maximum": 5000000,
-                        "multipleOf": 0.01
+                        "description": "Total USD, up to two decimal places."
                       },
                       "ocean_lcl": {
                         "type": "number",
                         "minimum": 0,
                         "maximum": 5000000,
-                        "multipleOf": 0.01
+                        "description": "Total USD, up to two decimal places."
                       },
                       "ocean_fcl": {
                         "type": "number",
                         "minimum": 0,
                         "maximum": 5000000,
-                        "multipleOf": 0.01
+                        "description": "Total USD, up to two decimal places."
                       }
                     },
                     "additionalProperties": false,
@@ -180,35 +180,30 @@
                     "properties": {
                       "sale_price_usd": {
                         "type": "number",
-                        "minimum": 0,
+                        "minimum": 0.01,
                         "maximum": 1000000,
-                        "multipleOf": 0.01,
-                        "exclusiveMinimum": 0,
-                        "description": "Selling price per sellable unit, before selling fees."
+                        "description": "Selling price per sellable unit, before selling fees. Use whole cents."
                       },
                       "target_margin_pct": {
                         "type": "number",
                         "minimum": 0,
                         "maximum": 99.99,
-                        "multipleOf": 0.01,
                         "default": 0,
-                        "description": "Contribution as % of sales after import, selling and fulfillment costs."
+                        "description": "Contribution as % of sales after import, selling and fulfillment costs. Up to two decimals."
                       },
                       "selling_fee_pct": {
                         "type": "number",
                         "minimum": 0,
                         "maximum": 99.99,
-                        "multipleOf": 0.01,
                         "default": 0,
-                        "description": "Marketplace and payment fees as % of sales."
+                        "description": "Marketplace and payment fees as % of sales. Up to two decimals."
                       },
                       "fulfillment_per_unit_usd": {
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1000000,
-                        "multipleOf": 0.01,
                         "default": 0,
-                        "description": "Additional cost per sold unit, e.g. pick, pack and outbound shipping."
+                        "description": "Pick, pack and outbound shipping per sold unit. Use whole cents."
                       },
                       "sellable_units": {
                         "type": "integer",
@@ -3824,16 +3819,14 @@
                     "type": "number",
                     "minimum": 0.01,
                     "maximum": 100000,
-                    "multipleOf": 0.01,
-                    "description": "USD per sellable unit, before selling fees."
+                    "description": "USD per sellable unit, before selling fees. Use whole cents."
                   },
                   "target_net_margin_pct": {
                     "type": "number",
                     "minimum": 1,
                     "maximum": 85,
-                    "multipleOf": 0.0001,
                     "default": 25,
-                    "description": "Target contribution as % of sales after all supplied costs."
+                    "description": "Target contribution as % of sales after all supplied costs. Rates allow up to four decimals."
                   },
                   "hts_code": {
                     "type": "string",
@@ -3846,7 +3839,6 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 200,
-                    "multipleOf": 0.0001,
                     "description": "Total ad valorem rate for a manual scenario. Omit with HTS."
                   },
                   "chapter99_applies": {
@@ -3937,25 +3929,25 @@
                         "type": "number",
                         "minimum": 0,
                         "maximum": 5000000,
-                        "multipleOf": 0.01
+                        "description": "Total USD, up to two decimal places."
                       },
                       "air_freight": {
                         "type": "number",
                         "minimum": 0,
                         "maximum": 5000000,
-                        "multipleOf": 0.01
+                        "description": "Total USD, up to two decimal places."
                       },
                       "ocean_lcl": {
                         "type": "number",
                         "minimum": 0,
                         "maximum": 5000000,
-                        "multipleOf": 0.01
+                        "description": "Total USD, up to two decimal places."
                       },
                       "ocean_fcl": {
                         "type": "number",
                         "minimum": 0,
                         "maximum": 5000000,
-                        "multipleOf": 0.01
+                        "description": "Total USD, up to two decimal places."
                       }
                     },
                     "additionalProperties": false,
@@ -4014,7 +4006,6 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 50,
-                    "multipleOf": 0.0001,
                     "default": 15
                   },
                   "fulfillment_fee_usd": {
@@ -4119,7 +4110,6 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 70,
-                    "multipleOf": 0.0001,
                     "default": 15,
                     "description": "Ad spend as a percentage of total revenue."
                   },
@@ -4127,7 +4117,6 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 30,
-                    "multipleOf": 0.0001,
                     "default": 3
                   },
                   "other_variable_cost_usd": {

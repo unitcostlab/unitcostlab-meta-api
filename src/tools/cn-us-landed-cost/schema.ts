@@ -48,17 +48,24 @@ export const CartonDimensionsSchema = z.strictObject({
 });
 
 export const HTS_PATTERN = /^\d{4}(?:[.\s-]?\d{2}){1,3}$/;
-const cents = z.number().finite().min(0).max(1_000_000).multipleOf(0.01);
-const percentage = z.number().finite().min(0).max(99.99).multipleOf(0.01);
-const freightQuote = z.number().finite().min(0).max(5_000_000).multipleOf(0.01).optional();
+// Ajv tests multipleOf: 0.01 by division, so it rejects e.g. 19.99 and
+// 640.29. Publish numeric bounds, then check precision before billing.
+export function decimalInput(min: number, max: number, places: 2 | 4) {
+  const scale = 10 ** places;
+  return z.number().finite().min(min).max(max)
+    .refine(value => Math.round(value * scale) / scale === value, `Use at most ${places} decimal places`);
+}
+const hundredths = (max: number, min = 0) => decimalInput(min, max, 2);
+const percentage = hundredths(99.99);
+const freightQuote = hundredths(5_000_000).optional().describe('Total USD, up to two decimal places.');
 export const FreightQuotesSchema = z.strictObject({
   express_air: freightQuote, air_freight: freightQuote, ocean_lcl: freightQuote, ocean_fcl: freightQuote,
 });
 export const PricingSchema = z.strictObject({
-  sale_price_usd: cents.positive().optional().describe('Selling price per sellable unit, before selling fees.'),
-  target_margin_pct: percentage.default(0).describe('Contribution as % of sales after import, selling and fulfillment costs.'),
-  selling_fee_pct: percentage.default(0).describe('Marketplace and payment fees as % of sales.'),
-  fulfillment_per_unit_usd: cents.default(0).describe('Additional cost per sold unit, e.g. pick, pack and outbound shipping.'),
+  sale_price_usd: hundredths(1_000_000, 0.01).optional().describe('Selling price per sellable unit, before selling fees. Use whole cents.'),
+  target_margin_pct: percentage.default(0).describe('Contribution as % of sales after import, selling and fulfillment costs. Up to two decimals.'),
+  selling_fee_pct: percentage.default(0).describe('Marketplace and payment fees as % of sales. Up to two decimals.'),
+  fulfillment_per_unit_usd: hundredths(1_000_000).default(0).describe('Pick, pack and outbound shipping per sold unit. Use whole cents.'),
   sellable_units: z.number().int().min(1).max(10_000_000).optional().describe('Sellable units after rejects or samples. Defaults to quantity.'),
 });
 

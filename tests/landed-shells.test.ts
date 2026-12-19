@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
+import type { JsonSchemaType } from '@modelcontextprotocol/sdk/validation';
+import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv';
 import { loadConfig, PROJECT_ROOT } from '../src/config.js';
 import { getStudioToolCatalog } from '../src/core/catalog.js';
 import { createAppRuntime } from '../src/core/runtime.js';
@@ -102,7 +104,15 @@ describe('CN-US channel, payment and example consistency', () => {
       manifest.endpoints.find(e => e.id === tool.mcpName)!.input_schema,
       operation(actor('web_server_openapi.json')).schema,
     ];
+    const validator = new AjvJsonSchemaValidator();
+    const { req, res } = JSON.parse(readFileSync(join(PROJECT_ROOT,
+      'tests/fixtures/synthetic-carrier-quotes.json'), 'utf8')).calls[0];
     for (const schema of schemas) {
+      const gate = validator.getValidator(schema as JsonSchemaType);
+      const valid = gate(req.body);
+      assert.ok(valid.valid, valid.errorMessage);
+      assert.equal(gate({ ...req.body, pricing: { sale_price_usd: -1 } }).valid, false);
+      assert.equal(gate({ ...req.body, pricing: { selling_fee_pct: 100 } }).valid, false);
       assert.deepEqual(Object.keys(schema.properties).sort(), fields);
       assert.equal(schema.additionalProperties, false);
       assert.equal(schema.properties.pricing!.additionalProperties, false);
@@ -119,6 +129,14 @@ describe('CN-US channel, payment and example consistency', () => {
     assert.equal(payload.editor, 'json');
     assert.deepEqual(operation(openApi).example, body);
     assert.deepEqual(operation(actor('web_server_openapi.json')).example, body);
+    const posted = await send(app, tool.routePath, req.body);
+    assert.equal(posted.status, 200);
+    const rpc = await rpcResult(await send(app, '/mcp', call(req.body)));
+    for (const out of [await posted.json() as CnUsLandedCostOutput, rpc.structuredContent]) {
+      assert.deepEqual(out.pricing, res.body.pricing);
+      assert.deepEqual(out.shipping_comparison, res.body.shipping_comparison);
+      assert.deepEqual(out.landed_cost_summary, res.body.landed_cost_summary);
+    }
   });
 
   it('matches published amounts and reports a missing freight quote on both channels', async () => {
@@ -145,6 +163,9 @@ describe('CN-US channel, payment and example consistency', () => {
     for (const bad of [
       { freigth_usd: 440 }, { pricing: { target_profit: 25 } },
       { unit_fob_usd: 0.0003846153846153846, quantity: 13, pricing: {} },
+      { pricing: { sale_price_usd: 1e-7 } }, { pricing: { fulfillment_per_unit_usd: 1e-7 } },
+      { pricing: { selling_fee_pct: 0.001 } }, { pricing: { target_margin_pct: 1e-7 } },
+      { freight_quotes_usd: { express_air: 750, air_freight: 1e-8 } },
       { hts_code: '9504409999' }, { hts_code: '9403200082' },
       { pricing: { selling_fee_pct: 15, target_margin_pct: 85 } },
     ]) {

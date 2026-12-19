@@ -1,14 +1,14 @@
 import { z } from 'zod';
 import { amountCents } from '../cn-us-landed-cost/money.js';
 import {
-  CnUsLandedCostInputBaseSchema, SHIPPING_MODES, type ShippingMode,
+  CnUsLandedCostInputBaseSchema, decimalInput, SHIPPING_MODES, type ShippingMode,
 } from '../cn-us-landed-cost/schema.js';
 import { PackagingFeeCliffInputBaseSchema, type PackagingFeeCliffOutput } from '../packaging-fee-cliff/schema.js';
 
 const landed = CnUsLandedCostInputBaseSchema.shape;
 const sellable = z.number().int().min(1).max(10_000_000).optional();
 const shipmentFreight = landed.freight_usd.unwrap().unwrap().optional();
-const rate = (max: number) => z.number().finite().min(0).max(max).multipleOf(0.0001);
+const rate = (max: number, min = 0) => decimalInput(min, max, 4);
 
 export const SupplierQuoteTierSchema = z.strictObject({
   label: z.string().trim().min(1).max(60).optional(),
@@ -27,9 +27,9 @@ export const PackageDimsCmSchema = PackagingFeeCliffInputBaseSchema.pick({
 }).required({ length_cm: true, width_cm: true, height_cm: true, unit_weight_kg: true }).strict();
 
 export const MaxFobReverseCalcInputBaseSchema = z.strictObject({
-  retail_price_usd: z.number().finite().min(0.01).max(100_000).multipleOf(0.01)
-    .describe('USD per sellable unit, before selling fees.'),
-  target_net_margin_pct: rate(85).min(1).default(25).describe('Target contribution as % of sales after all supplied costs.'),
+  retail_price_usd: decimalInput(0.01, 100_000, 2)
+    .describe('USD per sellable unit, before selling fees. Use whole cents.'),
+  target_net_margin_pct: rate(85, 1).default(25).describe('Target contribution as % of sales after all supplied costs. Rates allow up to four decimals.'),
   hts_code: landed.hts_code.describe('6, 8 or 10 digit HTSUS. Use instead of duty_rate_pct.'),
   duty_rate_pct: rate(200).optional().describe('Total ad valorem rate for a manual scenario. Omit with HTS.'),
   chapter99_applies: z.boolean().optional().describe('Chapter 99 entry threshold for a manual duty rate. Defaults to true for a positive rate.'),

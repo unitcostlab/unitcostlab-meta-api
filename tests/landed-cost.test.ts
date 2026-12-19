@@ -3,6 +3,8 @@ import { after, before, describe, it } from 'node:test';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { JsonSchemaType } from '@modelcontextprotocol/sdk/validation';
+import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv';
 import { loadConfig, PROJECT_ROOT } from '../src/config.js';
 import { createAppRuntime, type AppRuntime } from '../src/core/runtime.js';
 import { flattenUsitcHierarchy, runHtsSyncCli } from '../src/cli/sync-usitc-hts.js';
@@ -11,6 +13,7 @@ import { CnUsLandedCostInputSchema as schema, MATERIAL_FLAGS, SHIPPING_MODES } f
 import { parseMfnRate } from '../src/tools/cn-us-landed-cost/duty-engine.js';
 import { amountCents } from '../src/tools/cn-us-landed-cost/money.js';
 import { MaxFobReverseCalcInputSchema } from '../src/tools/max-fob-reverse-calc/schema.js';
+import { MAX_FOB_REVERSE_INPUT_JSON_SCHEMA } from '../src/shells/monid-connector.js';
 
 const demo = {
   hts_code: '9503000090', unit_fob_usd: 2.4, quantity: 500, include_cpsc_recalls: false,
@@ -371,6 +374,33 @@ describe('Landed cost quote contract', () => {
       assert.equal(comparison.landed_order_usd, direct.landed_cost_summary.total_landed_cost_usd);
       assert.equal(comparison.projected_net_margin_pct, direct.pricing!.margin_pct);
       assert.equal(comparison.verdict === 'PASS', direct.pricing!.meets_target);
+    }
+  });
+
+  it('passes cent prices and percentages from a carrier comparison to the reverse quote client', async () => {
+    const shipment = {
+      hts_code: '9504400000', quantity: 500, other_costs_usd: 150,
+      freight_quotes_usd: { express_air: 750.07, air_freight: 640.29, ocean_lcl: 639.5 },
+    };
+    const pricing = { ...demo.pricing, sale_price_usd: 19.99, selling_fee_pct: 1.15,
+      target_margin_pct: 29.08, fulfillment_per_unit_usd: 2.49 };
+    const forward = await quote({ ...shipment, unit_fob_usd: 2.4, pricing });
+    const routes = forward.shipping_comparison!;
+    const input = {
+      ...shipment, shipping_mode: routes.lowest_mode, sellable_units: pricing.sellable_units,
+      retail_price_usd: pricing.sale_price_usd, platform_referral_fee_pct: pricing.selling_fee_pct,
+      target_net_margin_pct: pricing.target_margin_pct, fulfillment_fee_usd: pricing.fulfillment_per_unit_usd,
+      target_acos_pct: 0, returns_allowance_pct: 0,
+    };
+    const gate = new AjvJsonSchemaValidator().getValidator(MAX_FOB_REVERSE_INPUT_JSON_SCHEMA as JsonSchemaType);
+    const accepted = gate(input);
+    assert.ok(accepted.valid, accepted.errorMessage);
+    const reverse = rt.maxFobReverseCalcService.evaluate(MaxFobReverseCalcInputSchema.parse(input)).output;
+    assert.equal(reverse.max_fob_result.max_unit_fob_usd, routes.lowest_max_unit_fob_usd);
+    assert.equal(MaxFobReverseCalcInputSchema.safeParse({ ...input, target_net_margin_pct: 29.0815 }).success, true);
+    for (const bad of [{ retail_price_usd: 19.991 }, { retail_price_usd: 100000.01 }, { target_net_margin_pct: 0.99 },
+      { target_net_margin_pct: 29.08151 }, { platform_referral_fee_pct: 1e-7 }]) {
+      assert.equal(MaxFobReverseCalcInputSchema.safeParse({ ...input, ...bad }).success, false);
     }
   });
 
