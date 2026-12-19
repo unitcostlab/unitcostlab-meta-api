@@ -132,6 +132,11 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
             stripeWebhookSecret: STRIPE_SECRET,
             adminApiToken: 'adm_test_token',
           },
+          stripePaymentLinkIds: {
+            starter_85: 'plink_starter_test',
+            growth_460: 'plink_growth_test',
+            scale_2100: 'plink_scale_test',
+          },
           rateLimit: {
             windowMs: 60_000,
             maxHits: 100,
@@ -422,6 +427,90 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       assert.equal(pageRes.headers.get('cache-control'), 'no-store');
       assert.ok(pageRes.headers.get('content-security-policy')?.includes("frame-ancestors 'none'"));
       assert.ok((await pageRes.text()).includes('/v1/checkout/claim'));
+    });
+
+    it('Resolves Managed Payments multi-currency checkouts deterministically via session.payment_link with empty metadata', async () => {
+      const app = createHttpApp(runtime);
+      const eurSessionId = 'cs_live_mp_eur_scale_001';
+      const eurEvent = JSON.stringify({
+        id: 'evt_stripe_mp_eur_001',
+        type: 'checkout.session.completed',
+        data: {
+          object: {
+            id: eurSessionId,
+            payment_status: 'paid',
+            payment_link: 'plink_scale_test',
+            currency: 'eur',
+            amount_total: 18500,
+            metadata: {},
+          },
+        },
+      });
+
+      const eurRes = await app.request('/webhooks/stripe', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'stripe-signature': signStripeBody(eurEvent),
+        },
+        body: eurEvent,
+      });
+      assert.equal(eurRes.status, 200);
+      const eurData = (await eurRes.json()) as {
+        provisioned: boolean;
+        credits_remaining: number;
+      };
+      assert.equal(eurData.provisioned, true);
+      assert.equal(eurData.credits_remaining, 2100);
+
+      const claimRes = await app.request('/v1/checkout/claim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: eurSessionId }),
+      });
+      assert.equal(claimRes.status, 200);
+      const claimData = (await claimRes.json()) as {
+        status: string;
+        api_key: string;
+        credits: number;
+        pack_id: string;
+      };
+      assert.equal(claimData.status, 'claimed');
+      assert.equal(claimData.pack_id, 'scale_2100');
+      assert.equal(claimData.credits, 2100);
+      assert.ok(claimData.api_key.startsWith('ama_live_'));
+
+      // Expanded payment_link object form + GBP Adaptive Pricing
+      const gbpSessionId = 'cs_live_mp_gbp_starter_001';
+      const gbpEvent = JSON.stringify({
+        id: 'evt_stripe_mp_gbp_001',
+        type: 'checkout.session.completed',
+        data: {
+          object: {
+            id: gbpSessionId,
+            payment_status: 'paid',
+            payment_link: { id: 'plink_starter_test' },
+            currency: 'gbp',
+            amount_total: 820,
+          },
+        },
+      });
+
+      const gbpRes = await app.request('/webhooks/stripe', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'stripe-signature': signStripeBody(gbpEvent),
+        },
+        body: gbpEvent,
+      });
+      assert.equal(gbpRes.status, 200);
+      const gbpData = (await gbpRes.json()) as {
+        provisioned: boolean;
+        credits_remaining: number;
+      };
+      assert.equal(gbpData.provisioned, true);
+      assert.equal(gbpData.credits_remaining, 85);
     });
   });
 

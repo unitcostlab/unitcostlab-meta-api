@@ -5,7 +5,10 @@ import { createApifyPpeCharger } from './shells/apify-entry.js';
 import { createHttpApp } from './shells/http-server.js';
 
 function main(): void {
-  const apifyPort = process.env.ACTOR_STANDBY_PORT || process.env.APIFY_CONTAINER_PORT;
+  const apifyPort =
+    process.env.ACTOR_WEB_SERVER_PORT ||
+    process.env.ACTOR_STANDBY_PORT ||
+    process.env.APIFY_CONTAINER_PORT;
   const runtime = createAppRuntime(
     apifyPort
       ? {

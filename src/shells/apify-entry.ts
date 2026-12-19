@@ -48,7 +48,11 @@ export function createApifyPpeCharger(): ((payload: ApifyChargePayload) => Promi
 
 export function startApifyStandbyServer(): void {
   const port = Number.parseInt(
-    process.env.ACTOR_STANDBY_PORT || process.env.APIFY_CONTAINER_PORT || process.env.PORT || '8787',
+    process.env.ACTOR_WEB_SERVER_PORT ||
+      process.env.ACTOR_STANDBY_PORT ||
+      process.env.APIFY_CONTAINER_PORT ||
+      process.env.PORT ||
+      '8787',
     10,
   );
   const runtime = createAppRuntime({

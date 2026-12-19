@@ -16,7 +16,9 @@ interface StripeWebhookEvent {
     object?: {
       id?: string;
       payment_status?: string;
+      payment_link?: string | { id?: string } | null;
       amount_total?: number;
+      currency?: string;
       metadata?: Record<string, string | undefined>;
     };
   };
@@ -30,7 +32,10 @@ export function getStripeClaimSealSecret(runtime: AppRuntime): string {
   );
 }
 
-function resolveCreditsFromSession(session: NonNullable<NonNullable<StripeWebhookEvent['data']>['object']>): {
+function resolveCreditsFromSession(
+  session: NonNullable<NonNullable<StripeWebhookEvent['data']>['object']>,
+  runtime: AppRuntime,
+): {
   packId: string;
   credits: number;
   amountUsd: number;
@@ -39,6 +44,26 @@ function resolveCreditsFromSession(session: NonNullable<NonNullable<StripeWebhoo
   if (packId && STRIPE_CREDIT_PACKS[packId]) {
     const pack = STRIPE_CREDIT_PACKS[packId]!;
     return { packId, credits: pack.credits, amountUsd: pack.priceUsd };
+  }
+
+  // Deterministic mapping by Stripe Payment Link ID (survives Managed Payments Adaptive Pricing / multi-currency)
+  const rawPaymentLink =
+    typeof session.payment_link === 'string'
+      ? session.payment_link.trim()
+      : session.payment_link && typeof session.payment_link.id === 'string'
+        ? session.payment_link.id.trim()
+        : '';
+  if (rawPaymentLink) {
+    const plinks = runtime.config.stripePaymentLinkIds;
+    if (plinks.starter_85 && rawPaymentLink === plinks.starter_85) {
+      return { packId: 'starter_85', credits: 85, amountUsd: 10 };
+    }
+    if (plinks.growth_460 && rawPaymentLink === plinks.growth_460) {
+      return { packId: 'growth_460', credits: 460, amountUsd: 49 };
+    }
+    if (plinks.scale_2100 && rawPaymentLink === plinks.scale_2100) {
+      return { packId: 'scale_2100', credits: 2100, amountUsd: 199 };
+    }
   }
 
   const explicitCredits = Number.parseInt(session.metadata?.credits ?? '', 10);
@@ -50,10 +75,13 @@ function resolveCreditsFromSession(session: NonNullable<NonNullable<StripeWebhoo
     return { packId: `custom_${explicitCredits}`, credits: explicitCredits, amountUsd };
   }
 
-  // Fallback by exact cents amount
-  if (session.amount_total === 1000) return { packId: 'starter_85', credits: 85, amountUsd: 10 };
-  if (session.amount_total === 4900) return { packId: 'growth_460', credits: 460, amountUsd: 49 };
-  if (session.amount_total === 19900) return { packId: 'scale_2100', credits: 2100, amountUsd: 199 };
+  // Fallback by exact USD cents amount
+  const currency = (session.currency || 'usd').trim().toLowerCase();
+  if (currency === 'usd') {
+    if (session.amount_total === 1000) return { packId: 'starter_85', credits: 85, amountUsd: 10 };
+    if (session.amount_total === 4900) return { packId: 'growth_460', credits: 460, amountUsd: 49 };
+    if (session.amount_total === 19900) return { packId: 'scale_2100', credits: 2100, amountUsd: 199 };
+  }
 
   return null;
 }
@@ -120,7 +148,7 @@ export async function handleStripeWebhook(c: Context, runtime: AppRuntime): Prom
   }
 
   const eventId = event.id || session.id || webPayment.generateScopedOrderNo('STEVT');
-  const resolved = resolveCreditsFromSession(session);
+  const resolved = resolveCreditsFromSession(session, runtime);
   if (!resolved) {
     return c.json({ error: 'UNKNOWN_CREDIT_PACK', message: 'Could not map Stripe session to credit pack' }, 400);
   }

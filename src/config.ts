@@ -54,6 +54,11 @@ export interface AppConfig {
     growth_460: string;
     scale_2100: string;
   };
+  stripePaymentLinkIds: {
+    starter_85: string;
+    growth_460: string;
+    scale_2100: string;
+  };
   rateLimit: {
     windowMs: number;
     maxHits: number;
@@ -113,6 +118,11 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
       growth_460: (process.env.STRIPE_LINK_GROWTH || '').trim(),
       scale_2100: (process.env.STRIPE_LINK_SCALE || '').trim(),
     },
+    stripePaymentLinkIds: {
+      starter_85: (process.env.STRIPE_PLINK_STARTER || '').trim(),
+      growth_460: (process.env.STRIPE_PLINK_GROWTH || '').trim(),
+      scale_2100: (process.env.STRIPE_PLINK_SCALE || '').trim(),
+    },
     rateLimit: {
       windowMs: envNum('RATE_LIMIT_WINDOW_MS', 60_000),
       maxHits: envNum('RATE_LIMIT_MAX_HITS', 60),
@@ -128,6 +138,7 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     x402: { ...base.x402, ...(overrides.x402 ?? {}) },
     auth: { ...base.auth, ...(overrides.auth ?? {}) },
     stripeLinks: { ...base.stripeLinks, ...(overrides.stripeLinks ?? {}) },
+    stripePaymentLinkIds: { ...base.stripePaymentLinkIds, ...(overrides.stripePaymentLinkIds ?? {}) },
     rateLimit: { ...base.rateLimit, ...(overrides.rateLimit ?? {}) },
   };
 }
