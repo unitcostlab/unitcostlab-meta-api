@@ -34,11 +34,12 @@ interface StripeWebhookEvent {
 }
 
 export function getStripeClaimSealSecret(runtime: AppRuntime): string {
-  return (
-    runtime.config.auth.adminApiToken ||
-    runtime.config.auth.stripeWebhookSecret ||
-    'unitcostlab-dev-claim-seal'
-  );
+  const secret = runtime.config.auth.adminApiToken || runtime.config.auth.stripeWebhookSecret;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Stripe claim seal secret requires ADMIN_API_TOKEN or STRIPE_WEBHOOK_SECRET in production');
+  }
+  return 'unitcostlab-dev-claim-seal';
 }
 
 function resolveCreditsFromSession(

@@ -1,5 +1,6 @@
 import dns from 'node:dns/promises';
 import net from 'node:net';
+import { Agent, fetch as publicFetch, type RequestInit as PublicRequestInit } from 'undici';
 
 export class UnsafeTargetError extends Error {
   readonly code = 'UNSAFE_TARGET_HOST';
@@ -20,29 +21,20 @@ export interface SafeFetchResult {
   truncated: boolean;
 }
 
-const DOMAIN_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/i;
+const DOMAIN_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/i;
 const BLOCKED_HOST_SUFFIXES = ['.local', '.localhost', '.internal', '.home.arpa', '.localdomain', '.lan'];
 
 export function normalizePublicDomain(raw: string): string | null {
-  let candidate = raw.trim().toLowerCase();
-  if (!candidate) return null;
-
-  if (/^https?:\/\//i.test(candidate)) {
-    try {
-      const parsed = new URL(candidate);
-      if (parsed.username || parsed.password) return null;
-      candidate = parsed.hostname.toLowerCase();
-    } catch {
-      return null;
-    }
-  } else {
-    candidate = candidate.replace(/^\/+/, '').split('/')[0] ?? '';
-    candidate = candidate.split('?')[0] ?? '';
-    candidate = candidate.split('#')[0] ?? '';
-    candidate = candidate.split(':')[0] ?? '';
+  const value = raw.trim();
+  if (!value || /[\s\\]/.test(value)) return null;
+  let candidate: string;
+  try {
+    const parsed = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
+    if (parsed.username || parsed.password || parsed.port || !/^https?:$/.test(parsed.protocol)) return null;
+    candidate = parsed.hostname.toLowerCase().replace(/\.$/, '');
+  } catch {
+    return null;
   }
-
-  candidate = candidate.replace(/\.+$/, '');
   if (candidate.startsWith('www.')) {
     candidate = candidate.slice(4);
   }
@@ -56,7 +48,7 @@ export function normalizePublicDomain(raw: string): string | null {
 }
 
 export function isBlockedIpAddress(ip: string): boolean {
-  const cleaned = ip.trim().toLowerCase();
+  let cleaned = ip.trim().toLowerCase();
   const family = net.isIP(cleaned);
   if (family === 4) {
     const parts = cleaned.split('.').map((p) => Number.parseInt(p, 10));
@@ -78,33 +70,27 @@ export function isBlockedIpAddress(ip: string): boolean {
   }
 
   if (family === 6) {
-    if (cleaned === '::' || cleaned === '::1') return true;
-    // IPv4-mapped IPv6 e.g. ::ffff:127.0.0.1 or ::ffff:7f00:1
-    const v4Mapped = cleaned.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
-    if (v4Mapped?.[1]) {
-      return isBlockedIpAddress(v4Mapped[1]);
+    if (cleaned.includes('%')) return true;
+    // Canonicalize expanded, compressed and embedded IPv4 spellings before classifying them.
+    cleaned = new URL(`http://[${cleaned}]/`).hostname.slice(1, -1);
+    const mapped = cleaned.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (mapped) {
+      const hi = parseInt(mapped[1]!, 16);
+      const lo = parseInt(mapped[2]!, 16);
+      return isBlockedIpAddress(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
     }
-    const v4HexMapped = cleaned.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i);
-    if (v4HexMapped?.[1] && v4HexMapped?.[2]) {
-      const hi = Number.parseInt(v4HexMapped[1], 16);
-      const lo = Number.parseInt(v4HexMapped[2], 16);
-      const ip4 = `${(hi >> 8) & 255}.${hi & 255}.${(lo >> 8) & 255}.${lo & 255}`;
-      return isBlockedIpAddress(ip4);
-    }
-    if (/^(?:fc|fd)/i.test(cleaned)) return true; // ULA fc00::/7
-    if (/^fe[89ab]/i.test(cleaned)) return true; // link-local fe80::/10
-    if (/^ff/i.test(cleaned)) return true; // multicast ff00::/8
-    if (cleaned.startsWith('2001:db8:')) return true; // documentation
-    return false;
+    // Only global unicast. Exclude documentation, transition and special-purpose networks.
+    return !/^[23][a-f0-9]{3}:/.test(cleaned) ||
+      /^(?:2001:(?:[0-9a-f]{0,2}|1[0-9a-f]{2}|db8):|2002:|3fff:[0-9a-f]{0,3}:)/.test(cleaned);
   }
 
   return true;
 }
 
-export async function assertSafePublicHostname(
+async function resolvePublicHostname(
   hostname: string,
   lookupFn: (host: string) => Promise<Array<{ address: string }>> = (host) => dns.lookup(host, { all: true }),
-): Promise<void> {
+): Promise<Array<{ address: string }>> {
   const lower = hostname.trim().toLowerCase().replace(/\.+$/, '');
   if (!lower || lower === 'localhost' || BLOCKED_HOST_SUFFIXES.some((s) => lower.endsWith(s))) {
     throw new UnsafeTargetError(`Host "${hostname}" is not a public routable domain.`);
@@ -128,9 +114,32 @@ export async function assertSafePublicHostname(
       throw new UnsafeTargetError(`Domain "${lower}" resolves to a non-public IP address.`);
     }
   }
+  return records;
 }
 
-async function readBoundedText(response: Response, maxBytes: number): Promise<{ text: string; truncated: boolean }> {
+export async function assertSafePublicHostname(
+  hostname: string,
+  lookupFn?: (host: string) => Promise<Array<{ address: string }>>,
+): Promise<void> {
+  await resolvePublicHostname(hostname, lookupFn);
+}
+
+async function withDeadline<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  signal.throwIfAborted();
+  let abort: () => void;
+  const deadline = new Promise<never>((_, reject) => {
+    abort = () => reject(signal.reason);
+    signal.addEventListener('abort', abort, { once: true });
+  });
+  try {
+    return await Promise.race([work, deadline]);
+  } finally {
+    signal.removeEventListener('abort', abort!);
+  }
+}
+
+
+export async function readBoundedText(response: Pick<Response, 'body'>, maxBytes: number): Promise<{ text: string; truncated: boolean }> {
   if (!response.body) {
     return { text: '', truncated: false };
   }
@@ -175,16 +184,17 @@ export async function safePublicFetch(
     maxBytes?: number;
     maxRedirects?: number;
     headers?: Record<string, string>;
-    skipDnsCheck?: boolean;
+    allowRedirect?: (from: URL, to: URL) => boolean;
     lookupFn?: (host: string) => Promise<Array<{ address: string }>>;
-    fetchImpl?: typeof fetch;
+    fetchImpl?: (url: string, init: PublicRequestInit) => Promise<Response>;
   } = {},
 ): Promise<SafeFetchResult> {
   const timeoutMs = options.timeoutMs ?? 4500;
   const maxBytes = options.maxBytes ?? 256 * 1024;
   const maxRedirects = options.maxRedirects ?? 2;
-  const fetchImpl = options.fetchImpl ?? fetch;
+  const fetchImpl = options.fetchImpl ?? publicFetch;
 
+  const signal = AbortSignal.timeout(timeoutMs);
   let currentUrl = new URL(rawUrl);
   for (let hop = 0; hop <= maxRedirects; hop += 1) {
     if (currentUrl.protocol !== 'https:' && currentUrl.protocol !== 'http:') {
@@ -197,47 +207,52 @@ export async function safePublicFetch(
       throw new UnsafeTargetError(`Non-standard port "${currentUrl.port}" is blocked by SSRF policy.`);
     }
 
-    if (!options.skipDnsCheck) {
-      await assertSafePublicHostname(currentUrl.hostname, options.lookupFn);
-    }
-
-    const res = await fetchImpl(currentUrl.toString(), {
-      method: 'GET',
-      redirect: 'manual',
-      headers: {
-        'User-Agent': 'UnitCostLab-MetaAPI/1.4 (+https://api.unitcostlab.com)',
-        Accept: 'application/json, text/html;q=0.9, */*;q=0.5',
-        ...(options.headers ?? {}),
-      },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-
-    if (res.status >= 300 && res.status < 400) {
-      const loc = res.headers.get('location');
-      await res.body?.cancel().catch(() => undefined);
-      if (!loc || hop === maxRedirects) {
-        return {
-          ok: false,
-          status: res.status,
-          finalUrl: currentUrl.toString(),
-          contentType: res.headers.get('content-type') ?? '',
-          bodyText: '',
-          truncated: false,
-        };
-      }
-      currentUrl = new URL(loc, currentUrl);
-      continue;
-    }
-
-    const { text, truncated } = await readBoundedText(res, maxBytes);
-    return {
-      ok: res.ok,
-      status: res.status,
-      finalUrl: currentUrl.toString(),
-      contentType: res.headers.get('content-type') ?? '',
-      bodyText: text,
-      truncated,
+    signal.throwIfAborted();
+    const addresses = await withDeadline(resolvePublicHostname(currentUrl.hostname, options.lookupFn), signal);
+    const approved = addresses.map(({ address }) => ({ address, family: net.isIP(address) }));
+    // Keep the URL and TLS server name intact. The dialer may only use the answers
+    // just checked for this hop, including when Node requests all address families.
+    const lookup: net.LookupFunction = (_host, opts, done) => {
+      if (opts.all) done(null, approved);
+      else done(null, approved[0]!.address, approved[0]!.family);
     };
+    const dispatcher = new Agent({ connect: { lookup, timeout: timeoutMs } });
+    try {
+      const init = {
+        method: 'GET',
+        redirect: 'manual' as const,
+        headers: {
+          'User-Agent': 'UnitCostLab-MetaAPI/1.4 (+https://api.unitcostlab.com)',
+          Accept: 'application/json, text/html;q=0.9, */*;q=0.5',
+          ...(options.headers ?? {}),
+        },
+        signal,
+        dispatcher,
+      };
+      const res = await fetchImpl(currentUrl.toString(), init as PublicRequestInit);
+      const contentType = res.headers.get('content-type') ?? '';
+      if (res.status >= 300 && res.status < 400) {
+        const loc = res.headers.get('location');
+        await res.body?.cancel();
+        if (!loc || hop === maxRedirects) {
+          return { ok: false, status: res.status, finalUrl: currentUrl.href, contentType, bodyText: '', truncated: false };
+        }
+        const next = new URL(loc, currentUrl);
+        if (currentUrl.protocol === 'https:' && next.protocol !== 'https:') {
+          throw new UnsafeTargetError('HTTPS downgrade rejected.');
+        }
+        if (options.allowRedirect && !options.allowRedirect(currentUrl, next)) {
+          throw new Error('Redirect changed the requested data source.');
+        }
+        currentUrl = next;
+        continue;
+      }
+
+      const { text, truncated } = await readBoundedText(res, maxBytes);
+      return { ok: res.ok, status: res.status, finalUrl: currentUrl.href, contentType, bodyText: text, truncated };
+    } finally {
+      await dispatcher.destroy();
+    }
   }
 
   throw new Error('Maximum redirect hops exceeded');

@@ -1,153 +1,88 @@
-import type { AppConfig } from '../config.js';
 import {
-  APP_PLATFORMS,
+  EntityDomainDecisionSchema, MaxFobDecisionSchema, OssPackageDecisionSchema, ShopifyDecisionSchema,
+} from '../core/decision-schemas.js';
+import { zodToJsonSchema } from 'zod-to-json-schema';
+import type { ZodTypeAny } from 'zod';
+import type { AppConfig } from '../config.js';
+import { ReleaseDecisionSchema } from '../core/release-gate.js';
+import {
   APP_SDK_PRIVACY_DIFF_SEO_METADATA,
-  LOCKFILE_FORMATS,
+  AppSdkPrivacyDiffInputBaseSchema,
 } from '../tools/app-sdk-privacy-diff/schema.js';
 import {
   CERT_CLAIM_TYPES,
   CERT_LAB_VERIFY_SEO_METADATA,
   CERT_MARKETPLACES,
   CERT_PRODUCT_SCOPES,
+  CertLabVerifyInputBaseSchema,
   FCC_AUTH_TYPES,
 } from '../tools/cert-lab-verify/schema.js';
-import { SUPPLIER_AUDIT_SEO_METADATA } from '../tools/china-supplier-audit/schema.js';
+import { ChinaSupplierAuditInputBaseSchema, SUPPLIER_AUDIT_SEO_METADATA } from '../tools/china-supplier-audit/schema.js';
 import {
-  MATERIAL_FLAGS,
-  SHIPPING_MODES,
+  CnUsLandedCostInputBaseSchema,
+  type CnUsLandedCostOutput,
   TARGET_AUDIENCES,
   TOOL_SEO_METADATA,
 } from '../tools/cn-us-landed-cost/schema.js';
+import { ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA, EntityDomainConsistencyInputBaseSchema } from '../tools/entity-domain-consistency/schema.js';
+import { MAX_FOB_REVERSE_SEO_METADATA, MaxFobReverseCalcInputBaseSchema } from '../tools/max-fob-reverse-calc/schema.js';
+import {
+  OssPackageHealthInputBaseSchema,
+  OSS_PACKAGE_HEALTH_SEO_METADATA,
+} from '../tools/oss-package-health-audit/schema.js';
 import {
   PACKAGING_CHANNELS,
   PACKAGING_CLIFF_SEO_METADATA,
+  PackagingFeeCliffInputBaseSchema,
   US_CARRIER_ZONES,
 } from '../tools/packaging-fee-cliff/schema.js';
 import {
-  PROMO_JURISDICTIONS,
-  PROMO_OFFER_TYPES,
   PROMO_PRICE_SEO_METADATA,
-  PROMO_PRODUCT_TYPES,
+  PromoPriceComplianceInputBaseSchema,
 } from '../tools/promo-price-compliance/schema.js';
+import { SHOPIFY_CATALOG_DIFF_SEO_METADATA, ShopifyCatalogDiffInputBaseSchema } from '../tools/shopify-catalog-diff/schema.js';
 import {
   COMPLIANCE_GUARD_SEO_METADATA,
   COMPLIANCE_MATERIAL_FLAGS,
   FULL_PGA_FIELDS,
+  UsComplianceGuardInputSchema,
   SALES_CHANNELS,
 } from '../tools/us-compliance-guard/schema.js';
 import {
-  PAY_BASES,
-  PAY_PERIODS,
   US_JOB_POSTING_SEO_METADATA,
+  UsJobPostingComplianceInputBaseSchema,
 } from '../tools/us-job-posting-compliance/schema.js';
 
+// One request definition for REST, WebMCP, x402 discovery and the Monid manifest.
+// Cross-field checks still run before the payment gate.
+const { $schema: _dialect, ...request } = zodToJsonSchema(CnUsLandedCostInputBaseSchema, {
+  $refStrategy: 'none',
+  target: 'jsonSchema7',
+});
+if (!('properties' in request)) throw new Error('Expected landed cost object schema');
 export const CN_US_LANDED_COST_INPUT_JSON_SCHEMA = {
-  type: 'object',
-  additionalProperties: false,
+  ...request,
   properties: {
-    hts_code: {
-      type: 'string',
-      description: '6/8/10-digit USITC HTSUS code (e.g. 9503.00.0073). Preferred for 100% deterministic Mode A (<150ms).',
-      example: '9503.00.0073',
-    },
-    product_description: {
-      type: 'string',
-      minLength: 5,
-      maxLength: 400,
-      description: 'Plain-English product description when hts_code is unknown (triggers Mode B FTS5 + LLM classification + R03 disambiguation).',
-    },
-    origin_country: {
-      type: 'string',
-      enum: ['CN', 'HK'],
-      default: 'CN',
-    },
-    destination_country: {
-      type: 'string',
-      enum: ['US'],
-      default: 'US',
-    },
-    unit_fob_usd: {
-      type: 'number',
-      exclusiveMinimum: 0,
-      maximum: 1_000_000,
-      description: 'Unit FOB China/HK price in USD.',
-    },
-    quantity: {
-      type: 'integer',
-      minimum: 1,
-      maximum: 10_000_000,
-    },
-    shipping_mode: {
-      type: 'string',
-      enum: [...SHIPPING_MODES],
-      default: 'express_air',
-    },
-    freight_usd: {
-      type: ['number', 'null'],
-      minimum: 0,
-      description: 'Optional user-supplied total freight in USD. Omit to estimate via volumetric/actual weight.',
-    },
-    unit_weight_kg: {
-      type: 'number',
-      exclusiveMinimum: 0,
-    },
-    carton_cm: {
-      type: 'object',
-      properties: {
-        length: { type: 'number', exclusiveMinimum: 0 },
-        width: { type: 'number', exclusiveMinimum: 0 },
-        height: { type: 'number', exclusiveMinimum: 0 },
-      },
-      required: ['length', 'width', 'height'],
-    },
-    units_per_carton: {
-      type: 'integer',
-      minimum: 1,
-    },
-    target_audience: {
-      type: 'string',
-      enum: [...TARGET_AUDIENCES],
-      default: 'general',
-    },
-    material_flags: {
-      type: 'array',
-      items: { type: 'string', enum: [...MATERIAL_FLAGS] },
-      maxItems: 8,
-      default: [],
-    },
-    include_cpsc_recalls: {
-      type: 'boolean',
-      default: true,
-    },
-    etd_date: {
-      type: 'string',
-      pattern: '^\\d{4}-\\d{2}-\\d{2}$',
-      description: 'Optional factory departure date (YYYY-MM-DD) for R04 transit tariff window risk analysis.',
-    },
-    entry_date: {
-      type: 'string',
-      pattern: '^\\d{4}-\\d{2}-\\d{2}$',
-      description: 'Optional estimated US CBP entry date (YYYY-MM-DD) for 19 CFR 141.68 duty-lock window alerts.',
-    },
-    transshipment_country: {
-      type: 'string',
-      pattern: '^[A-Z]{2}$',
-      description: 'Optional 2-letter ISO transshipment country (e.g. VN, MY, TH, MX) for US ITA anti-circumvention & EAPA screening.',
-    },
-    supplier_name: {
-      type: 'string',
-      minLength: 2,
-      maxLength: 200,
-      description: 'Optional factory/supplier name for instant (<2ms) DHS UFLPA & OFAC SDN cross-screening inside the landed-cost response.',
-    },
-    include_trade_remedy_radar: {
-      type: 'boolean',
-      default: true,
-      description: 'Include US ITA AD/CVD order scope, anti-circumvention corridor & DHS UFLPA sector radar.',
-    },
+    ...request.properties,
+    origin_country: { type: 'string', enum: ['CN', 'HK'], default: 'CN' },
+    destination_country: { type: 'string', enum: ['US'], default: 'US' },
   },
-  required: ['unit_fob_usd', 'quantity'],
-} as const;
+  anyOf: [{ required: ['hts_code'] }, { required: ['product_description'] }],
+  allOf: [
+    { if: { required: ['compare_shipping'], properties: { compare_shipping: { const: true } }, not: { required: ['freight_quotes_usd'] } },
+      then: { required: ['unit_weight_kg', 'carton_cm', 'units_per_carton'] } },
+    { if: { required: ['freight_quotes_usd'] },
+      then: { properties: { freight_quotes_usd: { minProperties: 2 }, freight_usd: { type: 'null' }, compare_shipping: { const: true } } } },
+    { if: { required: ['units_per_carton'] }, then: { required: ['carton_cm'] } },
+  ],
+};
+
+// Derive the multi-party and quote fields from the same schemas MCP validates.
+function evidenceFields(schema: ZodTypeAny) {
+  const json = zodToJsonSchema(schema, { $refStrategy: 'none', target: 'jsonSchema7' });
+  if (!('properties' in json)) throw new Error('Expected evidence object schema');
+  return json.properties;
+}
 
 export const PACKAGING_FEE_CLIFF_INPUT_JSON_SCHEMA = {
   type: 'object',
@@ -178,6 +113,7 @@ export const PACKAGING_FEE_CLIFF_INPUT_JSON_SCHEMA = {
     },
     unit_price_usd: { type: 'number', exclusiveMinimum: 0, maximum: 50000, default: 25 },
     zone: { type: 'string', enum: [...US_CARRIER_ZONES], default: '5_6' },
+    ...evidenceFields(PackagingFeeCliffInputBaseSchema.pick({ ground_zone: true, ground_residential: true, merchant_quotes: true, is_peak_season: true })),
     annual_units: { type: 'integer', minimum: 1, maximum: 50000000, default: 10000 },
     wall_thickness_mm: { type: 'number', minimum: 0, maximum: 25, description: 'Per side. Supply min_inner_mm in original axis order.' },
     carton_change_usd_per_unit: { type: 'number', minimum: 0, maximum: 50000, default: 0 },
@@ -193,7 +129,6 @@ export const PACKAGING_FEE_CLIFF_INPUT_JSON_SCHEMA = {
       required: ['length', 'width', 'height'],
     },
     include_fba_fuel_surcharge: { type: 'boolean', default: true },
-    is_peak_season: { type: 'boolean', default: false },
   },
 } as const;
 
@@ -210,6 +145,7 @@ export const US_COMPLIANCE_GUARD_INPUT_JSON_SCHEMA = {
     },
     brand: { type: 'string', minLength: 1, maxLength: 80 },
     model: { type: 'string', minLength: 1, maxLength: 80 },
+    ...evidenceFields(UsComplianceGuardInputSchema.pick({ lot_code: true, material_change: true, change_evidence: true })),
     target_audience: { type: 'string', enum: [...TARGET_AUDIENCES], default: 'general' },
     material_flags: {
       type: 'array',
@@ -270,12 +206,18 @@ export const US_COMPLIANCE_GUARD_INPUT_JSON_SCHEMA = {
 export const CHINA_SUPPLIER_AUDIT_INPUT_JSON_SCHEMA = {
   type: 'object',
   additionalProperties: false,
+  dependentRequired: { beneficiary_uscc: ['beneficiary_name'], exporter_uscc: ['exporter_name'], manufacturer_uscc: ['manufacturer_name'] },
+  if: { required: ['verify_registration'], properties: { verify_registration: { const: true } } },
+  then: { required: ['uscc'] },
   properties: {
     supplier_name: { type: 'string', minLength: 2, maxLength: 200 },
     supplier_name_en: { type: 'string', minLength: 2, maxLength: 200 },
     beneficiary_name: { type: 'string', minLength: 2, maxLength: 200, description: 'Corporate payee only. No bank numbers.' },
     exporter_name: { type: 'string', minLength: 2, maxLength: 200 },
     manufacturer_name: { type: 'string', minLength: 2, maxLength: 200 },
+    ...evidenceFields(ChinaSupplierAuditInputBaseSchema.pick({
+      verify_registration: true, beneficiary_uscc: true, exporter_uscc: true, manufacturer_uscc: true, owners: true,
+    })),
     include_trade_signals: {
       type: 'boolean', default: false,
       description: 'Opt in to send only the supplier name to Monid/Tendata for candidate and prior-year import-line counts. Requires configured gateway.',
@@ -307,6 +249,14 @@ export const CERT_LAB_VERIFY_INPUT_JSON_SCHEMA = {
     cpsc_scopes: ['cpsc_lab_id'],
     product_model: ['fda_510k_number'],
     fda_product_code: ['fda_510k_number'],
+    fda_udi_di: ['fda_510k_number'],
+    fda_lot: ['fda_udi_di'],
+  },
+  if: { anyOf: [{ required: ['fda_udi_di'] }, { required: ['include_udi_lookup'], properties: { include_udi_lookup: { const: true } } }] },
+  then: {
+    required: ['fda_510k_number'],
+    anyOf: [{ required: ['fda_udi_di'] }, { required: ['product_model'] }],
+    properties: { include_live_fda_lookup: { const: true }, include_udi_lookup: { const: true }, fda_510k_number: { pattern: '^(K|DEN|P)[0-9]{6}$' } },
   },
   anyOf: [
     ...['fcc_id', 'ul_file_number', 'ul_standard', 'fda_registration_number', 'fda_510k_number', 'cpsc_lab_id', 'lab_name', 'certificate_holder_name']
@@ -314,7 +264,7 @@ export const CERT_LAB_VERIFY_INPUT_JSON_SCHEMA = {
     { required: ['fcc_authorization_type'], properties: { fcc_authorization_type: { enum: ['fcc_id', 'fcc_sdoc'] } } },
   ],
   properties: {
-    product_model: { type: 'string', minLength: 2, maxLength: 80, description: 'Model to compare against the openFDA premarket record.' },
+    ...evidenceFields(CertLabVerifyInputBaseSchema.pick({ product_model: true, fda_udi_di: true, fda_lot: true, include_udi_lookup: true })),
     fda_product_code: { type: 'string', pattern: '^[A-Z]{3}$' },
     cpsc_scopes: {
       type: 'array', minItems: 1, maxItems: 8, items: { type: 'string', minLength: 2, maxLength: 48 },
@@ -368,220 +318,193 @@ export const CERT_LAB_VERIFY_INPUT_JSON_SCHEMA = {
   required: ['product_type'],
 } as const;
 
-export const US_JOB_POSTING_INPUT_JSON_SCHEMA = {
-  type: 'object',
-  additionalProperties: false,
-  properties: {
-    as_of_date: {
-      type: 'string',
-      pattern: '^\\d{4}-\\d{2}-\\d{2}$',
-      description: 'Optional ISO evaluation date (defaults to UTC today; Delaware mandate takes effect 2027-09-26).',
+// Generate once, including nested fields and limits. Cross-field checks run in
+// the tool schema before any payment gate. Inline references for x402 clients.
+function complianceSchema(schema: ZodTypeAny) {
+  const { $schema, ...json } = zodToJsonSchema(schema, {
+    $refStrategy: 'none',
+    pipeStrategy: 'input',
+    target: 'jsonSchema7',
+    postProcess: (node, _def, refs) => {
+      const key = String(refs.currentPath.at(-1));
+      if (node && 'type' in node && node.type === 'string' && /^(date|.*_date)$/.test(key)) {
+        return { ...node, format: 'date', pattern: '^\\d{4}-\\d{2}-\\d{2}$' };
+      }
+      return node;
     },
-    job_title: { type: 'string', minLength: 2, maxLength: 200 },
-    target_jurisdictions: {
-      type: 'array',
-      items: { type: 'string', pattern: '^[A-Z]{2,3}(?:_[A-Z_]{2,20})?$' },
-      minItems: 1,
-      maxItems: 25,
-      description: 'US state/local codes (e.g. CA, CO, NY, NYC, WA, IL, MD, MA, MN, NJ, NJ_JERSEY_CITY, VT, DC, HI, DE, CT, NV, RI).',
-    },
-    is_remote: { type: 'boolean', default: false },
-    remote_eligible_states: { type: 'array', items: { type: 'string' }, maxItems: 55 },
-    employer_headcount_total: { type: 'integer', minimum: 1, maximum: 10000000 },
-    employer_headcount_by_state: {
-      type: 'object',
-      additionalProperties: { type: 'integer', minimum: 0, maximum: 10000000 },
-    },
-    reports_to_office_state: { type: 'string', description: 'Office/supervisor state for NY (NYLL § 194-b) & IL (HB 3129) reporting nexus.' },
-    ny_presence_is_incidental_only: { type: 'boolean', default: false },
-    is_internal_promotion: { type: 'boolean', default: false },
-    is_authorized_posting: { type: 'boolean', default: true },
-    source_job: {
-      type: 'object',
-      properties: {
-        pay_min: { type: ['number', 'null'], minimum: 0 },
-        pay_max: { type: ['number', 'null'], minimum: 0 },
-        is_fixed_pay: { type: 'boolean', default: false },
-        pay_period: { type: 'string', enum: [...PAY_PERIODS], default: 'annual' },
-        currency: { type: 'string', minLength: 3, maxLength: 3, default: 'USD' },
-        pay_basis: { type: 'string', enum: [...PAY_BASES], default: 'base_only' },
-        has_benefits_summary: { type: 'boolean', default: false },
-        has_benefits_link: { type: 'boolean', default: false },
-        has_application_deadline: { type: 'boolean', default: false },
-        has_job_description: { type: 'boolean', default: true },
-        canonical_url: { type: 'string', maxLength: 500 },
-      },
-    },
-    published_variants: {
-      type: 'array',
-      maxItems: 20,
-      default: [],
-      items: {
-        type: 'object',
-        required: ['channel'],
-        properties: {
-          channel: { type: 'string', minLength: 2, maxLength: 60 },
-          is_space_limited_ad: { type: 'boolean', default: false },
-          is_authorized_by_employer: { type: 'boolean', default: true },
-          pay_min: { type: ['number', 'null'], minimum: 0 },
-          pay_max: { type: ['number', 'null'], minimum: 0 },
-          is_fixed_pay: { type: 'boolean', default: false },
-          pay_period: { type: 'string', enum: [...PAY_PERIODS] },
-          pay_basis: { type: 'string', enum: [...PAY_BASES] },
-          has_benefits_summary: { type: 'boolean' },
-          has_benefits_link: { type: 'boolean' },
-          has_application_deadline: { type: 'boolean' },
-          has_job_description: { type: 'boolean' },
-          has_pay_link: { type: 'boolean', default: false },
-          url: { type: 'string', maxLength: 500 },
-        },
-      },
-    },
-  },
-  required: ['job_title', 'target_jurisdictions', 'source_job'],
-} as const;
+  });
+  return json;
+}
 
-export const PROMO_PRICE_INPUT_JSON_SCHEMA = {
-  type: 'object',
-  additionalProperties: false,
-  properties: {
-    jurisdiction: { type: 'string', enum: [...PROMO_JURISDICTIONS], default: 'EU_GENERIC' },
-    channel_id: { type: 'string', minLength: 1, maxLength: 80, default: 'default_webshop' },
-    product_type: { type: 'string', enum: [...PROMO_PRODUCT_TYPES], default: 'tangible_goods' },
-    offer_type: { type: 'string', enum: [...PROMO_OFFER_TYPES], default: 'standard_discount' },
-    currency: { type: 'string', minLength: 3, maxLength: 3, default: 'EUR' },
-    promo_start_date: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
-    as_of_date: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
-    promo_price: { type: 'number', exclusiveMinimum: 0, maximum: 10000000 },
-    claimed_reference_price: { type: 'number', exclusiveMinimum: 0, maximum: 10000000 },
-    claimed_discount_pct: { type: 'number', minimum: 0, maximum: 100 },
-    claimed_discount_amount: { type: 'number', minimum: 0, maximum: 10000000 },
-    price_history: {
-      type: 'array',
-      maxItems: 200,
-      default: [],
-      items: {
-        type: 'object',
-        required: ['date', 'price'],
-        properties: {
-          date: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
-          price: { type: 'number', exclusiveMinimum: 0 },
-          channel_id: { type: 'string', minLength: 1, maxLength: 80 },
-          is_promo: { type: 'boolean', default: false },
-        },
-      },
-    },
-    product_launch_date: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
-    is_progressive_reduction: { type: 'boolean', default: false },
-    progressive_campaign_start_date: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
-    is_personalized_or_loyalty_only: { type: 'boolean', default: false },
-  },
-  required: ['promo_start_date', 'promo_price'],
-} as const;
-
+export const US_JOB_POSTING_INPUT_JSON_SCHEMA = complianceSchema(UsJobPostingComplianceInputBaseSchema);
+export const PROMO_PRICE_INPUT_JSON_SCHEMA = complianceSchema(PromoPriceComplianceInputBaseSchema);
 export const APP_SDK_PRIVACY_DIFF_INPUT_JSON_SCHEMA = {
-  type: 'object',
-  additionalProperties: false,
-  properties: {
-    platform: { type: 'string', enum: [...APP_PLATFORMS], default: 'cross_platform' },
-    as_of_date: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
-    lockfile_format: { type: 'string', enum: [...LOCKFILE_FORMATS], default: 'auto' },
-    old_sdks: {
-      type: 'array',
-      maxItems: 250,
-      items: {
-        type: 'object',
-        required: ['name'],
-        properties: {
-          name: { type: 'string', minLength: 1, maxLength: 160 },
-          version: { type: 'string', maxLength: 64 },
-        },
-      },
-    },
-    new_sdks: {
-      type: 'array',
-      maxItems: 250,
-      items: {
-        type: 'object',
-        required: ['name'],
-        properties: {
-          name: { type: 'string', minLength: 1, maxLength: 160 },
-          version: { type: 'string', maxLength: 64 },
-        },
-      },
-    },
-    old_lockfile_text: { type: 'string', maxLength: 16000 },
-    new_lockfile_text: { type: 'string', maxLength: 16000 },
-    ios_privacy_manifest: {
-      type: 'object',
-      properties: {
-        declared_required_reason_apis: { type: 'array', items: { type: 'string' }, maxItems: 40 },
-        declared_tracking: { type: 'boolean' },
-        declared_collected_data_types: { type: 'array', items: { type: 'string' }, maxItems: 80 },
-      },
-    },
-    current_apple_app_privacy: { type: 'array', items: { type: 'string' }, maxItems: 80, default: [] },
-    current_google_play_data_safety: { type: 'array', items: { type: 'string' }, maxItems: 80, default: [] },
-  },
-} as const;
+  ...complianceSchema(AppSdkPrivacyDiffInputBaseSchema),
+  anyOf: [{ required: ['new_sdks'] }, { required: ['new_lockfile_text'] }],
+  not: { required: ['ios_privacy_manifest', 'ios_privacy_manifest_text'] },
+};
+
+const RELEASE_DECISION_SCHEMA = complianceSchema(ReleaseDecisionSchema);
+const releaseRequestHeaders = [{
+  in: 'header', name: 'Idempotency-Key', required: false,
+  schema: { type: 'string' },
+  description: 'Prepaid credits only. Reuse on retry of one check across REST and MCP. Use a new key after correcting the input.',
+}];
+const releaseResponseHeaders = {
+  'X-Release-Decision': { schema: { type: 'string', enum: ['PASS', 'REVIEW', 'BLOCK'] } },
+  'X-Rules-Version': { schema: { type: 'string' } },
+};
+
+// REST, MCP, WebMCP, Apify, Monid and x402 use the same nested definitions.
+// Keep ISO timestamps in #11 intact. The release tools use date-only semantics.
+function matrixSchema(schema: ZodTypeAny) {
+  const { $schema, ...json } = zodToJsonSchema(schema, {
+    $refStrategy: 'none', target: 'jsonSchema7', pipeStrategy: 'input',
+  });
+  return json;
+}
+export const MAX_FOB_REVERSE_INPUT_JSON_SCHEMA = {
+  ...matrixSchema(MaxFobReverseCalcInputBaseSchema),
+  not: { required: ['hts_code', 'duty_rate_pct'] },
+};
+export const ENTITY_DOMAIN_CONSISTENCY_INPUT_JSON_SCHEMA = matrixSchema(EntityDomainConsistencyInputBaseSchema);
+export const OSS_PACKAGE_HEALTH_INPUT_JSON_SCHEMA = matrixSchema(OssPackageHealthInputBaseSchema);
+export const SHOPIFY_CATALOG_DIFF_INPUT_JSON_SCHEMA = {
+  ...matrixSchema(ShopifyCatalogDiffInputBaseSchema),
+  anyOf: [
+    { required: ['store_domain'], not: { required: ['current_products'] } },
+    { required: ['baseline_products', 'current_products'] },
+    { required: ['current_products', 'include_compact_snapshot'], properties: { include_compact_snapshot: { const: true } } },
+  ],
+};
+
+const MAX_FOB_REVERSE_OUTPUT_SCHEMA = matrixSchema(MaxFobDecisionSchema);
+const ENTITY_DOMAIN_CONSISTENCY_OUTPUT_SCHEMA = matrixSchema(EntityDomainDecisionSchema);
+const OSS_PACKAGE_HEALTH_OUTPUT_SCHEMA = matrixSchema(OssPackageDecisionSchema);
+const SHOPIFY_CATALOG_DIFF_OUTPUT_SCHEMA = matrixSchema(ShopifyDecisionSchema);
 
 export const CN_US_LANDED_COST_OUTPUT_EXAMPLE = {
   meta: {
-    schema_version: '1.0',
-    tariff_schedule_version: '2026HTSRev24',
-    effective_as_of: '2026-12-19',
-    execution_mode: 'deterministic_hts',
+    schema_version: "1.0",
+    tariff_schedule_version: "2026HTSRev24",
+    effective_as_of: "2026-12-19",
+    execution_mode: "deterministic_hts",
     cache_hit: true,
-    latency_ms: 4,
+    latency_ms: 2,
+    quote_status: "estimate",
+    warnings: []
   },
   classification: {
-    hts_code: '9503.00.00.73',
-    description_short: 'Plush toys, stuffed animals and collectible dolls, 14+ years',
-    confidence: 1.0,
+    hts_code: "9504.40.00.00",
+    description_short: "Playing cards",
+    confidence: 1,
     alternatives: [],
     disambiguation: {
       needed: false,
       max_duty_delta_pct: 0,
       question: null,
-      impact_summary: null,
-    },
+      impact_summary: null
+    }
   },
   duty_stack: {
     mfn_rate_pct: 0,
-    mfn_raw: 'Free',
+    mfn_raw: "Free",
     section_301_list_pct: 0,
     section_301_list_heading: null,
     section_301_forced_labor_pct: 12.5,
-    section_301_forced_labor_heading: '9903.05.31',
+    section_301_forced_labor_heading: "9903.05.31",
     section_232_pct: 0,
     section_232_heading: null,
-    ieepa_status: 'TERMINATED_2026_02_20',
+    ieepa_status: "TERMINATED_2026_02_20",
     effective_total_duty_pct: 12.5,
-    specific_duty_note: null,
+    specific_duty_note: null
   },
   customs_clearance: {
     de_minimis_eligible: false,
-    de_minimis_reason: 'US_SECTION_321_SUSPENDED',
-    entry_type: 'FORMAL_ENTRY',
-    entry_type_triggers: ['SECTION_301_APPLIES', 'PGA_CPSC_REQUIRED'],
+    de_minimis_reason: "US_SECTION_321_SUSPENDED",
+    entry_type: "FORMAL_ENTRY",
+    entry_type_triggers: [
+      "CH99_GT_250"
+    ],
     mpf_rate_pct: 0.3464,
     mpf_usd: 34.58,
     mpf_min_floor_triggered: true,
     mpf_max_cap_triggered: false,
     mpf_effective_pct: 2.88,
-    hmf_usd: 0,
+    hmf_usd: 0
+  },
+  logistics: {
+    shipping_mode: "express_air",
+    actual_weight_kg: 40,
+    volumetric_weight_kg: 60,
+    chargeable_weight_kg: 60,
+    volumetric_divisor: 5000,
+    is_volumetric_penalized: true,
+    freight_usd: 533.75,
+    freight_source: "estimated_benchmark",
+    packaging_optimization_hint: "Height from 30cm to 20cm: 60kg -> 40kg, $533.75 -> $363.75, save $170.00 / 31.85%."
   },
   landed_cost_summary: {
     customs_value_fob_usd: 1200,
     total_duty_usd: 150,
     customs_fees_usd: 34.58,
-    freight_usd: 468,
-    total_landed_cost_usd: 1852.58,
-    landed_cost_per_unit_usd: 3.71,
-    landed_multiplier_vs_fob: 1.54,
-    duty_and_fee_pct_of_fob: 15.38,
+    freight_usd: 533.75,
+    other_costs_usd: 150,
+    total_landed_cost_usd: 2068.33,
+    landed_cost_per_unit_usd: 4.14,
+    landed_multiplier_vs_fob: 1.72,
+    duty_and_fee_pct_of_fob: 15.38
   },
-} as const;
+  pricing: {
+    sellable_units: 480,
+    break_even_price_usd: 8.02,
+    target_price_usd: 12.39,
+    max_freight_usd: 694.78,
+    contribution_usd: 2031.59,
+    margin_pct: 32.5826,
+    meets_target: true,
+    max_unit_fob_usd: 2.68
+  },
+  shipping_comparison: {
+    landed_usd: {
+      express_air: 2068.33,
+      air_freight: 1915.58,
+      ocean_lcl: 1961.08,
+      ocean_fcl: 3986.08
+    },
+    lowest_mode: "air_freight",
+    saving_usd: 152.75,
+    lowest_meets_target: true,
+    lowest_margin_pct: 35.0324,
+    lowest_max_unit_fob_usd: 2.95
+  },
+  compliance_red_flags: {
+    risk_level: "MEDIUM",
+    pga_agencies: [
+      "CPSC"
+    ],
+    flags: [
+      {
+        code: "CPSC_GAMES_AGE_CHECK",
+        agency: "CPSC",
+        severity: "MEDIUM",
+        summary: "Check intended age and CPC requirements for children’s games."
+      }
+    ],
+    recall_status: "disabled",
+    cpsc_recent_recalls_count: null,
+    top_recall_hazards: []
+  },
+  trade_remedy_radar: {
+    risk_level: "LOW",
+    ad_cvd_status: "CLEAR_IN_SNAPSHOT",
+    matched_cases: [],
+    transshipment_risk: "LOW",
+    transshipment_note: null,
+    uflpa_priority_sector: null
+  },
+  disclaimer: "USITC + CBP FY2027 estimate. Excludes AD/CVD. Verify classification and special duties with a broker."
+} satisfies CnUsLandedCostOutput;
 
 export const PACKAGING_FEE_CLIFF_OUTPUT_EXAMPLE = {
   meta: {
@@ -719,17 +642,25 @@ export const CERT_LAB_VERIFY_OUTPUT_EXAMPLE = {
 export const US_JOB_POSTING_OUTPUT_EXAMPLE = {
   meta: {
     schema_version: '1.0',
-    rules_version: 'us-pay-transparency-2026.1',
+    rules_version: 'us-pay-transparency-2026.2',
     as_of_date: '2026-12-20',
     latency_ms: 1,
   },
   verdict: 'HIGH_RISK_OMISSION',
+  release_gate: {
+    decision: 'BLOCK',
+    reason_codes: [
+      'CHANNEL_PAY_DROPPED', 'CHANNEL_BENEFITS_DROPPED', 'CHANNEL_OTE_MIXED_WITHOUT_BASE',
+      'CHANNEL_GENERIC_OR_REDIRECTED_URL', 'CHANNEL_PAY_VALUE_DRIFT',
+    ],
+  },
   risk_level: 'HIGH',
   channel_diffs: [
     {
       channel: 'greenhouse_api',
       status: 'COMPLIANCE_GAP',
-      drifts: [{ code: 'CHANNEL_PAY_DROPPED', severity: 'HIGH' }],
+      drifts: [{ code: 'CHANNEL_PAY_DROPPED', severity: 'HIGH', path: '/published_variants/0/pay_min' }],
+      suggested_pay: { pay_min: 180000, pay_max: 225000, currency: 'USD', pay_period: 'annual', pay_basis: 'base_only' },
     },
     {
       channel: 'linkedin',
@@ -742,11 +673,15 @@ export const US_JOB_POSTING_OUTPUT_EXAMPLE = {
 export const PROMO_PRICE_OUTPUT_EXAMPLE = {
   meta: {
     schema_version: '1.0',
-    rules_version: 'promo-price-compliance-2026.1',
+    rules_version: 'promo-price-compliance-2026.2',
     as_of_date: '2026-12-20',
     latency_ms: 1,
   },
   verdict: 'NON_COMPLIANT',
+  release_gate: {
+    decision: 'BLOCK',
+    reason_codes: ['EU_OMNIBUS_PRIOR_PRICE_MISMATCH', 'CJEU_ALDI_SUD_DISCOUNT_BASE_VIOLATION'],
+  },
   risk_level: 'CRITICAL',
   price_math: {
     currency: 'EUR',
@@ -758,30 +693,140 @@ export const PROMO_PRICE_OUTPUT_EXAMPLE = {
     discount_pct_overstatement: 18,
   },
   compliant_display_payload: {
-    can_advertise_price_reduction: true,
+    can_advertise_price_reduction: false,
     recommended_reference_price: 80,
     recommended_max_discount_pct: 10,
     recommended_max_discount_amount: 8,
+    keep_price_patch: { claimed_reference_price: 80, claimed_discount_pct: 10, claimed_discount_amount: 8 },
+    keep_discount_patch: { promo_price: 57.6, claimed_reference_price: 80, claimed_discount_pct: 28, claimed_discount_amount: 22.4 },
+    recheck_if_price_unchanged: { price: 100, on: '2027-01-09', projected_prior_low: 100 },
   },
 } as const;
 
 export const APP_SDK_PRIVACY_DIFF_OUTPUT_EXAMPLE = {
   meta: {
     schema_version: '1.0',
-    rules_version: 'app-sdk-privacy-2026.1',
-    as_of_date: '2026-12-20',
+    rules_version: 'app-sdk-privacy-2026.2',
+    as_of_date: '2026-12-19',
     latency_ms: 1,
   },
   verdict: 'APPLE_MANIFEST_OR_STORE_BLOCKER',
+  release_gate: {
+    decision: 'BLOCK',
+    reason_codes: ['IOS_REQUIRED_REASON_API_GAP', 'APPLE_APP_PRIVACY_DELTA_DETECTED', 'GOOGLE_PLAY_DATA_SAFETY_DELTA_DETECTED'],
+  },
   risk_level: 'CRITICAL',
   apple_manifest_audit: {
     applicable: true,
     missing_required_reason_apis: [
       'NSPrivacyAccessedAPICategoryUserDefaults',
-      'NSPrivacyAccessedAPICategorySystemBootTime',
-      'NSPrivacyAccessedAPICategoryDiskSpace',
     ],
     att_tracking_review_sdks: ['AppsFlyerFramework'],
+  },
+} as const;
+
+export const MAX_FOB_REVERSE_OUTPUT_EXAMPLE = {
+  meta: {
+    schema_version: '1.0',
+    tariff_schedule_version: '2026HTSRev24',
+    rules_version: '2026-max-fob-reverse-v1',
+    latency_ms: 2,
+  },
+  verdict: 'FEASIBLE',
+  unit_economics: {
+    retail_price_usd: 44.99,
+    target_net_margin_pct: 22,
+    target_net_profit_usd: 9.9,
+    fulfillment_fee_usd: 9.61,
+    max_landed_cost_usd: 10.63,
+    break_even_roas: 2.7,
+  },
+  max_fob_result: {
+    max_unit_fob_usd: 8.54,
+    max_order_fob_usd: 8540,
+  },
+  packaging_headroom_opportunity: {
+    evaluated: true,
+    fba_fee_savings_usd: 2.16,
+    unlocked_extra_fob_usd: 1.91,
+  },
+} as const;
+
+export const ENTITY_DOMAIN_CONSISTENCY_OUTPUT_EXAMPLE = {
+  meta: {
+    schema_version: '1.0',
+    rules_version: '2026-entity-domain-consistency-v1',
+    sanctions_snapshot_version: 'us-gov-sanctions-2026-12-19',
+    live_checks_status: 'DISABLED',
+    cache_hit: false,
+    latency_ms: 4,
+  },
+  verdict: 'HIGH_RISK_CONTRADICTION',
+  risk_level: 'HIGH',
+  normalized_domain: 'brightcore-precision.com',
+  sanctions_check: {
+    status: 'CLEAR_IN_SNAPSHOT',
+    hit_count: 0,
+    matched_lists: [],
+    top_match: null,
+  },
+  findings: [
+    {
+      code: 'THIRD_PARTY_PAYEE_MISMATCH',
+      severity: 'HIGH',
+      category: 'PAYMENT',
+      summary: 'Beneficiary name does not share significant tokens with claimed entity.',
+    },
+    {
+      code: 'FREE_WEBMAIL_B2B_CONTACT',
+      severity: 'MEDIUM',
+      category: 'EMAIL',
+      summary: 'Contact email uses a consumer webmail provider (gmail.com) instead of brightcore-precision.com.',
+    },
+  ],
+} as const;
+
+export const OSS_PACKAGE_HEALTH_OUTPUT_EXAMPLE = {
+  meta: {
+    schema_version: '1.0',
+    rules_version: '2026-oss-package-health-v1',
+    live_lookup_enabled: false,
+    cache_hits: 0,
+    latency_ms: 1,
+  },
+  overall_verdict: 'BLOCK_RECOMMENDED',
+  summary: {
+    total_packages: 2,
+    approved: 1,
+    review_required: 0,
+    blocked: 1,
+    unverified: 0,
+    total_vulns_found: 1,
+    copyleft_violations: 1,
+  },
+} as const;
+
+export const SHOPIFY_CATALOG_DIFF_OUTPUT_EXAMPLE = {
+  meta: {
+    schema_version: '1.0',
+    rules_version: '2026-shopify-catalog-diff-v1',
+    mode: 'SNAPSHOT_DIFF',
+    store_domain: null,
+    cache_hit: false,
+    latency_ms: 1,
+  },
+  summary: {
+    baseline_product_count: 2,
+    current_product_count: 3,
+    new_products_count: 1,
+    removed_products_count: 0,
+    price_increases_count: 1,
+    price_cuts_count: 1,
+    discount_changes_count: 1,
+    stockouts_count: 1,
+    restocks_count: 1,
+    current_avg_price: 108.75,
+    current_in_stock_variant_ratio_pct: 75,
   },
 } as const;
 
@@ -790,9 +835,9 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
     openapi: '3.1.0',
     info: {
       title: 'UnitCostLab Meta-API Studio',
-      version: '1.3.0',
+      version: '1.4.0',
       description:
-        'UnitCostLab is a domain-agnostic Meta-API studio for AI agents and automated backends sharing one prepaid credit ledger and Remote MCP gateway. Its 8 live production endpoints cover: (1) CN-US landed cost, tariffs & AD/CVD radar, (2) 2026 FBA & UPS/FedEx packaging fee-cliff optimization, (3) US product compliance, CPSC eFiling & listing copy linting, (4) China supplier sanctions & due diligence, (5) live openFDA + UL/FCC/CPSC certificate & testing-lab fraud verification, (6) US multi-state job posting pay transparency & cross-channel drift audit, (7) EU Omnibus (Aldi Süd C-330/23) & UK/US promotional price compliance math, and (8) cross-platform iOS/Android App SDK privacy manifest & store declaration diff.',
+        'UnitCostLab is a domain-agnostic Meta-API studio for AI agents and automated backends sharing one fine-grained prepaid credit ledger ($0.01/credit) and Remote MCP gateway. Its 12 live production endpoints cover: (1) CN-US landed cost, tariffs & AD/CVD radar, (2) 2026 FBA & UPS/FedEx packaging fee-cliff optimization, (3) US product compliance, CPSC eFiling & listing copy linting, (4) China supplier sanctions & due diligence, (5) live openFDA + UL/FCC/CPSC certificate & testing-lab fraud verification, (6) US multi-state job posting pay transparency & cross-channel drift audit, (7) EU Omnibus (Aldi Süd C-330/23) & UK/US promotional price compliance math, (8) cross-platform iOS/Android App SDK privacy manifest & store declaration diff, (9) reverse target-margin max FOB & MOQ quote negotiator, (10) B2B entity, payee, email & RDAP/DNS domain consistency checker, (11) npm/PyPI OSS package health, OSV vulnerability & commercial license auditor, and (12) stateless Shopify storefront catalog, price, discount & stockout diff engine.',
     },
     servers: [{ url: config.publicBaseUrl }],
     paths: {
@@ -802,6 +847,11 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
           summary: TOOL_SEO_METADATA.title,
           description: TOOL_SEO_METADATA.description,
           tags: [...TOOL_SEO_METADATA.tags],
+          parameters: [{
+            in: 'header', name: 'Idempotency-Key', required: false,
+            schema: { type: 'string', minLength: 1 },
+            description: 'Prepaid retries only. A key already charged to this account returns 409 without another debit. Use a new key per purchase.',
+          }],
           requestBody: {
             required: true,
             content: {
@@ -813,10 +863,11 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
           },
           responses: {
             '200': {
-              description: 'Deterministic 2026 CN/HK->US landed cost breakdown with R03 disambiguation & R04 transit alerts (12 credits / $0.12).',
+              description: 'Estimate with optional pricing and four-mode comparison (12 credits / $0.12). Check meta.quote_status. Partial subtotals exclude freight. Review flags and additional_flag_codes.',
               content: { 'application/json': { example: CN_US_LANDED_COST_OUTPUT_EXAMPLE } },
             },
-            '400': { description: 'Validation error or unsupported corridor (zero charge).' },
+            '400': { description: 'Invalid input, unknown or ambiguous HTS, or missing duty basis (zero charge).' },
+            '409': { description: 'Idempotency-Key already charged to this prepaid account. No additional debit or replay.' },
             '402': { description: 'Payment required (12 credits / $0.12).' },
             '429': { description: 'Rate limit exceeded (zero charge).' },
             '503': { description: 'Upstream dependency or cost guardrail triggered (zero charge).' },
@@ -936,6 +987,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
           summary: US_JOB_POSTING_SEO_METADATA.title,
           description: US_JOB_POSTING_SEO_METADATA.description,
           tags: [...US_JOB_POSTING_SEO_METADATA.tags],
+          parameters: releaseRequestHeaders,
           requestBody: {
             required: true,
             content: {
@@ -947,11 +999,14 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
           },
           responses: {
             '200': {
-              description: 'US multi-state pay transparency temporal assessment, cross-channel ATS/job-board drift diff, and missing-facts checklist (1 credit / $0.12).',
-              content: { 'application/json': { example: US_JOB_POSTING_OUTPUT_EXAMPLE } },
+              headers: releaseResponseHeaders,
+              description: 'US multi-state pay transparency temporal assessment, cross-channel ATS/job-board drift diff, and missing-facts checklist (12 credits / $0.12).',
+              content: { 'application/json': { schema: RELEASE_DECISION_SCHEMA, example: US_JOB_POSTING_OUTPUT_EXAMPLE } },
             },
             '400': { description: 'Validation error (zero charge).' },
-            '402': { description: 'Payment required (1 credit / $0.12).' },
+            '402': { description: 'Payment required (12 credits / $0.12).' },
+            '409': { description: 'This prepaid check was already charged. No additional debit.' },
+            '413': { description: 'Payload too large (zero charge).' },
             '429': { description: 'Rate limit exceeded (zero charge).' },
           },
         },
@@ -962,6 +1017,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
           summary: PROMO_PRICE_SEO_METADATA.title,
           description: PROMO_PRICE_SEO_METADATA.description,
           tags: [...PROMO_PRICE_SEO_METADATA.tags],
+          parameters: releaseRequestHeaders,
           requestBody: {
             required: true,
             content: {
@@ -973,11 +1029,14 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
           },
           responses: {
             '200': {
-              description: 'EU Omnibus Art. 6a / CJEU C-330/23 Aldi Süd 30-day lowest price & max legal discount % calculation plus UK/US reference-price checks (1 credit / $0.12).',
-              content: { 'application/json': { example: PROMO_PRICE_OUTPUT_EXAMPLE } },
+              headers: releaseResponseHeaders,
+              description: 'EU Omnibus Art. 6a / CJEU C-330/23 Aldi Süd prior price, claim correction and evidence coverage or UK/US reference-price review (12 credits / $0.12).',
+              content: { 'application/json': { schema: RELEASE_DECISION_SCHEMA, example: PROMO_PRICE_OUTPUT_EXAMPLE } },
             },
             '400': { description: 'Validation error (zero charge).' },
-            '402': { description: 'Payment required (1 credit / $0.12).' },
+            '402': { description: 'Payment required (12 credits / $0.12).' },
+            '409': { description: 'This prepaid check was already charged. No additional debit.' },
+            '413': { description: 'Payload too large (zero charge).' },
             '429': { description: 'Rate limit exceeded (zero charge).' },
           },
         },
@@ -988,6 +1047,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
           summary: APP_SDK_PRIVACY_DIFF_SEO_METADATA.title,
           description: APP_SDK_PRIVACY_DIFF_SEO_METADATA.description,
           tags: [...APP_SDK_PRIVACY_DIFF_SEO_METADATA.tags],
+          parameters: releaseRequestHeaders,
           requestBody: {
             required: true,
             content: {
@@ -999,12 +1059,135 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
           },
           responses: {
             '200': {
-              description: 'Cross-platform mobile SDK dependency diff, Apple mandatory PrivacyInfo.xcprivacy / Required Reason API audit & Apple vs. Google Play declaration deltas (1 credit / $0.12).',
-              content: { 'application/json': { example: APP_SDK_PRIVACY_DIFF_OUTPUT_EXAMPLE } },
+              headers: releaseResponseHeaders,
+              description: 'Cross-platform mobile SDK dependency diff, Apple mandatory PrivacyInfo.xcprivacy / Required Reason API audit & Apple vs. Google Play declaration deltas (12 credits / $0.12).',
+              content: { 'application/json': { schema: RELEASE_DECISION_SCHEMA, example: APP_SDK_PRIVACY_DIFF_OUTPUT_EXAMPLE } },
             },
             '400': { description: 'Validation error (zero charge).' },
-            '402': { description: 'Payment required (1 credit / $0.12).' },
+            '402': { description: 'Payment required (12 credits / $0.12).' },
+            '409': { description: 'This prepaid check was already charged. No additional debit.' },
+            '413': { description: 'Payload too large (zero charge).' },
             '429': { description: 'Rate limit exceeded (zero charge).' },
+          },
+        },
+      },
+      [MAX_FOB_REVERSE_SEO_METADATA.routePath]: {
+        post: {
+          operationId: MAX_FOB_REVERSE_SEO_METADATA.mcpName,
+          summary: MAX_FOB_REVERSE_SEO_METADATA.title,
+          description: MAX_FOB_REVERSE_SEO_METADATA.description,
+          tags: [...MAX_FOB_REVERSE_SEO_METADATA.tags],
+          parameters: releaseRequestHeaders,
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: MAX_FOB_REVERSE_INPUT_JSON_SCHEMA,
+                example: MAX_FOB_REVERSE_SEO_METADATA.inputExample,
+              },
+            },
+          },
+          responses: {
+            '200': {
+              description: 'Reverse target-margin max unit FOB USD, 2026 USITC/CBP tariff stack, FBA trim headroom & MOQ counter-offer comparison (3 credits / $0.03).',
+              content: { 'application/json': { schema: MAX_FOB_REVERSE_OUTPUT_SCHEMA, example: MAX_FOB_REVERSE_OUTPUT_EXAMPLE } },
+            },
+            '400': { description: 'Validation error or unknown HTS code (zero charge).' },
+            '503': { description: 'Tariff evidence incomplete or inconsistent (zero charge).' },
+            '402': { description: 'Payment required (3 credits / $0.03).' },
+            '409': { description: 'Duplicate prepaid request. No additional debit.' },
+            '413': { description: 'Payload too large (zero charge).' },
+            '429': { description: 'Rate limit exceeded (zero charge).' },
+          },
+        },
+      },
+      [ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.routePath]: {
+        post: {
+          operationId: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.mcpName,
+          summary: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.title,
+          description: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.description,
+          tags: [...ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.tags],
+          parameters: releaseRequestHeaders,
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: ENTITY_DOMAIN_CONSISTENCY_INPUT_JSON_SCHEMA,
+                example: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.inputExample,
+              },
+            },
+          },
+          responses: {
+            '200': {
+              description: 'B2B entity, beneficiary, email & RDAP/DNS/homepage consistency report with DHS/OFAC screening (8 credits / $0.08).',
+              content: { 'application/json': { schema: ENTITY_DOMAIN_CONSISTENCY_OUTPUT_SCHEMA, example: ENTITY_DOMAIN_CONSISTENCY_OUTPUT_EXAMPLE } },
+            },
+            '400': { description: 'Validation error or unsafe private/loopback domain (zero charge).' },
+            '402': { description: 'Payment required (8 credits / $0.08).' },
+            '409': { description: 'Duplicate prepaid request. No additional debit.' },
+            '413': { description: 'Payload too large (zero charge).' },
+            '503': { description: 'Required live evidence unavailable (zero charge).' },
+            '429': { description: 'Rate limit exceeded (zero charge).' },
+          },
+        },
+      },
+      [OSS_PACKAGE_HEALTH_SEO_METADATA.routePath]: {
+        post: {
+          operationId: OSS_PACKAGE_HEALTH_SEO_METADATA.mcpName,
+          summary: OSS_PACKAGE_HEALTH_SEO_METADATA.title,
+          description: OSS_PACKAGE_HEALTH_SEO_METADATA.description,
+          tags: [...OSS_PACKAGE_HEALTH_SEO_METADATA.tags],
+          parameters: releaseRequestHeaders,
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: OSS_PACKAGE_HEALTH_INPUT_JSON_SCHEMA,
+                example: OSS_PACKAGE_HEALTH_SEO_METADATA.inputExample,
+              },
+            },
+          },
+          responses: {
+            '200': {
+              description: 'npm/PyPI package health, OSV vulnerability, OpenSSF Scorecard & commercial license audit for 1-10 packages (4 credits / $0.04).',
+              content: { 'application/json': { schema: OSS_PACKAGE_HEALTH_OUTPUT_SCHEMA, example: OSS_PACKAGE_HEALTH_OUTPUT_EXAMPLE } },
+            },
+            '400': { description: 'Validation error (zero charge).' },
+            '402': { description: 'Payment required (4 credits / $0.04).' },
+            '409': { description: 'Duplicate prepaid request. No additional debit.' },
+            '413': { description: 'Payload too large (zero charge).' },
+            '429': { description: 'Rate limit exceeded (zero charge).' },
+            '503': { description: 'Required registry or OSV.dev evidence unavailable (zero charge).' },
+          },
+        },
+      },
+      [SHOPIFY_CATALOG_DIFF_SEO_METADATA.routePath]: {
+        post: {
+          operationId: SHOPIFY_CATALOG_DIFF_SEO_METADATA.mcpName,
+          summary: SHOPIFY_CATALOG_DIFF_SEO_METADATA.title,
+          description: SHOPIFY_CATALOG_DIFF_SEO_METADATA.description,
+          tags: [...SHOPIFY_CATALOG_DIFF_SEO_METADATA.tags],
+          parameters: releaseRequestHeaders,
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: SHOPIFY_CATALOG_DIFF_INPUT_JSON_SCHEMA,
+                example: SHOPIFY_CATALOG_DIFF_SEO_METADATA.inputExample,
+              },
+            },
+          },
+          responses: {
+            '200': {
+              description: 'Stateless Shopify catalog, variant price, compare-at discount & stockout/restock diff report (5 credits / $0.05).',
+              content: { 'application/json': { schema: SHOPIFY_CATALOG_DIFF_OUTPUT_SCHEMA, example: SHOPIFY_CATALOG_DIFF_OUTPUT_EXAMPLE } },
+            },
+            '400': { description: 'Validation error or unsafe private/loopback domain (zero charge).' },
+            '402': { description: 'Payment required (5 credits / $0.05).' },
+            '409': { description: 'Duplicate prepaid request. No additional debit.' },
+            '413': { description: 'Payload too large (zero charge).' },
+            '429': { description: 'Rate limit exceeded (zero charge).' },
+            '503': { description: 'Target storefront /products.json unavailable or non-Shopify (zero charge).' },
           },
         },
       },
@@ -1046,7 +1229,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
     provider_slug: 'cn-us-trade-ops',
     provider_name: 'UnitCostLab Meta-API Studio',
     description:
-      'Domain-agnostic Meta-API studio for AI agents with strict charge_on_200_only settlement. Current 8 live endpoints: (1) CN-US Landed Cost, Tariff & AD/CVD Radar, (2) 2026 FBA + UPS/FedEx Packaging Fee-Cliff Optimizer, (3) US Product Compliance, CPSC eFiling & Listing Copy Linter, (4) China Supplier Sanctions & R13 Audit, (5) Live openFDA + UL/FCC/CPSC Certificate & Lab Fraud Verification, (6) US Multi-State Job Posting Pay Transparency & Cross-Channel Drift Audit, (7) EU Omnibus (Aldi Süd C-330/23) & UK/US Promotional Price Compliance Calculator, and (8) Cross-Platform App Release SDK Privacy Manifest & Store Declaration Diff Auditor.',
+      'Domain-agnostic Meta-API studio for AI agents with fine-grained $0.01 credits and strict charge_on_200_only settlement. Current 12 live endpoints: (1) CN-US Landed Cost, Tariff & AD/CVD Radar, (2) 2026 FBA + UPS/FedEx Packaging Fee-Cliff Optimizer, (3) US Product Compliance, CPSC eFiling & Listing Copy Linter, (4) China Supplier Sanctions & R13 Audit, (5) Live openFDA + UL/FCC/CPSC Certificate & Lab Fraud Verification, (6) US Multi-State Job Posting Pay Transparency & Cross-Channel Drift Audit, (7) EU Omnibus (Aldi Süd C-330/23) & UK/US Promotional Price Compliance Calculator, (8) Cross-Platform App Release SDK Privacy Manifest & Store Declaration Diff Auditor, (9) Reverse Target-Margin Max FOB & MOQ Quote Negotiator, (10) B2B Entity, Payee, Email & RDAP/DNS Domain Consistency Checker, (11) Open-Source Package Health, OSV Vulnerability & License Auditor, and (12) Stateless Shopify Storefront Catalog & Price Diff Engine.',
     base_url: config.publicBaseUrl,
     openapi_url: `${config.publicBaseUrl}/openapi.json`,
     health_url: `${config.publicBaseUrl}/health`,
@@ -1131,10 +1314,11 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
         price_usd: US_JOB_POSTING_SEO_METADATA.priceUsd,
         credits_per_call: US_JOB_POSTING_SEO_METADATA.creditsPerCall,
         billing_policy: 'charge_on_200_only',
-        max_payload_bytes: 4096,
+        max_payload_bytes: 8192,
         target_p95_ms: { deterministic: 25 },
         tags: [...US_JOB_POSTING_SEO_METADATA.tags],
         input_schema: US_JOB_POSTING_INPUT_JSON_SCHEMA,
+        output_schema: RELEASE_DECISION_SCHEMA,
         sample_input: US_JOB_POSTING_SEO_METADATA.inputExample,
       },
       {
@@ -1148,6 +1332,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
         target_p95_ms: { deterministic: 25 },
         tags: [...PROMO_PRICE_SEO_METADATA.tags],
         input_schema: PROMO_PRICE_INPUT_JSON_SCHEMA,
+        output_schema: RELEASE_DECISION_SCHEMA,
         sample_input: PROMO_PRICE_SEO_METADATA.inputExample,
       },
       {
@@ -1157,11 +1342,70 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
         price_usd: APP_SDK_PRIVACY_DIFF_SEO_METADATA.priceUsd,
         credits_per_call: APP_SDK_PRIVACY_DIFF_SEO_METADATA.creditsPerCall,
         billing_policy: 'charge_on_200_only',
-        max_payload_bytes: 4096,
+        max_payload_bytes: 8192,
         target_p95_ms: { deterministic: 25 },
         tags: [...APP_SDK_PRIVACY_DIFF_SEO_METADATA.tags],
         input_schema: APP_SDK_PRIVACY_DIFF_INPUT_JSON_SCHEMA,
+        output_schema: RELEASE_DECISION_SCHEMA,
         sample_input: APP_SDK_PRIVACY_DIFF_SEO_METADATA.inputExample,
+      },
+      {
+        id: MAX_FOB_REVERSE_SEO_METADATA.mcpName,
+        method: 'POST',
+        path: MAX_FOB_REVERSE_SEO_METADATA.routePath,
+        price_usd: MAX_FOB_REVERSE_SEO_METADATA.priceUsd,
+        credits_per_call: MAX_FOB_REVERSE_SEO_METADATA.creditsPerCall,
+        billing_policy: 'charge_on_200_only',
+        max_payload_bytes: 4096,
+        target_p95_ms: { deterministic: 15 },
+        tags: [...MAX_FOB_REVERSE_SEO_METADATA.tags],
+        input_schema: MAX_FOB_REVERSE_INPUT_JSON_SCHEMA,
+        output_schema: MAX_FOB_REVERSE_OUTPUT_SCHEMA,
+        sample_input: MAX_FOB_REVERSE_SEO_METADATA.inputExample,
+      },
+      {
+        id: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.mcpName,
+        method: 'POST',
+        path: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.routePath,
+        price_usd: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.priceUsd,
+        credits_per_call: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.creditsPerCall,
+        billing_policy: 'charge_on_200_only',
+        max_payload_bytes: 4096,
+        target_p95_ms: { offline_or_cached: 30, live_rdap_dns_web: 2500 },
+        tags: [...ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.tags],
+        input_schema: ENTITY_DOMAIN_CONSISTENCY_INPUT_JSON_SCHEMA,
+        output_schema: ENTITY_DOMAIN_CONSISTENCY_OUTPUT_SCHEMA,
+        sample_input: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.inputExample,
+      },
+      {
+        id: OSS_PACKAGE_HEALTH_SEO_METADATA.mcpName,
+        method: 'POST',
+        path: OSS_PACKAGE_HEALTH_SEO_METADATA.routePath,
+        price_usd: OSS_PACKAGE_HEALTH_SEO_METADATA.priceUsd,
+        credits_per_call: OSS_PACKAGE_HEALTH_SEO_METADATA.creditsPerCall,
+        billing_policy: 'charge_on_200_only',
+        max_payload_bytes: 16384,
+        compact_target_bytes: 6144,
+        target_p95_ms: { provided: 25, live_registry_osv: 3000 },
+        tags: [...OSS_PACKAGE_HEALTH_SEO_METADATA.tags],
+        input_schema: OSS_PACKAGE_HEALTH_INPUT_JSON_SCHEMA,
+        output_schema: OSS_PACKAGE_HEALTH_OUTPUT_SCHEMA,
+        sample_input: OSS_PACKAGE_HEALTH_SEO_METADATA.inputExample,
+      },
+      {
+        id: SHOPIFY_CATALOG_DIFF_SEO_METADATA.mcpName,
+        method: 'POST',
+        path: SHOPIFY_CATALOG_DIFF_SEO_METADATA.routePath,
+        price_usd: SHOPIFY_CATALOG_DIFF_SEO_METADATA.priceUsd,
+        credits_per_call: SHOPIFY_CATALOG_DIFF_SEO_METADATA.creditsPerCall,
+        billing_policy: 'charge_on_200_only',
+        max_payload_bytes: 16384,
+        diff_only_max_bytes: 8192,
+        target_p95_ms: { offline_snapshot_diff: 25, live_shopify_fetch: 3000 },
+        tags: [...SHOPIFY_CATALOG_DIFF_SEO_METADATA.tags],
+        input_schema: SHOPIFY_CATALOG_DIFF_INPUT_JSON_SCHEMA,
+        output_schema: SHOPIFY_CATALOG_DIFF_OUTPUT_SCHEMA,
+        sample_input: SHOPIFY_CATALOG_DIFF_SEO_METADATA.inputExample,
       },
     ],
     compliance: {

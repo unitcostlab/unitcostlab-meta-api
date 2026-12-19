@@ -1,5 +1,5 @@
 {
-  "version": "2026-us-compliance-efiling-v2",
+  "version": "2026-us-compliance-efiling-v3",
   "effective_as_of": "2026-12-20",
   "cpsc_efiling_mandatory_date": "2026-07-08",
   "cpsc_efiling_hts_prefixes": [
@@ -156,6 +156,8 @@
   "tcg_collectible_false_positive_pattern": "trading card|tcg|booster|playing card|board game|collectible card|deck box|card sleeve|anime figure|garage kit|acrylic stand",
   "ftz_withdrawal_mandatory_date": "2027-01-08",
   "evidence_sources": [
+    "https://www.cpsc.gov/FAQ/Material-Change-Testing",
+    "https://www.law.cornell.edu/cfr/text/16/1107.23",
     "https://www.cpsc.gov/FAQ/eFiling-Frequently-Asked-Questions-FAQ",
     "https://www.law.cornell.edu/cfr/text/16/1110.13",
     "https://www.cpsc.gov/Business--Manufacturing/Business-Education/Business-Guidance/Magnets",

@@ -110,14 +110,17 @@ export class RequestCostGuard {
 }
 
 export function estimateLlmCostUsd(params: {
-  inputChars: number;
+  inputBytes: number;
   maxOutputTokens: number;
   inputCostPer1M: number;
   outputCostPer1M: number;
 }): number {
-  // Conservative 3 chars per token upper bound for mixed English/symbols
-  const estInputTokens = Math.ceil(params.inputChars / 3);
-  const inputUsd = (estInputTokens / 1_000_000) * params.inputCostPer1M;
+  // For byte-level tokenizers use one token per UTF-8 byte as a ceiling,
+  // including a caller-supplied allowance for message framing.
+  if (Object.values(params).some((n) => !Number.isFinite(n) || n < 0)) {
+    throw new RangeError('Invalid classification pricing or token limit');
+  }
+  const inputUsd = (params.inputBytes / 1_000_000) * params.inputCostPer1M;
   const outputUsd = (params.maxOutputTokens / 1_000_000) * params.outputCostPer1M;
-  return Number((inputUsd + outputUsd).toFixed(6));
+  return Math.ceil((inputUsd + outputUsd) * 1_000_000) / 1_000_000;
 }

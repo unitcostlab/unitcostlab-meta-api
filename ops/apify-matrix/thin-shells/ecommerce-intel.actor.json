@@ -1,0 +1,15 @@
+{
+  "actorSpecification": 1,
+  "name": "unitcostlab-ecommerce-intel-mcp",
+  "title": "UnitCostLab E-Commerce Catalog & Counterparty Intelligence — 2 Deterministic MCP & API Tools",
+  "description": "Stateless Shopify catalog diffs & B2B entity/payee/RDAP domain consistency audits. Includes check_entity_domain_consistency ($0.08), diff_shopify_catalog ($0.05). Runs in Apify Standby MCP (/mcp) and Standard Dataset Run modes with pay-per-event ($0.01/unit) billing and strict zero charge on invalid input or upstream outage.",
+  "version": "1.4",
+  "buildTag": "latest",
+  "usesStandbyMode": true,
+  "webServerMcpPath": "/mcp",
+  "dockerfile": "../../../Dockerfile",
+  "environmentVariables": {
+    "UNITCOSTLAB_MATRIX_GROUP": "ecommerce-intel",
+    "UNITCOSTLAB_ENABLED_TOOLS": "check_entity_domain_consistency,diff_shopify_catalog"
+  }
+}

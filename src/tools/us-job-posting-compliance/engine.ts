@@ -1,11 +1,11 @@
-import { evaluateTemporalRule, resolveAsOfDate } from '../../core/temporal-rules.js';
+import { releaseGate } from '../../core/release-gate.js';
+import { resolveAsOfDate } from '../../core/temporal-rules.js';
+import { assessCoverage } from './coverage.js';
+import { checkMilestones } from './milestones.js';
+import { readPay, type PayEvidence, type Posting } from './pay-evidence.js';
 import type {
-  ChannelDiffReport,
-  JobComplianceFinding,
-  JurisdictionAssessment,
-  PublishedVariantInput,
-  UsJobPostingComplianceInput,
-  UsJobPostingComplianceOutput,
+  ChannelDiffReport, JobComplianceFinding as Finding, JurisdictionAssessment as Row, NormalizedPay,
+  UsJobPostingComplianceInput as Input, UsJobPostingComplianceOutput as Output,
 } from './schema.js';
 
 export interface PayTransparencyJurisdictionRule {
@@ -17,6 +17,8 @@ export interface PayTransparencyJurisdictionRule {
   effective_until: string | null;
   superseded_by: string | null;
   citation: string;
+  source_url: string;
+  deadline_from?: string;
   trigger_stage: 'job_posting' | 'on_request_or_offer' | 'after_interview' | 'on_request';
   threshold_type: 'total_employees' | 'in_state_employees';
   min_employees: number;
@@ -41,594 +43,208 @@ export interface UsPayTransparencyRules {
   jurisdictions: PayTransparencyJurisdictionRule[];
 }
 
-const GENERIC_JOB_SEARCH_URL_RE = /(?:\/jobs\/search\/?|\/careers\/?$|\/search\/?\?|\/open-roles\/?$)/i;
-
-function hasNumericPay(min: number | null | undefined, max: number | null | undefined): boolean {
-  return (min !== undefined && min !== null) || (max !== undefined && max !== null);
-}
-
-function isOpenEndedRange(
-  min: number | null | undefined,
-  max: number | null | undefined,
-  isFixedPay: boolean,
-): boolean {
-  if (isFixedPay) return false;
-  const hasMin = min !== undefined && min !== null;
-  const hasMax = max !== undefined && max !== null;
-  return hasMin !== hasMax;
-}
-
-function isSingleFixedFigure(
-  min: number | null | undefined,
-  max: number | null | undefined,
-  isFixedPay: boolean,
-): boolean {
-  const hasMin = min !== undefined && min !== null;
-  const hasMax = max !== undefined && max !== null;
-  if (hasMin && hasMax && min === max) return true;
-  if (isFixedPay && (hasMin || hasMax)) return true;
-  return false;
-}
-
-function evaluateVariantDiff(
-  input: UsJobPostingComplianceInput,
-  variant: PublishedVariantInput,
-  activePostingRules: PayTransparencyJurisdictionRule[],
-): ChannelDiffReport {
-  const drifts: ChannelDiffReport['drifts'] = [];
-
-  if (!variant.is_authorized_by_employer) {
-    const excludedCodes = activePostingRules
-      .filter((r) => r.excludes_unauthorized_third_party_scraping)
-      .map((r) => r.code);
-    drifts.push({
-      code: 'UNAUTHORIZED_THIRD_PARTY_REPOST',
-      severity: 'INFO',
-      message:
-        excludedCodes.length > 0
-          ? `Unauthorized third-party scrape/repost on ${variant.channel}; statutes in ${excludedCodes.join(', ')} expressly limit employer liability for unauthorized reposts. Keep evidence of non-authorization.`
-          : `Variant on ${variant.channel} is flagged unauthorized; verify takedown/feed governance before attributing statutory liability.`,
-    });
-    return {
-      channel: variant.channel,
-      status: 'UNAUTHORIZED_REPOST_NOTE',
-      drifts,
-    };
+function isGenericUrl(url: string): boolean {
+  // Path heuristic only. Never resolve a customer URL or echo query strings into the report.
+  try {
+    const path = new URL(url, 'https://example.invalid').pathname;
+    return /\/(?:jobs\/search|careers(?:\/search)?|search|open-roles)\/?$/i.test(path);
+  } catch {
+    return true;
   }
+}
 
-  const src = input.source_job;
-  const srcHasPay = hasNumericPay(src.pay_min, src.pay_max);
-  const varHasPay = hasNumericPay(variant.pay_min, variant.pay_max);
-  const anyRequiresPay = activePostingRules.some((r) => r.posting_requires_pay_range);
-  const anyRequiresBenefits = activePostingRules.some((r) => r.posting_requires_benefits);
-  const anyRequiresDeadline = activePostingRules.some((r) => r.posting_requires_deadline);
-  const anyRequiresJobDesc = activePostingRules.some((r) => r.requires_job_description);
-  const linkBlockedCodes = activePostingRules
-    .filter((r) => r.posting_requires_pay_range && !r.allows_link_for_space_limited_ads)
-    .map((r) => r.code);
-
-  if (!varHasPay && anyRequiresPay) {
-    if (variant.is_space_limited_ad && variant.has_pay_link && linkBlockedCodes.length === 0) {
-      drifts.push({
-        code: 'SPACE_LIMITED_LINK_USED',
-        severity: 'INFO',
-        message: `${variant.channel} uses a space-limited pay link; permitted under covered link-friendly jurisdictions.`,
-      });
-    } else if (variant.is_space_limited_ad && variant.has_pay_link && linkBlockedCodes.length > 0) {
-      drifts.push({
-        code: 'PAY_LINK_INSUFFICIENT_IN_STRICT_STATES',
-        severity: 'HIGH',
-        message: `${variant.channel} replaces inline pay range with a link; ${linkBlockedCodes.join(', ')} require the pay scale directly in the posting itself.`,
-      });
-    } else if (srcHasPay) {
-      drifts.push({
-        code: 'CHANNEL_PAY_DROPPED',
-        severity: 'HIGH',
-        message: `${variant.channel} dropped the pay range present in source_job (${src.currency} ${src.pay_min ?? '?'}–${src.pay_max ?? '?'}). Check ATS syndication/API field mapping.`,
-      });
+function checkPosting(
+  input: Input, post: Posting, evidence: PayEvidence, rows: Row[], path: string,
+  missing: Set<string>, sourcePay?: NormalizedPay,
+): Finding[] {
+  const findings: Finding[] = [];
+  const channel = 'channel' in post;
+  // Legacy structured source_job is a complete posting. A provider feed or pay fragment alone is not.
+  const partial = channel || !!(post.pay_input_ranges || post.ashby_components || post.pay_text);
+  const supplied = evidence.kind === 'observed' ? evidence.pay : undefined;
+  const payPath = supplied && supplied.from !== 'numeric' ? supplied.from : 'pay_min';
+  const key = (source: string, board: string) => channel ? board : source;
+  function add(code: string, severity: Finding['severity'], field: string, message: string, jurisdictions: string[] = []) {
+    findings.push({ code, severity, jurisdictions, path: `${path}/${field}`, message });
+  }
+  function obligation(scope: Row[], code: string, field: string, message: string, severity: Finding['severity'] = 'HIGH') {
+    if (!scope.length) return;
+    const confirmed = scope.filter(r => r.coverage_status === 'COVERED');
+    const conditional = scope.filter(r => r.coverage_status !== 'COVERED');
+    // A covered state can never turn another state's unresolved duty into a confirmed omission.
+    if (confirmed.length) add(code, severity, field, message, confirmed.map(r => r.code));
+    if (conditional.length) add(code, 'MEDIUM', field, 'If covered: ' + message, conditional.map(r => r.code));
+  }
+  const pay = rows.filter(r => r.required_in_posting.pay_range);
+  const benefits = rows.filter(r => r.required_in_posting.benefits);
+  const basis = supplied?.pay_basis ?? post.pay_basis ?? sourcePay?.pay_basis;
+  const commission = rows.filter(r => ['NY', 'DE', 'VT'].includes(r.code) && !r.required_in_posting.pay_range);
+  const describedCommission = basis === 'commission_only' && post.commission_disclosed;
+  if (commission.length && !describedCommission) {
+    if (post.commission_disclosed === undefined) missing.add(`${path}/commission_disclosed: Confirm the commission statement.`);
+    obligation(commission, 'COMMISSION_STATEMENT_REQUIRED', 'commission_disclosed', 'State commission-based compensation.',
+      post.commission_disclosed === false ? 'HIGH' : 'MEDIUM');
+  }
+  if (evidence.kind === 'review') {
+    add(evidence.code, 'MEDIUM', evidence.field, evidence.message);
+  } else if (evidence.kind === 'absent' && pay.length) {
+    if (post.has_pay_link) {
+      const strict = pay.filter(r => r.code === 'CA' || r.code === 'WA' || r.code === 'NY' && !post.is_space_limited_ad);
+      const allowed = pay.filter(r => r.code === 'IL' || r.code === 'NY' && post.is_space_limited_ad);
+      const other = pay.filter(r => !strict.includes(r) && !allowed.includes(r));
+      obligation(strict, 'PAY_LINK_INSUFFICIENT_IN_STRICT_STATES', 'has_pay_link', 'Put pay directly in the ad.');
+      if (post.links_verified_for_role !== true) obligation(allowed, 'PAY_LINK_REVIEW', 'links_verified_for_role',
+        'Verify one-click, public, role-specific pay.', post.links_verified_for_role === false ? 'HIGH' : 'MEDIUM');
+      obligation(other, 'PAY_LINK_REVIEW', 'has_pay_link', 'Check local link rules or show pay inline.', 'MEDIUM');
     } else {
-      drifts.push({
-        code: 'CHANNEL_PAY_MISSING',
-        severity: 'HIGH',
-        message: `${variant.channel} omits pay range required by active covered jurisdictions.`,
-      });
+      obligation(pay, key('SOURCE_PAY_RANGE_MISSING', sourcePay ? 'CHANNEL_PAY_DROPPED' : 'CHANNEL_PAY_MISSING'),
+        'pay_min', 'Supply both pay endpoints or a fixed rate.');
     }
-  } else if (srcHasPay && varHasPay) {
-    const minDiff = (src.pay_min ?? null) !== (variant.pay_min ?? null);
-    const maxDiff = (src.pay_max ?? null) !== (variant.pay_max ?? null);
-    if (minDiff || maxDiff) {
-      drifts.push({
-        code: 'CHANNEL_PAY_VALUE_DRIFT',
-        severity: 'HIGH',
-        message: `${variant.channel} pay (${variant.pay_min ?? '?'}–${variant.pay_max ?? '?'}) diverges from source_job (${src.pay_min ?? '?'}–${src.pay_max ?? '?'}).`,
-      });
-    }
-  }
-
-  if (variant.pay_period && variant.pay_period !== src.pay_period) {
-    drifts.push({
-      code: 'CHANNEL_PAY_PERIOD_DRIFT',
-      severity: 'MEDIUM',
-      message: `${variant.channel} pay_period (${variant.pay_period}) differs from source_job (${src.pay_period}).`,
-    });
-  }
-
-  const effectiveBasis = variant.pay_basis ?? src.pay_basis;
-  if (varHasPay && effectiveBasis === 'ote_combined' && anyRequiresPay) {
-    drifts.push({
-      code: 'CHANNEL_OTE_MIXED_WITHOUT_BASE',
-      severity: 'HIGH',
-      message: `${variant.channel} displays OTE/total compensation without isolating base salary or hourly wage, creating compliance risk in CA/CO/NY/NYC/WA.`,
-    });
-  }
-
-  if (isOpenEndedRange(variant.pay_min, variant.pay_max, variant.is_fixed_pay) && anyRequiresPay) {
-    drifts.push({
-      code: 'CHANNEL_OPEN_ENDED_RANGE',
-      severity: 'HIGH',
-      message: `${variant.channel} publishes an open-ended pay range (missing min or max). State statutes require both endpoints unless offering a single fixed rate.`,
-    });
-  }
-
-  if (anyRequiresBenefits) {
-    const varHasBenefits =
-      variant.has_benefits_summary ??
-      (variant.has_benefits_link ? true : undefined);
-    if (varHasBenefits === false) {
-      drifts.push({
-        code: src.has_benefits_summary ? 'CHANNEL_BENEFITS_DROPPED' : 'CHANNEL_BENEFITS_MISSING',
-        severity: 'HIGH',
-        message: `${variant.channel} omits general benefits/other-compensation disclosure required in covered jurisdictions (e.g. CO/WA/IL/MD/MN/NJ).`,
-      });
+  } else if (supplied) {
+    const { pay_min: min, pay_max: max } = supplied;
+    if (supplied.currency !== 'USD' && !sourcePay)
+      add('PAY_CURRENCY_REVIEW', 'MEDIUM', supplied.from === 'numeric' ? 'currency' : payPath,
+        `Verify ${supplied.currency} matches this US market. No FX conversion applied.`);
+    if (min === 0 && supplied.pay_basis === 'base_only')
+      add('ZERO_BASE_REVIEW', 'MEDIUM', payPath, 'Check unpaid status or a placeholder zero.');
+    if (min == null || max == null) obligation(pay, key('OPEN_ENDED_PAY_RANGE', 'CHANNEL_OPEN_ENDED_RANGE'),
+      supplied.from === 'numeric' && min != null ? 'pay_max' : payPath, 'Close the open-ended range.');
+    else if (supplied.pay_basis === 'ote_combined') obligation(pay, key('OTE_WITHOUT_BASE_SEPARATION', 'CHANNEL_OTE_MIXED_WITHOUT_BASE'),
+      supplied.from === 'numeric' ? 'pay_basis' : payPath, 'Separate base pay from OTE.');
+    else if (supplied.pay_basis === 'unknown' || supplied.pay_period === 'unknown' || supplied.pay_period === 'monthly')
+      obligation(pay, 'PAY_UNIT_OR_BASIS_REVIEW', supplied.pay_basis === 'unknown' ? 'pay_basis' : 'pay_period',
+        'Verify the wage basis and required local pay period.', 'MEDIUM');
+    else if (min === max && min > 0 && !channel) {
+      obligation(pay.filter(r => r.coverage_status === 'COVERED'), 'FIXED_RATE_DISCLOSURE_ACCEPTED', payPath,
+        'Fixed rate accepted if only this amount is offered.', 'INFO');
+    } else if (min > 0 && max / min >= 2.5) {
+      obligation(pay, 'WIDE_PAY_RANGE_GOOD_FAITH_RISK', payPath, 'Review the wide spread. 2.5× is a heuristic, not a statutory limit.', 'MEDIUM');
     }
   }
 
-  if (anyRequiresDeadline && variant.has_application_deadline === false) {
-    drifts.push({
-      code: 'CHANNEL_DEADLINE_MISSING',
-      severity: 'MEDIUM',
-      message: `${variant.channel} omits application deadline required by Colorado SB 23-105.`,
-    });
+  if (benefits.length && !post.has_benefits_summary) {
+    const code = key('BENEFITS_SUMMARY_MISSING',
+      input.source_job.has_benefits_summary ? 'CHANNEL_BENEFITS_DROPPED' : 'CHANNEL_BENEFITS_MISSING');
+    if (post.has_benefits_link) {
+      obligation(benefits.filter(r => r.code === 'WA'), code, 'has_benefits_summary', 'Summarize benefits inline even with a link.');
+      const linked = benefits.filter(r => r.code !== 'WA' && !(r.code === 'IL' && post.links_verified_for_role));
+      obligation(linked, 'BENEFITS_LINK_REVIEW', 'has_benefits_link', 'Check link coverage or include benefits inline.', 'MEDIUM');
+    } else if (partial && post.has_benefits_summary === undefined) {
+      missing.add(`${path}/has_benefits_summary: Verify benefits and other pay.`);
+    } else {
+      obligation(benefits, code, 'has_benefits_summary', 'Include benefits and other pay.');
+    }
   }
 
-  if (anyRequiresJobDesc && variant.has_job_description === false) {
-    drifts.push({
-      code: 'CHANNEL_JOB_DESCRIPTION_MISSING',
-      severity: 'MEDIUM',
-      message: `${variant.channel} omits job description required when available under NYLL § 194-b.`,
-    });
+  const deadline = rows.filter(r => r.required_in_posting.deadline);
+  if (deadline.length && !post.has_application_deadline) {
+    if (partial && post.has_application_deadline === undefined) missing.add(`${path}/has_application_deadline: Verify CO closing date.`);
+    else obligation(deadline, key('CO_APPLICATION_DEADLINE_MISSING', 'CHANNEL_DEADLINE_MISSING'),
+      'has_application_deadline', 'Add the anticipated closing date or verify an exception.', 'MEDIUM');
   }
-
-  if (variant.url && GENERIC_JOB_SEARCH_URL_RE.test(variant.url)) {
-    drifts.push({
-      code: 'CHANNEL_GENERIC_OR_REDIRECTED_URL',
-      severity: 'MEDIUM',
-      message: `${variant.channel} URL (${variant.url}) resolves to a generic careers/search page rather than the specific job posting.`,
-    });
+  const description = rows.filter(r => r.required_in_posting.job_description);
+  if (description.length && (post.has_job_description === false || partial && !post.has_job_description)) {
+    if (post.has_job_description === undefined) missing.add(`${path}/has_job_description: Verify NY description.`);
+    else obligation(description, key('NY_JOB_DESCRIPTION_MISSING', 'CHANNEL_JOB_DESCRIPTION_MISSING'),
+      'has_job_description', 'Include the existing job description.', input.ny_job_description_exists ? 'HIGH' : 'MEDIUM');
   }
+  const url = channel ? post.url : post.canonical_url;
+  if (url && isGenericUrl(url)) add(key('SOURCE_GENERIC_URL', 'CHANNEL_GENERIC_OR_REDIRECTED_URL'), 'MEDIUM',
+    key('canonical_url', 'url'), 'Verify the job-specific URL. Path looks generic.');
+  return findings;
+}
 
-  const hasHigh = drifts.some((d) => d.severity === 'HIGH');
-  const hasMedium = drifts.some((d) => d.severity === 'MEDIUM');
-  const status: ChannelDiffReport['status'] = hasHigh
-    ? 'COMPLIANCE_GAP'
-    : hasMedium
-      ? 'DRIFT_DETECTED'
-      : 'ALIGNED';
-
-  return {
-    channel: variant.channel,
-    status,
-    drifts,
-  };
+/** Raw ATS differences are evidence of a mapping problem, not in themselves a statutory finding. */
+function compareChannel(source: NormalizedPay, candidate: NormalizedPay, path: string, findings: Finding[]) {
+  function diff(code: string, field: string, message: string) {
+    findings.push({ code, path: path + '/' + (candidate.from === 'numeric' ? field : candidate.from),
+      message, severity: 'HIGH', jurisdictions: [] });
+  }
+  if (source.currency !== candidate.currency)
+    diff('CHANNEL_CURRENCY_DRIFT', 'currency', `Restore ${source.currency}. Observed ${candidate.currency}.`);
+  if (source.pay_period !== candidate.pay_period)
+    diff('CHANNEL_PAY_PERIOD_DRIFT', 'pay_period', `Check ${source.pay_period} vs ${candidate.pay_period}.`);
+  if (source.pay_basis !== candidate.pay_basis && !findings.some(f => f.code === 'CHANNEL_OTE_MIXED_WITHOUT_BASE'))
+    diff('CHANNEL_PAY_BASIS_DRIFT', 'pay_basis', `Check ${source.pay_basis} vs ${candidate.pay_basis}.`);
+  if (source.pay_min !== candidate.pay_min || source.pay_max !== candidate.pay_max)
+    diff('CHANNEL_PAY_VALUE_DRIFT', source.pay_min === candidate.pay_min ? 'pay_max' : 'pay_min',
+      `ATS ${source.pay_min ?? '?'}–${source.pay_max ?? '?'}, observed ${candidate.pay_min ?? '?'}–${candidate.pay_max ?? '?'}.`);
 }
 
 export function evaluateUsJobPostingCompliance(
-  input: UsJobPostingComplianceInput,
-  rules: UsPayTransparencyRules,
-): Omit<UsJobPostingComplianceOutput, 'meta' | 'disclaimer'> & { as_of_date: string } {
+  input: Input, rules: UsPayTransparencyRules,
+): Omit<Output, 'meta' | 'disclaimer'> & { as_of_date: string } {
   const asOfDate = resolveAsOfDate(input.as_of_date);
-  const ruleMap = new Map<string, PayTransparencyJurisdictionRule>(
-    rules.jurisdictions.map((r) => [r.code, r]),
-  );
-
-  // Merge explicitly targeted jurisdictions + reporting office state (NY/IL reporting nexus!)
-  const requestedCodes = new Set<string>(input.target_jurisdictions);
-  if (input.reports_to_office_state) {
-    requestedCodes.add(input.reports_to_office_state);
-  }
-  if (input.remote_eligible_states) {
-    for (const st of input.remote_eligible_states) {
-      if (st === 'US_ALL' || st === 'ALL') {
-        for (const r of rules.jurisdictions) {
-          if (r.level === 'state') requestedCodes.add(r.code);
-        }
-      } else {
-        requestedCodes.add(st);
-      }
+  const missing = new Set<string>();
+  const matrix = assessCoverage(input, rules, asOfDate, missing);
+  const active = matrix.filter(r => ['COVERED', 'THRESHOLD_UNVERIFIED', 'NEXUS_UNVERIFIED'].includes(r.coverage_status));
+  const evidence = readPay(input.source_job);
+  const sourcePay = evidence.kind === 'observed' && input.is_authorized_posting ? evidence.pay : undefined;
+  const findings = input.is_authorized_posting
+    ? checkPosting(input, input.source_job, evidence, active, '/source_job', missing)
+    : [{
+      code: 'UNAUTHORIZED_POSTING_EXCLUSION_REVIEW', severity: 'MEDIUM' as const, jurisdictions: [],
+      path: '/is_authorized_posting', message: 'Verify the original employer-authorized ad before attribution.',
+    }];
+  const ilNotice = checkMilestones(input, matrix, asOfDate, findings, missing);
+  const channels = input.published_variants.map((post, index): ChannelDiffReport => {
+    const path = `/published_variants/${index}`;
+    if (!post.is_authorized_by_employer) {
+      missing.add(path + '/is_authorized_by_employer: Confirm repost evidence.');
+      return {
+        channel: post.channel, status: 'UNAUTHORIZED_REPOST_NOTE',
+        drifts: [{ code: 'UNAUTHORIZED_THIRD_PARTY_REPOST', severity: 'INFO', jurisdictions: [],
+          path: path + '/is_authorized_by_employer', message: 'Preserve non-authorization evidence. Verify local exclusions.' }],
+      };
     }
-  }
-
-  const missingFacts = new Set<string>();
-  const jurisdictionMatrix: JurisdictionAssessment[] = [];
-  const activeCoveredPostingRules: PayTransparencyJurisdictionRule[] = [];
-  const activeUnverifiedPostingRules: PayTransparencyJurisdictionRule[] = [];
-
-  if (input.employer_headcount_total === undefined) {
-    missingFacts.add(
-      'employer_headcount_total: Required to determine statutory coverage thresholds (ranges from 1 in CO/MD/DC to 50 in HI).',
-    );
-  }
-  if (input.is_remote && !input.reports_to_office_state) {
-    missingFacts.add(
-      'reports_to_office_state: Required for remote roles to check NY (NYLL § 194-b) and IL (HB 3129) supervisor/office reporting nexus.',
-    );
-  }
-
-  for (const code of requestedCodes) {
-    const rule = ruleMap.get(code);
-    if (!rule) {
-      jurisdictionMatrix.push({
-        code,
-        name: code,
-        citation: null,
-        temporal_status: 'NO_STATUTORY_POSTING_MANDATE',
-        effective_from: null,
-        days_until_effective: null,
-        coverage_status: 'NO_POSTING_MANDATE',
-        required_in_posting: {
-          pay_range: false,
-          benefits: false,
-          deadline: false,
-          job_description: false,
-          internal_promo_notice: false,
-          pre_interview_healthcare: false,
-        },
-        notes: 'No statewide public job-posting pay range mandate tracked in current 2026 rulebook; verify municipal ordinances if applicable.',
-      });
-      continue;
+    const previousMissing = missing.size;
+    const observed = readPay(post, sourcePay);
+    const drifts = checkPosting(input, post, observed, active, path, missing, sourcePay);
+    if (observed.kind === 'observed' && sourcePay) compareChannel(sourcePay, observed.pay, path, drifts);
+    if (observed.kind === 'absent' && sourcePay && !post.has_pay_link && !active.some(r => r.required_in_posting.pay_range)) {
+      drifts.push({ code: 'CHANNEL_PAY_DROPPED', severity: 'MEDIUM', jurisdictions: [],
+        path: path + '/pay_min', message: 'Pay shown by the ATS is absent in this copy.' });
     }
-
-    const temporal = evaluateTemporalRule(rule, asOfDate);
-    if (temporal.status === 'UPCOMING') {
-      jurisdictionMatrix.push({
-        code: rule.code,
-        name: rule.name,
-        citation: rule.citation,
-        temporal_status: 'UPCOMING',
-        effective_from: rule.effective_from,
-        days_until_effective: temporal.days_until_effective,
-        coverage_status: 'UPCOMING_NOT_YET_IN_FORCE',
-        required_in_posting: {
-          pay_range: false,
-          benefits: false,
-          deadline: false,
-          job_description: false,
-          internal_promo_notice: false,
-          pre_interview_healthcare: false,
-        },
-        notes: `Not yet in force as of ${asOfDate}; takes effect on ${rule.effective_from} (${temporal.days_until_effective} days away). ${rule.notes}`,
-      });
-      continue;
+    const report: ChannelDiffReport = {
+      channel: post.channel, drifts,
+      status: drifts.some(d => d.severity === 'HIGH' && d.jurisdictions.length) ? 'COMPLIANCE_GAP'
+        : drifts.some(d => d.severity === 'HIGH') ? 'DRIFT_DETECTED'
+          : missing.size > previousMissing || observed.kind === 'review' ? 'REVIEW_REQUIRED'
+            : drifts.some(d => d.severity === 'MEDIUM') ? 'DRIFT_DETECTED' : 'ALIGNED',
+    };
+    if (observed.kind === 'observed' && observed.pay.from !== 'numeric') report.normalized_pay = observed.pay;
+    if (sourcePay && sourcePay.pay_min != null && sourcePay.pay_max != null && sourcePay.pay_basis === 'base_only'
+      && sourcePay.currency === 'USD' && sourcePay.pay_period !== 'unknown'
+      && drifts.some(d => d.code === 'CHANNEL_PAY_DROPPED' || d.code === 'CHANNEL_PAY_VALUE_DRIFT')) {
+      const { from: _, ...suggestion } = sourcePay;
+      report.suggested_pay = suggestion;
     }
+    return report;
+  });
 
-    if (rule.trigger_stage !== 'job_posting') {
-      jurisdictionMatrix.push({
-        code: rule.code,
-        name: rule.name,
-        citation: rule.citation,
-        temporal_status: 'ACTIVE',
-        effective_from: rule.effective_from,
-        days_until_effective: null,
-        coverage_status: 'STAGE_TRIGGER_ONLY',
-        required_in_posting: {
-          pay_range: false,
-          benefits: false,
-          deadline: false,
-          job_description: false,
-          internal_promo_notice: false,
-          pre_interview_healthcare: false,
-        },
-        notes: `Stage-triggered (${rule.trigger_stage}) rather than public posting mandate. ${rule.notes}`,
-      });
-      continue;
-    }
-
-    // NY incidental remote nexus nuance
-    if (
-      rule.code === 'NY' &&
-      input.is_remote &&
-      input.ny_presence_is_incidental_only &&
-      input.reports_to_office_state !== 'NY'
-    ) {
-      jurisdictionMatrix.push({
-        code: rule.code,
-        name: rule.name,
-        citation: rule.citation,
-        temporal_status: 'ACTIVE',
-        effective_from: rule.effective_from,
-        days_until_effective: null,
-        coverage_status: 'INCIDENTAL_NEXUS_REVIEW',
-        required_in_posting: {
-          pay_range: false,
-          benefits: false,
-          deadline: false,
-          job_description: false,
-          internal_promo_notice: false,
-          pre_interview_healthcare: false,
-        },
-        notes:
-          'Incidental/occasional NY presence alone does not automatically trigger NYLL § 194-b unless the role is physically performed in NY or reports to a NY supervisor/office/work site. Verify actual reporting chain.',
-      });
-      missingFacts.add(
-        'NY nexus confirmation: Confirm whether the remote role reports to a NY supervisor/office or only has incidental NY presence.',
-      );
-      continue;
-    }
-
-    // Evaluate employee threshold deterministically
-    const stateCountKey = rule.code;
-    const parentStateCount = rule.parent_state ? input.employer_headcount_by_state?.[rule.parent_state] : undefined;
-    const inStateCount =
-      input.employer_headcount_by_state?.[stateCountKey] ??
-      (rule.level === 'state' ? undefined : parentStateCount);
-
-    let coverageStatus: JurisdictionAssessment['coverage_status'] = 'THRESHOLD_UNVERIFIED';
-    if (rule.threshold_type === 'in_state_employees') {
-      if (inStateCount !== undefined) {
-        coverageStatus = inStateCount >= rule.min_in_state ? 'COVERED' : 'BELOW_THRESHOLD';
-      } else if (input.employer_headcount_total !== undefined && input.employer_headcount_total < rule.min_in_state) {
-        coverageStatus = 'BELOW_THRESHOLD';
-      } else {
-        missingFacts.add(
-          `employer_headcount_by_state.${rule.code}: Required to check ${rule.name} in-state threshold (>=${rule.min_in_state} employees in ${rule.code}).`,
-        );
-      }
-    } else {
-      const totalOk =
-        input.employer_headcount_total !== undefined
-          ? input.employer_headcount_total >= rule.min_employees
-          : null;
-      const inStateOk =
-        rule.min_in_state === 0
-          ? true
-          : inStateCount !== undefined
-            ? inStateCount >= rule.min_in_state
-            : null;
-
-      if (totalOk === false || inStateOk === false) {
-        coverageStatus = 'BELOW_THRESHOLD';
-      } else if (totalOk === true && inStateOk === true) {
-        coverageStatus = 'COVERED';
-      } else {
-        coverageStatus = 'THRESHOLD_UNVERIFIED';
-        if (rule.min_in_state > 0 && inStateCount === undefined) {
-          missingFacts.add(
-            `employer_headcount_by_state.${rule.code}: Required to verify whether employer has >=${rule.min_in_state} employee(s) in ${rule.code}.`,
-          );
-        }
-      }
-    }
-
-    const isApplicable = coverageStatus === 'COVERED' || coverageStatus === 'THRESHOLD_UNVERIFIED';
-    if (coverageStatus === 'COVERED') activeCoveredPostingRules.push(rule);
-    if (coverageStatus === 'THRESHOLD_UNVERIFIED') activeUnverifiedPostingRules.push(rule);
-
-    jurisdictionMatrix.push({
-      code: rule.code,
-      name: rule.name,
-      citation: rule.citation,
-      temporal_status: 'ACTIVE',
-      effective_from: rule.effective_from,
-      days_until_effective: null,
-      coverage_status: coverageStatus,
-      required_in_posting: {
-        pay_range: isApplicable && rule.posting_requires_pay_range,
-        benefits: isApplicable && rule.posting_requires_benefits,
-        deadline: isApplicable && rule.posting_requires_deadline,
-        job_description: isApplicable && rule.requires_job_description,
-        internal_promo_notice: isApplicable && rule.requires_promo_internal_notice,
-        pre_interview_healthcare: isApplicable && rule.pre_interview_healthcare_notice,
-      },
-      notes: rule.notes,
-    });
-  }
-
-  // Evaluate source_job against active applicable rules
-  const effectiveRules = [...activeCoveredPostingRules, ...activeUnverifiedPostingRules];
-  const payRuleCodes = effectiveRules.filter((r) => r.posting_requires_pay_range).map((r) => r.code);
-  const benefitRuleCodes = effectiveRules.filter((r) => r.posting_requires_benefits).map((r) => r.code);
-  const deadlineRuleCodes = effectiveRules.filter((r) => r.posting_requires_deadline).map((r) => r.code);
-  const jobDescRuleCodes = effectiveRules.filter((r) => r.requires_job_description).map((r) => r.code);
-  const promoRuleCodes = effectiveRules.filter((r) => r.requires_promo_internal_notice).map((r) => r.code);
-  const dcHealthcareCodes = effectiveRules.filter((r) => r.pre_interview_healthcare_notice).map((r) => r.code);
-
-  const sourceFindings: JobComplianceFinding[] = [];
-  const src = input.source_job;
-  const srcHasPay = hasNumericPay(src.pay_min, src.pay_max);
-  const srcFixed = isSingleFixedFigure(src.pay_min, src.pay_max, src.is_fixed_pay);
-  const srcOpenEnded = isOpenEndedRange(src.pay_min, src.pay_max, src.is_fixed_pay);
-
-  if (!input.is_authorized_posting) {
-    sourceFindings.push({
-      code: 'UNAUTHORIZED_POSTING_EXCLUSION_REVIEW',
-      severity: 'INFO',
-      jurisdictions: effectiveRules.filter((r) => r.excludes_unauthorized_third_party_scraping).map((r) => r.code),
-      message:
-        'Posting marked as unauthorized by employer; NY, IL, and WA exclude employer liability for unauthorized third-party scraping/reposting.',
-    });
-  }
-
-  if (payRuleCodes.length > 0 && !srcHasPay) {
-    sourceFindings.push({
-      code: 'SOURCE_PAY_RANGE_MISSING',
-      severity: activeCoveredPostingRules.length > 0 ? 'HIGH' : 'MEDIUM',
-      jurisdictions: payRuleCodes,
-      message:
-        activeCoveredPostingRules.length > 0
-          ? `source_job omits pay range required by active covered jurisdictions (${payRuleCodes.join(', ')}).`
-          : `source_job omits pay range; would violate ${payRuleCodes.join(', ')} if employer meets headcount thresholds (verify missing_facts).`,
-    });
-  }
-
-  if (payRuleCodes.length > 0 && srcOpenEnded) {
-    sourceFindings.push({
-      code: 'OPEN_ENDED_PAY_RANGE',
-      severity: 'HIGH',
-      jurisdictions: payRuleCodes,
-      message:
-        'source_job lists only one side of a pay range without declaring a single fixed wage (open-ended ranges like "$100k+" or "up to $120k" fail NYC/CO/MN/CA rules).',
-    });
-  }
-
-  if (payRuleCodes.length > 0 && srcHasPay && srcFixed) {
-    sourceFindings.push({
-      code: 'FIXED_RATE_DISCLOSURE_ACCEPTED',
-      severity: 'INFO',
-      jurisdictions: payRuleCodes,
-      message:
-        'Single fixed wage/salary figure detected (min === max or is_fixed_pay=true); expressly permitted (e.g., WA SB 5408, CA DLSE, MN § 181.173) when no pay range exists.',
-    });
-  }
-
-  if (payRuleCodes.length > 0 && srcHasPay && src.pay_basis === 'ote_combined') {
-    sourceFindings.push({
-      code: 'OTE_WITHOUT_BASE_SEPARATION',
-      severity: 'HIGH',
-      jurisdictions: payRuleCodes,
-      message:
-        'source_job states OTE/combined comp without isolating base salary or hourly wage; separate base wage from variable bonus/commission/equity.',
-    });
-  }
-
-  if (
-    payRuleCodes.length > 0 &&
-    src.pay_min !== undefined &&
-    src.pay_min !== null &&
-    src.pay_max !== undefined &&
-    src.pay_max !== null &&
-    src.pay_min > 0 &&
-    src.pay_max / src.pay_min >= 2.5
-  ) {
-    sourceFindings.push({
-      code: 'WIDE_PAY_RANGE_GOOD_FAITH_RISK',
-      severity: 'MEDIUM',
-      jurisdictions: payRuleCodes,
-      message: `Pay spread (${src.pay_min}–${src.pay_max}, ${(src.pay_max / src.pay_min).toFixed(2)}x) is unusually wide and may invite good-faith scrutiny under CA/CO/NY/NYC/WA.`,
-    });
-  }
-
-  if (benefitRuleCodes.length > 0 && !src.has_benefits_summary && !src.has_benefits_link) {
-    sourceFindings.push({
-      code: 'BENEFITS_SUMMARY_MISSING',
-      severity: activeCoveredPostingRules.some((r) => r.posting_requires_benefits) ? 'HIGH' : 'MEDIUM',
-      jurisdictions: benefitRuleCodes,
-      message: `General description of benefits and other compensation is required in ${benefitRuleCodes.join(', ')}.`,
-    });
-  }
-
-  if (deadlineRuleCodes.length > 0 && !src.has_application_deadline) {
-    sourceFindings.push({
-      code: 'CO_APPLICATION_DEADLINE_MISSING',
-      severity: 'MEDIUM',
-      jurisdictions: deadlineRuleCodes,
-      message: 'Colorado SB 23-105 requires disclosing the anticipated application deadline in the job posting.',
-    });
-  }
-
-  if (jobDescRuleCodes.length > 0 && !src.has_job_description) {
-    sourceFindings.push({
-      code: 'NY_JOB_DESCRIPTION_MISSING',
-      severity: 'MEDIUM',
-      jurisdictions: jobDescRuleCodes,
-      message: 'New York NYLL § 194-b requires including the job description in the posting if one exists.',
-    });
-  }
-
-  if (dcHealthcareCodes.length > 0) {
-    sourceFindings.push({
-      code: 'DC_PRE_INTERVIEW_HEALTHCARE_REMINDER',
-      severity: 'INFO',
-      jurisdictions: dcHealthcareCodes,
-      message: 'D.C. Law 25-138 requires disclosing the existence of healthcare benefits before the first interview.',
-    });
-  }
-
-  if (input.is_internal_promotion && promoRuleCodes.length > 0) {
-    sourceFindings.push({
-      code: 'INTERNAL_PROMO_NOTICE_REQUIRED',
-      severity: 'INFO',
-      jurisdictions: promoRuleCodes,
-      message: `Covered jurisdictions (${promoRuleCodes.join(', ')}) impose internal promotion notice rules (e.g., IL 14-calendar-day notice window after external posting).`,
-    });
-  }
-
-  if (input.is_remote && (!input.remote_eligible_states || input.remote_eligible_states.length === 0)) {
-    sourceFindings.push({
-      code: 'REMOTE_GEOGRAPHY_UNRESTRICTED_WARNING',
-      severity: 'MEDIUM',
-      jurisdictions: payRuleCodes,
-      message:
-        'Remote job without explicit remote_eligible_states restriction can trigger all active US pay transparency states where the employer has headcount nexus.',
-    });
-  }
-
-  // Evaluate cross-channel diffs
-  const channelDiffs = input.published_variants.map((v) =>
-    evaluateVariantDiff(input, v, effectiveRules),
-  );
-
-  // Determine verdict & risk level
-  const hasHighSource = sourceFindings.some((f) => f.severity === 'HIGH');
-  const hasMediumSource = sourceFindings.some((f) => f.severity === 'MEDIUM');
-  const hasHighChannel = channelDiffs.some((c) => c.status === 'COMPLIANCE_GAP');
-  const hasMediumChannel = channelDiffs.some((c) => c.status === 'DRIFT_DETECTED');
-  const hasUnverifiedThresholds = activeUnverifiedPostingRules.length > 0;
-
-  let verdict: UsJobPostingComplianceOutput['verdict'];
-  let riskLevel: UsJobPostingComplianceOutput['risk_level'];
-
-  if (hasHighSource || hasHighChannel) {
-    verdict = activeCoveredPostingRules.length > 0 ? 'HIGH_RISK_OMISSION' : 'DRIFT_OR_GAP_DETECTED';
-    riskLevel = 'HIGH';
-  } else if (hasMediumSource || hasMediumChannel) {
-    verdict = 'DRIFT_OR_GAP_DETECTED';
-    riskLevel = 'MEDIUM';
-  } else if (hasUnverifiedThresholds) {
-    verdict = 'NEEDS_FACTS_VERIFICATION';
-    riskLevel = 'MEDIUM';
-  } else {
-    verdict = 'COMPLIANT_ON_SUPPLIED_FACTS';
-    riskLevel = 'LOW';
-  }
-
-  const actionChecklist: string[] = [];
-  if (sourceFindings.some((f) => f.code === 'SOURCE_PAY_RANGE_MISSING' || f.code === 'OPEN_ENDED_PAY_RANGE')) {
-    actionChecklist.push('Add good-faith minimum and maximum base wage/salary (or explicit single fixed rate) to canonical ATS source_job.');
-  }
-  if (sourceFindings.some((f) => f.code === 'OTE_WITHOUT_BASE_SEPARATION') || channelDiffs.some((c) => c.drifts.some((d) => d.code === 'CHANNEL_OTE_MIXED_WITHOUT_BASE'))) {
-    actionChecklist.push('Separate base salary/hourly range from variable bonus, commission, or equity OTE across all boards.');
-  }
-  if (channelDiffs.some((c) => c.drifts.some((d) => d.code === 'CHANNEL_PAY_DROPPED' || d.code === 'CHANNEL_PAY_VALUE_DRIFT'))) {
-    actionChecklist.push('Fix ATS-to-board syndication mapping (e.g., Greenhouse/Lever/LinkedIn fields) so published variants match canonical source_job pay range.');
-  }
-  if (sourceFindings.some((f) => f.code === 'BENEFITS_SUMMARY_MISSING') || channelDiffs.some((c) => c.drifts.some((d) => d.code === 'CHANNEL_BENEFITS_DROPPED' || d.code === 'CHANNEL_BENEFITS_MISSING'))) {
-    actionChecklist.push('Include a general description of benefits and other compensation (health, retirement, bonus/equity eligibility) for CO/WA/IL/MD/MN/NJ.');
-  }
-  if (missingFacts.size > 0) {
-    actionChecklist.push('Supply missing employer headcount and reporting-nexus facts before finalizing legal sign-off.');
-  }
-  if (actionChecklist.length === 0) {
-    actionChecklist.push('All evaluated channels align with canonical ATS compensation fields on supplied facts; archive timestamped snapshot for audit trail.');
-  }
-
+  const issues = [...findings, ...channels.flatMap(c => c.drifts)].filter(f => f.severity !== 'INFO');
+  const high = issues.some(f => f.severity === 'HIGH');
+  const confirmed = issues.some(f => f.severity === 'HIGH' && f.jurisdictions.length);
+  const untracked = matrix.some(row => row.coverage_status === 'UNTRACKED');
+  const reasons = issues.map(f => f.code);
+  if (channels.some(c => c.status === 'UNAUTHORIZED_REPOST_NOTE')) reasons.push('UNAUTHORIZED_THIRD_PARTY_REPOST');
+  if (untracked) reasons.push('UNTRACKED_JURISDICTION');
+  if (missing.size) reasons.push('MISSING_FACTS');
+  const gate = releaseGate(high ? 'BLOCK' : reasons.length ? 'REVIEW' : 'PASS', reasons);
+  const incomplete = matrix.some(r => ['THRESHOLD_UNVERIFIED', 'NEXUS_UNVERIFIED', 'UNTRACKED'].includes(r.coverage_status));
+  // Keep the v1 verdict limited to supplied facts. The release gate additionally covers unresolved nexus.
+  const verdict: Output['verdict'] = confirmed ? 'HIGH_RISK_OMISSION' : issues.length ? 'DRIFT_OR_GAP_DETECTED'
+    : incomplete ? 'NEEDS_FACTS_VERIFICATION' : 'COMPLIANT_ON_SUPPLIED_FACTS';
+  const actions: string[] = [];
+  if (issues.length) actions.push('Resolve flagged paths and recheck every authorized copy.');
+  if (missing.size) actions.push('Verify missing facts before release.');
+  if (!actions.length) actions.push('Archive the reviewed posting and keep track of follow-up duties.');
   return {
-    as_of_date: asOfDate,
-    verdict,
-    risk_level: riskLevel,
-    jurisdiction_matrix: jurisdictionMatrix,
-    source_findings: sourceFindings,
-    channel_diffs: channelDiffs,
-    missing_facts: [...missingFacts],
-    action_checklist: actionChecklist,
+    as_of_date: asOfDate, release_gate: gate, verdict,
+    risk_level: high ? 'HIGH' : gate.decision === 'REVIEW' ? 'MEDIUM' : 'LOW',
+    jurisdiction_matrix: matrix, source_findings: findings, channel_diffs: channels,
+    ...(sourcePay && sourcePay.from !== 'numeric' ? { normalized_source_pay: sourcePay } : {}),
+    ...(ilNotice ? { il_notice: ilNotice } : {}),
+    missing_facts: [...missing], action_checklist: actions,
   };
 }

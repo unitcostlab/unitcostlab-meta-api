@@ -1,10 +1,26 @@
 import { serve } from '@hono/node-server';
 import { logEvent } from './core/logger.js';
 import { createAppRuntime } from './core/runtime.js';
-import { createApifyPpeCharger } from './shells/apify-entry.js';
+import {
+  createApifyPpeCharger,
+  isApifyStandardRunMode,
+  runApifyStandardTask,
+} from './shells/apify-entry.js';
 import { createHttpApp } from './shells/http-server.js';
 
 function main(): void {
+  if (isApifyStandardRunMode()) {
+    runApifyStandardTask()
+      .then(() => {
+        process.exit(0);
+      })
+      .catch((err) => {
+        console.error(err instanceof Error ? err.message : String(err));
+        process.exit(1);
+      });
+    return;
+  }
+
   const apifyPort =
     process.env.ACTOR_WEB_SERVER_PORT ||
     process.env.ACTOR_STANDBY_PORT ||

@@ -1,6 +1,11 @@
 import type { CpscRecallSummary } from '../cn-us-landed-cost/compliance-engine.js';
 import type { UsComplianceGuardOutput } from './schema.js';
 
+import {
+  CPSC_RECALL_API, RECALL_NUMBER, gtin, noticeKeys, productKey,
+  type RecallIndex, type CpscNotice as Recall,
+} from './recall-index.js';
+
 type Screening = UsComplianceGuardOutput['recall_screening'];
 type RecallParams = {
   mode: Exclude<Screening['query_mode'], 'skipped'>;
@@ -8,6 +13,8 @@ type RecallParams = {
   category?: string;
   brand?: string;
   model?: string;
+  lot?: string;
+  index?: RecallIndex;
   timeoutMs: number;
 };
 export interface PrecisionRecallSummary extends CpscRecallSummary {
@@ -15,23 +22,15 @@ export interface PrecisionRecallSummary extends CpscRecallSummary {
   numbers?: string[];
   partial?: boolean;
   checkedAt?: string;
+  indexAsOf?: string;
+  lotStatus?: Screening['lot_status'];
 }
 export type PrecisionRecallFetcher = (params: RecallParams) => Promise<PrecisionRecallSummary | null>;
-
-type Recall = {
-  RecallNumber: string;
-  Title?: string;
-  Description?: string;
-  Products: { Name?: string; Model?: string }[];
-  ProductUPCs?: { UPC?: string }[];
-  Hazards?: { Name?: string }[];
-  Manufacturers?: { Name?: string }[];
-};
 
 // An unsupported SaferProducts filter can return the entire archive with HTTP 200.
 // Bound the decoded stream before parsing, including when Content-Length is absent.
 async function readRecords(field: string, value: string, signal: AbortSignal): Promise<Recall[] | null> {
-  const url = new URL('https://www.saferproducts.gov/RestWebServices/Recall');
+  const url = new URL(CPSC_RECALL_API);
   url.searchParams.set(field, value);
   url.searchParams.set('Format', 'json');
   try {
@@ -53,7 +52,7 @@ async function readRecords(field: string, value: string, signal: AbortSignal): P
     }
     const records: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     if (!Array.isArray(records) || records.length > 500 || !records.every((row) =>
-      row && typeof row.RecallNumber === 'string' && /^\d{4,8}$/.test(row.RecallNumber) &&
+      row && typeof row.RecallNumber === 'string' && RECALL_NUMBER.test(row.RecallNumber) &&
       Array.isArray(row.Products) && Array.isArray(row.Hazards) &&
       [row.ProductUPCs, row.Manufacturers].every((items) => items == null || Array.isArray(items))
     )) return null;
@@ -72,58 +71,74 @@ function containsToken(text: string, token?: string): boolean {
   return !!key && (' ' + text + ' ').includes(' ' + key + ' ');
 }
 
-function identify(row: Recall, params: RecallParams): Screening['match_basis'] {
-  const { mode, query, brand, model } = params;
-  if (mode === 'category_keyword') return 'CATEGORY_ONLY';
-  if (mode === 'upc') {
-    const sameGtin = (raw: string) => {
-      const digits = raw.replace(/[ -]/g, '');
-      return /^(?:\d{8}|\d{12,14})$/.test(digits) && digits.padStart(14, '0') === query.padStart(14, '0');
-    };
-    if (row.ProductUPCs?.some((item) => sameGtin(String(item?.UPC ?? '')))) return 'UPC';
-    // Several declarations omit ProductUPCs. Only accept explicitly labelled, complete codes.
-    for (const match of String(row.Description ?? '').matchAll(/\bUPC(?:\s+(?:code|number|is))?\s*[:#-]?\s*((?:\d[ -]?){7,13}\d)(?!\d)/gi)) {
-      if (sameGtin(match[1]!)) return 'UPC';
-    }
-  }
+// Stronger identifiers determine which notices are reported. Bare model-like numbers
+// in dimensions, years, voltages or packaging quantities never justify a sales hold.
+const rank = { NONE: 0, UNKNOWN: 0, CATEGORY_ONLY: 1, MODEL_ONLY: 2, LOT_ONLY: 3, BRAND_MODEL: 4, BRAND_LOT: 5, UPC: 6 };
+
+function identify(row: Recall, keys: Set<string>, params: RecallParams): Screening['match_basis'] {
+  const { mode, query, brand, model, lot } = params;
+  if (mode === 'upc' && keys.has('u:' + gtin(query))) return 'UPC';
+  if (!brand && !lot && mode === 'category_keyword') return 'CATEGORY_ONLY';
   const text = normalize([
     row.Title, row.Description,
     ...row.Products.map((item) => [item?.Name, item?.Model].join(' ')),
     ...(row.Manufacturers ?? []).map((item) => item?.Name),
   ].join(' '));
-  if (!containsToken(text, model ?? (mode === 'brand_model' ? query : undefined))) return 'NONE';
   if (brand && !containsToken(text, brand)) return 'NONE';
-  return brand ? 'BRAND_MODEL' : 'MODEL_ONLY';
+  if (lot && keys.has('l:' + productKey(lot))) return brand ? 'BRAND_LOT' : 'LOT_ONLY';
+  if (mode === 'category_keyword') return lot ? 'NONE' : 'CATEGORY_ONLY';
+  const candidate = model ?? (mode === 'brand_model' ? query : undefined);
+  if (!candidate) return 'NONE';
+  if (keys.has('m:' + productKey(candidate))) return brand ? 'BRAND_MODEL' : 'MODEL_ONLY';
+  // Unlabelled text is a lead, not evidence of an affected SKU.
+  if (containsToken(text, candidate) && productKey(candidate).length >= 4) return 'MODEL_ONLY';
+  return 'NONE';
 }
 
 export async function fetchPrecisionCpscRecallsLive(params: RecallParams): Promise<PrecisionRecallSummary | null> {
-  const { mode, query, model, category } = params;
-  // The structured UPC/Model search misses records, even when ProductUPCs is populated.
-  // Use complementary official indexes, then verify the identifier locally. Never accept
-  // a category hit alone as an affected SKU. At most 3 requests share one wall-clock limit.
+  const { mode, query, model, category, index, lot } = params;
+  const ids = index?.find(mode === 'upc' ? query : undefined, model, lot) ?? [];
+  // Request no more than two notice numbers, plus live keyword/identity searches.
+  // All requests share a deadline. Lot and batch codes never leave the process.
   const queries: [string, string][] = mode === 'category_keyword'
     ? [['ProductName', query]]
     : mode === 'upc'
       ? [['UPC', query], ['RecallDescription', query]]
       : [['ProductModel', model ?? query], ['RecallDescription', model ?? query]];
-  if (mode === 'upc' && model) queries.push(['RecallDescription', model]);
+  if (ids.length) {
+    for (const id of ids.slice(0, 2)) queries.push(['RecallNumber', id]);
+  } else if (mode === 'upc' && model) queries.push(['RecallDescription', model]);
   else if (mode !== 'category_keyword' && category) queries.push(['ProductName', category]);
   const signal = AbortSignal.timeout(params.timeoutMs);
-  const sources = await Promise.all(queries.map(([key, value]) => readRecords(key, value, signal)));
+  const sources = await Promise.all(queries.map(async ([field, value]) => {
+    const rows = await readRecords(field, value, signal);
+    if (field !== 'RecallNumber' || !rows) return rows;
+    const verified = rows.filter(row => row.RecallNumber === value);
+    return verified.length === 1 ? verified : null;
+  }));
   const hits = new Map<string, Recall>();
   let basis: Screening['match_basis'] = 'NONE';
+  let sawLot = false;
+  let matchedLot = false;
   for (const rows of sources) {
     for (const row of rows ?? []) {
-      const match = identify(row, params);
-      if (match === 'NONE') continue;
-      // Do not mix lower-confidence model candidates into UPC-level evidence.
-      if (basis === 'UPC' && match !== 'UPC') continue;
-      if (basis !== 'UPC' && match === 'UPC') hits.clear();
+      const keys = noticeKeys(row);
+      const match = identify(row, keys, params);
+      if (match === 'NONE' || rank[match] < rank[basis]) continue;
+      if (rank[match] > rank[basis]) {
+        hits.clear();
+        matchedLot = sawLot = false;
+      }
       basis = match;
+      if (lot) {
+        sawLot ||= [...keys].some(key => key.startsWith('l:'));
+        matchedLot ||= keys.has('l:' + productKey(lot));
+      }
       hits.set(row.RecallNumber, row);
     }
   }
-  if (sources.includes(null) && basis !== 'UPC' && basis !== 'BRAND_MODEL') return null;
+  const incomplete = sources.includes(null);
+  if (incomplete && rank[basis] < rank.BRAND_MODEL) return null;
   const topHazards = new Set<string>();
   for (const hit of hits.values()) {
     for (const hazard of hit.Hazards ?? []) {
@@ -137,6 +152,8 @@ export async function fetchPrecisionCpscRecallsLive(params: RecallParams): Promi
   }
   return {
     count: hits.size, topHazards: [...topHazards], numbers: [...hits.keys()].slice(0, 3),
-    basis, partial: sources.includes(null),
+    basis, partial: incomplete || (ids.length > 2 && rank[basis] >= rank.BRAND_MODEL),
+    indexAsOf: index?.asOf,
+    lotStatus: !lot ? undefined : matchedLot ? 'LISTED' : sawLot ? 'OTHER_LOT_LISTED' : 'UNRESOLVED',
   };
 }

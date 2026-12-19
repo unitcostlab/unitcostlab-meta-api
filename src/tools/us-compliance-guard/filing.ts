@@ -2,6 +2,44 @@ import { FULL_PGA_FIELDS, REFERENCE_PGA_FIELDS, type UsComplianceGuardInput, typ
 import type { ComplianceEfilingRules } from './engine.js';
 
 type Filing = UsComplianceGuardOutput['cpsc_efiling'];
+type ChangeReview = NonNullable<UsComplianceGuardOutput['material_change_review']>;
+
+// 16 CFR 1107.23 and CPSC Material Change Testing FAQ. The CPC retesting
+// requirement cannot be inferred from the presence of a general-use GCC.
+export function reviewChange(
+  input: UsComplianceGuardInput,
+  filing: Filing,
+  child: boolean,
+): ChangeReview | undefined {
+  const change = input.material_change;
+  if (!change) return;
+  if (!child) {
+    return {
+      status: 'VERIFY_SCOPE', test_scope: 'CONFIRM_CERTIFICATE_TYPE', missing: [],
+      reference: '16 CFR 1107.23 applies to children’s products. Check the applicable certificate.',
+    };
+  }
+  const evidence = input.change_evidence;
+  const component = change === 'component_only';
+  const scope: ChangeReview['test_scope'] = change === 'manufacturer' ? 'FINISHED_PRODUCT'
+    : component && evidence.includes('scope_review') ? 'AFFECTED_COMPONENT' : 'ASSESS_AFFECTED_RULES';
+  const required: ChangeReview['missing'] = ['scope_review'];
+  if (component) required.push('prior_reports');
+  required.push('accepted_lab_retest', 'replacement_cpc');
+  if (filing.filing_method === 'reference') {
+    required.push('current_registry_version');
+    // A previous registry entry may still have all three identifiers.
+    if ((!evidence.includes('current_registry_version') || !evidence.includes('replacement_cpc'))
+        && !filing.missing_fields.includes('version_id')) {
+      filing.missing_fields.push('version_id');
+    }
+  }
+  const missing = required.filter(key => !evidence.includes(key));
+  return {
+    status: missing.length ? 'RETEST_OR_RECERTIFY' : 'EVIDENCE_DECLARED',
+    test_scope: scope, missing, reference: '16 CFR 1107.23',
+  };
+}
 
 // CPSC eFiling FAQ and 16 CFR 1110.13. Filing attaches to certification,
 // not to an HTS match. Full PGA does not require a registry account.
@@ -55,9 +93,13 @@ export function prioritize(
   copy: UsComplianceGuardOutput['listing_copy_audit'],
   filing: Filing,
   risk: UsComplianceGuardOutput['risk_level'],
+  change?: ChangeReview,
 ): UsComplianceGuardOutput['decision'] {
-  if (recall.status === 'MATCHES_FOUND' && ['UPC', 'BRAND_MODEL'].includes(recall.match_basis)) {
+  if (recall.status === 'MATCHES_FOUND' && ['UPC', 'BRAND_MODEL', 'BRAND_LOT'].includes(recall.match_basis)) {
     return { action: 'HOLD_RECALL', next_step: 'Pause sales. Compare item, lot and dates with CPSC notices.' };
+  }
+  if (change?.status === 'RETEST_OR_RECERTIFY') {
+    return { action: 'HOLD_CERTIFICATE', next_step: 'Hold affected units. Confirm test scope and replace the prior CPC before filing.' };
   }
   if (copy.violations.length) {
     return { action: 'FIX_LISTING', next_step: 'Remove or substantiate flagged claims before publishing.' };
@@ -73,6 +115,12 @@ export function prioritize(
   }
   if (copy.prop65_exposure.matched_materials.length) {
     return { action: 'REVIEW', next_step: 'Verify California exposure. Material alone does not prove a warning is due.' };
+  }
+  if (change?.status === 'VERIFY_SCOPE') {
+    return { action: 'REVIEW', next_step: 'Confirm age grade and applicable safety rules before reusing a certificate.' };
+  }
+  if (recall.status === 'NO_MATCHES') {
+    return { action: 'REVIEW', next_step: 'No indexed match. Check label, model, lot and applicable agency before sale.' };
   }
   if (risk !== 'LOW' || filing.filing_method || filing.status === 'LIKELY_REQUIRED_VERIFY_AGE') {
     return { action: 'REVIEW', next_step: 'Confirm applicable rules, evidence and certificate scope.' };

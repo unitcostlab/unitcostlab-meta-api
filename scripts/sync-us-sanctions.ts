@@ -2,11 +2,12 @@
 // OFAC's enhanced XML includes original scripts and identifiers omitted from the basic CSV.
 import { createHash } from 'node:crypto';
 import { copyFile, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SaxesParser } from 'saxes';
 import { normalizeEntityName, type SanctionsSnapshotEntry, type SanctionsSnapshotFile } from '../src/tools/china-supplier-audit/sanctions-store.js';
 
-const target = fileURLToPath(new URL('../rules/us_sanctions_snapshot.json', import.meta.url));
+const target = resolve(process.env.UNITCOST_SYNC_STAGE || fileURLToPath(new URL('../rules/', import.meta.url)), 'us_sanctions_snapshot.json');
 const dhsUrl = 'https://www.dhs.gov/uflpa-entity-list';
 const ofacUrl = 'https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN_ENHANCED.XML';
 

@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { gtin } from '../us-compliance-guard/recall-index.js';
 import type { CpscResult } from './cpsc-labs.js';
+import type { DeviceEvidence } from './device-evidence.js';
 
 export const CERT_PRODUCT_SCOPES = [
   'end_product',
@@ -20,7 +22,12 @@ export type CertMarketplace = (typeof CERT_MARKETPLACES)[number];
 
 export const CertLabVerifyInputBaseSchema = z.object({
   product_type: z.string().trim().min(2).max(200),
-  product_model: z.string().trim().min(2).max(80).optional().describe('Exact model to look for in the FDA device or trade name.'),
+  product_model: z.string().trim().min(2).max(80).optional().describe('Exact model on the label. Compared locally with FDA UDI version or model, preserving leading zeroes.'),
+  fda_udi_di: z.string().trim().regex(/^\d{14}$/).refine(s => gtin(s) === s, 'Expected a GS1 GTIN-14 with a valid check digit.').optional()
+    .describe('Primary GS1 UDI-DI from the base package. Exclude serial, lot, date and barcode application identifiers.'),
+  fda_lot: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9./_-]{2,39}$/).optional()
+    .describe('Lot on this device. Compared locally with explicit lots in an open FDA recall notice.'),
+  include_udi_lookup: z.boolean().optional().describe('Check public UDI and open recall records when given a model or primary DI. Defaults on with live FDA lookup.'),
   fda_product_code: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/).optional(),
   product_scope: z.enum(CERT_PRODUCT_SCOPES).default('end_product'),
   has_wireless_rf: z.boolean().default(false),
@@ -65,8 +72,16 @@ export const CertLabVerifyInputSchema = CertLabVerifyInputBaseSchema.superRefine
   if (val.cpsc_scopes && !val.cpsc_lab_id) {
     ctx.addIssue({ code: 'custom', path: ['cpsc_lab_id'], message: 'cpsc_scopes requires cpsc_lab_id.' });
   }
-  if ((val.fda_product_code || val.product_model) && !val.fda_510k_number) {
+  if ((val.fda_product_code || val.product_model || val.fda_udi_di) && !val.fda_510k_number) {
     ctx.addIssue({ code: 'custom', path: ['fda_510k_number'], message: 'FDA product code and model checks require a premarket number.' });
+  }
+  if (val.fda_lot && !val.fda_udi_di) {
+    ctx.addIssue({ code: 'custom', path: ['fda_udi_di'], message: 'Lot screening requires the primary GS1 UDI-DI.' });
+  }
+  if ((val.fda_udi_di || val.include_udi_lookup) &&
+      (!val.include_live_fda_lookup || val.include_udi_lookup === false || val.fda_510k_number?.startsWith('BK') ||
+       (!val.product_model && !val.fda_udi_di))) {
+    ctx.addIssue({ code: 'custom', path: ['include_udi_lookup'], message: 'UDI screening requires a live K, DEN or P lookup and a primary DI or model.' });
   }
   const hasAnyEvidence = Boolean(
     val.fcc_id ||
@@ -95,6 +110,7 @@ export interface FdaLiveVerificationBlock {
   queried: boolean;
   registration_status:
     | 'VERIFIED_ACTIVE'
+    | 'ACTIVE_NUMBER_PENDING'
     | 'VERIFIED_INACTIVE_OR_EXPIRED'
     | 'STATUS_UNCONFIRMED'
     | 'NOT_FOUND_IN_OPENFDA'
@@ -105,6 +121,9 @@ export interface FdaLiveVerificationBlock {
     | 'VERIFIED_OTHER_DECISION'
     | 'DE_NOVO_GRANTED'
     | 'PMA_APPROVED'
+    | 'PMA_WITHDRAWN'
+    | 'PMA_RECLASSIFIED'
+    | 'LIMITED_INDICATIONS'
     | 'NOT_FOUND_IN_OPENFDA'
     | 'UPSTREAM_TIMEOUT_UNVERIFIED'
     | 'NOT_REQUESTED';
@@ -121,7 +140,9 @@ export interface FdaLiveVerificationBlock {
   product_code?: string | null;
   registration_link?: 'LINKED' | 'NOT_LISTED';
   product_code_check?: 'MATCH' | 'MISMATCH' | 'UNCONFIRMED';
-  model_check?: 'IN_DEVICE_NAME' | 'UNCONFIRMED';
+  model_check?: 'IN_DEVICE_NAME' | 'UNCONFIRMED' | 'UDI_MATCH' | 'UDI_CONFLICT';
+  udi?: DeviceEvidence['udi'];
+  recall?: DeviceEvidence['recall'];
   approval_misrepresentation_note: string | null;
 }
 
@@ -130,6 +151,7 @@ export interface UlVerificationBlock {
   status:
     | 'SCOPE_MISMATCH_DETECTED'
     | 'MARK_MISUSE_RISK'
+    | 'SCOPE_REVIEW_REQUIRED'
     | 'FORMAT_INVALID'
     | 'FORMAT_AND_SCOPE_OK_PORTAL_MANUAL_VERIFY'
     | 'NOT_REQUESTED';
@@ -142,7 +164,9 @@ export interface UlVerificationBlock {
 export interface FccVerificationBlock {
   checked: boolean;
   status:
-    | 'COVERED_LIST_OR_BAD_LAB_BLOCK'
+    | 'WATCH_NAME_REVIEW'
+    | 'GRANT_EVIDENCE_MISSING'
+    | 'SDOC_SCOPE_REVIEW'
     | 'SDOC_VS_FCC_ID_SCOPE_VIOLATION'
     | 'FORMAT_INVALID'
     | 'FORMAT_OK_EAS_MANUAL_VERIFY'
@@ -150,6 +174,8 @@ export interface FccVerificationBlock {
   fcc_id_valid_format: boolean | null;
   grantee_code: string | null;
   covered_list_hit: boolean;
+  watch_name_match: boolean;
+  official_lookup?: 'MANUAL_REQUIRED';
   china_lab_scrutiny_triggered: boolean;
   summary: string;
 }
@@ -203,9 +229,9 @@ export const CERT_LAB_VERIFY_SEO_METADATA = {
   routePath: '/v1/cert-lab-verify',
   creditsPerCall: 24,
   priceUsd: 0.24,
-  title: 'UL / FCC / FDA / CPSC Product Certificate & Testing Lab Fraud Verification API',
+  title: 'UL / FCC / FDA / CPSC Certificate Scope, UDI & Testing Lab Verification API',
   description:
-    'Before paying a supplier, compare device registration or FEI with 510(k), De Novo or original PMA records, applicant, product code and model in openFDA. BK numbers require manual CBER review. Check a CPSC lab ID and branch against dated acceptance records by exact testing scope (zero-based indices into cpsc_scopes). Flag component vs finished-product UL claims, FCC ID/SDoC issues, manufacturer conflicts and DHS/OFAC name matches. UL and FCC require manual portal confirmation. A public record cannot authenticate a report.',
+    'Before a purchase, compare FDA device registration or FEI, 510(k), De Novo or original PMA decision, applicant and product code. With a model or primary GS1 DI, compare openFDA UDI model, distribution and open recall notices down to explicit lot text. Check CPSC lab branch and exact test clauses (zero-based cpsc_scopes indices). Review UL product vs component scope, FCC grants, lab recognition, manufacturer and DHS/OFAC name matches. UL, FCC and BK require official manual confirmation. Records alone cannot authenticate a report.',
   tags: [
     'certificate-verification',
     'fda-510k',

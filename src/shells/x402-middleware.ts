@@ -1,4 +1,4 @@
-import { HTTPFacilitatorClient, type FacilitatorClient, type RoutesConfig } from '@x402/core/server';
+import { HTTPFacilitatorClient, type FacilitatorClient, type RouteConfig, type RoutesConfig } from '@x402/core/server';
 import { ExactEvmScheme } from '@x402/evm/exact/server';
 import { bazaarResourceServerExtension, declareDiscoveryExtension } from '@x402/extensions/bazaar';
 import { paymentMiddleware, x402ResourceServer } from '@x402/hono';
@@ -8,8 +8,12 @@ import { APP_SDK_PRIVACY_DIFF_SEO_METADATA } from '../tools/app-sdk-privacy-diff
 import { CERT_LAB_VERIFY_SEO_METADATA } from '../tools/cert-lab-verify/schema.js';
 import { SUPPLIER_AUDIT_SEO_METADATA } from '../tools/china-supplier-audit/schema.js';
 import { TOOL_SEO_METADATA } from '../tools/cn-us-landed-cost/schema.js';
+import { ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA } from '../tools/entity-domain-consistency/schema.js';
+import { MAX_FOB_REVERSE_SEO_METADATA } from '../tools/max-fob-reverse-calc/schema.js';
+import { OSS_PACKAGE_HEALTH_SEO_METADATA } from '../tools/oss-package-health-audit/schema.js';
 import { PACKAGING_CLIFF_SEO_METADATA } from '../tools/packaging-fee-cliff/schema.js';
 import { PROMO_PRICE_SEO_METADATA } from '../tools/promo-price-compliance/schema.js';
+import { SHOPIFY_CATALOG_DIFF_SEO_METADATA } from '../tools/shopify-catalog-diff/schema.js';
 import { COMPLIANCE_GUARD_SEO_METADATA } from '../tools/us-compliance-guard/schema.js';
 import { US_JOB_POSTING_SEO_METADATA } from '../tools/us-job-posting-compliance/schema.js';
 import {
@@ -21,10 +25,18 @@ import {
   CHINA_SUPPLIER_AUDIT_OUTPUT_EXAMPLE,
   CN_US_LANDED_COST_INPUT_JSON_SCHEMA,
   CN_US_LANDED_COST_OUTPUT_EXAMPLE,
+  ENTITY_DOMAIN_CONSISTENCY_INPUT_JSON_SCHEMA,
+  ENTITY_DOMAIN_CONSISTENCY_OUTPUT_EXAMPLE,
+  MAX_FOB_REVERSE_INPUT_JSON_SCHEMA,
+  MAX_FOB_REVERSE_OUTPUT_EXAMPLE,
+  OSS_PACKAGE_HEALTH_INPUT_JSON_SCHEMA,
+  OSS_PACKAGE_HEALTH_OUTPUT_EXAMPLE,
   PACKAGING_FEE_CLIFF_INPUT_JSON_SCHEMA,
   PACKAGING_FEE_CLIFF_OUTPUT_EXAMPLE,
   PROMO_PRICE_INPUT_JSON_SCHEMA,
   PROMO_PRICE_OUTPUT_EXAMPLE,
+  SHOPIFY_CATALOG_DIFF_INPUT_JSON_SCHEMA,
+  SHOPIFY_CATALOG_DIFF_OUTPUT_EXAMPLE,
   US_COMPLIANCE_GUARD_INPUT_JSON_SCHEMA,
   US_COMPLIANCE_GUARD_OUTPUT_EXAMPLE,
   US_JOB_POSTING_INPUT_JSON_SCHEMA,
@@ -34,6 +46,17 @@ import {
 export interface CreateX402Options {
   facilitatorClient?: FacilitatorClient;
   syncFacilitatorOnStart?: boolean;
+}
+
+// The entire Bazaar extension is base64-encoded in one PAYMENT-REQUIRED header.
+// Leave prose in OpenAPI and MCP so the nested ATS schemas fit HTTP clients.
+// The date pattern stays here and the server still validates calendar dates.
+function headerSchema(schema: Record<string, unknown>): Record<string, unknown> {
+  return JSON.parse(JSON.stringify(schema, (key, value) => {
+    if (key === 'description' && typeof value === 'string') return undefined;
+    if (key === 'format' && value === 'date') return undefined;
+    return value;
+  }));
 }
 
 function buildRouteEntry(params: {
@@ -81,7 +104,7 @@ function buildRouteEntry(params: {
 }
 
 export function buildX402RoutesConfig(config: AppConfig): RoutesConfig {
-  return {
+  const routes: Record<string, RouteConfig> = {
     [`POST ${TOOL_SEO_METADATA.routePath}`]: buildRouteEntry({
       config,
       priceUsd: config.endpointPriceUsd,
@@ -115,7 +138,7 @@ export function buildX402RoutesConfig(config: AppConfig): RoutesConfig {
     [`POST ${SUPPLIER_AUDIT_SEO_METADATA.routePath}`]: buildRouteEntry({
       config,
       priceUsd: config.supplierAudit.priceUsd,
-      serviceName: 'China Supplier Audit & DHS UFLPA / OFAC Screening',
+      serviceName: 'China Supplier USCC, OFAC, UFLPA & BIS Screening',
       description: SUPPLIER_AUDIT_SEO_METADATA.description,
       tags: SUPPLIER_AUDIT_SEO_METADATA.tags,
       inputExample: SUPPLIER_AUDIT_SEO_METADATA.inputExample as unknown as Record<string, unknown>,
@@ -125,7 +148,7 @@ export function buildX402RoutesConfig(config: AppConfig): RoutesConfig {
     [`POST ${CERT_LAB_VERIFY_SEO_METADATA.routePath}`]: buildRouteEntry({
       config,
       priceUsd: config.certVerify.priceUsd,
-      serviceName: 'UL / FCC / FDA / CPSC Certificate & Testing Lab Fraud Verification',
+      serviceName: 'UL / FCC / FDA / CPSC Certificate Scope, UDI & Lab Checks',
       description: CERT_LAB_VERIFY_SEO_METADATA.description,
       tags: CERT_LAB_VERIFY_SEO_METADATA.tags,
       inputExample: CERT_LAB_VERIFY_SEO_METADATA.inputExample as unknown as Record<string, unknown>,
@@ -139,7 +162,7 @@ export function buildX402RoutesConfig(config: AppConfig): RoutesConfig {
       description: US_JOB_POSTING_SEO_METADATA.description,
       tags: US_JOB_POSTING_SEO_METADATA.tags,
       inputExample: US_JOB_POSTING_SEO_METADATA.inputExample as unknown as Record<string, unknown>,
-      inputSchema: US_JOB_POSTING_INPUT_JSON_SCHEMA as unknown as Record<string, unknown>,
+      inputSchema: headerSchema(US_JOB_POSTING_INPUT_JSON_SCHEMA),
       outputExample: US_JOB_POSTING_OUTPUT_EXAMPLE as unknown as Record<string, unknown>,
     }),
     [`POST ${PROMO_PRICE_SEO_METADATA.routePath}`]: buildRouteEntry({
@@ -149,7 +172,7 @@ export function buildX402RoutesConfig(config: AppConfig): RoutesConfig {
       description: PROMO_PRICE_SEO_METADATA.description,
       tags: PROMO_PRICE_SEO_METADATA.tags,
       inputExample: PROMO_PRICE_SEO_METADATA.inputExample as unknown as Record<string, unknown>,
-      inputSchema: PROMO_PRICE_INPUT_JSON_SCHEMA as unknown as Record<string, unknown>,
+      inputSchema: headerSchema(PROMO_PRICE_INPUT_JSON_SCHEMA),
       outputExample: PROMO_PRICE_OUTPUT_EXAMPLE as unknown as Record<string, unknown>,
     }),
     [`POST ${APP_SDK_PRIVACY_DIFF_SEO_METADATA.routePath}`]: buildRouteEntry({
@@ -159,10 +182,55 @@ export function buildX402RoutesConfig(config: AppConfig): RoutesConfig {
       description: APP_SDK_PRIVACY_DIFF_SEO_METADATA.description,
       tags: APP_SDK_PRIVACY_DIFF_SEO_METADATA.tags,
       inputExample: APP_SDK_PRIVACY_DIFF_SEO_METADATA.inputExample as unknown as Record<string, unknown>,
-      inputSchema: APP_SDK_PRIVACY_DIFF_INPUT_JSON_SCHEMA as unknown as Record<string, unknown>,
+      inputSchema: headerSchema(APP_SDK_PRIVACY_DIFF_INPUT_JSON_SCHEMA),
       outputExample: APP_SDK_PRIVACY_DIFF_OUTPUT_EXAMPLE as unknown as Record<string, unknown>,
     }),
+    [`POST ${MAX_FOB_REVERSE_SEO_METADATA.routePath}`]: buildRouteEntry({
+      config,
+      priceUsd: MAX_FOB_REVERSE_SEO_METADATA.priceUsd,
+      serviceName: 'Reverse Target-Margin Max FOB & MOQ Quote Negotiator',
+      description: MAX_FOB_REVERSE_SEO_METADATA.description,
+      tags: MAX_FOB_REVERSE_SEO_METADATA.tags,
+      inputExample: MAX_FOB_REVERSE_SEO_METADATA.inputExample as unknown as Record<string, unknown>,
+      inputSchema: MAX_FOB_REVERSE_INPUT_JSON_SCHEMA as unknown as Record<string, unknown>,
+      outputExample: MAX_FOB_REVERSE_OUTPUT_EXAMPLE as unknown as Record<string, unknown>,
+    }),
+    [`POST ${ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.routePath}`]: buildRouteEntry({
+      config,
+      priceUsd: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.priceUsd,
+      serviceName: 'B2B Entity, Payee, Email & Domain Age (RDAP/DNS/Sanctions) Consistency Checker',
+      description: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.description,
+      tags: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.tags,
+      inputExample: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.inputExample as unknown as Record<string, unknown>,
+      inputSchema: ENTITY_DOMAIN_CONSISTENCY_INPUT_JSON_SCHEMA as unknown as Record<string, unknown>,
+      outputExample: ENTITY_DOMAIN_CONSISTENCY_OUTPUT_EXAMPLE as unknown as Record<string, unknown>,
+    }),
+    [`POST ${OSS_PACKAGE_HEALTH_SEO_METADATA.routePath}`]: buildRouteEntry({
+      config,
+      priceUsd: OSS_PACKAGE_HEALTH_SEO_METADATA.priceUsd,
+      serviceName: 'Open-Source Package Health, OSV Vulnerability, OpenSSF & Commercial License Auditor',
+      description: OSS_PACKAGE_HEALTH_SEO_METADATA.description,
+      tags: OSS_PACKAGE_HEALTH_SEO_METADATA.tags,
+      inputExample: OSS_PACKAGE_HEALTH_SEO_METADATA.inputExample as unknown as Record<string, unknown>,
+      inputSchema: OSS_PACKAGE_HEALTH_INPUT_JSON_SCHEMA as unknown as Record<string, unknown>,
+      outputExample: OSS_PACKAGE_HEALTH_OUTPUT_EXAMPLE as unknown as Record<string, unknown>,
+    }),
+    [`POST ${SHOPIFY_CATALOG_DIFF_SEO_METADATA.routePath}`]: buildRouteEntry({
+      config,
+      priceUsd: SHOPIFY_CATALOG_DIFF_SEO_METADATA.priceUsd,
+      serviceName: 'Stateless Shopify Storefront Catalog, Price, Discount & Stockout Diff Engine',
+      description: SHOPIFY_CATALOG_DIFF_SEO_METADATA.description,
+      tags: SHOPIFY_CATALOG_DIFF_SEO_METADATA.tags,
+      inputExample: SHOPIFY_CATALOG_DIFF_SEO_METADATA.inputExample as unknown as Record<string, unknown>,
+      inputSchema: SHOPIFY_CATALOG_DIFF_INPUT_JSON_SCHEMA as unknown as Record<string, unknown>,
+      outputExample: SHOPIFY_CATALOG_DIFF_OUTPUT_EXAMPLE as unknown as Record<string, unknown>,
+    }),
   };
+  // TLS terminates at the reverse proxy. Never quote an internal origin or a caller-supplied Host.
+  for (const [key, route] of Object.entries(routes)) {
+    route.resource = config.publicBaseUrl + key.slice(key.indexOf(' ') + 1);
+  }
+  return routes;
 }
 
 /**

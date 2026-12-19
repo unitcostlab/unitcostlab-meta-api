@@ -1,22 +1,32 @@
 import { z } from 'zod';
+import { normalizeEntityName } from './sanctions-store.js';
+import { computeUsccCheckChar } from './uscc.js';
+import type { RegistrationCheck } from './registration.js';
+import type { TradeControls } from './trade-controls.js';
 
 const organization = z.string().trim().min(2).max(200)
   .regex(/[\p{L}\p{N}].*[\p{L}\p{N}]/u, 'Supply a legal entity name')
   .refine(name => /\p{L}/u.test(name) && !/[\p{Cc}@]/u.test(name), 'Use an organization name only');
 
-export const ChinaSupplierAuditInputSchema = z.object({
+const documentId = z.string().trim().toUpperCase().regex(/^[0-9A-Z]{18}$/, 'Supply an 18-character mainland USCC');
+const validCode = (s: string) => /^..\d{6}/.test(s) && computeUsccCheckChar(s.slice(0, 17)) === s[17];
+
+export const ChinaSupplierAuditInputBaseSchema = z.object({
   supplier_name: organization,
   supplier_name_en: organization.optional(),
   beneficiary_name: organization.optional().describe('Corporate payee on bank instructions. Never send account numbers.'),
   exporter_name: organization.optional().describe('Exporter or shipper on the invoice or bill of lading.'),
   manufacturer_name: organization.optional().describe('Plant operator on the test report or audit.'),
+  beneficiary_uscc: documentId.optional(),
+  exporter_uscc: documentId.optional(),
+  manufacturer_uscc: documentId.optional(),
+  verify_registration: z.boolean().default(false).describe('Send only the seller USCC to GLEIF. Compare current LEI legal names. Limited coverage, not GSXT.'),
+  owners: z.array(z.object({
+    name: organization, uscc: documentId.refine(validCode, 'Invalid owner USCC').optional(),
+    share_pct: z.number().positive().max(100).multipleOf(0.01),
+  }).strict()).min(1).max(8).optional().describe('Direct corporate owners of the supplier, one row per owner. No individuals or indirect shares. Local screening only.'),
   include_trade_signals: z.boolean().default(false).describe('Opt in to share the supplier name only with Monid/Tendata for company and customs-line counts. Requires a configured gateway.'),
-  uscc: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[0-9A-Z]{18}$/, { message: 'uscc must be an 18-character alphanumeric China Unified Social Credit Code (GB 32100-2015)' })
-    .optional(),
+  uscc: documentId.optional(),
   city_or_address: z.string().trim().min(2).max(240).optional(),
   business_scope: z.string().trim().min(2).max(800).optional(),
   product_category: z.string().trim().min(2).max(80).optional(),
@@ -25,8 +35,23 @@ export const ChinaSupplierAuditInputSchema = z.object({
   provided_bol_count: z.number().int().min(0).max(100_000).nullable().optional(),
 });
 
+export const ChinaSupplierAuditInputSchema = ChinaSupplierAuditInputBaseSchema.superRefine((p, ctx) => {
+  const fail = (key: string, message: string) => ctx.addIssue({ code: 'custom', path: [key], message });
+  if (p.verify_registration && (!p.uscc || !validCode(p.uscc))) fail('uscc', 'verify_registration requires a valid seller USCC');
+  for (const role of ['beneficiary', 'exporter', 'manufacturer'] as const) {
+    if (p[`${role}_uscc`] && !p[`${role}_name`]) fail(role + '_name', 'Supply the legal name for this role');
+  }
+  if (p.owners) {
+    const names = new Set(p.owners.map(o => normalizeEntityName(o.name)));
+    const ids = p.owners.flatMap(o => o.uscc ? [o.uscc] : []);
+    if (names.size !== p.owners.length || new Set(ids).size !== ids.length) fail('owners', 'Duplicate owner. Consolidate direct shares first.');
+    if (p.owners.reduce((n, o) => n + Math.round(o.share_pct * 100), 0) > 10_000) fail('owners', 'Direct ownership exceeds 100%');
+  }
+});
+
 export type ChinaSupplierAuditInput = z.infer<typeof ChinaSupplierAuditInputSchema>;
 export type Party = 'supplier' | 'beneficiary' | 'exporter' | 'manufacturer';
+export type OwnerRole = `owner_${number}`;
 export interface TradeSignals {
   year: number;
   company_candidates: number;
@@ -80,13 +105,25 @@ export interface ChinaSupplierAuditOutput {
     uflpa_hit: boolean;
     ofac_sdn_hit: boolean;
     hits: SanctionsHit[];
+    matched_refs?: string[];
     screened_queries: string[];
     note: string;
   };
   payment_review: {
     action: 'STOP' | 'HOLD' | 'VERIFY_BEFORE_PAYMENT';
     different_names: Party[];
+    conflicting_ids?: Party[];
     next_step: string;
+  };
+  trade_controls: TradeControls;
+  registration_check?: RegistrationCheck;
+  ownership_review?: {
+    status: 'POTENTIAL_50_PERCENT' | 'REVIEW' | 'LIMITED_COVERAGE' | 'NO_DIRECT_HIT';
+    disclosed_pct: number;
+    potential_sdn_pct: number | null;
+    candidates: Array<{ party: OwnerRole; id: string; basis: SanctionsHit['match_type'] }>;
+    candidate_refs?: string[];
+    scope: string;
   };
   uscc_verification: UsccVerificationResult;
   entity_profile: {
@@ -120,9 +157,9 @@ export const SUPPLIER_AUDIT_SEO_METADATA = {
   routePath: '/v1/china-supplier-audit',
   creditsPerCall: 24,
   priceUsd: 0.24,
-  title: 'China Supplier Due Diligence, DHS UFLPA / OFAC Sanctions & R13 Proxy-Export Audit',
+  title: 'China Supplier Due Diligence, USCC, OFAC, UFLPA & BIS Screening',
   description:
-    'Before a China/HK deposit, compare the seller, corporate payee, exporter and factory. Screen DHS UFLPA and OFAC SDN organization snapshots by name, aliases and available USCCs. Separate exact hits from review candidates, check GB 32100, 14 industrial belts and R13 proxy exports. Returns payment_review and evidence gaps. Optional Monid/Tendata counts are signals only. No registry or payment clearance.',
+    'Before paying a China/HK supplier, compare seller, payee, exporter, factory and direct corporate owners. Screen DHS UFLPA and OFAC SDN separately from BIS export controls and non-SDN CMIC. Check USCC, potential 50% ownership exposure and R13 proxy exports. Opt in to a GLEIF legal-name check by seller USCC. Monid/Tendata counts need a configured gateway. Screening only, no clearance.',
   tags: [
     'china-sourcing',
     'supplier-due-diligence',

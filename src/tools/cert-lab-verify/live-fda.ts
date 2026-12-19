@@ -1,4 +1,5 @@
 import type { BoundedTtlCache } from '../../core/cache.js';
+import type { DeviceIndex } from './device-evidence.js';
 
 export interface OpenFdaRegistrationRecord {
   found: boolean;
@@ -38,7 +39,8 @@ export type OpenFdaRegistrationFetcher = (
 export type OpenFda510kFetcher = (kNumber: string, timeoutMs: number) => Promise<OpenFda510kRecord>;
 
 export interface OpenFdaCacheEntry {
-  kind: 'registration' | '510k';
+  kind: 'registration' | '510k' | 'device';
+  device?: DeviceIndex;
   registration?: OpenFdaRegistrationRecord;
   k510?: OpenFda510kRecord;
 }
@@ -78,12 +80,13 @@ interface RawOpenFda510kItem {
 }
 
 // A structured no-match response differs from proxies returning 404, empty 200s and wrong identifiers.
-async function query<T>(endpoint: 'registrationlisting' | '510k' | 'pma', search: string, limit: number, timeoutMs: number) {
+export async function query<T>(endpoint: 'registrationlisting' | '510k' | 'pma' | 'udi' | 'recall', search: string, limit: number, timeoutMs: number) {
   const args = new URLSearchParams({ search, limit: String(limit) });
   if (endpoint === 'pma') args.set('sort', 'decision_date:asc');
+  if (endpoint === 'recall') args.set('sort', 'event_date_initiated:desc');
   const res = await fetch('https://api.fda.gov/device/' + endpoint + '.json?' + args, {
     headers: { Accept: 'application/json', 'User-Agent': 'UnitCostLab-MetaAPI/1.2' },
-    signal: AbortSignal.timeout(timeoutMs),
+    signal: AbortSignal.timeout(timeoutMs), redirect: 'error',
   });
   if (!res.body || (!res.ok && res.status !== 404)) {
     await res.body?.cancel();
@@ -99,13 +102,19 @@ async function query<T>(endpoint: 'registrationlisting' | '510k' | 'pma', search
   const data = JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
     error?: { code?: string; message?: string };
     results?: T[];
-    meta?: { last_updated?: string };
+    meta?: { last_updated?: string; results?: { total?: number } };
   };
   if (res.status === 404 && data.error?.code === 'NOT_FOUND' && data.error.message === 'No matches found!') return null;
   if (!res.ok || !Array.isArray(data.results) || !data.results.length || data.results.length > limit || data.error) {
     throw new Error('Invalid openFDA payload');
   }
-  return { rows: data.results, updated: data.meta?.last_updated };
+  const date = data.meta?.last_updated;
+  if (date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Invalid openFDA data date');
+  const total = data.meta?.results?.total;
+  if (total !== undefined && (!Number.isSafeInteger(total) || total < data.results.length)) {
+    throw new Error('Invalid openFDA result count');
+  }
+  return { rows: data.results, updated: date, partial: total === undefined ? data.results.length === limit : total > data.results.length };
 }
 
 export async function fetchOpenFdaRegistrationLive(

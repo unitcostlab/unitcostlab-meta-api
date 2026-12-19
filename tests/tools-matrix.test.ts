@@ -77,7 +77,7 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
         classifier: async () => ({
           primaryDigits: '9503000073', // 12.5% total duty
           confidence: 0.78, // < 0.85 triggers R03
-          alternativeDigits: ['8507600020'], // 40.9% total duty (>= 5% delta)
+          alternativeDigits: ['8507600090'], // Rev. 24 lithium-ion residual line, 40.9% total
           mode: 'fts_llm_classified',
           upstreamCostUsd: 0.0002,
         }),
@@ -102,6 +102,7 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
       assert.equal(modeB.output.meta.schema_version, '1.0');
       assert.equal(modeB.output.classification.disambiguation.needed, true);
       assert.ok(modeB.output.classification.disambiguation.max_duty_delta_pct >= 20);
+      assert.equal(modeB.output.classification.disambiguation.max_duty_delta_pct, 28.4);
       assert.ok(modeB.output.classification.disambiguation.question?.includes('Confirm primary material/use'));
       assert.ok(modeB.output.classification.disambiguation.impact_summary?.includes('$'));
 
@@ -314,7 +315,8 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
         assert.equal(ch.current_tier, 'AHS');
         assert.equal(ch.target_tier, 'STANDARD');
         assert.equal(ch.resize_effective, true);
-        assert.ok(ch.surcharge_usd >= 29, `Expected 2026 AHS surcharge >= $29, got ${ch.surcharge_usd}`);
+        assert.equal(typeof ch.surcharge_usd, 'number');
+        assert.equal(ch.surcharge_usd, 38.50, 'Zone 5/6 Ground 2026 dimensional AHS');
         assert.ok(ch.savings_per_unit_usd > 25, `Expected >$25/parcel savings, got ${ch.savings_per_unit_usd}`);
       }
     });
@@ -657,7 +659,7 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
       runtime.close();
     });
 
-    it('Catches power-bank UL 1642 cell-vs-end-product scope fraud, FCC SDoC RF violation, CNAS risk & manufacturer mismatch', async () => {
+    it('Catches power-bank UL 1642 cell-vs-end-product scope mismatch, FCC SDoC RF violation, CNAS risk & manufacturer mismatch', async () => {
       const res = await runtime.certLabVerifyService.verify(
         CertLabVerifyInputSchema.parse({
           product_type: '10000mAh portable lithium power bank with Bluetooth tracker',
@@ -677,7 +679,8 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
       );
       const out = res.output;
       assert.equal(out.risk_level, 'CRITICAL');
-      assert.equal(out.verdict, 'CRITICAL_FRAUD_OR_RESTRICTED_ENTITY');
+      assert.equal(out.verdict, 'HIGH_RISK_SCOPE_OR_MISMATCH');
+      assert.match(out.actionable_checklist.join(' '), /UL Product iQ/);
       assert.equal(out.ul_verification.status, 'SCOPE_MISMATCH_DETECTED');
       assert.equal(out.ul_verification.scope_mismatch_code, 'UL_POWER_BANK_CELL_VS_END_PRODUCT');
       assert.ok(out.ul_verification.required_end_product_standards.includes('UL 2056'));
@@ -690,7 +693,7 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
       assert.equal(res.upstreamCostUsd, 0);
     });
 
-    it('Runs live openFDA verification with bounded cache, detects NOT_FOUND fraud, and blocks FCC Covered List + UFLPA', async () => {
+    it('Runs live openFDA verification with bounded cache, flags missing records and separates FCC watch names from UFLPA', async () => {
       fdaMode = 'active';
       fdaRegCalls = 0;
       fda510kCalls = 0;
@@ -733,7 +736,7 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
       assert.equal(fakeFda.output.fda_verification.registration_status, 'NOT_FOUND_IN_OPENFDA');
       assert.equal(fakeFda.output.risk_level, 'CRITICAL');
 
-      // FCC Covered List lab + DHS UFLPA certificate holder
+      // FCC name to review plus an independently listed DHS UFLPA certificate holder.
       const blocked = await runtime.certLabVerifyService.verify(
         CertLabVerifyInputSchema.parse({
           product_type: 'Wi-Fi security camera',
@@ -745,8 +748,10 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
           include_live_fda_lookup: false,
         }),
       );
-      assert.equal(blocked.output.fcc_verification.status, 'COVERED_LIST_OR_BAD_LAB_BLOCK');
-      assert.equal(blocked.output.fcc_verification.covered_list_hit, true);
+      assert.equal(blocked.output.fcc_verification.status, 'WATCH_NAME_REVIEW');
+      assert.equal(blocked.output.fcc_verification.watch_name_match, true);
+      assert.equal(blocked.output.fcc_verification.covered_list_hit, false);
+      assert.match(blocked.output.actionable_checklist.join(' '), /FCC/);
       assert.equal(blocked.output.lab_and_entity_audit.sanctions_cross_check.status, 'SANCTIONED_MATCH_FOUND');
       assert.equal(blocked.output.risk_level, 'CRITICAL');
 
@@ -927,7 +932,7 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
       }
     });
 
-    it('MCP /mcp lists all 8 tools and charges Apify PPE count=1 for #2/#3 and count=2 for #4/#5', async () => {
+    it('MCP /mcp lists all 12 tools and charges Apify PPE count=12 for #2/#3 and count=24 for #4/#5', async () => {
       const charged: Array<{ eventName: string; count: number }> = [];
       const openRuntime = createAppRuntime({
         configOverrides: { ledgerDbPath: ':memory:' },
@@ -954,12 +959,16 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
         const names = (listJson.result?.tools ?? []).map((t) => t.name).sort();
         assert.deepEqual(names, [
           'audit_china_supplier',
+          'audit_oss_package_health',
           'calculate_cn_us_landed_cost',
+          'calculate_max_fob_reverse',
           'check_app_sdk_privacy_diff',
+          'check_entity_domain_consistency',
           'check_packaging_fee_cliff',
           'check_promo_price_compliance',
           'check_us_job_posting_compliance',
           'check_us_product_compliance',
+          'diff_shopify_catalog',
           'verify_product_cert_and_lab',
         ]);
 

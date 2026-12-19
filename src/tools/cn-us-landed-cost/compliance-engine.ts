@@ -33,6 +33,9 @@ export interface ComplianceEvaluation {
   flags: ComplianceFlag[];
   cpsc_recent_recalls_count: number | null;
   top_recall_hazards: string[];
+  recall_status: 'disabled' | 'not_applicable' | 'unavailable' | 'checked';
+  recall_keyword?: string;
+  additional_flag_codes?: string[];
 }
 
 export type CpscRecallFetcher = (keyword: string, timeoutMs: number) => Promise<CpscRecallSummary | null>;
@@ -41,18 +44,28 @@ export type CpscRecallFetcher = (keyword: string, timeoutMs: number) => Promise<
  * Free public U.S. CPSC Recalls REST JSON fetcher ($0, strict AbortSignal.timeout).
  */
 export async function fetchCpscRecallsLive(keyword: string, timeoutMs: number): Promise<CpscRecallSummary | null> {
-  const url = `https://www.saferproducts.gov/RestWebServices/Recall?ProductName=${encodeURIComponent(keyword)}&Format=json`;
+  const since = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
+  const url = `https://www.saferproducts.gov/RestWebServices/Recall?ProductName=${encodeURIComponent(keyword)}&RecallDateStart=${since}&Format=json`;
   try {
     const res = await fetch(url, {
       headers: { Accept: 'application/json', 'User-Agent': 'agent-meta-api/1.0' },
       signal: AbortSignal.timeout(timeoutMs),
     });
-    if (!res.ok) return null;
-    const data = (await res.json()) as unknown;
+    if (!res.ok || !res.body) return null;
+    const chunks: Uint8Array[] = [];
+    let bytes = 0;
+    for await (const chunk of res.body) {
+      bytes += chunk.byteLength;
+      if (bytes > 2_000_000) return null;
+      chunks.push(chunk);
+    }
+    const data = JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
     if (!Array.isArray(data)) return null;
+    const recent = data.filter((r) => typeof r?.RecallDate === 'string' && r.RecallDate.slice(0, 10) >= since);
+    if (data.length && !recent.length) return null;
 
     const hazards: string[] = [];
-    for (const item of data.slice(0, 12)) {
+    for (const item of recent.slice(0, 12)) {
       if (item && typeof item === 'object' && Array.isArray((item as { Hazards?: unknown[] }).Hazards)) {
         for (const h of (item as { Hazards: Array<{ Name?: string }> }).Hazards) {
           const name = String(h?.Name ?? '').trim();
@@ -66,7 +79,7 @@ export async function fetchCpscRecallsLive(keyword: string, timeoutMs: number): 
     }
 
     return {
-      count: data.length,
+      count: recent.length,
       topHazards: hazards,
     };
   } catch {
@@ -75,12 +88,13 @@ export async function fetchCpscRecallsLive(keyword: string, timeoutMs: number): 
   }
 }
 
-function deriveCpscQueryKeyword(record: HtsRecord): string | null {
+function deriveCpscQueryKeyword(record: HtsRecord, productDescription?: string): string | null {
   const d = record.hts_digits;
   if (d.startsWith('9503')) {
-    if (/plush|stuffed/i.test(record.full_description)) return 'plush';
+    if (/plush|stuffed|毛绒|毛絨/i.test(productDescription || record.full_description)) return 'plush';
     return 'toy';
   }
+  if (d.startsWith('950440')) return 'playing cards';
   if (d.startsWith('9504')) return 'board game';
   if (d.startsWith('8504')) return 'charger';
   if (d.startsWith('8507')) return 'lithium battery';
@@ -91,6 +105,7 @@ function deriveCpscQueryKeyword(record: HtsRecord): string | null {
 
 export async function evaluateCompliance(params: {
   record: HtsRecord;
+  productDescription?: string;
   targetAudience: TargetAudience;
   materialFlags: MaterialFlag[];
   includeCpscRecalls: boolean;
@@ -136,14 +151,14 @@ export async function evaluateCompliance(params: {
 
   // 2. Specialized CPSC 16 CFR Part 1200 plush / soft toy substantive review override
   const isPlushOrStuffed =
-    digits.startsWith('9503') && /plush|stuffed|animal|doll/i.test(record.full_description);
+    digits.startsWith('9503') && /plush|stuffed|animal|doll|毛绒|毛絨/i.test(params.productDescription || record.full_description);
   if (isPlushOrStuffed && targetAudience === 'adult_collectible_14plus') {
     addFlag({
       code: 'CPSC_PLUSH_AGE_DETERMINATION',
       agency: 'CPSC',
       severity: 'HIGH',
       summary:
-        'Plush/stuffed figures marked 14+ still face CPSC 16 CFR Part 1200 4-factor substantive review; budget CPSIA + ASTM F963 lab testing ($500-$1,200/SKU) for US retail.',
+        'Verify actual age grade under 16 CFR 1200. A 14+ label alone is insufficient.',
     });
   } else if (targetAudience === 'children_under_12') {
     addFlag({
@@ -151,7 +166,7 @@ export async function evaluateCompliance(params: {
       agency: 'CPSC',
       severity: 'HIGH',
       summary:
-        'Products targeted at children <=12 yrs require Children’s Product Certificate (CPC), CPSC-accepted lab test (lead/phthalates), and permanent tracking label.',
+        'Check CPC, applicable third-party tests and tracking labels for children’s products.',
     });
   }
 
@@ -172,24 +187,22 @@ export async function evaluateCompliance(params: {
   let recallCount: number | null = null;
   let topHazards: string[] = [];
 
-  if (includeCpscRecalls && agencies.has('CPSC')) {
-    const keyword = deriveCpscQueryKeyword(record);
-    if (keyword) {
-      const cacheKey = `${record.heading4}|${keyword}`;
-      const cached = recallCache.get(cacheKey);
-      if (cached) {
-        recallCount = cached.count;
-        topHazards = cached.topHazards;
+  const keyword = includeCpscRecalls && agencies.has('CPSC') ? deriveCpscQueryKeyword(record, params.productDescription) : null;
+  if (keyword) {
+    const cacheKey = `${record.heading4}|${keyword}`;
+    const cached = recallCache.get(cacheKey);
+    if (cached) {
+      recallCount = cached.count;
+      topHazards = cached.topHazards;
+    } else {
+      const fetched = await recallFetcher(keyword, recallTimeoutMs).catch(() => null);
+      if (fetched) {
+        recallCache.set(cacheKey, fetched);
+        recallCount = fetched.count;
+        topHazards = fetched.topHazards;
       } else {
-        const fetched = await recallFetcher(keyword, recallTimeoutMs);
-        if (fetched) {
-          recallCache.set(cacheKey, fetched);
-          recallCount = fetched.count;
-          topHazards = fetched.topHazards;
-        } else {
-          // 3-minute negative cache prevents repeated timeout stalls when CPSC API is slow/unreachable
-          recallCache.set(cacheKey, { count: null, topHazards: [] }, 180_000);
-        }
+        // 3-minute negative cache prevents repeated timeout stalls when CPSC API is slow/unreachable
+        recallCache.set(cacheKey, { count: null, topHazards: [] }, 180_000);
       }
     }
   }
@@ -200,11 +213,16 @@ export async function evaluateCompliance(params: {
       ? 'MEDIUM'
       : 'LOW';
 
+  const order = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+  flags.sort((a, b) => order[a.severity] - order[b.severity]);
   return {
     risk_level: riskLevel,
     pga_agencies: Array.from(agencies),
-    flags: flags.slice(0, 5), // Cap compact JSON output
+    flags: flags.slice(0, 5),
+    ...(flags.length > 5 ? { additional_flag_codes: flags.slice(5).map((f) => f.code) } : {}),
+    recall_status: !includeCpscRecalls ? 'disabled' : !keyword ? 'not_applicable' : recallCount === null ? 'unavailable' : 'checked',
+    ...(keyword ? { recall_keyword: keyword } : {}),
     cpsc_recent_recalls_count: recallCount,
-    top_recall_hazards: topHazards,
+    top_recall_hazards: topHazards.slice(0, 2).map((h) => h.slice(0, 110)),
   };
 }

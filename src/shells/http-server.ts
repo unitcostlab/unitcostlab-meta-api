@@ -1,11 +1,16 @@
+import {
+  EntityDomainDecisionSchema, MaxFobDecisionSchema, OssPackageDecisionSchema, ShopifyDecisionSchema,
+} from '../core/decision-schemas.js';
 import crypto from 'node:crypto';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import type { FacilitatorClient } from '@x402/core/server';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import type { z } from 'zod';
+import { getStudioToolCatalog } from '../core/catalog.js';
 import { BudgetGuardError } from '../core/cost-guard.js';
 import { APIFY_PPE_EVENT_NAME, CREDIT_UNIT_USD } from '../core/credits.js';
 import { logEvent } from '../core/logger.js';
+import { ReleaseDecisionSchema } from '../core/release-gate.js';
 import type { AppRuntime } from '../core/runtime.js';
 import { registerPortalRoutes } from '../portal/routes.js';
 import {
@@ -26,6 +31,18 @@ import {
 } from '../tools/cn-us-landed-cost/schema.js';
 import { DomainNotFoundError } from '../tools/cn-us-landed-cost/service.js';
 import {
+  ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA,
+  EntityDomainConsistencyInputSchema,
+} from '../tools/entity-domain-consistency/schema.js';
+import {
+  MAX_FOB_REVERSE_SEO_METADATA,
+  MaxFobReverseCalcInputSchema,
+} from '../tools/max-fob-reverse-calc/schema.js';
+import {
+  OSS_PACKAGE_HEALTH_SEO_METADATA,
+  OssPackageHealthInputSchema,
+} from '../tools/oss-package-health-audit/schema.js';
+import {
   PACKAGING_CLIFF_SEO_METADATA,
   PackagingFeeCliffInputSchema,
 } from '../tools/packaging-fee-cliff/schema.js';
@@ -33,6 +50,10 @@ import {
   PROMO_PRICE_SEO_METADATA,
   PromoPriceComplianceInputSchema,
 } from '../tools/promo-price-compliance/schema.js';
+import {
+  SHOPIFY_CATALOG_DIFF_SEO_METADATA,
+  ShopifyCatalogDiffInputSchema,
+} from '../tools/shopify-catalog-diff/schema.js';
 import {
   COMPLIANCE_GUARD_SEO_METADATA,
   UsComplianceGuardInputSchema,
@@ -59,11 +80,28 @@ interface RequestEnv {
     validatedToolInput?: unknown;
     billingChannel?: 'x402' | 'apify' | 'stripe_credit' | 'monid' | 'open_dev';
     stripeRawKey?: string;
+    onSettlement?: (status: number, charged: boolean) => void;
   };
 }
 
 const MAX_JSON_BODY_BYTES = 32 * 1024;
 const MAX_MCP_BODY_BYTES = 64 * 1024;
+const releaseTools = [US_JOB_POSTING_SEO_METADATA, PROMO_PRICE_SEO_METADATA, APP_SDK_PRIVACY_DIFF_SEO_METADATA];
+const releaseRoutes = new Map<string, string>(releaseTools.map(t => [t.routePath, t.mcpName]));
+
+// The same paid operation may be retried across REST and MCP. Keep the
+// operation namespace independent from the compliance-only release schema.
+const retryTools = [
+  ...releaseTools, MAX_FOB_REVERSE_SEO_METADATA, ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA,
+  OSS_PACKAGE_HEALTH_SEO_METADATA, SHOPIFY_CATALOG_DIFF_SEO_METADATA,
+];
+function prepaidRetryKey(tool: string, raw?: string): string | undefined {
+  const key = raw?.trim();
+  if (!key) return undefined;
+  if (tool === TOOL_SEO_METADATA.routePath || tool === TOOL_SEO_METADATA.mcpName) return key;
+  const name = retryTools.find(t => t.routePath === tool || t.mcpName === tool)?.mcpName;
+  return name ? `${name}:${key}` : undefined;
+}
 const MCP_PUBLIC_DISCOVERY_METHODS = new Set([
   'initialize',
   'notifications/initialized',
@@ -96,8 +134,14 @@ function extractClientRateKey(c: Context): string {
     const token = auth.slice(7).trim();
     if (token.length >= 10) return `key:${token.slice(0, 14)}`;
   }
-  const forwarded = c.req.header('x-forwarded-for')?.split(',')[0]?.trim();
+  // Caddy explicitly sets `header_up X-Real-IP {remote_host}` on all routes.
+  // When falling back to X-Forwarded-For, use the right-most hop rather than the spoofable left-most entry.
   const realIp = c.req.header('x-real-ip')?.trim();
+  const forwardedHops = (c.req.header('x-forwarded-for') ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const forwarded = forwardedHops[forwardedHops.length - 1];
   return `ip:${realIp || forwarded || 'local'}`;
 }
 
@@ -162,10 +206,12 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
   };
 
   // --- Discovery & Ops endpoints (always free) ---
+  const studioCatalog = getStudioToolCatalog(config);
+
   const healthPayload = () => ({
     status: 'ok',
     service: 'agent-meta-api-studio',
-    version: '1.3.0',
+    version: '1.4.0',
     public_base_url: config.publicBaseUrl,
     hts_schedule: {
       release_name: runtime.htsStore.meta.releaseName,
@@ -177,16 +223,12 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
       synced_at: runtime.sanctionsStore.syncedAt,
       record_count: runtime.sanctionsStore.totalEntries,
     },
-    tools_live: [
-      TOOL_SEO_METADATA.routePath,
-      PACKAGING_CLIFF_SEO_METADATA.routePath,
-      COMPLIANCE_GUARD_SEO_METADATA.routePath,
-      SUPPLIER_AUDIT_SEO_METADATA.routePath,
-      CERT_LAB_VERIFY_SEO_METADATA.routePath,
-      US_JOB_POSTING_SEO_METADATA.routePath,
-      PROMO_PRICE_SEO_METADATA.routePath,
-      APP_SDK_PRIVACY_DIFF_SEO_METADATA.routePath,
-    ],
+    trade_controls: {
+      published_at: runtime.supplierAuditService.controls.published,
+      record_count: runtime.supplierAuditService.controls.count,
+    },
+    cpsc_recall_index: runtime.complianceGuardService.recallEvidence,
+    tools_live: studioCatalog.map((tool) => tool.routePath),
     billing: {
       credit_unit_usd: CREDIT_UNIT_USD,
       ledger_unit_version: runtime.creditLedger.getLedgerUnitVersion(),
@@ -213,12 +255,13 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
 
     return {
       service: 'UnitCostLab Meta-API Studio',
-      version: '1.3.0',
+      version: '1.4.0',
       brand_scope:
         'Domain-agnostic Meta-API studio for AI agents and automated backends; each endpoint defines its own domain, target audience, and task.',
       website: 'https://unitcostlab.com',
       docs: {
         portal: `${config.publicBaseUrl}/`,
+        tools_directory: `${config.publicBaseUrl}/tools`,
         reference: `${config.publicBaseUrl}/docs`,
         pricing: `${config.publicBaseUrl}/pricing`,
         llms_txt: `${config.publicBaseUrl}/llms.txt`,
@@ -239,88 +282,18 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
         },
         stripe_prepaid_packs: packs,
       },
-      endpoints: [
-        {
-          method: 'POST',
-          path: TOOL_SEO_METADATA.routePath,
-          mcp_tool: TOOL_SEO_METADATA.mcpName,
-          domain: 'Cross-Border Trade & Customs',
-          audience: 'Sourcing agents, ERP pricing engines & US importers',
-          credits_per_call: TOOL_SEO_METADATA.creditsPerCall,
-          price_usd: config.endpointPriceUsd,
-          billing: ['x402_base_usdc', 'stripe_prepaid_credits', 'apify_ppe', 'monid'],
-        },
-        {
-          method: 'POST',
-          path: PACKAGING_CLIFF_SEO_METADATA.routePath,
-          mcp_tool: PACKAGING_CLIFF_SEO_METADATA.mcpName,
-          domain: 'Parcel Logistics & Fulfillment',
-          audience: 'Amazon FBA sellers, 3PL optimizers & packaging engineers',
-          credits_per_call: PACKAGING_CLIFF_SEO_METADATA.creditsPerCall,
-          price_usd: PACKAGING_CLIFF_SEO_METADATA.priceUsd,
-          billing: ['x402_base_usdc', 'stripe_prepaid_credits', 'apify_ppe', 'monid'],
-        },
-        {
-          method: 'POST',
-          path: COMPLIANCE_GUARD_SEO_METADATA.routePath,
-          mcp_tool: COMPLIANCE_GUARD_SEO_METADATA.mcpName,
-          domain: 'Product Safety & Marketplace Compliance',
-          audience: 'Catalog QA pipelines, compliance teams & listing agents',
-          credits_per_call: COMPLIANCE_GUARD_SEO_METADATA.creditsPerCall,
-          price_usd: COMPLIANCE_GUARD_SEO_METADATA.priceUsd,
-          billing: ['x402_base_usdc', 'stripe_prepaid_credits', 'apify_ppe', 'monid'],
-        },
-        {
-          method: 'POST',
-          path: SUPPLIER_AUDIT_SEO_METADATA.routePath,
-          mcp_tool: SUPPLIER_AUDIT_SEO_METADATA.mcpName,
-          domain: 'Supply-Chain Due Diligence',
-          audience: 'Procurement agents, risk officers & B2B sourcing platforms',
-          credits_per_call: SUPPLIER_AUDIT_SEO_METADATA.creditsPerCall,
-          price_usd: config.supplierAudit.priceUsd,
-          billing: ['x402_base_usdc', 'stripe_prepaid_credits', 'apify_ppe', 'monid'],
-        },
-        {
-          method: 'POST',
-          path: CERT_LAB_VERIFY_SEO_METADATA.routePath,
-          mcp_tool: CERT_LAB_VERIFY_SEO_METADATA.mcpName,
-          domain: 'Quality Assurance & Lab Forensics',
-          audience: 'Marketplace gatekeepers, hardware importers & QA auditors',
-          credits_per_call: CERT_LAB_VERIFY_SEO_METADATA.creditsPerCall,
-          price_usd: config.certVerify.priceUsd,
-          billing: ['x402_base_usdc', 'stripe_prepaid_credits', 'apify_ppe', 'monid'],
-        },
-        {
-          method: 'POST',
-          path: US_JOB_POSTING_SEO_METADATA.routePath,
-          mcp_tool: US_JOB_POSTING_SEO_METADATA.mcpName,
-          domain: 'HR & Recruiting Compliance',
-          audience: 'ATS workflows, HR ops teams & multi-state job-board syndication agents',
-          credits_per_call: US_JOB_POSTING_SEO_METADATA.creditsPerCall,
-          price_usd: US_JOB_POSTING_SEO_METADATA.priceUsd,
-          billing: ['x402_base_usdc', 'stripe_prepaid_credits', 'apify_ppe', 'monid'],
-        },
-        {
-          method: 'POST',
-          path: PROMO_PRICE_SEO_METADATA.routePath,
-          mcp_tool: PROMO_PRICE_SEO_METADATA.mcpName,
-          domain: 'E-Commerce Pricing & Consumer Law',
-          audience: 'DTC storefronts, Shopify/ERP campaign schedulers & EU/UK/US merchandising agents',
-          credits_per_call: PROMO_PRICE_SEO_METADATA.creditsPerCall,
-          price_usd: PROMO_PRICE_SEO_METADATA.priceUsd,
-          billing: ['x402_base_usdc', 'stripe_prepaid_credits', 'apify_ppe', 'monid'],
-        },
-        {
-          method: 'POST',
-          path: APP_SDK_PRIVACY_DIFF_SEO_METADATA.routePath,
-          mcp_tool: APP_SDK_PRIVACY_DIFF_SEO_METADATA.mcpName,
-          domain: 'Mobile Release & App Store Privacy Compliance',
-          audience: 'iOS/Android/Flutter/React Native CI pipelines & release managers',
-          credits_per_call: APP_SDK_PRIVACY_DIFF_SEO_METADATA.creditsPerCall,
-          price_usd: APP_SDK_PRIVACY_DIFF_SEO_METADATA.priceUsd,
-          billing: ['x402_base_usdc', 'stripe_prepaid_credits', 'apify_ppe', 'monid'],
-        },
-      ],
+      endpoints: studioCatalog.map((tool) => ({
+        method: 'POST',
+        path: tool.routePath,
+        page_url: `${config.publicBaseUrl}/tools/${tool.slug}`,
+        mcp_tool: tool.mcpName,
+        domain: tool.domain,
+        audience: tool.audience,
+        matrix_group: tool.matrixGroup,
+        credits_per_call: tool.creditsPerCall,
+        price_usd: tool.priceUsd,
+        billing: ['x402_base_usdc', 'stripe_prepaid_credits', 'apify_ppe', 'monid'],
+      })),
     };
   };
 
@@ -339,6 +312,8 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
       if (token !== config.auth.adminApiToken) {
         return c.json({ error: 'UNAUTHORIZED' }, 401);
       }
+    } else if (process.env.NODE_ENV === 'production') {
+      return c.json({ error: 'ADMIN_TOKEN_UNCONFIGURED' }, 503);
     }
     return c.json({
       metrics: runtime.metrics,
@@ -347,6 +322,9 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
         cpsc_recalls: runtime.recallCache.stats(),
         supplier_audit: runtime.supplierAuditCache.stats(),
         fda_cert: runtime.fdaCertCache.stats(),
+        entity_domain: runtime.entityDomainCache.stats(),
+        oss_package: runtime.ossPackageCache.stats(),
+        shopify_catalog: { enabled: false, reason: 'live_inventory' },
       },
       hts_records: runtime.htsStore.meta.recordCount,
       sanctions_records: runtime.sanctionsStore.totalEntries,
@@ -424,6 +402,10 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
           job_posting_compliance: `${config.publicBaseUrl}${US_JOB_POSTING_SEO_METADATA.routePath}`,
           promo_price_compliance: `${config.publicBaseUrl}${PROMO_PRICE_SEO_METADATA.routePath}`,
           app_sdk_privacy_diff: `${config.publicBaseUrl}${APP_SDK_PRIVACY_DIFF_SEO_METADATA.routePath}`,
+          max_fob_reverse_calc: `${config.publicBaseUrl}${MAX_FOB_REVERSE_SEO_METADATA.routePath}`,
+          entity_domain_consistency: `${config.publicBaseUrl}${ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.routePath}`,
+          oss_package_health_audit: `${config.publicBaseUrl}${OSS_PACKAGE_HEALTH_SEO_METADATA.routePath}`,
+          shopify_catalog_diff: `${config.publicBaseUrl}${SHOPIFY_CATALOG_DIFF_SEO_METADATA.routePath}`,
           mcp: `${config.publicBaseUrl}/mcp`,
           balance: `${config.publicBaseUrl}/v1/account/balance`,
         },
@@ -451,11 +433,15 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     routePath: string;
     toolKey: string;
     creditsPerCall: number;
+    maxBodyBytes?: number;
     schema: z.ZodType<TInput, z.ZodTypeDef, unknown>;
+    outputSchema?: z.AnyZodObject;
     execute: (input: TInput) => Promise<TResult> | TResult;
     setExtraHeaders?: (c: Context<RequestEnv>, result: TResult) => void;
     extractLogMeta?: (result: TResult) => Record<string, unknown>;
   }) {
+    const maxBodyBytes = params.maxBodyBytes ?? MAX_JSON_BODY_BYTES;
+    const checksRelease = releaseRoutes.has(params.routePath);
     app.post(
       params.routePath,
       // Stage 1: Rate limit
@@ -463,17 +449,17 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
       // Stage 2: Body size + JSON parse + Zod pre-validation BEFORE any 402/auth gate (400 = ZERO CHARGE)
       async (c, next) => {
         const contentLength = Number.parseInt(c.req.header('content-length') || '0', 10);
-        if (Number.isFinite(contentLength) && contentLength > MAX_JSON_BODY_BYTES) {
+        if (Number.isFinite(contentLength) && contentLength > maxBodyBytes) {
           runtime.recordMetric({ status: 413, charged: false });
-          return c.json({ error: 'PAYLOAD_TOO_LARGE', max_bytes: MAX_JSON_BODY_BYTES }, 413);
+          return c.json({ error: 'PAYLOAD_TOO_LARGE', max_bytes: maxBodyBytes }, 413);
         }
 
         let rawJson: unknown;
         try {
           const text = await c.req.text();
-          if (Buffer.byteLength(text, 'utf8') > MAX_JSON_BODY_BYTES) {
+          if (Buffer.byteLength(text, 'utf8') > maxBodyBytes) {
             runtime.recordMetric({ status: 413, charged: false });
-            return c.json({ error: 'PAYLOAD_TOO_LARGE', max_bytes: MAX_JSON_BODY_BYTES }, 413);
+            return c.json({ error: 'PAYLOAD_TOO_LARGE', max_bytes: maxBodyBytes }, 413);
           }
           rawJson = JSON.parse(text);
         } catch {
@@ -509,6 +495,11 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
             runtime.recordMetric({ status: 401, channel: 'stripe_credit', charged: false });
             return c.json({ error: 'INVALID_API_KEY' }, 401);
           }
+          const idem = prepaidRetryKey(params.routePath, c.req.header('idempotency-key'));
+          if (idem && runtime.creditLedger.hasDebit(bal.keyHash, idem)) {
+            runtime.recordMetric({ status: 409, channel: 'stripe_credit', charged: false });
+            return c.json({ error: 'DUPLICATE_IDEMPOTENCY_KEY', credits_remaining: bal.creditsRemaining, charged: false }, 409);
+          }
           if (bal.creditsRemaining < params.creditsPerCall) {
             runtime.recordMetric({ status: 402, channel: 'stripe_credit', charged: false });
             return c.json(
@@ -535,7 +526,12 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
 
         if (x402Middleware) {
           c.set('billingChannel', 'x402');
-          return x402Middleware(c, next);
+          // The SDK may replace a successful calculation with a failed
+          // settlement response. Count only the final result.
+          const response = await x402Middleware(c, next);
+          const final = response ?? c.res;
+          c.get('onSettlement')?.(final.status, final.ok && final.headers.has('payment-response'));
+          return response;
         }
 
         if (config.auth.required) {
@@ -561,6 +557,8 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
 
         try {
           const result = await params.execute(input);
+          params.outputSchema?.parse(result.output);
+          const decision = checksRelease ? ReleaseDecisionSchema.parse(result.output).release_gate.decision : undefined;
 
           let charged = false;
           if (channel === 'stripe_credit') {
@@ -570,16 +568,19 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
               params.creditsPerCall,
               requestId,
               `api_debit:${params.toolKey}`,
+              prepaidRetryKey(params.routePath, c.req.header('idempotency-key')),
             );
             if (!debit.ok) {
-              runtime.recordMetric({ status: 402, channel, charged: false });
+              const status = debit.reason === 'DUPLICATE_IDEMPOTENCY_KEY' ? 409 : 402;
+              runtime.recordMetric({ status, channel, charged: false });
               return c.json(
                 {
                   error: debit.reason ?? 'INSUFFICIENT_CREDITS',
                   credits_remaining: debit.creditsRemaining,
                   credits_required: params.creditsPerCall,
+                  charged: false,
                 },
-                402,
+                status,
               );
             }
             charged = true;
@@ -593,35 +594,33 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
               result,
             });
             charged = true;
-          } else if (channel === 'x402' || channel === 'monid') {
-            charged = true;
           }
 
-          runtime.recordMetric({
-            status: 200,
-            channel,
-            charged,
-            upstreamCostUsd: result.upstreamCostUsd,
-          });
-
           c.header('X-Upstream-Cost-Usd', result.upstreamCostUsd.toFixed(6));
+          if (decision) c.header('X-Release-Decision', decision);
           c.header('X-Billing-Channel', channel);
           if (params.setExtraHeaders) {
             params.setExtraHeaders(c, result);
           }
 
-          logEvent({
-            level: 'info',
-            event: `${params.toolKey}_success`,
-            request_id: requestId,
-            channel,
-            route: params.routePath,
-            status: 200,
-            charged,
-            upstream_cost_usd: result.upstreamCostUsd,
-            response_bytes: result.responseBytes,
-            ...(params.extractLogMeta ? params.extractLogMeta(result) : {}),
-          });
+          const recordOutcome = (status: number, paid: boolean) => {
+            runtime.recordMetric({ status, channel, charged: paid, upstreamCostUsd: result.upstreamCostUsd });
+            logEvent({
+              level: status === 200 ? 'info' : 'warn',
+              event: `${params.toolKey}_${status === 200 ? 'success' : 'settlement_failed'}`,
+              request_id: requestId,
+              channel,
+              route: params.routePath,
+              status,
+              charged: paid,
+              upstream_cost_usd: result.upstreamCostUsd,
+              response_bytes: result.responseBytes,
+              ...(params.extractLogMeta ? params.extractLogMeta(result) : {}),
+            });
+          };
+          // A Monid tracing header alone is not payment confirmation.
+          if (channel === 'x402') c.set('onSettlement', recordOutcome);
+          else recordOutcome(200, charged);
 
           return c.json(result.output as Record<string, unknown>, 200);
         } catch (err) {
@@ -676,6 +675,7 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     setExtraHeaders: (c, result) => {
       c.header('X-Cache', result.output.meta.cache_hit ? 'HIT' : 'MISS');
       c.header('X-Tariff-Version', result.output.meta.tariff_schedule_version);
+      c.header('X-Quote-Status', result.output.meta.quote_status);
     },
     extractLogMeta: (result) => ({
       execution_mode: result.output.meta.execution_mode,
@@ -684,7 +684,7 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     }),
   });
 
-  // --- #2: POST /v1/packaging-fee-cliff (1 credit / $0.12) ---
+  // --- #2: POST /v1/packaging-fee-cliff (12 credits / $0.12) ---
   registerPaidToolRoute({
     routePath: PACKAGING_CLIFF_SEO_METADATA.routePath,
     toolKey: 'packaging_cliff',
@@ -699,7 +699,7 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     }),
   });
 
-  // --- #3: POST /v1/us-compliance-guard (1 credit / $0.12) ---
+  // --- #3: POST /v1/us-compliance-guard (12 credits / $0.12) ---
   registerPaidToolRoute({
     routePath: COMPLIANCE_GUARD_SEO_METADATA.routePath,
     toolKey: 'compliance_guard',
@@ -714,7 +714,7 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     }),
   });
 
-  // --- #4: POST /v1/china-supplier-audit (2 credits / $0.24) ---
+  // --- #4: POST /v1/china-supplier-audit (24 credits / $0.24) ---
   registerPaidToolRoute({
     routePath: SUPPLIER_AUDIT_SEO_METADATA.routePath,
     toolKey: 'supplier_audit',
@@ -723,13 +723,15 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     execute: (input) => runtime.supplierAuditService.audit(input),
     setExtraHeaders: (c, result) => {
       c.header('X-Sanctions-Version', result.output.meta.sanctions_snapshot_version);
+      c.header('X-Rules-Version', result.output.meta.rules_version);
+      c.header('X-Trade-Controls-As-Of', result.output.trade_controls.as_of);
     },
     extractLogMeta: (result) => ({
       latency_ms: result.output.meta.latency_ms,
     }),
   });
 
-  // --- #5: POST /v1/cert-lab-verify (2 credits / $0.24) ---
+  // --- #5: POST /v1/cert-lab-verify (24 credits / $0.24) ---
   registerPaidToolRoute({
     routePath: CERT_LAB_VERIFY_SEO_METADATA.routePath,
     toolKey: 'cert_lab_verify',
@@ -745,7 +747,7 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     }),
   });
 
-  // --- #6: POST /v1/us-job-posting-compliance (1 credit / $0.12) ---
+  // --- #6: POST /v1/us-job-posting-compliance (12 credits / $0.12) ---
   registerPaidToolRoute({
     routePath: US_JOB_POSTING_SEO_METADATA.routePath,
     toolKey: 'us_job_posting_compliance',
@@ -761,7 +763,7 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     }),
   });
 
-  // --- #7: POST /v1/promo-price-compliance (1 credit / $0.12) ---
+  // --- #7: POST /v1/promo-price-compliance (12 credits / $0.12) ---
   registerPaidToolRoute({
     routePath: PROMO_PRICE_SEO_METADATA.routePath,
     toolKey: 'promo_price_compliance',
@@ -777,10 +779,12 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     }),
   });
 
-  // --- #8: POST /v1/app-sdk-privacy-diff (1 credit / $0.12) ---
+  // --- #8: POST /v1/app-sdk-privacy-diff (12 credits / $0.12) ---
   registerPaidToolRoute({
     routePath: APP_SDK_PRIVACY_DIFF_SEO_METADATA.routePath,
     toolKey: 'app_sdk_privacy_diff',
+    // Two lockfiles plus a plist, still bounded before validation and billing.
+    maxBodyBytes: 128 * 1024,
     creditsPerCall: APP_SDK_PRIVACY_DIFF_SEO_METADATA.creditsPerCall,
     schema: AppSdkPrivacyDiffInputSchema,
     execute: (input) => runtime.appSdkPrivacyDiffService.evaluate(input),
@@ -793,10 +797,85 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     }),
   });
 
-  // --- Stateless Streamable HTTP MCP Endpoint (/mcp) exposing all 8 tools ---
+  // --- #9: POST /v1/max-fob-reverse-calc (3 credits / $0.03) ---
+  registerPaidToolRoute({
+    routePath: MAX_FOB_REVERSE_SEO_METADATA.routePath,
+    toolKey: 'max_fob_reverse_calc',
+    creditsPerCall: MAX_FOB_REVERSE_SEO_METADATA.creditsPerCall,
+    schema: MaxFobReverseCalcInputSchema,
+    outputSchema: MaxFobDecisionSchema,
+    execute: (input) => runtime.maxFobReverseCalcService.evaluate(input),
+    setExtraHeaders: (c, result) => {
+      c.header('X-Rules-Version', result.output.meta.rules_version);
+      c.header('X-Tariff-Version', result.output.meta.tariff_schedule_version);
+    },
+    extractLogMeta: (result) => ({
+      verdict: result.output.verdict,
+      latency_ms: result.output.meta.latency_ms,
+    }),
+  });
+
+  // --- #10: POST /v1/entity-domain-consistency (8 credits / $0.08) ---
+  registerPaidToolRoute({
+    routePath: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.routePath,
+    toolKey: 'entity_domain_consistency',
+    creditsPerCall: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.creditsPerCall,
+    schema: EntityDomainConsistencyInputSchema,
+    outputSchema: EntityDomainDecisionSchema,
+    execute: (input) => runtime.entityDomainConsistencyService.check(input),
+    setExtraHeaders: (c, result) => {
+      c.header('X-Rules-Version', result.output.meta.rules_version);
+      c.header('X-Cache', result.output.meta.cache_hit ? 'HIT' : 'MISS');
+    },
+    extractLogMeta: (result) => ({
+      verdict: result.output.verdict,
+      live_checks_status: result.output.meta.live_checks_status,
+      latency_ms: result.output.meta.latency_ms,
+    }),
+  });
+
+  // --- #11: POST /v1/oss-package-health-audit (4 credits / $0.04) ---
+  registerPaidToolRoute({
+    routePath: OSS_PACKAGE_HEALTH_SEO_METADATA.routePath,
+    toolKey: 'oss_package_health_audit',
+    creditsPerCall: OSS_PACKAGE_HEALTH_SEO_METADATA.creditsPerCall,
+    schema: OssPackageHealthInputSchema,
+    outputSchema: OssPackageDecisionSchema,
+    execute: (input) => runtime.ossPackageHealthAuditService.audit(input),
+    setExtraHeaders: (c, result) => {
+      c.header('X-Rules-Version', result.output.meta.rules_version);
+    },
+    extractLogMeta: (result) => ({
+      overall_verdict: result.output.overall_verdict,
+      package_count: result.output.summary.total_packages,
+      latency_ms: result.output.meta.latency_ms,
+    }),
+  });
+
+  // --- #12: POST /v1/shopify-catalog-diff (5 credits / $0.05) ---
+  registerPaidToolRoute({
+    routePath: SHOPIFY_CATALOG_DIFF_SEO_METADATA.routePath,
+    toolKey: 'shopify_catalog_diff',
+    creditsPerCall: SHOPIFY_CATALOG_DIFF_SEO_METADATA.creditsPerCall,
+    maxBodyBytes: 128 * 1024,
+    schema: ShopifyCatalogDiffInputSchema,
+    outputSchema: ShopifyDecisionSchema,
+    execute: (input) => runtime.shopifyCatalogDiffService.diff(input),
+    setExtraHeaders: (c, result) => {
+      c.header('X-Rules-Version', result.output.meta.rules_version);
+      c.header('X-Cache', result.output.meta.cache_hit ? 'HIT' : 'MISS');
+    },
+    extractLogMeta: (result) => ({
+      mode: result.output.meta.mode,
+      latency_ms: result.output.meta.latency_ms,
+    }),
+  });
+
+  // --- Stateless Streamable HTTP MCP Endpoint (/mcp) exposing all 12 tools ---
   app.all('/mcp', rateLimitGuard, async (c) => {
     const requestId = c.get('requestId');
     const bearer = extractBearerKey(c);
+    const idem = c.req.header('idempotency-key')?.trim();
 
     let channel: 'apify' | 'stripe_credit' | 'open_dev' = options.apifyChargeFn ? 'apify' : 'open_dev';
     let stripeRawKey: string | undefined;
@@ -808,7 +887,10 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
       if (!bal.exists) {
         return c.json({ error: 'INVALID_API_KEY' }, 401);
       }
-      if (bal.creditsRemaining < 1) {
+      // A successful check may have used the last credit. Let the per-tool
+      // precheck distinguish a known retry from a new, unfunded operation.
+      if (bal.creditsRemaining < 1 && !(idem && releaseTools.some(t =>
+        runtime.creditLedger.hasDebit(bal.keyHash, prepaidRetryKey(t.mcpName, idem)!)))) {
         return c.json({ error: 'INSUFFICIENT_CREDITS', credits_remaining: 0 }, 402);
       }
       channel = 'stripe_credit';
@@ -863,8 +945,12 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
       discoveryOnly,
       onPreCheckCredits:
         channel === 'stripe_credit' && stripeRawKey
-          ? (creditsPerCall) => {
+          ? (creditsPerCall, toolName) => {
               const bal = runtime.creditLedger.getBalanceByRawKey(stripeRawKey!);
+              const retryKey = prepaidRetryKey(toolName, idem);
+              if (retryKey && bal.exists && runtime.creditLedger.hasDebit(bal.keyHash, retryKey)) {
+                throw new DomainNotFoundError('DUPLICATE_IDEMPOTENCY_KEY', 'Already charged for this idempotency key. No additional debit.', 409);
+              }
               if (!bal.exists || bal.creditsRemaining < creditsPerCall) {
                 throw new InsufficientCreditsError(
                   `Requires ${creditsPerCall} credit(s); remaining balance is ${bal.creditsRemaining}.`,
@@ -880,8 +966,12 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
                 creditsPerCall,
                 requestId,
                 `mcp:${toolName}`,
+                prepaidRetryKey(toolName, idem),
               );
               if (!res.ok) {
+                if (res.reason === 'DUPLICATE_IDEMPOTENCY_KEY') {
+                  throw new DomainNotFoundError(res.reason, 'Already charged for this idempotency key. No additional debit.', 409);
+                }
                 throw new InsufficientCreditsError(
                   `Requires ${creditsPerCall} credit(s); remaining balance is ${res.creditsRemaining}.`,
                 );

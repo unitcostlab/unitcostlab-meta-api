@@ -13,7 +13,7 @@ COPY workbench_kit ./workbench_kit
 RUN npm install --prefix /app/workbench_kit --omit=dev --no-audit --no-fund \
   && mkdir -p /app/data \
   && npm run build \
-  && (node --no-warnings dist/cli/sync-usitc-hts.js --out /app/data/htsus.sqlite || node --no-warnings dist/cli/sync-usitc-hts.js --seed-only --out /app/data/htsus.sqlite)
+  && node --no-warnings dist/cli/sync-usitc-hts.js --full --out /app/data/htsus.sqlite
 
 FROM node:24-slim AS runtime
 

@@ -54,7 +54,8 @@ describe('Certificate evidence decisions', () => {
   });
 
   it('requires the exact device and establishment pairing, independently checks applicant, code, model and issuer', async (t) => {
-    const request = { fda_registration_number: '3013300026', fda_510k_number: 'K193632',
+    // Keep testing the original three-request registration/decision path. UDI is covered independently.
+    const request = { include_udi_lookup: false, fda_registration_number: '3013300026', fda_510k_number: 'K193632',
       fda_product_code: 'DRF', product_model: 'LassoStar', certificate_holder_name: 'Biosense Webster, Inc.' };
     const calls: string[] = [];
     t.mock.method(globalThis, 'fetch', async (raw: string) => {
@@ -102,7 +103,7 @@ describe('Certificate evidence decisions', () => {
         { ...base, supplement_number: '', decision_code: 'APPR' }] :
         [{ k_number: 'DEN170047', applicant: 'Curetis GmbH', decision_code: 'DENG', device_name: 'Unyvero LRT' }] });
     });
-    const pma = await verify({ fda_510k_number: 'P160029', product_model: 'M5066A' });
+    const pma = await verify({ fda_510k_number: 'P160029', product_model: 'M5066A', include_udi_lookup: false });
     assert.equal(pma.fda_verification.k510_status, 'PMA_APPROVED');
     assert.equal(pma.fda_verification.model_check, 'IN_DEVICE_NAME');
     const de = await verify({ fda_510k_number: 'DEN170047' });
@@ -138,7 +139,7 @@ describe('Certificate evidence decisions', () => {
     const out = await verify({ ...CERT_LAB_VERIFY_SEO_METADATA.inputExample, cpsc_lab_id: '1653',
       cpsc_scopes: ['16 CFR 1263','ASTM F963'], fda_registration_number:'3012222222', fda_510k_number:'K260002',
       lab_name: 'CAICT Wireless Laboratory', certificate_holder_name: 'Baoding LYSZD Trade and Business Co., Ltd.',
-      fda_product_code: 'XXX', product_model: 'QZ-11', include_live_fda_lookup:true });
+      fda_product_code: 'XXX', product_model: 'QZ-11', include_live_fda_lookup:true, include_udi_lookup: false });
     assert.equal(out.meta.compacted,true);
     assert.equal(out.lab_and_entity_audit.sanctions_cross_check.status,'SANCTIONED_MATCH_FOUND');
     assert.equal(out.fda_verification.registration_link,'NOT_LISTED');

@@ -1,4 +1,5 @@
 import type { ShippingMode } from './schema.js';
+import { amountCents, percentCents, usd } from './money.js';
 
 export interface CbpFeesRules {
   fiscal_year: string;
@@ -12,6 +13,7 @@ export interface CbpFeesRules {
     suspended_since_cn_hk: string;
   };
   formal_entry_threshold_usd: number;
+  chapter99_threshold_usd: number;
   mpf: {
     formal_rate: number;
     formal_rate_pct: number;
@@ -52,6 +54,7 @@ export interface CbpFeesRules {
       container_40hc_usd: number;
       cbm_per_20ft: number;
       cbm_per_40hc: number;
+      benchmark_payload_kg: number;
     };
   };
 }
@@ -76,23 +79,19 @@ function round2(val: number): number {
 export function evaluateCbpClearance(params: {
   customsValueFobUsd: number;
   shippingMode: ShippingMode;
-  section301Applies: boolean;
-  pgaAgencies: string[];
+  chapter99Applies: boolean;
   rules: CbpFeesRules;
 }): CustomsClearanceResult {
-  const { customsValueFobUsd, shippingMode, section301Applies, pgaAgencies, rules } = params;
+  const { customsValueFobUsd, shippingMode, chapter99Applies, rules } = params;
 
   const triggers: string[] = [];
-  if (customsValueFobUsd >= rules.formal_entry_threshold_usd) {
-    triggers.push('VALUE_GE_2500');
+  if (customsValueFobUsd > rules.formal_entry_threshold_usd) {
+    triggers.push('VALUE_GT_2500');
   }
-  if (section301Applies) {
-    triggers.push('SECTION_301_APPLIES');
-  }
-  for (const agency of pgaAgencies) {
-    if (agency === 'CPSC' || agency === 'FDA' || agency === 'FCC') {
-      triggers.push(`PGA_${agency}_FLAGGED`);
-    }
+  // 19 CFR 143.21(a) uses strict "in excess of" thresholds. An agency
+  // screening flag by itself is not an order from CBP under 143.22.
+  if (chapter99Applies && customsValueFobUsd > rules.chapter99_threshold_usd) {
+    triggers.push('CH99_GT_250');
   }
 
   const entryType: 'FORMAL_ENTRY' | 'INFORMAL_ENTRY' =
@@ -112,7 +111,7 @@ export function evaluateCbpClearance(params: {
       mpfUsd = rules.mpf.formal_max_usd;
       mpfMaxCapTriggered = true;
     } else {
-      mpfUsd = round2(rawMpf);
+      mpfUsd = usd(percentCents(amountCents(customsValueFobUsd), rules.mpf.formal_rate_pct));
     }
   } else {
     mpfUsd = rules.mpf.informal_automated_usd;
@@ -123,7 +122,8 @@ export function evaluateCbpClearance(params: {
     customsValueFobUsd > 0 ? round2((mpfUsd / customsValueFobUsd) * 100) : 0;
 
   const isOcean = rules.hmf.applies_to_modes.includes(shippingMode);
-  const hmfUsd = isOcean ? round2(customsValueFobUsd * rules.hmf.ocean_rate) : 0;
+  const hmfUsd = isOcean && entryType === 'FORMAL_ENTRY'
+    ? usd(percentCents(amountCents(customsValueFobUsd), rules.hmf.ocean_rate_pct)) : 0;
 
   return {
     de_minimis_eligible: false,

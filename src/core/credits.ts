@@ -17,7 +17,13 @@ export interface CreditAccount {
 export interface DebitResult {
   ok: boolean;
   creditsRemaining: number;
-  reason?: 'INVALID_KEY' | 'INSUFFICIENT_CREDITS';
+  reason?: 'INVALID_KEY' | 'INSUFFICIENT_CREDITS' | 'DUPLICATE_IDEMPOTENCY_KEY';
+}
+
+function uniqueDebitId(keyHash: string, idempotencyKey: string): string {
+  // A client-assigned identifier is local to that account. Keep the event
+  // key bounded and outside the legacy debit_ namespace.
+  return 'debit:v2:' + crypto.createHash('sha256').update(keyHash).update(idempotencyKey).digest('hex');
 }
 
 export interface TopupResult {
@@ -628,10 +634,16 @@ export class CreditLedger {
     return this.debitCreditsByRawKey(rawKey, 1, requestId, 'api_debit');
   }
 
+  hasDebit(keyHash: string, idempotencyKey: string): boolean {
+    return Boolean(this.db.prepare(
+      'SELECT 1 FROM credit_events WHERE event_id = ? AND api_key_hash = ? AND delta_credits < 0',
+    ).get(uniqueDebitId(keyHash, idempotencyKey), keyHash));
+  }
+
   /**
    * Atomically debit N credits AFTER a successful HTTP 200 / MCP response is built.
    */
-  debitCreditsByRawKey(rawKey: string, credits: number, requestId: string, source = 'api_debit'): DebitResult {
+  debitCreditsByRawKey(rawKey: string, credits: number, requestId: string, source = 'api_debit', idempotencyKey?: string): DebitResult {
     const amount = Math.max(1, Math.floor(credits));
     const keyHash = hashApiKey(rawKey);
     const now = new Date().toISOString();
@@ -644,6 +656,11 @@ export class CreditLedger {
       if (!row) {
         this.db.exec('ROLLBACK');
         return { ok: false, creditsRemaining: 0, reason: 'INVALID_KEY' };
+      }
+      // Recheck under the write lock for overlapping retries.
+      if (idempotencyKey && this.hasDebit(keyHash, idempotencyKey)) {
+        this.db.exec('ROLLBACK');
+        return { ok: false, creditsRemaining: Number(row.credits_remaining), reason: 'DUPLICATE_IDEMPOTENCY_KEY' };
       }
       if (Number(row.credits_remaining) < amount) {
         this.db.exec('ROLLBACK');
@@ -660,7 +677,7 @@ export class CreditLedger {
         )
         .run(amount, amount, now, keyHash, amount);
 
-      const debitEventId = `debit_${requestId}_${crypto.randomUUID().slice(0, 8)}`;
+      const debitEventId = idempotencyKey ? uniqueDebitId(keyHash, idempotencyKey) : `debit_${requestId}_${crypto.randomUUID().slice(0, 8)}`;
       this.db
         .prepare(
           `INSERT INTO credit_events (event_id, api_key_hash, delta_credits, source, amount_usd, created_at)

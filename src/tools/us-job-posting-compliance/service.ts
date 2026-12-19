@@ -1,3 +1,4 @@
+import { bytes, compactPosting, RESPONSE_LIMIT } from './compact.js';
 import { evaluateUsJobPostingCompliance, type UsPayTransparencyRules } from './engine.js';
 import type {
   UsJobPostingComplianceInput,
@@ -11,7 +12,7 @@ export interface UsJobPostingComplianceExecutionResult {
 }
 
 const DISCLAIMER =
-  'Deterministic compliance pre-check & cross-channel diff only — not legal advice. Public postings cannot be declared unlawful without verified employer headcount, reporting nexus, and posting authorization facts.';
+  'Screening only, not legal advice. Verify employer facts and statutory exceptions.';
 
 export class UsJobPostingComplianceService {
   private readonly rules: UsPayTransparencyRules;
@@ -25,13 +26,16 @@ export class UsJobPostingComplianceService {
     const evaluated = evaluateUsJobPostingCompliance(input, this.rules);
     const latencyMs = Math.max(1, Math.round(performance.now() - startMs));
 
-    const output: UsJobPostingComplianceOutput = {
+    const full: UsJobPostingComplianceOutput = {
       meta: {
         schema_version: '1.0',
         rules_version: this.rules.version,
         as_of_date: evaluated.as_of_date,
         latency_ms: latencyMs,
       },
+      release_gate: evaluated.release_gate,
+      ...(evaluated.normalized_source_pay ? { normalized_source_pay: evaluated.normalized_source_pay } : {}),
+      ...(evaluated.il_notice ? { il_notice: evaluated.il_notice } : {}),
       verdict: evaluated.verdict,
       risk_level: evaluated.risk_level,
       jurisdiction_matrix: evaluated.jurisdiction_matrix,
@@ -42,7 +46,9 @@ export class UsJobPostingComplianceService {
       disclaimer: DISCLAIMER,
     };
 
-    const responseBytes = Buffer.byteLength(JSON.stringify(output), 'utf8');
+    const size = bytes(full);
+    const output = size > RESPONSE_LIMIT ? compactPosting(input, full) : full;
+    const responseBytes = output === full ? size : bytes(output);
     return {
       output,
       upstreamCostUsd: 0,

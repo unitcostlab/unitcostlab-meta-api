@@ -1,6 +1,7 @@
 import type { AppConfig } from '../../config.js';
 import type { BoundedTtlCache } from '../../core/cache.js';
 import type { CpscLabSnapshot } from './cpsc-labs.js';
+import { lookupDeviceEvidence } from './device-evidence.js';
 import type { SanctionsStore } from '../china-supplier-audit/sanctions-store.js';
 import {
   compileCertLabRules,
@@ -32,7 +33,7 @@ export interface CertLabVerifyExecutionResult {
   responseBytes: number;
 }
 
-const DISCLAIMER = 'Screen only. Confirm original records and model before payment.';
+const DISCLAIMER = 'Screening only. Confirm original records, parties and scope.';
 
 // Preserve all typed decisions, scope indices and evidence dates. Trim display text before secondary links.
 function fitResponse(out: CertLabVerifyOutput): number {
@@ -43,6 +44,7 @@ function fitResponse(out: CertLabVerifyOutput): number {
   const fda = out.fda_verification, audit = out.lab_and_entity_audit;
   fda.establishment_types = [];
   fda.listed_products_sample = [];
+  delete out.manual_verification_links.fda_udi;
   const shorten = (value: string, max: number) => {
     const chars = Array.from(value);
     return chars.length > max ? chars.slice(0, max).join('') + '…' : value;
@@ -57,8 +59,11 @@ function fitResponse(out: CertLabVerifyOutput): number {
   out.ul_verification.summary = '';
   out.fcc_verification.summary = '';
   audit.manufacturer_mismatch.note = '';
-  out.actionable_checklist = ['Resolve flagged records with issuer before payment.'];
+  out.actionable_checklist = [out.fda_verification.recall?.notice
+    ? 'Hold and verify FDA notice, DI and lot.'
+    : 'Resolve flagged records with issuer before payment.'];
   delete out.manual_verification_links.fcc_test_firms;
+  delete out.manual_verification_links.fda_recall;
   const concise = bytes();
   if (concise <= 3072) return concise;
   // Keep every flag. Typed FDA fields and source dates survive even when display names must be elided.
@@ -71,6 +76,10 @@ function fitResponse(out: CertLabVerifyOutput): number {
     if (bytes() > 3072) {
       out.manual_verification_links = {};
       out.disclaimer = 'Screen only.';
+      if (bytes() > 3072) {
+        // Detailed per-source outcomes remain in the typed blocks.
+        out.red_flags = ['Multiple findings. See FDA, FCC, UL, lab and entity statuses.'];
+      }
     }
   }
   const final = bytes();
@@ -93,22 +102,26 @@ export class CertLabVerifyService {
 
     let liveFdaReg = null;
     let liveFda510k = null;
+    let deviceEvidence = null;
     let fdaCacheHit = false;
 
     const premarket = input.fda_510k_number?.startsWith('BK') ? undefined : input.fda_510k_number;
     if (input.cpsc_lab_id && !this.deps.cpscLabs) throw new Error('CPSC lab snapshot unavailable.');
     if (input.include_live_fda_lookup && (input.fda_registration_number || premarket)) {
-      const fdaLookup = await lookupOpenFdaWithCache({
-        registrationNumber: input.fda_registration_number,
-        kNumber: premarket,
-        cache: fdaCache,
-        timeoutMs: config.certVerify.fdaTimeoutMs,
-        regFetcher: fdaRegFetcher,
-        k510Fetcher: fda510kFetcher,
-      });
+      const timeoutMs = config.certVerify.fdaTimeoutMs;
+      const [fdaLookup, deviceLookup] = await Promise.all([
+        lookupOpenFdaWithCache({
+          registrationNumber: input.fda_registration_number, kNumber: premarket, cache: fdaCache, timeoutMs,
+          regFetcher: fdaRegFetcher, k510Fetcher: fda510kFetcher,
+        }),
+        lookupDeviceEvidence(input, fdaCache, timeoutMs).catch(() => {
+          throw new Error('Official openFDA API temporarily unavailable for UDI or recalls (zero charge, retry shortly).');
+        }),
+      ]);
       liveFdaReg = fdaLookup.registration;
       liveFda510k = fdaLookup.k510;
-      fdaCacheHit = fdaLookup.cacheHit;
+      deviceEvidence = deviceLookup?.decision ?? null;
+      fdaCacheHit = fdaLookup.cacheHit && (deviceLookup?.cacheHit ?? true);
     }
 
     const evaluated = evaluateCertLabForensics({
@@ -118,6 +131,7 @@ export class CertLabVerifyService {
       sanctionsStore,
       liveFdaReg,
       liveFda510k,
+      deviceEvidence,
     });
 
     const latencyMs = Math.max(1, Math.round(performance.now() - startMs));

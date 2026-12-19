@@ -4,7 +4,9 @@ import type { BoundedTtlCache } from '../../core/cache.js';
 import { RequestCostGuard, type UpstreamPricingModel } from '../../core/cost-guard.js';
 import { normalizeEntityName, type SanctionsStore } from './sanctions-store.js';
 import { configuredTradeSignals, type TradeSignalFetcher } from './trade-signals.js';
-import type { ChinaSupplierAuditInput, ChinaSupplierAuditOutput, Party, SanctionsHit, TradeSignals } from './schema.js';
+import { RegistrationLookup, type RegistrationCheck, type RegistrationFetcher } from './registration.js';
+import { loadControls, TradeControlIndex, type PartyEvidence } from './trade-controls.js';
+import type { ChinaSupplierAuditInput, ChinaSupplierAuditOutput, OwnerRole, Party, SanctionsHit, TradeSignals } from './schema.js';
 import { verifyChinaUscc } from './uscc.js';
 
 export interface SignalRule {
@@ -52,6 +54,7 @@ export interface ChinaSupplierAuditServiceDeps {
   auditCache: BoundedTtlCache<ExternalTradeLookupResult>;
   externalTradeFetcher?: ExternalTradeFetcher;
   tradeSignalFetcher?: TradeSignalFetcher;
+  registrationFetcher?: RegistrationFetcher;
 }
 
 export interface ChinaSupplierAuditExecutionResult {
@@ -127,9 +130,13 @@ export class ChinaSupplierAuditService {
   private readonly compiled: CompiledSupplierRules;
   private readonly externalTradeFetcher?: ExternalTradeFetcher;
   private readonly tradeSignalFetcher?: TradeSignalFetcher;
+  private readonly registration: RegistrationLookup;
+  readonly controls: TradeControlIndex;
 
   constructor(deps: ChinaSupplierAuditServiceDeps) {
     this.deps = deps;
+    this.registration = new RegistrationLookup(deps.registrationFetcher);
+    this.controls = new TradeControlIndex(loadControls(deps.config.rulesDir));
     this.compiled = {
       raw: deps.supplierRules,
       factorySignals: deps.supplierRules.factory_positive_signals.map((s) => ({
@@ -155,24 +162,61 @@ export class ChinaSupplierAuditService {
   async audit(input: ChinaSupplierAuditInput): Promise<ChinaSupplierAuditExecutionResult> {
     const startMs = performance.now();
     const { config, sanctionsStore } = this.deps;
-    const costGuard = new RequestCostGuard(config.supplierAudit.maxUpstreamCostUsd, config.supplierAudit.priceUsd);
+    // 24 credits at the lowest current pack price ($199 / 25,200 credits).
+    const packCeiling = Math.floor(24 * 199 / 25200 * 0.25 * 1e6) / 1e6;
+    const costGuard = new RequestCostGuard(Math.min(packCeiling, config.supplierAudit.maxUpstreamCostUsd), config.supplierAudit.priceUsd);
 
     const redFlags: string[] = [];
-    const sources = ['DHS UFLPA', 'OFAC SDN organizations'];
+    const sources = ['DHS UFLPA', 'OFAC SDN organizations', 'Trade.gov EL/MEU/UVL/DPL/CMIC'];
     const uscc = verifyChinaUscc(input.uscc, this.compiled.raw.uscc_registration_authorities, this.compiled.raw.uscc_entity_types_amr);
     if (uscc.provided) sources.push('GB 32100');
-    const screen = screenParties(input, sanctionsStore);
+    const parties = purchaseParties(input);
+    const seller = parties[0]!;
+    let screen = screenParties(parties, sanctionsStore);
+    let registration: RegistrationCheck | undefined;
+    if (input.verify_registration && input.uscc) {
+      if (screen.exact_parties.length) registration = { status: 'SKIPPED_STOP' };
+      else {
+        const check = await this.registration.check(input.uscc, seller.names);
+        registration = check.result;
+        sources.push('GLEIF LEI');
+        // Screen both the submitted party and the subject of the submitted ID.
+        // Never replace an asserted name or treat a translation as proof of ownership.
+        seller.names = [...new Set([...seller.names, ...check.names])];
+        screen = screenParties(parties, sanctionsStore);
+      }
+    }
+    const registrationIssue = registration && registration.status !== 'MATCHED' && registration.status !== 'SKIPPED_STOP';
+    const ownership = screenOwners(input.owners, sanctionsStore);
+    const ownerIssue = !!ownership && ownership.status !== 'NO_DIRECT_HIT';
+    const owners: PartyEvidence[] = (input.owners ?? []).map((o, i) => ({ role: `owner_${i + 1}`, names: [o.name], uscc: o.uscc }));
+    const controls = this.controls.screen([...parties, ...owners], input.city_or_address);
+    const controlHit = controls.status === 'REVIEW';
     const stop = screen.exact_parties.length > 0;
     const possible = screen.review_parties.length > 0;
-    const different = otherPartyNames(input);
+    const verifiedNames = registration?.status === 'MATCHED' ? seller.names : [input.supplier_name, input.supplier_name_en ?? ''];
+    const different = parties.slice(1).filter(p => !verifiedNames.some(n =>
+      normalizeEntityName(n) === normalizeEntityName(p.names[0]!))).map(p => p.role);
+    const conflicts = parties.slice(1).filter(p => p.uscc && (
+      verifyChinaUscc(p.uscc, {}, {}).checksum_valid !== true ||
+      (input.uscc && (p.uscc === input.uscc) === different.includes(p.role))
+    )).map(p => p.role);
     const payeeConflict = different.includes('beneficiary');
     const invalid = uscc.checksum_valid === false;
-    const limited = screen.status === 'LIMITED_COVERAGE' || screen.refresh_required;
+    const limited = screen.status === 'LIMITED_COVERAGE' || screen.refresh_required || controls.refresh_required
+      || controls.status === 'LIMITED_COVERAGE';
 
     if (screen.uflpa_hit) redFlags.push('DHS entity match. Hold import and trace the supply chain.');
     if (screen.ofac_sdn_hit) redFlags.push('OFAC name or USCC match. Freeze onboarding for identity review.');
     if (possible) redFlags.push('Possible match only. Compare identifiers, jurisdiction and address.');
     if (invalid) redFlags.push('Invalid USCC. Reconcile license with registry.');
+    if (conflicts.length) redFlags.push('Role ID invalid or inconsistent with the stated legal names.');
+    if (registrationIssue) redFlags.push('LEI evidence does not confirm every stated seller name. Check GSXT.');
+    if (ownership?.status === 'POTENTIAL_50_PERCENT') redFlags.push('Possible aggregate OFAC 50% exposure. Confirm ownership and blocked status.');
+    else if (ownerIssue) redFlags.push('Resolve corporate owners and indirect interests before payment.');
+    if (controls.hits.some(h => h.list !== 'CMIC')) redFlags.push('BIS match. Check identity, EAR scope, end user and license conditions.');
+    if (controls.hits.some(h => h.list === 'CMIC')) redFlags.push('Non-SDN CMIC securities restriction. Review transaction scope separately.');
+    if (controls.refresh_required) redFlags.push('Refresh Trade.gov lists before relying on results.');
     if (payeeConflict) redFlags.push('Different payee. Confirm authority by independent callback.');
     if (different.includes('exporter') && input.claimed_direct_us_exports) redFlags.push('Different shipper conflicts with direct export claim.');
 
@@ -186,7 +230,7 @@ export class ChinaSupplierAuditService {
     }
 
     // Do not send party details or buy enrichment when an identity issue already warrants a hold.
-    const blocked = stop || possible || invalid || payeeConflict;
+    const blocked = stop || possible || invalid || payeeConflict || !!conflicts.length || !!registrationIssue || ownerIssue || controlHit;
     const trade = await this.resolveTrade(input, costGuard, sources, blocked);
     if (stop) trade.status = 'sanctioned_block';
     const count = trade.direct_us_bol_count;
@@ -200,7 +244,13 @@ export class ChinaSupplierAuditService {
     let next = 'Verify registry, ownership, payee and the original B/L before deposit.';
     if (different.length) next = 'Obtain a signed agency agreement linking seller, exporter, factory and payee to this invoice.';
     if (limited) next = 'Recheck current lists with English legal names and ownership records.';
+    if (controlHit) next = controls.review?.some(s => !s.endsWith(':CMIC'))
+      ? 'Review BIS entries, item jurisdiction, destination, end use and any license or statement required.'
+      : 'Review the non-SDN securities restriction separately from the goods purchase.';
+    if (registrationIssue) next = 'Obtain a current GSXT extract and reconcile both legal names and USCC. LEI coverage is partial.';
+    if (ownerIssue) next = 'Confirm each owner, aggregate direct and indirect blocked interests, and review with sanctions counsel.';
     if (payeeConflict) next = 'Hold wire. Confirm payee via a known phone number and obtain a signed collection mandate.';
+    if (conflicts.length) next = 'Hold wire. Compare licenses, contract and payee IDs via an independent callback.';
     if (invalid) next = 'Request a fresh license and validate the USCC in GSXT before payment.';
     if (possible) next = 'Disambiguate list candidates using registered address and government identifiers.';
     if (stop) next = 'Stop onboarding. Resolve listed parties and IDs with a sanctions specialist.';
@@ -222,9 +272,12 @@ export class ChinaSupplierAuditService {
       verdict: stop ? 'DO_NOT_TRANSACT_SANCTIONED' : highRisk ? 'HIGH_RISK_INVESTIGATE'
         : lowRisk ? 'LOW_RISK_VERIFIED_SIGNALS' : 'PROCEED_WITH_R13_VERIFICATION',
       sanctions_screening: screen,
+      trade_controls: controls,
+      ...(registration ? { registration_check: registration } : {}),
+      ...(ownership ? { ownership_review: ownership } : {}),
       payment_review: {
         action: stop ? 'STOP' : highRisk || limited || different.length ? 'HOLD' : 'VERIFY_BEFORE_PAYMENT',
-        different_names: different, next_step: next,
+        different_names: different, ...(conflicts.length ? { conflicting_ids: conflicts } : {}), next_step: next,
       },
       uscc_verification: uscc,
       entity_profile: profile,
@@ -342,17 +395,48 @@ export class ChinaSupplierAuditService {
   }
 }
 
-const relatedParties = (input: ChinaSupplierAuditInput): [Party, string | undefined][] => [
-  ['beneficiary', input.beneficiary_name], ['exporter', input.exporter_name], ['manufacturer', input.manufacturer_name],
-];
+type PurchaseParty = PartyEvidence & { role: Party };
 
-function otherPartyNames(input: ChinaSupplierAuditInput): Party[] {
-  const seller = [input.supplier_name, input.supplier_name_en ?? ''].map(normalizeEntityName);
-  return relatedParties(input).filter(([, name]) => name && !seller.includes(normalizeEntityName(name))).map(([role]) => role);
+function purchaseParties(input: ChinaSupplierAuditInput): PurchaseParty[] {
+  const names = [...new Set([input.supplier_name, input.supplier_name_en].filter((s): s is string => !!s))];
+  const parties: PurchaseParty[] = [{ role: 'supplier', names, uscc: input.uscc }];
+  for (const role of ['beneficiary', 'exporter', 'manufacturer'] as const) {
+    const name = input[`${role}_name`];
+    if (name) parties.push({ role, names: [name], uscc: input[`${role}_uscc`] });
+  }
+  return parties;
 }
 
-function screenParties(input: ChinaSupplierAuditInput, store: SanctionsStore): ChinaSupplierAuditOutput['sanctions_screening'] {
-  const seller = [...new Set([input.supplier_name, input.supplier_name_en].filter((s): s is string => !!s))];
+// OFAC FAQ 398/401. Only exact SDN organization candidates count. Names alone
+// cannot establish identity. With ambiguous aliases do not publish a false sum.
+function screenOwners(owners: ChinaSupplierAuditInput['owners'], store: SanctionsStore): ChinaSupplierAuditOutput['ownership_review'] {
+  if (!owners) return;
+  const candidates: NonNullable<ChinaSupplierAuditOutput['ownership_review']>['candidates'] = [];
+  let disclosed = 0, potential = 0, ambiguous = false, limited = false;
+  const seen = new Set<string>();
+  owners.forEach((owner, i) => {
+    const party: OwnerRole = ('owner_' + (i + 1)) as OwnerRole;
+    const share = Math.round(owner.share_pct * 100);
+    disclosed += share;
+    const records = store.screen([owner.name], owner.uscc);
+    const exact = records.filter(h => h.list === 'OFAC_SDN' && h.match_type !== 'FUZZY_TOKEN_OVERLAP');
+    if (!/[a-z]{2}/i.test(owner.name) || /\p{Script=Han}/u.test(owner.name)) limited = true;
+    const first = exact[0] ?? records[0];
+    if (first) candidates.push({ party, id: first.id, basis: first.match_type });
+    if (!exact.length) return;
+    if (exact.length > 1 || seen.has(exact[0]!.id)) ambiguous = true;
+    seen.add(exact[0]!.id);
+    potential += share;
+  });
+  return {
+    status: !ambiguous && potential >= 5000 ? 'POTENTIAL_50_PERCENT'
+      : candidates.length ? 'REVIEW' : limited || disclosed < 10_000 ? 'LIMITED_COVERAGE' : 'NO_DIRECT_HIT',
+    disclosed_pct: disclosed / 100, potential_sdn_pct: ambiguous ? null : potential / 100, candidates,
+    scope: 'Direct companies only. Verify identities, individuals and indirect interests.',
+  };
+}
+
+function screenParties(parties: PurchaseParty[], store: SanctionsStore): ChinaSupplierAuditOutput['sanctions_screening'] {
   const hits: SanctionsHit[] = [];
   const exact: Party[] = [], review: Party[] = [];
   const queries: string[] = [];
@@ -367,8 +451,7 @@ function screenParties(input: ChinaSupplierAuditInput, store: SanctionsStore): C
       hits.push(...records.map(h => ({ ...h, party })));
     }
   };
-  check('supplier', seller, input.uscc);
-  for (const [party, name] of relatedParties(input)) if (name) check(party, [name]);
+  for (const { role, names, uscc } of parties) check(role, names, uscc);
   const age = Date.now() - Date.parse(store.syncedAt);
   const stale = !Number.isFinite(age) || age > 7 * 86400_000 || age < -86400_000;
   hits.sort((a, b) => b.match_score - a.match_score);
@@ -385,7 +468,7 @@ function screenParties(input: ChinaSupplierAuditInput, store: SanctionsStore): C
       : review.length ? 'Token similarity only. Identity unresolved.'
       : stale ? 'Snapshot older than seven days or undated. Refresh before relying on it.'
       : limited ? 'Partial native-name coverage. Supply English names for all parties.'
-      : 'No listed organization matched. Parent ownership and individuals not checked.',
+      : 'No direct party match. Indirect ownership and individuals not checked.',
   };
 }
 
@@ -393,25 +476,69 @@ function screenParties(input: ChinaSupplierAuditInput, store: SanctionsStore): C
 // Remove duplicated input and secondary narrative before cutting evidence.
 function compact(out: ChinaSupplierAuditOutput): number {
   const bytes = () => Buffer.byteLength(JSON.stringify(out));
-  const screen = out.sanctions_screening;
-  const profile = out.entity_profile;
+  const screen = out.sanctions_screening, controls = out.trade_controls;
+  const owners = out.ownership_review, trade = out.export_verification;
   let size = bytes();
   if (size <= 3072) return size;
   out.meta.compacted = true;
   screen.screened_queries = [];
-  profile.industrial_belt_match.note = '';
+  out.entity_profile.industrial_belt_match.note = '';
   for (const hit of screen.hits) {
     hit.matched_name = [...hit.matched_name].slice(0, 65).join('');
     hit.remarks_short = '';
   }
+  for (const hit of controls.hits) delete hit.name;
   size = bytes();
-  while (size > 3072 && screen.hits.length > 1) {
-    screen.hits.pop();
+  if (size > 3072) {
+    // Summarize each affected role before trimming duplicated citations.
+    if (screen.hits.length > 1) {
+      const first = new Map<string, string>();
+      for (const h of screen.hits) {
+        const role = h.party + ':' + h.list;
+        if (!first.has(role)) first.set(role, h.party + ':' + h.id);
+      }
+      screen.matched_refs = [...first.values()];
+      screen.hits.length = 1;
+    }
+    if (controls.hits.length > 1) controls.hits.length = 1;
+    trade.r13_verification_checklist = trade.r13_verification_checklist.slice(0, 3);
+    screen.note = screen.exact_parties.length ? 'Confirm listed identities.' : 'Confirm all names and ownership.';
+    out.uscc_verification.note = 'Structural check only.';
+    out.disclaimer = 'Screening only. Verify independently.';
     size = bytes();
   }
   if (size > 3072) {
-    profile.matched_signals = [];
-    out.export_verification.r13_verification_checklist = [];
+    out.entity_profile.matched_signals = [];
+    trade.r13_verification_checklist = [];
+    trade.r13_anti_false_negative_note = trade.status === 'identity_review_pending' || trade.status === 'sanctioned_block'
+      ? 'Resolve parties first.' : 'Check original B/L.';
+    if (owners) {
+      owners.scope = 'Direct companies only.';
+      if (owners.candidates.length > 1) {
+        owners.candidate_refs = owners.candidates.map(h => h.party.slice(6) + ':' + h.id + ':' + h.basis.replace('EXACT_', ''));
+        owners.candidates = [];
+      }
+    }
+    out.red_flags = out.red_flags.slice(0, 2);
+    size = bytes();
+  }
+  if (size > 3072) {
+    if (out.registration_check) delete out.registration_check.legal_name;
+    if (screen.hits[0]) screen.hits[0].matched_name = [...screen.hits[0].matched_name].slice(0, 24).join('');
+    out.data_sources_used = ['DHS/OFAC/CSL', ...(out.registration_check?.as_of ? ['GLEIF'] : [])];
+    if (owners?.candidate_refs) owners.candidate_refs = owners.candidate_refs.map(x => x.split(':', 2).join(':'));
+    out.red_flags = [out.payment_review.action === 'STOP' ? 'Resolve listed parties first.' : 'Review flags before payment.'];
+    size = bytes();
+  }
+  if (size > 3072) {
+    out.uscc_verification.entity_type = null;
+    out.uscc_verification.registration_authority = null;
+    if (screen.hits[0]) {
+      screen.hits[0].matched_name = '';
+      screen.hits[0].program = screen.hits[0].program.slice(0, 24);
+    }
+    screen.note = '';
+    trade.r13_anti_false_negative_note = '';
     size = bytes();
   }
   if (size > 3072) throw new Error('Unable to encode compact supplier evidence. No charge.');

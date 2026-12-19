@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { AppConfig } from '../../config.js';
 import type { BoundedTtlCache } from '../../core/cache.js';
 import { RequestCostGuard } from '../../core/cost-guard.js';
-import { evaluateCbpClearance, type CbpFeesRules } from './cbp-engine.js';
+import type { CbpFeesRules } from './cbp-engine.js';
 import {
   createOpenAiCompatClassifier,
   type ClassificationPick,
@@ -14,9 +14,13 @@ import {
   type CpscRecallSummary,
   type PgaTriggerRules,
 } from './compliance-engine.js';
-import { evaluateDutyStack, type Chapter99Rules } from './duty-engine.js';
+import { DutyBasisError, evaluateDutyStack, type Chapter99Rules, type DutyStackResult } from './duty-engine.js';
 import type { HtsRecord, HtsStore } from './hts-store.js';
-import { evaluateLogistics } from './logistics-engine.js';
+import { amountCents, AmountPrecisionError, usd } from './money.js';
+import { evaluateQuote } from './quote-engine.js';
+import { compactQuote } from './compact.js';
+import { productHint } from './sourcing.js';
+import { normalizeHtsDigits } from './schema.js';
 import {
   compileTradeRemedyRules,
   evaluateTradeRemedyRadar,
@@ -45,6 +49,44 @@ export class DomainNotFoundError extends Error {
   }
 }
 
+// Short codes are usable only when every candidate has the same duty treatment.
+export function resolveKnownCode(htsStore: HtsStore, code: string, dutyFor: (record: HtsRecord) => DutyStackResult) {
+  const found = htsStore.findByCode(code);
+  if (!found) {
+    throw new DomainNotFoundError(
+      'HTS_NOT_FOUND',
+      `HTS code "${code}" was not found in ${htsStore.meta.releaseName}. Verify the 6/8/10-digit code or supply product_description.`,
+      400,
+    );
+  }
+  let primaryRecord = found.record;
+  let confidence = 1;
+  let alternativeRecords: HtsRecord[] = [];
+  const digits = normalizeHtsDigits(code);
+  if (digits.length < 10) {
+    const leaves = htsStore.findDescendants(digits);
+    const variants = new Set(leaves.map((line) => {
+      try {
+        const d = dutyFor(line);
+        return [line.general, d.section_301_list_heading, d.section_301_forced_labor_heading, d.section_232_heading, d.warnings].join('|');
+      } catch (err) {
+        if (err instanceof DutyBasisError) return err.code + line.general;
+        throw err;
+      }
+    }));
+    if (leaves.length > 32 || variants.size > 1) {
+      const options = leaves.slice(0, 3).map((l) => `${l.htsno} (${l.general.slice(0, 32)})`).join(', ');
+      throw new DomainNotFoundError('HTS_AMBIGUOUS', `Supply the exact 10-digit HTS. This branch needs more detail. Examples: ${options}.`);
+    }
+    if (leaves.length) primaryRecord = leaves[0]!;
+    if (leaves.length !== 1) {
+      alternativeRecords = leaves.slice(1, 3);
+    }
+    confidence = leaves.length === 1 ? 0.92 : 0.7;
+  }
+  return { primaryRecord, confidence, alternativeRecords };
+}
+
 export interface LandedCostServiceDeps {
   config: AppConfig;
   htsStore: HtsStore;
@@ -66,7 +108,7 @@ export interface LandedCostExecutionResult {
 }
 
 const DISCLAIMER =
-  'Deterministic estimate from USITC HTSUS, CBP FY2027 fees & ITA AD/CVD/UFLPA snapshot; confirm binding scope & ruling with CBP/ITA.';
+  'USITC + CBP FY2027 estimate. Excludes AD/CVD. Verify classification and special duties with a broker.';
 
 function round2(val: number): number {
   return Math.round((val + Number.EPSILON) * 100) / 100;
@@ -144,7 +186,9 @@ function evaluateTransitTariffRisk(params: {
   shippingMode: ShippingMode;
   effectiveTotalDutyPct: number;
   section301ForcedLaborPct: number;
-  section301ListPct: number;
+  exclusion?: DutyStackResult['section_301_exclusion'];
+  reviewExclusion: boolean;
+  lastExclusionEntry: string;
   hasCpscAgency: boolean;
   forcedLaborEffectiveFrom: string;
 }): TransitTariffRisk | undefined {
@@ -165,13 +209,10 @@ function evaluateTransitTariffRisk(params: {
   let maxPct = params.effectiveTotalDutyPct;
 
   // 1. July 24, 2026 Section 301 Forced Labor (+12.5% 9903.05.31/43) transition window
-  if (crossesOrNear(params.forcedLaborEffectiveFrom, 14)) {
-    const flDelta = params.section301ForcedLaborPct > 0 ? params.section301ForcedLaborPct : 12.5;
-    if (entryDateUsed < params.forcedLaborEffectiveFrom) {
-      maxPct = round2(maxPct + flDelta);
-    } else {
-      minPct = round2(Math.max(0, minPct - flDelta));
-    }
+  if (params.section301ForcedLaborPct > 0 && crossesOrNear(params.forcedLaborEffectiveFrom, 14)) {
+    // Base estimate always uses the displayed schedule. Only the additional
+    // rate in that estimate is exposed, never another 12.5 points on top.
+    minPct = round2(Math.max(0, minPct - params.section301ForcedLaborPct));
     alerts.push({
       event_date: params.forcedLaborEffectiveFrom,
       code: 'SEC301_FORCED_LABOR_WINDOW',
@@ -206,16 +247,22 @@ function evaluateTransitTariffRisk(params: {
 
   // 4. Year-end 2026-12-31 / 2027-01-01 HTSUS revision & Section 301 exclusion renewal cliff
   if (crossesOrNear('2026-12-31', 21) || crossesOrNear('2027-01-01', 21)) {
-    const potentialSwing = params.section301ListPct === 0 ? 7.5 : 0;
-    if (potentialSwing > 0) {
-      maxPct = round2(maxPct + potentialSwing);
-    }
+    // A calendar change alone is not evidence for a 7.5 point duty increase.
     alerts.push({
       event_date: '2027-01-01',
       code: 'YEAR_END_HTSUS_AND_EXCLUSION_CLIFF',
       severity: 'MEDIUM',
       summary:
         'Entry near 2026-12-31/2027-01-01 crosses annual USITC HTSUS statistical updates and USTR Section 301 exclusion review windows; transit delays can alter applicable duty.',
+    });
+  }
+
+  if ((params.exclusion || params.reviewExclusion) && entryDateUsed >= addDaysIso(params.lastExclusionEntry, -14)) {
+    const expires = addDaysIso(params.lastExclusionEntry, 1);
+    if (params.exclusion) maxPct = Number((maxPct + params.exclusion.rate_pct).toFixed(4));
+    alerts.push({
+      event_date: expires, code: 'SEC301_EXCLUSION_EXPIRY', severity: 'HIGH',
+      summary: `9903.88.69/70 scheduled to expire after ${params.lastExclusionEntry} ET. Recheck USTR before entry.`,
     });
   }
 
@@ -241,6 +288,34 @@ function evaluateTransitTariffRisk(params: {
   };
 }
 
+const SHORT_LABELS: Record<string, string> = {
+  '9503000071': 'Toys, under 3 years',
+  '9503000073': 'Toys, 3 to 12 years',
+  '9503000090': 'Other toys or recreational models, outside child lines',
+  '4911912040': 'Printed images, lithographs on paper up to 0.51 mm',
+  '4911913000': 'Lithographs on paper over 0.51 mm',
+  '4911914040': 'Other printed pictures, designs or photographs',
+  '3926909989': 'Other articles of plastics',
+  '3926400090': 'Other plastic statuettes or ornaments',
+  '8507600090': 'Other lithium-ion accumulators',
+  '9617001000': 'Vacuum vessels up to 1 L',
+  '9617003000': 'Vacuum vessels over 1 L up to 2 L',
+  '9617004000': 'Vacuum vessels over 2 L',
+  '7323930080': 'Other stainless-steel household articles',
+  '7326908688': 'Other articles of iron or steel',
+  '6307909891': 'Other made-up textile articles',
+  '8473305100': 'Other computer accessories, no CRT',
+};
+
+function shortDescription(record: HtsRecord): string {
+  if (SHORT_LABELS[record.hts_digits]) return SHORT_LABELS[record.hts_digits]!;
+  if (!/^other[:.]?$/i.test(record.description)) return record.description.slice(0, 92);
+  const parts = record.full_description.split(' | ')[0]!.split(' > ');
+  const meaningful = parts.filter((part) => !/^other[:.]?$/i.test(part));
+  const detail = meaningful.at(-1) || record.description;
+  return detail.slice(0, 92);
+}
+
 function buildClassificationCacheKey(params: {
   description: string;
   materialFlags: string[];
@@ -257,6 +332,7 @@ function buildClassificationCacheKey(params: {
 export class CnUsLandedCostService {
   private readonly deps: LandedCostServiceDeps;
   private readonly classifier: LlmClassifierFn;
+  private readonly pendingClassifications = new Map<string, Promise<ClassificationPick>>();
   private readonly compiledTradeRemedy: CompiledTradeRemedyRules | null;
 
   constructor(deps: LandedCostServiceDeps) {
@@ -268,9 +344,23 @@ export class CnUsLandedCostService {
   async calculate(input: CnUsLandedCostInput): Promise<LandedCostExecutionResult> {
     const startMs = performance.now();
     const { config, htsStore, chapter99Rules, cbpRules, pgaRules, classificationCache, recallCache } = this.deps;
-    const costGuard = new RequestCostGuard(config.maxRequestUpstreamCostUsd, config.endpointPriceUsd);
+    // Only Mode B can incur variable provider spend. Keep its documented
+    // $0.005 ceiling even when the installation permits a larger total.
+    const costGuard = new RequestCostGuard(Math.min(config.maxRequestUpstreamCostUsd, 0.005), config.endpointPriceUsd);
 
     const origin = input.origin_country as 'CN' | 'HK';
+    if (htsStore.meta.releaseName !== chapter99Rules.release) {
+      throw new DomainNotFoundError('TARIFF_VERSION_MISMATCH', 'Commodity schedule and Chapter 99 index must use the same revision.', 503);
+    }
+    const warnings = new Set<string>();
+    if (/seed/i.test(htsStore.meta.source)) warnings.add('SEED_SCHEDULE');
+    const fobCents = amountCents(input.unit_fob_usd, input.quantity);
+    const customsValueFobUsd = usd(fobCents);
+    const dutyFor = (record: HtsRecord) => evaluateDutyStack({
+      record, originCountry: origin, quantity: input.quantity, fobCents,
+      netKg: input.net_weight_kg, metalWeightPct: input.metal_weight_pct, rules: chapter99Rules,
+      informationalMaterial: input.informational_material,
+    });
     let primaryRecord: HtsRecord;
     let confidence = 1.0;
     let executionMode: CnUsLandedCostOutput['meta']['execution_mode'] = 'deterministic_hts';
@@ -279,20 +369,13 @@ export class CnUsLandedCostService {
 
     if (input.hts_code) {
       // Mode A: 100% deterministic local USITC SQLite lookup ($0)
-      const found = htsStore.findByCode(input.hts_code);
-      if (!found) {
-        throw new DomainNotFoundError(
-          'HTS_NOT_FOUND',
-          `HTS code "${input.hts_code}" was not found in ${htsStore.meta.releaseName}. Verify the 6/8/10-digit code or supply product_description.`,
-          400,
-        );
-      }
-      primaryRecord = found.record;
-      confidence = found.exact ? 1.0 : 0.92;
+      ({ primaryRecord, confidence, alternativeRecords } = resolveKnownCode(htsStore, input.hts_code, dutyFor));
+      if (confidence < 0.85) warnings.add('CONFIRM_HTS_SUFFIX');
       executionMode = 'deterministic_hts';
       cacheHit = true;
     } else {
       // Mode B: L1 Semantic Classification Cache (7d TTL) -> FTS5 Top 12 -> Low-cost LLM
+      warnings.add('CONFIRM_CLASSIFICATION');
       const desc = input.product_description!;
       const cacheKey = buildClassificationCacheKey({
         description: desc,
@@ -301,29 +384,42 @@ export class CnUsLandedCostService {
         releaseName: htsStore.meta.releaseName,
       });
 
-      let pick = classificationCache.get(cacheKey);
-      if (pick) {
+      const cached = classificationCache.get(cacheKey) ?? this.pendingClassifications.get(cacheKey);
+      let pick: ClassificationPick;
+      if (cached) {
+        pick = await cached;
         cacheHit = true;
         executionMode = pick.mode;
       } else {
         cacheHit = false;
-        const candidates = htsStore.searchCandidates(desc, 12);
+        const candidates = htsStore.searchCandidates(desc, 12, input.target_audience);
         if (candidates.length === 0) {
+          const hint = productHint(desc, input.target_audience);
           throw new DomainNotFoundError(
             'CLASSIFICATION_NO_MATCH',
-            'No matching USITC HTSUS candidates found for product_description. Provide more specific material/product nouns or pass hts_code.',
+            hint && !hint.codes.length ? hint.question :
+              'No matching USITC HTSUS candidates found for product_description. Provide more specific material/product nouns or pass hts_code.',
             400,
           );
         }
 
-        pick = await this.classifier({
+        if (this.pendingClassifications.size >= 128) {
+          throw new DomainNotFoundError('CLASSIFIER_BUSY', 'Too many outstanding lookups. Retry or supply the HTS.', 503);
+        }
+        const task = this.classifier({
           description: desc,
           materialFlags: input.material_flags,
           targetAudience: input.target_audience,
           candidates,
           costGuard,
         });
-        classificationCache.set(cacheKey, pick);
+        this.pendingClassifications.set(cacheKey, task);
+        try {
+          pick = await task;
+          classificationCache.set(cacheKey, pick);
+        } finally {
+          this.pendingClassifications.delete(cacheKey);
+        }
         executionMode = pick.mode;
       }
 
@@ -338,16 +434,27 @@ export class CnUsLandedCostService {
         .filter((r): r is HtsRecord => Boolean(r));
     }
 
-    // Core deterministic computations
-    const dutyStack = evaluateDutyStack({
-      record: primaryRecord,
-      originCountry: origin,
-      materialFlags: input.material_flags,
-      rules: chapter99Rules,
-    });
+    if (input.informational_material !== undefined && primaryRecord.chapter !== '49') {
+      throw new DomainNotFoundError('INFORMATIONAL_SCOPE_REQUIRED', 'Use informational_material only for Chapter 49. Verify other media with a broker.');
+    }
+    let dutyStack: DutyStackResult;
+    let quote: ReturnType<typeof evaluateQuote>;
+    try {
+      dutyStack = dutyFor(primaryRecord);
+      quote = evaluateQuote(input, dutyStack, cbpRules, fobCents);
+    } catch (err) {
+      if (err instanceof DutyBasisError) throw new DomainNotFoundError(err.code, err.message);
+      if (err instanceof AmountPrecisionError) throw new DomainNotFoundError('AMOUNT_PRECISION_EXCEEDED', err.message);
+      throw err;
+    }
+    for (const code of [...dutyStack.warnings, ...quote.warnings]) warnings.add(code);
+    if (input.target_audience === 'adult_collectible_14plus' && /^95030000[17][13]$/.test(primaryRecord.hts_digits)) {
+      warnings.add('HTS_CHILD_AGE_CONFLICT');
+    }
 
     const compliance = await evaluateCompliance({
       record: primaryRecord,
+      productDescription: input.product_description,
       targetAudience: input.target_audience,
       materialFlags: input.material_flags,
       includeCpscRecalls: input.include_cpsc_recalls,
@@ -357,49 +464,21 @@ export class CnUsLandedCostService {
       recallFetcher: this.deps.recallFetcher,
     });
 
-    const customsValueFobUsd = round2(input.unit_fob_usd * input.quantity);
-
-    const clearance = evaluateCbpClearance({
-      customsValueFobUsd,
-      shippingMode: input.shipping_mode,
-      section301Applies: dutyStack.section_301_applies,
-      pgaAgencies: compliance.pga_agencies,
-      rules: cbpRules,
-    });
-
-    const logistics = evaluateLogistics({
-      shippingMode: input.shipping_mode,
-      quantity: input.quantity,
-      freightUsd: input.freight_usd,
-      unitWeightKg: input.unit_weight_kg,
-      cartonCm: input.carton_cm,
-      unitsPerCarton: input.units_per_carton,
-      rules: cbpRules,
-    });
-
-    const totalDutyUsd = round2(customsValueFobUsd * (dutyStack.effective_total_duty_pct / 100));
-    const customsFeesUsd = round2(clearance.mpf_usd + clearance.hmf_usd);
-    const freightUsd = logistics.freight_usd ?? 0;
-    const totalLandedUsd = round2(customsValueFobUsd + totalDutyUsd + customsFeesUsd + freightUsd);
-    const landedPerUnitUsd = round2(totalLandedUsd / input.quantity);
-    const multiplier = customsValueFobUsd > 0 ? round2(totalLandedUsd / customsValueFobUsd) : 1;
-    const dutyAndFeePct =
-      customsValueFobUsd > 0 ? round2(((totalDutyUsd + customsFeesUsd) / customsValueFobUsd) * 100) : 0;
-
-    const alternatives: ClassificationAlternative[] = alternativeRecords.slice(0, 2).map((alt) => {
-      const altDuty = evaluateDutyStack({
-        record: alt,
-        originCountry: origin,
-        materialFlags: input.material_flags,
-        rules: chapter99Rules,
-      });
-      return {
-        hts_code: alt.htsno,
-        description_short: alt.description.slice(0, 120),
-        mfn_rate_pct: altDuty.mfn_rate_pct,
-        effective_total_duty_pct: altDuty.effective_total_duty_pct,
-      };
-    });
+    const alternatives: ClassificationAlternative[] = [];
+    for (const alt of alternativeRecords.slice(0, 2)) {
+      try {
+        const altDuty = dutyFor(alt);
+        alternatives.push({
+          hts_code: alt.htsno,
+          description_short: shortDescription(alt).slice(0, 64),
+          mfn_rate_pct: altDuty.mfn_rate_pct,
+          effective_total_duty_pct: altDuty.effective_total_duty_pct,
+        });
+      } catch (err) {
+        if (!(err instanceof DutyBasisError || err instanceof AmountPrecisionError)) throw err;
+        warnings.add('ALTERNATIVE_NEEDS_REVIEW');
+      }
+    }
 
     const disambiguation = evaluateDisambiguation({
       primaryHts: primaryRecord.htsno,
@@ -409,6 +488,10 @@ export class CnUsLandedCostService {
       alternatives,
       customsValueFobUsd,
     });
+    if (!input.hts_code && executionMode === 'fts_deterministic_classified') {
+      const hint = productHint(input.product_description!, input.target_audience);
+      if (hint) disambiguation.question = hint.question;
+    }
 
     const transitTariffRisk = evaluateTransitTariffRisk({
       etdDate: input.etd_date,
@@ -416,11 +499,17 @@ export class CnUsLandedCostService {
       shippingMode: input.shipping_mode,
       effectiveTotalDutyPct: dutyStack.effective_total_duty_pct,
       section301ForcedLaborPct: dutyStack.section_301_forced_labor_pct,
-      section301ListPct: dutyStack.section_301_list_pct,
+      exclusion: dutyStack.section_301_exclusion,
+      reviewExclusion: warnings.has('VERIFY_301_EXCLUSION'),
+      lastExclusionEntry: chapter99Rules.section_301_exclusions.last_entry,
       hasCpscAgency: compliance.pga_agencies.includes('CPSC'),
       forcedLaborEffectiveFrom: chapter99Rules.section_301_forced_labor.effective_from,
     });
 
+    if (transitTariffRisk && (transitTariffRisk.entry_date_used < '2026-12-07' || transitTariffRisk.entry_date_used > chapter99Rules.as_of_date)) {
+      warnings.add('SNAPSHOT_NOT_ENTRY_DATE');
+    }
+    if (transitTariffRisk?.window_alerts.some((a) => a.code === 'SEC301_EXCLUSION_EXPIRY')) warnings.add('CHECK_301_EXPIRY');
     const tradeRemedyRadar =
       input.include_trade_remedy_radar && this.compiledTradeRemedy
         ? evaluateTradeRemedyRadar({
@@ -434,6 +523,7 @@ export class CnUsLandedCostService {
           })
         : undefined;
 
+    if (tradeRemedyRadar && tradeRemedyRadar.risk_level !== 'LOW') warnings.add('VERIFY_TRADE_REMEDIES');
     const latencyMs = Math.max(1, Math.round(performance.now() - startMs));
 
     const output: CnUsLandedCostOutput = {
@@ -444,10 +534,12 @@ export class CnUsLandedCostService {
         execution_mode: executionMode,
         cache_hit: cacheHit,
         latency_ms: latencyMs,
+        quote_status: quote.logistics.freight_usd === null ? 'partial' : warnings.size ? 'review' : 'estimate',
+        warnings: [...warnings],
       },
       classification: {
         hts_code: primaryRecord.htsno,
-        description_short: primaryRecord.description.slice(0, 140),
+        description_short: shortDescription(primaryRecord),
         confidence,
         alternatives,
         disambiguation,
@@ -464,26 +556,22 @@ export class CnUsLandedCostService {
         ieepa_status: dutyStack.ieepa_status,
         effective_total_duty_pct: dutyStack.effective_total_duty_pct,
         specific_duty_note: dutyStack.specific_duty_note,
+        ...(dutyStack.specific_duty_usd !== undefined ? { specific_duty_usd: dutyStack.specific_duty_usd } : {}),
+        ...(dutyStack.exemption_heading ? { exemption_heading: dutyStack.exemption_heading } : {}),
+        ...(dutyStack.section_301_exclusion ? { section_301_exclusion: dutyStack.section_301_exclusion } : {}),
       },
-      customs_clearance: clearance,
-      logistics,
-      landed_cost_summary: {
-        customs_value_fob_usd: customsValueFobUsd,
-        total_duty_usd: totalDutyUsd,
-        customs_fees_usd: customsFeesUsd,
-        freight_usd: freightUsd,
-        total_landed_cost_usd: totalLandedUsd,
-        landed_cost_per_unit_usd: landedPerUnitUsd,
-        landed_multiplier_vs_fob: multiplier,
-        duty_and_fee_pct_of_fob: dutyAndFeePct,
-      },
+      customs_clearance: quote.clearance,
+      logistics: quote.logistics,
+      landed_cost_summary: quote.summary,
+      ...(quote.pricing ? { pricing: quote.pricing } : {}),
+      ...(quote.comparison ? { shipping_comparison: quote.comparison } : {}),
       compliance_red_flags: compliance,
       ...(transitTariffRisk ? { transit_tariff_risk: transitTariffRisk } : {}),
       ...(tradeRemedyRadar ? { trade_remedy_radar: tradeRemedyRadar } : {}),
       disclaimer: DISCLAIMER,
     };
 
-    const responseBytes = Buffer.byteLength(JSON.stringify(output), 'utf8');
+    const responseBytes = compactQuote(output);
     return {
       output,
       upstreamCostUsd: costGuard.totalSpentUsd,

@@ -1,0 +1,1036 @@
+{
+  "schema_version": "1.0",
+  "generated_from": "src/core/catalog.ts",
+  "base_actor": "cn-us-landed-cost-tariff-mcp",
+  "ppe_event": "unitcost-credit",
+  "ppe_unit_usd": 0.01,
+  "task_count": 25,
+  "tasks": [
+    {
+      "task_slug": "ucl-cn-us-tariff-plush-toy-hts-9503",
+      "title": "China to US Toy Tariff & CPSC Landed Cost (HTS 9503)",
+      "search_intent_query": "china to us toy tariff landed cost calculator api 2026",
+      "matrix_group": "trade-sourcing",
+      "description": "Compute stacked 2026 Section 301 + 9903.05.31 duties, CBP MPF floor & CPSC flags for plush toys.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 12,
+      "price_usd": 0.12,
+      "input": {
+        "tool": "calculate_cn_us_landed_cost",
+        "payload": {
+          "hts_code": "9503.00.0090",
+          "origin_country": "CN",
+          "destination_country": "US",
+          "unit_fob_usd": 2.4,
+          "quantity": 500,
+          "shipping_mode": "express_air",
+          "unit_weight_kg": 0.08,
+          "carton_cm": {
+            "length": 50,
+            "width": 40,
+            "height": 30
+          },
+          "units_per_carton": 100,
+          "target_audience": "adult_collectible_14plus",
+          "include_cpsc_recalls": false,
+          "compare_shipping": true,
+          "other_costs_usd": 150,
+          "pricing": {
+            "sale_price_usd": 12.99,
+            "selling_fee_pct": 15,
+            "fulfillment_per_unit_usd": 2.5,
+            "sellable_units": 480,
+            "target_margin_pct": 30
+          },
+          "product_description": "Plush toy for adult collectors, age 14+"
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-cn-us-playing-cards-freight-margin",
+      "title": "Playing Cards from China — Compare Three Freight Quotes and FOB Limits",
+      "search_intent_query": "China to US trading card game freight quote landed cost margin calculator",
+      "matrix_group": "trade-sourcing",
+      "description": "Compare sample express, air cargo and ocean LCL quotes for 500 decks. Include HMF and check a 30% contribution target on 480 sellable decks.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 12,
+      "price_usd": 0.12,
+      "input": {
+        "tool": "calculate_cn_us_landed_cost",
+        "payload": {
+          "hts_code": "9504.40.0000",
+          "origin_country": "CN",
+          "destination_country": "US",
+          "unit_fob_usd": 2.4,
+          "quantity": 500,
+          "shipping_mode": "express_air",
+          "unit_weight_kg": 0.08,
+          "carton_cm": {
+            "length": 50,
+            "width": 40,
+            "height": 30
+          },
+          "units_per_carton": 100,
+          "target_audience": "adult_collectible_14plus",
+          "include_cpsc_recalls": false,
+          "compare_shipping": true,
+          "other_costs_usd": 150,
+          "pricing": {
+            "sale_price_usd": 12.99,
+            "selling_fee_pct": 15,
+            "fulfillment_per_unit_usd": 2.5,
+            "sellable_units": 480,
+            "target_margin_pct": 30
+          },
+          "freight_quotes_usd": {
+            "express_air": 750,
+            "air_freight": 640,
+            "ocean_lcl": 639
+          }
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-cn-us-lithium-electronics-tariff-adcvd",
+      "title": "China Lithium Electronics & Transshipment AD/CVD Tariff Audit",
+      "search_intent_query": "china lithium battery us tariff section 301 anti circumvention api",
+      "matrix_group": "trade-sourcing",
+      "description": "Screen electronics HTS codes, ocean HMF, UN38.3 hazmat flags, and VN/MY anti-circumvention risk.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 12,
+      "price_usd": 0.12,
+      "input": {
+        "tool": "calculate_cn_us_landed_cost",
+        "payload": {
+          "hts_code": "8507.60.0090",
+          "origin_country": "CN",
+          "destination_country": "US",
+          "unit_fob_usd": 11.2,
+          "quantity": 350,
+          "shipping_mode": "ocean_lcl",
+          "unit_weight_kg": 0.28,
+          "carton_cm": {
+            "length": 45,
+            "width": 36,
+            "height": 30
+          },
+          "units_per_carton": 40,
+          "target_audience": "general",
+          "include_cpsc_recalls": false,
+          "compare_shipping": true,
+          "other_costs_usd": 150,
+          "pricing": {
+            "sale_price_usd": 39.99,
+            "selling_fee_pct": 15,
+            "fulfillment_per_unit_usd": 4.25,
+            "target_margin_pct": 25,
+            "sellable_units": 340
+          },
+          "transshipment_country": "VN",
+          "material_flags": [
+            "lithium_battery"
+          ]
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-amazon-fba-size-tier-mm-trim-optimizer",
+      "title": "Amazon FBA 2026 Size-Tier Millimeter Trim Optimizer",
+      "search_intent_query": "amazon fba size tier fee cliff packaging optimizer api 2026",
+      "matrix_group": "trade-sourcing",
+      "description": "Set wall_thickness_mm and min_inner_mm. Compare factory_outer_mm with max_packed_mm and check first_year_net_usd before tooling.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 12,
+      "price_usd": 0.12,
+      "input": {
+        "tool": "check_packaging_fee_cliff",
+        "payload": {
+          "length_cm": 44.5,
+          "width_cm": 34,
+          "height_cm": 20.8,
+          "unit_weight_kg": 1.4,
+          "channels": [
+            "amazon_fba_us"
+          ],
+          "unit_price_usd": 29.99,
+          "zone": "5_6",
+          "annual_units": 1000,
+          "tolerance_mm": 2,
+          "length_in": 8.3,
+          "width_in": 17.5,
+          "height_in": 13.5,
+          "unit_weight_lb": 4,
+          "min_inner_mm": {
+            "length": 197.2,
+            "width": 438,
+            "height": 335
+          },
+          "wall_thickness_mm": 2,
+          "carton_change_usd_per_unit": 0.45,
+          "tooling_cost_usd": 320
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-ups-fedex-ahs-lps-surcharge-cliff-check",
+      "title": "UPS & FedEx Ground 2026 AHS/LPS Surcharge Cliff Detector",
+      "search_intent_query": "ups fedex additional handling surcharge dimensional cliff calculator api",
+      "matrix_group": "trade-sourcing",
+      "description": "Detect >30in second-longest-side and cubic-volume AHS/LPS cliffs across US carrier zones.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 12,
+      "price_usd": 0.12,
+      "input": {
+        "tool": "check_packaging_fee_cliff",
+        "payload": {
+          "length_cm": 44.5,
+          "width_cm": 34,
+          "height_cm": 20.8,
+          "unit_weight_kg": 1.4,
+          "channels": [
+            "ups_ground",
+            "fedex_ground"
+          ],
+          "unit_price_usd": 29.99,
+          "zone": "5_6",
+          "annual_units": 8000,
+          "tolerance_mm": 2,
+          "length_in": 33,
+          "width_in": 30.5,
+          "height_in": 12,
+          "unit_weight_lb": 18
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-cpsc-efiling-pga-readiness-audit",
+      "title": "2026 CPSC eFiling & ACE PGA Field Readiness Audit",
+      "search_intent_query": "cpsc efiling 2026 pga message set checker api",
+      "matrix_group": "compliance-legal",
+      "description": "Check entry_route and entry_date. Standard imports switch on July 8, 2026, FTZ withdrawals on Jan 8, 2027. Reference needs three IDs, Full PGA needs seven fields.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 12,
+      "price_usd": 0.12,
+      "input": {
+        "tool": "check_us_product_compliance",
+        "payload": {
+          "product_description": "Electric ride on toy for young children",
+          "hts_code": "9504.40.0000",
+          "upc": "019621412345",
+          "target_audience": "children_under_12",
+          "material_flags": [
+            "magnets"
+          ],
+          "sales_channel": "amazon_us",
+          "include_cpsc_recalls": false,
+          "entry_date": "2027-01-08",
+          "entry_route": "ftz_withdrawal",
+          "pga_mode": "reference",
+          "pga_fields": [
+            "certifier_id",
+            "product_id"
+          ]
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-amazon-listing-epa-fda-prop65-linter",
+      "title": "Amazon Listing Copy Linter (EPA FIFRA, FDA, FTC & CA Prop 65)",
+      "search_intent_query": "amazon listing compliance linter epa fifra fda prop 65 api",
+      "matrix_group": "compliance-legal",
+      "description": "Pre-publish deterministic lint catching pesticide, disease, UL, Made-in-USA, and Prop 65 copy traps.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 12,
+      "price_usd": 0.12,
+      "input": {
+        "tool": "check_us_product_compliance",
+        "payload": {
+          "product_description": "Antibacterial yoga mat with PVC grip sleeve",
+          "hts_code": "9504.40.0000",
+          "upc": "019621412345",
+          "target_audience": "adult_collectible_14plus",
+          "material_flags": [
+            "magnets"
+          ],
+          "sales_channel": "amazon_us",
+          "include_cpsc_recalls": false,
+          "listing_title": "FDA Approved Antibacterial Yoga Mat — Kills 99.9% Germs — Made in USA",
+          "bom_materials": [
+            "PVC sleeve"
+          ],
+          "origin_country": "CN",
+          "target_states": [
+            "CA"
+          ]
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-dhs-uflpa-ofac-supplier-sanctions-screen",
+      "title": "DHS UFLPA & OFAC SDN China Supplier Pre-Deposit Screen",
+      "search_intent_query": "dhs uflpa ofac china supplier screening api",
+      "matrix_group": "trade-sourcing",
+      "description": "Screen the seller, beneficiary_name, exporter_name and manufacturer_name. Check payment_review.action and the dated DHS and OFAC matches before a deposit.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 24,
+      "price_usd": 0.24,
+      "input": {
+        "tool": "audit_china_supplier",
+        "payload": {
+          "supplier_name": "三河市戎邦光电设备股份有限公司",
+          "supplier_name_en": "Dongguan Huachuang Precision Molding Manufacturing Co., Ltd.",
+          "uscc": "91441900MA51ABCD10",
+          "city_or_address": "Dongguan, Guangdong",
+          "business_scope": "塑料制品生产、注塑加工、开模、玩具及包装组装、ISO9001",
+          "product_category": "molding",
+          "claimed_certifications": [
+            "ISO 9001",
+            "BSCI"
+          ],
+          "claimed_direct_us_exports": false,
+          "provided_bol_count": 1
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-china-uscc-factory-vs-trader-verification",
+      "title": "China GB 32100 USCC & Factory vs. Trading Company Audit",
+      "search_intent_query": "china uscc checksum validator factory vs trading company api",
+      "matrix_group": "trade-sourcing",
+      "description": "Validate 18-char GB 32100 USCC modulo-31 checksum, 14 industrial belts, and R13 proxy-export rules.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 24,
+      "price_usd": 0.24,
+      "input": {
+        "tool": "audit_china_supplier",
+        "payload": {
+          "supplier_name": "东莞市华创精密模塑制造有限公司",
+          "supplier_name_en": "Dongguan Huachuang Precision Molding Manufacturing Co., Ltd.",
+          "uscc": "91441900MA51ABCD10",
+          "city_or_address": "Dongguan, Guangdong",
+          "business_scope": "塑料制品生产、注塑加工、开模、玩具及包装组装、ISO9001",
+          "product_category": "molding",
+          "claimed_certifications": [
+            "ISO 9001",
+            "BSCI"
+          ],
+          "claimed_direct_us_exports": false,
+          "provided_bol_count": 0
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-ul-fcc-powerbank-cert-scope-fraud-check",
+      "title": "UL 1642 vs. UL 2056 & FCC Lab Scope Mismatch Detector",
+      "search_intent_query": "ul certificate scope fraud fcc bad labs verification api",
+      "matrix_group": "trade-sourcing",
+      "description": "Catch cell-only UL certs used for finished power banks, FCC SDoC RF violations & FCC 25-27 lab risk.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 24,
+      "price_usd": 0.24,
+      "input": {
+        "tool": "verify_product_cert_and_lab",
+        "payload": {
+          "product_type": "10000mAh portable lithium power bank with Bluetooth tracker",
+          "product_scope": "end_product",
+          "has_wireless_rf": true,
+          "claim_type": "certification_mark_listing",
+          "fcc_authorization_type": "fcc_sdoc",
+          "ul_standard": "UL 1642",
+          "lab_name": "Shenzhen Huatongwei Testing Lab",
+          "lab_country": "CN",
+          "lab_accreditations": [
+            "CNAS"
+          ],
+          "certificate_holder_name": "Dongguan Xinyuan Energy Co., Ltd.",
+          "listing_manufacturer_name": "ApexVolt USA Brand LLC",
+          "target_marketplace": "amazon_us",
+          "include_live_fda_lookup": false
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-openfda-510k-establishment-cross-check",
+      "title": "Live openFDA 510(k) & Establishment Registration Cross-Check",
+      "search_intent_query": "openfda 510k registration verification api mcp",
+      "matrix_group": "trade-sourcing",
+      "description": "Check registration_link, product code and model together. A registration and a clearance can both exist without being linked.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 24,
+      "price_usd": 0.24,
+      "input": {
+        "tool": "verify_product_cert_and_lab",
+        "payload": {
+          "product_type": "Medical device",
+          "product_scope": "end_product",
+          "has_wireless_rf": true,
+          "claim_type": "certification_mark_listing",
+          "fcc_authorization_type": "fcc_sdoc",
+          "ul_standard": "UL 1642",
+          "lab_name": "Shenzhen Huatongwei Testing Lab",
+          "lab_country": "CN",
+          "lab_accreditations": [
+            "CNAS"
+          ],
+          "certificate_holder_name": "Dongguan Xinyuan Energy Co., Ltd.",
+          "listing_manufacturer_name": "ApexVolt USA Brand LLC",
+          "target_marketplace": "amazon_us",
+          "include_live_fda_lookup": true,
+          "fda_registration_number": "3013300026",
+          "fda_510k_number": "K193632",
+          "fda_product_code": "DRF",
+          "product_model": "LassoStar"
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-us-remote-job-pay-transparency-18-states",
+      "title": "US Remote Job Posting Pay Transparency Audit (18 Jurisdictions)",
+      "search_intent_query": "us pay transparency job posting compliance api ca co ny wa",
+      "matrix_group": "compliance-legal",
+      "description": "Separate active posting duties from Delaware’s future effective date and flag missing disclosures by jurisdiction.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 12,
+      "price_usd": 0.12,
+      "input": {
+        "tool": "check_us_job_posting_compliance",
+        "payload": {
+          "as_of_date": "2026-12-20",
+          "job_title": "Senior Backend Engineer (Remote US)",
+          "target_jurisdictions": [
+            "CA",
+            "CO",
+            "NY",
+            "WA",
+            "DE"
+          ],
+          "is_remote": true,
+          "remote_eligible_states": [
+            "CA",
+            "CO",
+            "NY",
+            "WA",
+            "DE"
+          ],
+          "reports_to_office_state": "CA",
+          "employer_headcount_total": 120,
+          "employer_headcount_by_state": {
+            "CA": 35,
+            "CO": 4,
+            "NY": 18,
+            "WA": 12,
+            "DE": 2
+          },
+          "source_job": {
+            "pay_min": 180000,
+            "pay_max": 225000,
+            "pay_period": "annual",
+            "pay_basis": "base_only",
+            "has_benefits_summary": true,
+            "has_application_deadline": true,
+            "has_job_description": true,
+            "canonical_url": "https://careers.example.com/jobs/senior-backend-engineer-4821"
+          },
+          "published_variants": [
+            {
+              "channel": "greenhouse_api",
+              "pay_min": null,
+              "pay_max": null,
+              "has_benefits_summary": false,
+              "has_application_deadline": true,
+              "has_job_description": true,
+              "url": "https://boards.greenhouse.io/example/jobs/4821"
+            },
+            {
+              "channel": "linkedin",
+              "pay_min": 180000,
+              "pay_max": 260000,
+              "pay_basis": "ote_combined",
+              "has_benefits_summary": true,
+              "has_application_deadline": true,
+              "has_job_description": true,
+              "url": "https://www.linkedin.com/jobs/search/"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-ats-linkedin-greenhouse-salary-drift-diff",
+      "title": "Greenhouse vs. Job Board Salary Range Check",
+      "search_intent_query": "greenhouse linkedin job posting salary range drift checker api",
+      "matrix_group": "compliance-legal",
+      "description": "Compare Greenhouse base pay in cents with a board salary snippet. Catch the change from $160k to $190k.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 12,
+      "price_usd": 0.12,
+      "input": {
+        "tool": "check_us_job_posting_compliance",
+        "payload": {
+          "as_of_date": "2026-12-19",
+          "job_title": "Infrastructure Engineer",
+          "target_jurisdictions": [
+            "CA"
+          ],
+          "employer_headcount_total": 50,
+          "employer_headcount_by_state": {
+            "CA": 3
+          },
+          "source_job": {
+            "pay_input_ranges": [
+              {
+                "min_cents": 13000000,
+                "max_cents": 16000000,
+                "currency_type": "USD",
+                "title": "Base Salary"
+              }
+            ],
+            "pay_period": "annual"
+          },
+          "published_variants": [
+            {
+              "channel": "linkedin",
+              "pay_text": "$130k–$190k/year"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-eu-omnibus-aldi-sud-30-day-lowest-price",
+      "title": "EU Omnibus Art. 6a & CJEU C-330/23 30-Day Lowest Price Calculator",
+      "search_intent_query": "eu omnibus 30 day lowest price aldi sud discount calculator api",
+      "matrix_group": "compliance-legal",
+      "description": "Check a German promotion against the same channel’s 30-day low. Compare keeping the sale price with keeping the discount.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 12,
+      "price_usd": 0.12,
+      "input": {
+        "tool": "check_promo_price_compliance",
+        "payload": {
+          "jurisdiction": "EU_DE",
+          "channel_id": "de_webshop",
+          "product_type": "tangible_goods",
+          "offer_type": "standard_discount",
+          "currency": "EUR",
+          "promo_start_date": "2026-12-20",
+          "promo_price": 72,
+          "history_mode": "complete_changes",
+          "claimed_reference_price": 100,
+          "claimed_discount_pct": 28,
+          "price_history": [
+            {
+              "date": "2026-11-20",
+              "price": 100,
+              "channel_id": "de_webshop"
+            },
+            {
+              "date": "2026-11-25",
+              "price": 100,
+              "channel_id": "de_webshop"
+            },
+            {
+              "date": "2026-12-02",
+              "price": 80,
+              "channel_id": "de_webshop",
+              "is_promo": true
+            },
+            {
+              "date": "2026-12-10",
+              "price": 100,
+              "channel_id": "de_webshop"
+            },
+            {
+              "date": "2026-12-04",
+              "price": 65,
+              "channel_id": "fr_webshop"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-uk-dmcc-us-california-17501-promo-audit",
+      "title": "California § 17501 Three-Month Former Price Check",
+      "search_intent_query": "california 17501 uk dmcc fake discount reference price api",
+      "matrix_group": "compliance-legal",
+      "description": "Check evidence for a $99 former price. Two observations at $69 cannot prove a prevailing market price.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 12,
+      "price_usd": 0.12,
+      "input": {
+        "tool": "check_promo_price_compliance",
+        "payload": {
+          "jurisdiction": "US_CA",
+          "channel_id": "us_webshop",
+          "currency": "USD",
+          "history_mode": "observations",
+          "promo_start_date": "2026-12-20",
+          "promo_price": 59,
+          "claimed_reference_price": 99,
+          "claimed_discount_pct": 40,
+          "price_history": [
+            {
+              "date": "2026-10-15",
+              "price": 69,
+              "channel_id": "us_webshop"
+            },
+            {
+              "date": "2026-11-20",
+              "price": 69,
+              "channel_id": "us_webshop"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-ios-privacyinfo-xcprivacy-podfile-ci-gate",
+      "title": "Podfile.lock and PrivacyInfo.xcprivacy Release Check",
+      "search_intent_query": "ios privacyinfo xcprivacy required reason api podfile diff checker",
+      "matrix_group": "devops-software",
+      "description": "Compare the app’s reported API use with its privacy manifest, then review tracking and store disclosures separately.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 12,
+      "price_usd": 0.12,
+      "input": {
+        "tool": "check_app_sdk_privacy_diff",
+        "payload": {
+          "platform": "cross_platform",
+          "as_of_date": "2026-12-19",
+          "lockfile_format": "podfile_lock",
+          "old_lockfile_text": "PODS:\n  - Alamofire (5.9.1)\n  - SnapKit (5.7.1)\n  - Sentry (8.24.0)\n",
+          "new_lockfile_text": "PODS:\n  - Alamofire (5.9.1)\n  - SnapKit (5.7.1)\n  - Sentry (8.25.0)\n  - AppsFlyerFramework (6.14.2)\n  - FirebaseCrashlytics (10.24.0)\n",
+          "ios_submission": "update",
+          "ios_required_reason_apis_used": [
+            "NSPrivacyAccessedAPICategoryUserDefaults"
+          ],
+          "ios_privacy_manifest_text": "{\"NSPrivacyTracking\":false,\"NSPrivacyAccessedAPITypes\":[]}",
+          "current_apple_app_privacy": [
+            "Diagnostics > Crash Data"
+          ],
+          "verified_apple_data_types": [
+            "Diagnostics > Crash Data",
+            "Identifiers > Device ID"
+          ],
+          "current_google_play_data_safety": [
+            "App info and performance > Crash logs"
+          ],
+          "verified_google_play_data_types": [
+            "App info and performance > Crash logs",
+            "Device or other IDs"
+          ]
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-google-play-data-safety-gradle-sdk-diff",
+      "title": "Android Gradle and Google Play Data Safety Diff",
+      "search_intent_query": "google play data safety sdk privacy diff gradle pubspec api",
+      "matrix_group": "devops-software",
+      "description": "Check a new Firebase Analytics dependency against a verified Play disclosure gap. Skip Apple-only requirements.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 12,
+      "price_usd": 0.12,
+      "input": {
+        "tool": "check_app_sdk_privacy_diff",
+        "payload": {
+          "as_of_date": "2026-12-19",
+          "platform": "android",
+          "lockfile_format": "gradle",
+          "old_sdks": [],
+          "new_lockfile_text": "com.google.firebase:firebase-analytics:22.1.0=releaseRuntimeClasspath",
+          "current_google_play_data_safety": [],
+          "verified_google_play_data_types": [
+            "Device or other IDs"
+          ]
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-amazon-fba-target-margin-max-fob-solver",
+      "title": "Amazon FBA Target-Margin Max FOB Price Solver ($0.03)",
+      "search_intent_query": "reverse calculate max fob price from amazon retail margin api",
+      "matrix_group": "trade-sourcing",
+      "description": "Check the highest whole-cent bid and the cost of going one cent higher. Test an FBA resize including tooling.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 3,
+      "price_usd": 0.03,
+      "input": {
+        "tool": "calculate_max_fob_reverse",
+        "payload": {
+          "retail_price_usd": 44.99,
+          "target_net_margin_pct": 22,
+          "hts_code": "9503.00.0073",
+          "origin_country": "CN",
+          "quantity": 1000,
+          "shipping_mode": "ocean_lcl",
+          "freight_per_unit_usd": 0.95,
+          "platform_referral_fee_pct": 15,
+          "target_acos_pct": 15,
+          "returns_allowance_pct": 3,
+          "package_dims": {
+            "length_cm": 44.5,
+            "width_cm": 34,
+            "height_cm": 20.8,
+            "unit_weight_kg": 1.4
+          },
+          "supplier_quotes": [
+            {
+              "label": "MOQ 500",
+              "moq": 500,
+              "quoted_fob_usd": 7.5
+            },
+            {
+              "label": "MOQ 1000",
+              "moq": 1000,
+              "quoted_fob_usd": 6.15
+            },
+            {
+              "label": "MOQ 3000",
+              "moq": 3000,
+              "quoted_fob_usd": 5.5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-china-supplier-moq-quote-negotiation-benchmark",
+      "title": "Supplier MOQ Quote Tier Benchmark & Counter-Offer Calculator",
+      "search_intent_query": "compare supplier moq fob quotes net margin counter offer api",
+      "matrix_group": "trade-sourcing",
+      "description": "Compare tier quotes at their own freight and sell-through assumptions. Check whether a larger MOQ ties up too much cash.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 3,
+      "price_usd": 0.03,
+      "input": {
+        "tool": "calculate_max_fob_reverse",
+        "payload": {
+          "retail_price_usd": 44.99,
+          "target_net_margin_pct": 22,
+          "quantity": 1000,
+          "sellable_units": 970,
+          "duty_rate_pct": 12.5,
+          "chapter99_applies": true,
+          "fulfillment_fee_usd": 12.93,
+          "shipping_mode": "ocean_lcl",
+          "freight_quotes_usd": {
+            "ocean_lcl": 950,
+            "air_freight": 1750,
+            "express_air": 2450
+          },
+          "supplier_quotes": [
+            {
+              "moq": 1000,
+              "quoted_fob_usd": 5.8,
+              "label": "Planned order"
+            },
+            {
+              "moq": 2000,
+              "quoted_fob_usd": 5.05,
+              "label": "Larger lot",
+              "freight_usd": 1490,
+              "sellable_units": 1800
+            }
+          ]
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-b2b-payee-email-rdap-domain-age-audit",
+      "title": "Changed Payment Instructions and Beneficiary Check",
+      "search_intent_query": "vendor domain age rdap payee mismatch b2b verification api",
+      "matrix_group": "ecommerce-intel",
+      "description": "Compare the new beneficiary with verified records. A bank change warrants a call to a known number.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 8,
+      "price_usd": 0.08,
+      "input": {
+        "tool": "check_entity_domain_consistency",
+        "payload": {
+          "claimed_entity_name": "Shenzhen BrightCore Precision Co., Ltd.",
+          "website_domain": "brightcore-precision.com",
+          "contact_email": "sales.brightcore@gmail.com",
+          "payee_or_beneficiary_name": "Hong Kong Apex Universal Trading Limited",
+          "claimed_country": "CN",
+          "claimed_founded_year": 2009,
+          "include_live_checks": false,
+          "include_website_probe": false,
+          "previous_verified_payee_name": "Shenzhen BrightCore Precision Co., Ltd.",
+          "previous_verified_domain": "brightcore-precision.com",
+          "bank_details_changed": true
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-vendor-dns-spf-dmarc-sanctions-precheck",
+      "title": "Pre-Contract Vendor DNS Mail Posture & DHS/OFAC Sanctions Check",
+      "search_intent_query": "vendor domain spf dmarc ofac uflpa consistency check api",
+      "matrix_group": "ecommerce-intel",
+      "description": "Request fresh RDAP, MX, SPF and DMARC results. Stop if required evidence is missing. No payment authorization.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 8,
+      "price_usd": 0.08,
+      "input": {
+        "tool": "check_entity_domain_consistency",
+        "payload": {
+          "website_domain": "ietf.org",
+          "claimed_entity_name": "Internet Engineering Task Force",
+          "include_live_checks": true,
+          "include_website_probe": false,
+          "require_live_evidence": true
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-coding-agent-npm-slopsquat-osv-license-gate",
+      "title": "npm Install Decision from Offline Evidence ($0.04)",
+      "search_intent_query": "npm package vulnerability osv openssf commercial license audit api",
+      "matrix_group": "devops-software",
+      "description": "Compare two synthetic package snapshots against the license policy, reported advisories and maintenance evidence.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 4,
+      "price_usd": 0.04,
+      "input": {
+        "tool": "audit_oss_package_health",
+        "payload": {
+          "allow_copyleft": false,
+          "max_stale_days": 730,
+          "include_live_lookup": false,
+          "packages": [
+            {
+              "ecosystem": "npm",
+              "name": "synthetic-schema-demo",
+              "version": "3.24.2",
+              "provided_metadata": {
+                "latest_version": "3.24.2",
+                "license": "MIT",
+                "last_published_date": "2026-02-10",
+                "deprecated": false,
+                "maintainer_count": 4,
+                "openssf_score": 7.4,
+                "known_vulns": []
+              }
+            },
+            {
+              "ecosystem": "npm",
+              "name": "synthetic-legacy-pdf-demo",
+              "version": "1.0.2",
+              "provided_metadata": {
+                "latest_version": "1.0.2",
+                "license": "AGPL-3.0-only",
+                "last_published_date": "2022-04-15",
+                "deprecated": true,
+                "maintainer_count": 1,
+                "openssf_score": 3.1,
+                "known_vulns": [
+                  {
+                    "id": "GHSA-demo-9912",
+                    "severity": "HIGH",
+                    "fixed_version": "2.0.0"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-pypi-dependency-cve-copyleft-ci-audit",
+      "title": "PyPI Dependency OSV Vulnerability & Copyleft CI Audit",
+      "search_intent_query": "pypi package health security license compliance api mcp",
+      "matrix_group": "devops-software",
+      "description": "Check a pinned Python release and a registry default against PyPI, OSV and repository-level OpenSSF evidence.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 4,
+      "price_usd": 0.04,
+      "input": {
+        "tool": "audit_oss_package_health",
+        "payload": {
+          "allow_copyleft": false,
+          "max_stale_days": 730,
+          "include_live_lookup": true,
+          "packages": [
+            {
+              "ecosystem": "pypi",
+              "name": "pydantic"
+            },
+            {
+              "ecosystem": "pypi",
+              "name": "requests",
+              "version": "2.32.0"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-shopify-competitor-price-promo-stockout-diff",
+      "title": "Shopify Competitor Price Drop, Promo & Stockout Diff ($0.05)",
+      "search_intent_query": "shopify store price change stockout diff api stateless",
+      "matrix_group": "ecommerce-intel",
+      "description": "Separate in-stock price cuts from reference-only promotions. Compare the same variants across complete snapshots.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 5,
+      "price_usd": 0.05,
+      "input": {
+        "tool": "diff_shopify_catalog",
+        "payload": {
+          "price_change_threshold_pct": 1,
+          "baseline_context": {
+            "currency": "USD",
+            "market": "US",
+            "complete": true
+          },
+          "current_context": {
+            "currency": "USD",
+            "market": "US",
+            "complete": true
+          },
+          "baseline_products": [
+            {
+              "id": "p-1",
+              "handle": "merino-runner-black",
+              "title": "Merino Runner — Obsidian Black",
+              "vendor": "StrideLab",
+              "variants": [
+                {
+                  "id": "v-9",
+                  "title": "US 9",
+                  "price": "110.00",
+                  "compare_at_price": null,
+                  "available": true
+                },
+                {
+                  "id": "v-10",
+                  "title": "US 10",
+                  "price": "110.00",
+                  "compare_at_price": null,
+                  "available": true
+                }
+              ]
+            },
+            {
+              "id": "p-2",
+              "handle": "canvas-slip-sand",
+              "title": "Canvas Slip-On — Sand",
+              "vendor": "StrideLab",
+              "variants": [
+                {
+                  "id": "v-s9",
+                  "title": "US 9",
+                  "price": "88.00",
+                  "compare_at_price": null,
+                  "available": false
+                }
+              ]
+            }
+          ],
+          "current_products": [
+            {
+              "id": "p-1",
+              "handle": "merino-runner-black",
+              "title": "Merino Runner — Obsidian Black",
+              "vendor": "StrideLab",
+              "variants": [
+                {
+                  "id": "v-9",
+                  "title": "US 9",
+                  "price": "95.00",
+                  "compare_at_price": "110.00",
+                  "available": true
+                },
+                {
+                  "id": "v-10",
+                  "title": "US 10",
+                  "price": "110.00",
+                  "compare_at_price": null,
+                  "available": false
+                }
+              ]
+            },
+            {
+              "id": "p-2",
+              "handle": "canvas-slip-sand",
+              "title": "Canvas Slip-On — Sand",
+              "vendor": "StrideLab",
+              "variants": [
+                {
+                  "id": "v-s9",
+                  "title": "US 9",
+                  "price": "92.00",
+                  "compare_at_price": null,
+                  "available": true
+                }
+              ]
+            },
+            {
+              "id": "p-3",
+              "handle": "trail-knit-olive",
+              "title": "Trail Knit Waterproof — Olive",
+              "vendor": "StrideLab",
+              "variants": [
+                {
+                  "id": "v-t10",
+                  "title": "US 10",
+                  "price": "138.00",
+                  "compare_at_price": null,
+                  "available": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-shopify-live-catalog-snapshot-extractor",
+      "title": "Shopify Storefront API Baseline for the Next Catalog Diff",
+      "search_intent_query": "shopify products json catalog price summary api mcp",
+      "matrix_group": "ecommerce-intel",
+      "description": "Normalize a Storefront API export for replay. For a public page, replace current_products with store_domain.",
+      "actor_name": "cn-us-landed-cost-tariff-mcp",
+      "credits_per_run": 5,
+      "price_usd": 0.05,
+      "input": {
+        "tool": "diff_shopify_catalog",
+        "payload": {
+          "include_compact_snapshot": true,
+          "current_products": {
+            "pageInfo": {
+              "hasNextPage": true,
+              "hasPreviousPage": false
+            },
+            "nodes": [
+              {
+                "id": "gid://shopify/Product/100",
+                "handle": "limited-print",
+                "title": "Limited print",
+                "variants": {
+                  "pageInfo": {
+                    "hasNextPage": false,
+                    "hasPreviousPage": false
+                  },
+                  "nodes": [
+                    {
+                      "id": "gid://shopify/ProductVariant/101",
+                      "title": "A4",
+                      "availableForSale": true,
+                      "price": {
+                        "amount": "24.00",
+                        "currencyCode": "USD"
+                      },
+                      "compareAtPrice": null
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

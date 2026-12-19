@@ -21,6 +21,21 @@ import {
   type CnUsLandedCostOutput,
 } from '../tools/cn-us-landed-cost/schema.js';
 import {
+  ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA,
+  EntityDomainConsistencyInputSchema,
+  type EntityDomainConsistencyOutput,
+} from '../tools/entity-domain-consistency/schema.js';
+import {
+  MAX_FOB_REVERSE_SEO_METADATA,
+  MaxFobReverseCalcInputSchema,
+  type MaxFobReverseCalcOutput,
+} from '../tools/max-fob-reverse-calc/schema.js';
+import {
+  OSS_PACKAGE_HEALTH_SEO_METADATA,
+  OssPackageHealthInputSchema,
+  type OssPackageHealthOutput,
+} from '../tools/oss-package-health-audit/schema.js';
+import {
   PACKAGING_CLIFF_SEO_METADATA,
   PackagingFeeCliffInputSchema,
   type PackagingFeeCliffOutput,
@@ -30,6 +45,11 @@ import {
   PromoPriceComplianceInputSchema,
   type PromoPriceComplianceOutput,
 } from '../tools/promo-price-compliance/schema.js';
+import {
+  SHOPIFY_CATALOG_DIFF_SEO_METADATA,
+  ShopifyCatalogDiffInputSchema,
+  type ShopifyCatalogDiffOutput,
+} from '../tools/shopify-catalog-diff/schema.js';
 import {
   COMPLIANCE_GUARD_SEO_METADATA,
   UsComplianceGuardInputSchema,
@@ -51,7 +71,11 @@ export type WorkbenchPresetId =
   | 'cert-lab-verify'
   | 'job-posting'
   | 'promo-price'
-  | 'app-sdk-privacy';
+  | 'app-sdk-privacy'
+  | 'max-fob'
+  | 'entity-domain'
+  | 'oss-health'
+  | 'shopify-diff';
 
 export interface PortalPresetDefinition {
   id: PresetId;
@@ -153,6 +177,26 @@ export interface MatrixLiveSamples {
     output: AppSdkPrivacyDiffOutput;
     responseBytes: number;
   };
+  maxFob: {
+    request: Record<string, unknown>;
+    output: MaxFobReverseCalcOutput;
+    responseBytes: number;
+  };
+  entityDomain: {
+    request: Record<string, unknown>;
+    output: EntityDomainConsistencyOutput;
+    responseBytes: number;
+  };
+  ossHealth: {
+    request: Record<string, unknown>;
+    output: OssPackageHealthOutput;
+    responseBytes: number;
+  };
+  shopifyDiff: {
+    request: Record<string, unknown>;
+    output: ShopifyCatalogDiffOutput;
+    responseBytes: number;
+  };
 }
 
 export interface PortalShowcaseData {
@@ -167,11 +211,12 @@ export const PORTAL_PRESET_DEFINITIONS: readonly PortalPresetDefinition[] = [
     buttonId: 'preset-plush-toy',
     label: 'Plush Toy Keychain',
     shortLabel: '#1 Plush Toy',
-    corridorTag: 'HTS 9503.00.0073 · Express Air',
+    corridorTag: 'HTS 9503.00.0090 · Express Air',
     summary:
-      '500 units × $2.40 FOB · 14+ collectible plush triggering 16 CFR 1200, min MPF $34.58 & 60kg DIM penalty.',
+      '500 units × $2.40 FOB · 14+ plush collectible. Check age grading under 16 CFR 1200. Compare four freight estimates.',
     requestPayload: {
-      hts_code: '9503.00.0073',
+      hts_code: '9503.00.0090',
+      product_description: 'Plush toy keychain for adult collectors',
       origin_country: 'CN',
       destination_country: 'US',
       unit_fob_usd: 2.4,
@@ -181,6 +226,8 @@ export const PORTAL_PRESET_DEFINITIONS: readonly PortalPresetDefinition[] = [
       carton_cm: { length: 50, width: 40, height: 30 },
       units_per_carton: 100,
       target_audience: 'adult_collectible_14plus',
+      compare_shipping: true,
+      pricing: { sale_price_usd: 12.99, selling_fee_pct: 15, fulfillment_per_unit_usd: 2.5, target_margin_pct: 30 },
       include_cpsc_recalls: false,
     },
   },
@@ -210,17 +257,19 @@ export const PORTAL_PRESET_DEFINITIONS: readonly PortalPresetDefinition[] = [
     buttonId: 'preset-lithium-bank',
     label: 'Lithium Power Bank',
     shortLabel: '#1 Lithium Bank',
-    corridorTag: 'HTS 8507.60.0020 · Ocean LCL',
+    corridorTag: 'HTS 8507.60.0090 · Ocean LCL',
     summary:
-      '400 units × $9.80 FOB · 40.9% stacked duty (MFN + Sec 301 List 3 + Forced Labor), ocean HMF & DOT UN38.3.',
+      '400 units × $9.80 FOB · 40.9% duty including 9903.91.06. Confirm UN 38.3, carrier acceptance and battery fees.',
     requestPayload: {
-      hts_code: '8507.60.0020',
+      hts_code: '8507.60.0090',
       origin_country: 'CN',
       destination_country: 'US',
       unit_fob_usd: 9.8,
       quantity: 400,
       shipping_mode: 'ocean_lcl',
       unit_weight_kg: 0.28,
+      carton_cm: { length: 45, width: 36, height: 30 },
+      units_per_carton: 40,
       material_flags: ['lithium_battery'],
       include_cpsc_recalls: false,
     },
@@ -259,6 +308,11 @@ function buildLandedCostWorkbenchView(p: ComputedPortalPreset, priceUsd: number)
   const ub = p.unitBreakdown;
 
   const hasOptHint = Boolean(log.packaging_optimization_hint);
+  const comparison = out.shipping_comparison;
+  const price = out.pricing;
+  const decision = comparison && price?.target_price_usd !== undefined && price.max_unit_fob_usd != null
+    ? `${comparison.lowest_mode === 'air_freight' ? 'Air freight' : comparison.lowest_mode.replace('_', ' ')} saves $${comparison.saving_usd.toFixed(2)} at benchmark rates. With express, a ${(p.requestPayload.pricing as { target_margin_pct: number }).target_margin_pct}% margin requires $${price.target_price_usd.toFixed(2)} per sale. At the stated sale price, pay up to $${price.max_unit_fob_usd.toFixed(2)} FOB per unit.`
+    : null;
   const calloutTitle = hasOptHint ? 'Rate-Card Freight Optimization: ' : '[!] Duty & Hazmat Alert: ';
   const calloutText = hasOptHint
     ? log.packaging_optimization_hint!
@@ -297,7 +351,7 @@ function buildLandedCostWorkbenchView(p: ComputedPortalPreset, priceUsd: number)
         label: 'Freight',
         value: log.freight_usd !== null ? `$${log.freight_usd.toFixed(2)}` : 'Omitted',
         sub:
-          log.chargeable_weight_kg !== null && log.actual_weight_kg !== null
+          log.chargeable_weight_kg != null && log.actual_weight_kg != null
             ? `${log.chargeable_weight_kg}kg billed / ${log.actual_weight_kg}kg actual`
             : `${log.shipping_mode} · ${log.freight_source}`,
         tone: 'default',
@@ -312,11 +366,11 @@ function buildLandedCostWorkbenchView(p: ComputedPortalPreset, priceUsd: number)
       { pct: ub.feesPct, legend: `CBP $${ub.feesPerUnit.toFixed(2)} (${ub.feesPct}%)` },
       { pct: ub.freightPct, legend: `Freight $${ub.freightPerUnit.toFixed(2)} (${ub.freightPct}%)` },
     ],
-    calloutTitle,
-    calloutText,
-    calloutAlert: !hasOptHint,
+    calloutTitle: decision ? 'Purchase limits · ' : calloutTitle,
+    calloutText: decision || calloutText,
+    calloutAlert: !hasOptHint && !decision,
     stripTag: `[!] ${comp.risk_level} PGA (${comp.pga_agencies.join(', ')}): `,
-    stripText: comp.flags.map((f) => f.code).join(' · ') || 'No mandatory PGA flags',
+    stripText: comp.flags.map((f) => f.code).concat(comp.additional_flag_codes ?? []).join(' · ') || 'No mandatory PGA flags',
     requestPayload: p.requestPayload,
     responsePayload: out,
     responseBytes: p.responseBytes,
@@ -574,14 +628,41 @@ function buildCertVerifyWorkbenchView(
   responseBytes: number,
   priceUsd: number,
 ): WorkbenchPresetView {
-  let mediumFlags = 0;
-  let highFlags = 0;
   let criticalFlags = 0;
-  for (const flag of out.red_flags) {
-    if (flag.startsWith('CRITICAL')) criticalFlags += 1;
-    else if (flag.startsWith('HIGH')) highFlags += 1;
-    else mediumFlags += 1;
+  let highFlags = 0;
+  if (
+    out.ul_verification.status === 'SCOPE_MISMATCH_DETECTED' ||
+    out.ul_verification.status === 'FORMAT_INVALID'
+  ) {
+    criticalFlags += 1;
+  } else if (out.ul_verification.status === 'MARK_MISUSE_RISK') {
+    highFlags += 1;
   }
+  if (
+    out.fcc_verification.status === 'SDOC_VS_FCC_ID_SCOPE_VIOLATION' ||
+    out.fcc_verification.status === 'FORMAT_INVALID' ||
+    out.fcc_verification.covered_list_hit
+  ) {
+    criticalFlags += 1;
+  } else if (out.fcc_verification.china_lab_scrutiny_triggered) {
+    highFlags += 1;
+  }
+  if (out.lab_and_entity_audit.sanctions_cross_check.status !== 'CLEAR_IN_SNAPSHOT') {
+    criticalFlags += 1;
+  }
+  if (
+    out.fda_verification.registration_status === 'NOT_FOUND_IN_OPENFDA' ||
+    out.fda_verification.registration_status === 'VERIFIED_INACTIVE_OR_EXPIRED'
+  ) {
+    criticalFlags += 1;
+  }
+  if (out.lab_and_entity_audit.manufacturer_mismatch.mismatch_detected) {
+    highFlags += 1;
+  }
+  if (out.lab_and_entity_audit.cnas_marketplace_rejection_risk === 'HIGH') {
+    highFlags += 1;
+  }
+  const mediumFlags = Math.max(0, out.red_flags.length - criticalFlags - highFlags);
   const clearChecks =
     (out.lab_and_entity_audit.sanctions_cross_check.status === 'CLEAR_IN_SNAPSHOT' ? 1 : 0) +
     (out.fda_verification.registration_status === 'VERIFIED_ACTIVE' ? 1 : 0);
@@ -654,6 +735,21 @@ function buildCertVerifyWorkbenchView(
   };
 }
 
+const releaseEvidence: Record<string, string> = {
+  'us-job-posting-compliance': 'Compare the same role and pay band. Use one Greenhouse pay_input_ranges set or one Ashby tier. Check each drift path before applying suggested_pay. An empty feed does not establish a missing disclosure.',
+  'promo-price-compliance': 'Supply the same seller, SKU, currency and channel. Use daily_lows or complete_changes for full coverage. Observations only flag risk. Apply either keep_price_patch or keep_discount_patch, then recheck the claim.',
+  'app-sdk-privacy-diff': 'Supply both build inventories and separate app and SDK manifests. Verify signing in Xcode. Confirm reportable behavior before changing labels. REST accepts up to 128 KiB and HTTP MCP accepts 64 KiB including the envelope.',
+};
+
+export function releaseGuidance(slug: string): string[] {
+  const evidence = Object.hasOwn(releaseEvidence, slug) ? releaseEvidence[slug] : undefined;
+  return evidence ? [
+    'Read release_gate.decision before publishing. BLOCK requires a fix. REVIEW needs evidence or human review. PASS clears only the supplied checks. Inspect reason_codes for the cause.',
+    evidence,
+    'With prepaid credits, reuse Idempotency-Key only when retrying the same check. A duplicate returns HTTP 409 or an MCP error with no second debit. Use a fresh key for a corrected request.',
+  ] : [];
+}
+
 function buildJobPostingWorkbenchView(
   req: Record<string, unknown>,
   out: UsJobPostingComplianceOutput,
@@ -690,10 +786,10 @@ function buildJobPostingWorkbenchView(
       'Remote Senior Backend Engineer ($180k–$225k base) across CA/CO/NY/WA/DE · Catches Greenhouse pay/benefits drop & LinkedIn OTE drift.',
     kpis: [
       {
-        label: 'Risk Verdict',
-        value: `${out.risk_level} RISK`,
+        label: 'Release Gate',
+        value: out.release_gate.decision,
         sub: out.verdict,
-        tone: out.risk_level === 'LOW' ? 'green' : 'claret',
+        tone: out.release_gate.decision === 'PASS' ? 'green' : 'claret',
       },
       {
         label: 'Channel Drifts',
@@ -727,7 +823,7 @@ function buildJobPostingWorkbenchView(
     ],
     calloutTitle: '[!] ATS-to-Board Drift Finding: ',
     calloutText: primaryMsg,
-    calloutAlert: allDrifts.length > 0,
+    calloutAlert: out.release_gate.decision !== 'PASS',
     stripTag: `[!] ${out.risk_level} Drift Codes (${covered.map((c) => c.code).join(', ')}): `,
     stripText: allDrifts.map((d) => d.code).join(' · ') || 'No channel drift detected',
     requestPayload: req,
@@ -765,10 +861,10 @@ function buildPromoPriceWorkbenchView(
     summary: `Germany (PAngV § 11) webshop promo at ${pm.currency} ${pm.promo_price} claiming ${pm.claimed_discount_pct}% off ${pm.currency} ${claimedRef} · Isolates fr_webshop & enforces 30d low (${pm.currency} ${priorLow}).`,
     kpis: [
       {
-        label: 'Compliance Gate',
-        value: out.verdict.replace(/_/g, ' '),
-        sub: `Risk: ${out.risk_level} · ${reg.regime}`,
-        tone: out.verdict === 'COMPLIANT' ? 'green' : 'claret',
+        label: 'Release Gate',
+        value: out.release_gate.decision,
+        sub: out.verdict,
+        tone: out.release_gate.decision === 'PASS' ? 'green' : 'claret',
       },
       {
         label: '30d Prior Low',
@@ -784,7 +880,7 @@ function buildPromoPriceWorkbenchView(
       },
       {
         label: 'Overstatement',
-        value: `+${pm.discount_pct_overstatement ?? 0}%`,
+        value: `+${pm.discount_pct_overstatement ?? 0} pp`,
         sub: `Claimed ${pm.claimed_discount_pct ?? 0}% · ${ca.ignored_other_channel_points} ch isolated`,
         tone: (pm.discount_pct_overstatement ?? 0) > 0 ? 'claret' : 'green',
       },
@@ -798,9 +894,9 @@ function buildPromoPriceWorkbenchView(
       { pct: p2, legend: `Invalid Ref Gap ${pm.currency} ${invalidRefGap} (${p2}%)` },
       { pct: p3, legend: `Legal Cut ${pm.currency} ${legalCut} (${p3}%)` },
     ],
-    calloutTitle: '[!] Compliant Display Rewrite: ',
+    calloutTitle: 'Revised claim · ',
     calloutText: out.compliant_display_payload.copy_guidance,
-    calloutAlert: out.verdict !== 'COMPLIANT',
+    calloutAlert: out.release_gate.decision !== 'PASS',
     stripTag: `[!] ${reg.citation}: `,
     stripText: out.findings.map((f) => f.code).join(' · '),
     requestPayload: req,
@@ -838,13 +934,13 @@ function buildAppSdkPrivacyWorkbenchView(
     priceUsd,
     metaRight: `${diff.detected_format} · ${out.meta.rules_version}`,
     summary:
-      'Podfile.lock diff adding AppsFlyer + FirebaseAnalytics & upgrading Sentry · Flags ITMS-91053 missing Required Reason APIs, ATT conflict & store deltas.',
+      'Podfile.lock adds FirebaseCrashlytics and AppsFlyer. Confirmed UserDefaults access lacks a declared reason. Review ATT and both store labels.',
     kpis: [
       {
         label: 'Release Gate',
-        value: out.verdict === 'APPLE_MANIFEST_OR_STORE_BLOCKER' ? 'BLOCKER' : out.verdict,
-        sub: `Risk: ${out.risk_level} · ${out.findings.length} findings`,
-        tone: out.risk_level === 'LOW' ? 'green' : 'claret',
+        value: out.release_gate.decision,
+        sub: `${out.risk_level} risk · ${out.findings.length} findings`,
+        tone: out.release_gate.decision === 'PASS' ? 'green' : 'claret',
       },
       {
         label: 'SDK Diff',
@@ -874,12 +970,12 @@ function buildAppSdkPrivacyWorkbenchView(
       { pct: p2, legend: `Missing APIs ${missingApis} (${p2}%)` },
       { pct: p3, legend: `Declared ${alreadyDeclared} (${p3}%)` },
     ],
-    calloutTitle: '[!] Critical Store Rejection Risk: ',
+    calloutTitle: 'Release evidence · ',
     calloutText:
       out.findings.find((f) => f.severity === 'CRITICAL')?.message ||
       out.findings[0]?.message ||
       'No privacy manifest or store declaration deltas detected.',
-    calloutAlert: out.verdict !== 'NO_PRIVACY_DELTA',
+    calloutAlert: out.release_gate.decision !== 'PASS',
     stripTag: `[!] ${out.verdict}: `,
     stripText: out.findings.map((f) => f.code).join(' · '),
     requestPayload: req,
@@ -887,6 +983,339 @@ function buildAppSdkPrivacyWorkbenchView(
     responseBytes,
     responseBudgetLabel: `${responseBytes} B live JSON`,
   };
+}
+
+function buildMaxFobWorkbenchView(
+  req: Record<string, unknown>,
+  out: MaxFobReverseCalcOutput,
+  responseBytes: number,
+  priceUsd: number,
+): WorkbenchPresetView {
+  const ue = out.unit_economics;
+  const maxRes = out.max_fob_result;
+  const duty = out.duty_and_clearance_basis;
+  const trim = out.packaging_headroom_opportunity;
+
+  const [p0, p1, p2, p3] = computePct4(
+    Math.max(0, ue.max_landed_cost_usd),
+    ue.platform_referral_fee_usd,
+    ue.ads_budget_usd + ue.returns_allowance_usd + ue.fulfillment_fee_usd,
+    ue.target_net_profit_usd,
+  );
+
+  const passCount = out.quote_tier_comparisons.filter((q) => q.verdict === 'PASS').length;
+  const negCount = out.quote_tier_comparisons.filter((q) => q.verdict === 'NEGOTIATE').length;
+
+  return {
+    id: 'max-fob',
+    buttonId: 'preset-max-fob',
+    shortLabel: '#9 Max FOB Calc',
+    label: 'Reverse Target-Margin Max FOB',
+    endpointPath: MAX_FOB_REVERSE_SEO_METADATA.routePath,
+    credits: MAX_FOB_REVERSE_SEO_METADATA.creditsPerCall,
+    priceUsd,
+    metaRight: `HTS ${duty.hts_code ?? 'default'} · ${duty.effective_total_duty_pct}% duty`,
+    summary: `$${ue.retail_price_usd.toFixed(2)} US retail targeting ${ue.target_net_margin_pct}% net margin · Solves max FOB, FBA trim headroom & benchmarks ${out.quote_tier_comparisons.length} MOQ quotes.`,
+    kpis: [
+      {
+        label: 'Max Unit FOB',
+        value: `$${maxRes.max_unit_fob_usd.toFixed(2)}`,
+        sub: `Max landed $${ue.max_landed_cost_usd.toFixed(2)} (${out.verdict})`,
+        tone: out.verdict === 'FEASIBLE' ? 'green' : 'claret',
+      },
+      {
+        label: 'Target Profit',
+        value: `$${ue.target_net_profit_usd.toFixed(2)}`,
+        sub: `${ue.target_net_margin_pct}% net · ${ue.break_even_roas !== null ? `${ue.break_even_roas.toFixed(2)}x BE-ROAS` : 'n/a'}`,
+        tone: 'default',
+      },
+      {
+        label: 'FBA Trim Bonus',
+        value: trim.unlocked_extra_fob_usd > 0 ? `+$${trim.unlocked_extra_fob_usd.toFixed(2)}` : '$0.00',
+        sub: trim.max_fob_after_trim_usd !== null ? `Post-trim max $${trim.max_fob_after_trim_usd.toFixed(2)}` : 'No tier drop',
+        tone: trim.unlocked_extra_fob_usd > 0 ? 'green' : 'default',
+      },
+      {
+        label: 'MOQ Quotes',
+        value: `${passCount} PASS / ${negCount} NEG`,
+        sub: `${out.quote_tier_comparisons.length} factory tiers scored`,
+        tone: passCount > 0 ? 'green' : 'claret',
+      },
+    ],
+    rulerTitle: `US Retail Price ($${ue.retail_price_usd.toFixed(2)}) Reverse Unit Economics (100% Scale)`,
+    rulerMeta: `Fulfillment: $${ue.fulfillment_fee_usd.toFixed(2)} (${ue.fulfillment_source})`,
+    rulerAriaLabel: `Retail price split: Max landed cost ${p0}%, Platform referral ${p1}%, Fulfillment ads and returns ${p2}%, Target net profit ${p3}%`,
+    rulerSegments: [
+      { pct: p0, legend: `Max Landed $${ue.max_landed_cost_usd.toFixed(2)} (${p0}%)` },
+      { pct: p1, legend: `Referral $${ue.platform_referral_fee_usd.toFixed(2)} (${p1}%)` },
+      {
+        pct: p2,
+        legend: `FBA+Ads+Ret $${round2(ue.ads_budget_usd + ue.returns_allowance_usd + ue.fulfillment_fee_usd).toFixed(2)} (${p2}%)`,
+      },
+      { pct: p3, legend: `Net Profit $${ue.target_net_profit_usd.toFixed(2)} (${p3}%)` },
+    ],
+    calloutTitle: 'FBA Packaging Headroom Unlock: ',
+    calloutText: trim.summary,
+    calloutAlert: out.verdict !== 'FEASIBLE',
+    stripTag: '[!] MOQ Quote Benchmarks: ',
+    stripText:
+      out.quote_tier_comparisons
+        .map((q) => `${q.label} $${q.quoted_fob_usd.toFixed(2)} → ${q.verdict} (${q.projected_net_margin_pct.toFixed(1)}%)`)
+        .join(' · ') || 'No supplier quotes provided',
+    requestPayload: req,
+    responsePayload: out,
+    responseBytes,
+    responseBudgetLabel: `${responseBytes} B live JSON`,
+  };
+}
+
+function buildEntityDomainWorkbenchView(
+  req: Record<string, unknown>,
+  out: EntityDomainConsistencyOutput,
+  responseBytes: number,
+  priceUsd: number,
+): WorkbenchPresetView {
+  const highFindings = out.findings.filter((f) => f.severity === 'HIGH' || f.severity === 'CRITICAL').length;
+  const medFindings = out.findings.filter((f) => f.severity === 'MEDIUM' || f.severity === 'INFO').length;
+  const pendingChecks = out.needs_verification.length;
+  const clearSignals = out.sanctions_check.status === 'CLEAR_IN_SNAPSHOT' ? 1 : 0;
+  const [p0, p1, p2, p3] = computePct4(pendingChecks, medFindings, highFindings, clearSignals);
+
+  const verdictShort =
+    out.verdict === 'HIGH_RISK_CONTRADICTION'
+      ? 'HIGH RISK'
+      : out.verdict === 'VERIFY_CONTRADICTIONS'
+        ? 'VERIFY'
+        : out.verdict === 'SANCTIONS_BLOCK'
+          ? 'BLOCK'
+          : out.verdict === 'CONSISTENT_ON_CHECKED_SIGNALS' ? 'CONSISTENT' : 'UNKNOWN';
+
+  return {
+    id: 'entity-domain',
+    buttonId: 'preset-entity-domain',
+    shortLabel: '#10 Entity Domain',
+    label: 'Entity, Payee & Domain Audit',
+    endpointPath: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.routePath,
+    credits: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.creditsPerCall,
+    priceUsd,
+    metaRight: `${out.normalized_domain ?? 'no domain'} · ${out.meta.live_checks_status}`,
+    summary:
+      'Cross-checks vendor legal name vs. third-party HK beneficiary, free Gmail B2B contact, DHS/OFAC snapshot, and optional live RDAP/DNS posture.',
+    kpis: [
+      {
+        label: 'Consistency Gate',
+        value: verdictShort,
+        sub: `Risk: ${out.risk_level} · ${out.findings.length} findings`,
+        tone: out.risk_level === 'LOW' ? 'green' : 'claret',
+      },
+      {
+        label: 'DHS / OFAC',
+        value: out.sanctions_check.status === 'CLEAR_IN_SNAPSHOT' ? 'CLEAR' : out.sanctions_check.status,
+        sub: `${out.sanctions_check.hit_count} snapshot hits`,
+        tone: out.sanctions_check.status === 'CLEAR_IN_SNAPSHOT' ? 'green' : 'claret',
+      },
+      {
+        label: 'High Flags',
+        value: `${highFindings} high`,
+        sub: `${medFindings} medium/info contradictions`,
+        tone: highFindings > 0 ? 'claret' : 'default',
+      },
+      {
+        label: 'Verify Queue',
+        value: `${pendingChecks} items`,
+        sub: `RDAP ${out.domain_evidence.rdap_status} · DNS ${out.domain_evidence.dns_status}`,
+        tone: 'default',
+      },
+    ],
+    rulerTitle: 'Counterparty Evidence & Contradiction Distribution (100% Scale)',
+    rulerMeta: `Snapshot: ${out.meta.sanctions_snapshot_version}`,
+    rulerAriaLabel: `Entity domain audit split: Verification queue ${p0}%, Medium flags ${p1}%, High contradictions ${p2}%, Sanctions clear ${p3}%`,
+    rulerSegments: [
+      { pct: p0, legend: `Verify Queue ${pendingChecks} (${p0}%)` },
+      { pct: p1, legend: `Medium/Info ${medFindings} (${p1}%)` },
+      { pct: p2, legend: `High Flags ${highFindings} (${p2}%)` },
+      { pct: p3, legend: `Sanctions Clear ${clearSignals} (${p3}%)` },
+    ],
+    calloutTitle: '[!] Primary Contradiction: ',
+    calloutText:
+      out.findings[0]?.summary ||
+      'No payee, email, or domain contradictions found across checked signals.',
+    calloutAlert: out.findings.length > 0,
+    stripTag: `[!] ${out.verdict}: `,
+    stripText: out.findings.map((f) => f.code).join(' · ') || 'No contradictions triggered',
+    requestPayload: req,
+    responsePayload: out,
+    responseBytes,
+    responseBudgetLabel: `${responseBytes} B live JSON`,
+  };
+}
+
+function buildOssHealthWorkbenchView(
+  req: Record<string, unknown>,
+  out: OssPackageHealthOutput,
+  responseBytes: number,
+  priceUsd: number,
+): WorkbenchPresetView {
+  const s = out.summary;
+  const [p0, p1, p2, p3] = computePct4(s.unverified, s.review_required, s.blocked, s.approved);
+
+  const gateShort =
+    out.overall_verdict === 'BLOCK_RECOMMENDED'
+      ? 'BLOCK'
+      : out.overall_verdict === 'REVIEW_REQUIRED'
+        ? 'REVIEW'
+        : out.overall_verdict;
+
+  const flaggedPkg = out.packages.find((p) => p.verdict !== 'APPROVED') ?? out.packages[0];
+
+  return {
+    id: 'oss-health',
+    buttonId: 'preset-oss-health',
+    shortLabel: '#11 OSS Health',
+    label: 'npm / PyPI OSV & License Gate',
+    endpointPath: OSS_PACKAGE_HEALTH_SEO_METADATA.routePath,
+    credits: OSS_PACKAGE_HEALTH_SEO_METADATA.creditsPerCall,
+    priceUsd,
+    metaRight: `${s.total_packages} packages · ${out.meta.rules_version}`,
+    summary:
+      'Pre-install CI gate comparing MIT-licensed zod vs. deprecated AGPL-3.0 package with HIGH GHSA CVE, staleness, and low OpenSSF Scorecard.',
+    kpis: [
+      {
+        label: 'Install Gate',
+        value: gateShort,
+        sub: `${s.approved}/${s.total_packages} approved · ${s.blocked} blocked`,
+        tone: out.overall_verdict === 'APPROVED' ? 'green' : 'claret',
+      },
+      {
+        label: 'OSV Vulns',
+        value: `${s.total_vulns_found} CVEs`,
+        sub: `${out.packages.reduce((acc, p) => acc + p.security.critical_or_high_count, 0)} Critical/High`,
+        tone: s.total_vulns_found > 0 ? 'claret' : 'green',
+      },
+      {
+        label: 'License Gate',
+        value: `${s.copyleft_violations} conflict`,
+        sub: 'Commercial SaaS copyleft policy',
+        tone: s.copyleft_violations > 0 ? 'claret' : 'green',
+      },
+      {
+        label: 'Lowest Score',
+        value:
+          flaggedPkg?.security.openssf_score !== null && flaggedPkg?.security.openssf_score !== undefined
+            ? `${flaggedPkg.security.openssf_score.toFixed(1)} / 10`
+            : 'n/a',
+        sub: `${flaggedPkg?.name ?? 'pkg'} (${flaggedPkg?.license.spdx_or_raw ?? 'unknown'})`,
+        tone: (flaggedPkg?.security.openssf_score ?? 10) < 4.5 ? 'claret' : 'green',
+      },
+    ],
+    rulerTitle: 'Dependency Batch Verdict Distribution (100% Scale)',
+    rulerMeta: `Live Lookup: ${out.meta.live_lookup_enabled ? 'Enabled' : 'Offline CI Metadata'}`,
+    rulerAriaLabel: `OSS package audit split: Unverified ${p0}%, Review required ${p1}%, Blocked ${p2}%, Approved ${p3}%`,
+    rulerSegments: [
+      { pct: p0, legend: `Unverified ${s.unverified} (${p0}%)` },
+      { pct: p1, legend: `Review ${s.review_required} (${p1}%)` },
+      { pct: p2, legend: `Blocked ${s.blocked} (${p2}%)` },
+      { pct: p3, legend: `Approved ${s.approved} (${p3}%)` },
+    ],
+    calloutTitle: '[!] Dependency Block Reason: ',
+    calloutText:
+      out.action_checklist[0] ||
+      'All audited npm/PyPI packages passed vulnerability, maintenance, and license checks.',
+    calloutAlert: out.overall_verdict !== 'APPROVED',
+    stripTag: `[!] ${flaggedPkg?.name ?? 'Package'} Flags: `,
+    stripText: flaggedPkg?.flags.join(' · ') || 'No risk flags triggered',
+    requestPayload: req,
+    responsePayload: out,
+    responseBytes,
+    responseBudgetLabel: `${responseBytes} B live JSON`,
+  };
+}
+
+function buildShopifyDiffWorkbenchView(
+  req: Record<string, unknown>,
+  out: ShopifyCatalogDiffOutput,
+  responseBytes: number,
+  priceUsd: number,
+): WorkbenchPresetView {
+  const s = out.summary;
+  const skuDelta = s.new_products_count + s.removed_products_count;
+  const priceMoves = s.price_cuts_count + s.price_increases_count;
+  const promoMoves = s.discount_changes_count;
+  const stockMoves = s.stockouts_count + s.restocks_count;
+  const [p0, p1, p2, p3] = computePct4(skuDelta, priceMoves, promoMoves, stockMoves);
+
+  const firstCut = out.price_changes.find((p) => p.direction === 'CUT');
+
+  return {
+    id: 'shopify-diff',
+    buttonId: 'preset-shopify-diff',
+    shortLabel: '#12 Shopify Diff',
+    label: 'Stateless Shopify Catalog Diff',
+    endpointPath: SHOPIFY_CATALOG_DIFF_SEO_METADATA.routePath,
+    credits: SHOPIFY_CATALOG_DIFF_SEO_METADATA.creditsPerCall,
+    priceUsd,
+    metaRight: `${out.meta.mode} · ${s.current_product_count} products`,
+    summary:
+      'Compare two US snapshots. Track the Merino Runner price cut, US 10 stockout and Canvas restock without mixing new products into the price index.',
+    kpis: [
+      {
+        label: 'Product changes',
+        value: `+${s.new_products_count} / -${s.removed_products_count}`,
+        sub: `${s.baseline_product_count} → ${s.current_product_count} active products`,
+        tone: s.new_products_count > 0 ? 'green' : 'default',
+      },
+      {
+        label: 'Price Shifts',
+        value: `${s.price_cuts_count} cut / ${s.price_increases_count} up`,
+        sub: firstCut ? `${firstCut.handle}: ${firstCut.delta_pct?.toFixed(1) ?? 'n/a'}%` : 'Avg $' + (s.current_avg_price ?? 0),
+        tone: s.price_cuts_count > 0 ? 'claret' : 'default',
+      },
+      {
+        label: 'Promo Events',
+        value: `${s.discount_changes_count} shift`,
+        sub: out.discount_changes[0]?.event ?? 'No compare-at shift',
+        tone: s.discount_changes_count > 0 ? 'claret' : 'default',
+      },
+      {
+        label: 'Stock Events',
+        value: `${s.stockouts_count} out / ${s.restocks_count} in`,
+        sub: `${s.current_in_stock_variant_ratio_pct ?? 0}% variants in stock`,
+        tone: s.stockouts_count > 0 ? 'claret' : 'green',
+      },
+    ],
+    rulerTitle: 'Detected Storefront Diff Event Mix (100% Scale)',
+    rulerMeta: `Same basket · ${out.coverage.matched_variants} variants · ${s.matched_basket_change_pct ?? 'n/a'}%`,
+    rulerAriaLabel: `Shopify diff event split: SKU launches ${p0}%, Price changes ${p1}%, Promo shifts ${p2}%, Stockout and restock events ${p3}%`,
+    rulerSegments: [
+      { pct: p0, legend: `SKU Delta ${skuDelta} (${p0}%)` },
+      { pct: p1, legend: `Price Moves ${priceMoves} (${p1}%)` },
+      { pct: p2, legend: `Promo Shifts ${promoMoves} (${p2}%)` },
+      { pct: p3, legend: `Stock Events ${stockMoves} (${p3}%)` },
+    ],
+    calloutTitle: 'Competitor Merchandising Diff: ',
+    calloutText: firstCut
+      ? `${firstCut.product_title} (${firstCut.variant_key}) cut $${firstCut.old_price.toFixed(2)} → $${firstCut.new_price.toFixed(2)} (${firstCut.delta_pct !== null ? `${firstCut.delta_pct?.toFixed(1) ?? 'n/a'}%` : 'n/a'}), plus ${s.new_products_count} new launch & ${s.stockouts_count} stockout.`
+      : `Detected ${skuDelta} SKU changes, ${priceMoves} price moves, and ${stockMoves} availability shifts.`,
+    calloutAlert: s.price_cuts_count > 0 || s.stockouts_count > 0,
+    stripTag: '[!] Diff Highlights: ',
+    stripText: [
+      ...out.new_products.map((p) => `NEW:${p.handle}`),
+      ...out.discount_changes.map((d) => `${d.event}:${d.handle}(-${d.new_discount_pct}%)`),
+      ...out.availability_changes.map((a) => `${a.event}:${a.handle}`),
+    ].join(' · '),
+    requestPayload: req,
+    responsePayload: out,
+    responseBytes,
+    responseBudgetLabel: `${responseBytes} B live JSON`,
+  };
+}
+
+export function findWorkbenchPresetForToolSlug(
+  showcase: PortalShowcaseData,
+  slug: string,
+): WorkbenchPresetView | undefined {
+  const route = `/v1/${slug.trim().toLowerCase()}`;
+  return showcase.workbenchPresets.find((p) => p.endpointPath === route);
 }
 
 export async function computePortalPresets(runtime: AppRuntime): Promise<ComputedPortalPreset[]> {
@@ -998,6 +1427,39 @@ export async function computePortalShowcase(runtime: AppRuntime): Promise<Portal
   ) as Record<string, unknown>;
   const appSdkRes = runtime.appSdkPrivacyDiffService.evaluate(AppSdkPrivacyDiffInputSchema.parse(appSdkReq));
 
+  const maxFobReq: Record<string, unknown> = JSON.parse(
+    JSON.stringify(MAX_FOB_REVERSE_SEO_METADATA.inputExample),
+  ) as Record<string, unknown>;
+  const maxFobRes = runtime.maxFobReverseCalcService.evaluate(MaxFobReverseCalcInputSchema.parse(maxFobReq));
+
+  const entityDomainReq: Record<string, unknown> = JSON.parse(
+    JSON.stringify({
+      ...ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.inputExample,
+      include_live_checks: false,
+      include_website_probe: false,
+    }),
+  ) as Record<string, unknown>;
+  const entityDomainRes = await runtime.entityDomainConsistencyService.check(
+    EntityDomainConsistencyInputSchema.parse(entityDomainReq),
+  );
+
+  const ossHealthReq: Record<string, unknown> = JSON.parse(
+    JSON.stringify({
+      ...OSS_PACKAGE_HEALTH_SEO_METADATA.inputExample,
+      include_live_lookup: false,
+    }),
+  ) as Record<string, unknown>;
+  const ossHealthRes = await runtime.ossPackageHealthAuditService.audit(
+    OssPackageHealthInputSchema.parse(ossHealthReq),
+  );
+
+  const shopifyDiffReq: Record<string, unknown> = JSON.parse(
+    JSON.stringify(SHOPIFY_CATALOG_DIFF_SEO_METADATA.inputExample),
+  ) as Record<string, unknown>;
+  const shopifyDiffRes = await runtime.shopifyCatalogDiffService.diff(
+    ShopifyCatalogDiffInputSchema.parse(shopifyDiffReq),
+  );
+
   const workbenchPresets: WorkbenchPresetView[] = [
     ...presets.map((p) => buildLandedCostWorkbenchView(p, runtime.config.endpointPriceUsd)),
     buildPackagingWorkbenchView(pkgReq, pkgRes.output, pkgRes.responseBytes, PACKAGING_CLIFF_SEO_METADATA.priceUsd),
@@ -1012,6 +1474,30 @@ export async function computePortalShowcase(runtime: AppRuntime): Promise<Portal
       appSdkRes.responseBytes,
       APP_SDK_PRIVACY_DIFF_SEO_METADATA.priceUsd,
     ),
+    buildMaxFobWorkbenchView(
+      maxFobReq,
+      maxFobRes.output,
+      maxFobRes.responseBytes,
+      MAX_FOB_REVERSE_SEO_METADATA.priceUsd,
+    ),
+    buildEntityDomainWorkbenchView(
+      entityDomainReq,
+      entityDomainRes.output,
+      entityDomainRes.responseBytes,
+      ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.priceUsd,
+    ),
+    buildOssHealthWorkbenchView(
+      ossHealthReq,
+      ossHealthRes.output,
+      ossHealthRes.responseBytes,
+      OSS_PACKAGE_HEALTH_SEO_METADATA.priceUsd,
+    ),
+    buildShopifyDiffWorkbenchView(
+      shopifyDiffReq,
+      shopifyDiffRes.output,
+      shopifyDiffRes.responseBytes,
+      SHOPIFY_CATALOG_DIFF_SEO_METADATA.priceUsd,
+    ),
   ];
 
   return {
@@ -1024,6 +1510,18 @@ export async function computePortalShowcase(runtime: AppRuntime): Promise<Portal
       jobPosting: { request: jobReq, output: jobRes.output, responseBytes: jobRes.responseBytes },
       promoPrice: { request: promoReq, output: promoRes.output, responseBytes: promoRes.responseBytes },
       appSdkPrivacy: { request: appSdkReq, output: appSdkRes.output, responseBytes: appSdkRes.responseBytes },
+      maxFob: { request: maxFobReq, output: maxFobRes.output, responseBytes: maxFobRes.responseBytes },
+      entityDomain: {
+        request: entityDomainReq,
+        output: entityDomainRes.output,
+        responseBytes: entityDomainRes.responseBytes,
+      },
+      ossHealth: { request: ossHealthReq, output: ossHealthRes.output, responseBytes: ossHealthRes.responseBytes },
+      shopifyDiff: {
+        request: shopifyDiffReq,
+        output: shopifyDiffRes.output,
+        responseBytes: shopifyDiffRes.responseBytes,
+      },
     },
     workbenchPresets,
   };

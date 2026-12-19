@@ -1,11 +1,12 @@
 // Public CPSC "View all laboratories" -> "Download Data". Drop contacts and addresses at ingestion.
 // Dry run by default. Pass --write to atomically replace the validated directory after a backup.
-import { copyFile, rename, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, rename, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CpscLabSnapshot } from '../src/tools/cert-lab-verify/cpsc-labs.js';
 
 const source = 'https://www.cpsc.gov/cgi-bin/labsearch/';
-const target = fileURLToPath(new URL('../rules/us_cpsc_labs.json', import.meta.url));
+const target = resolve(process.env.UNITCOST_SYNC_STAGE || fileURLToPath(new URL('../rules/', import.meta.url)), 'us_cpsc_labs.json');
 const countries = new Map(
   'AT BD BE BR KH CA CN CO DK EG AE FR DE GR GT IN ID IL IT JP GB HK KR LK MY MU MX MA PK PE PH PL PT CZ SV SG SK ES US SE CH TW TH TN TR VN'.split(' ')
     .map(code => [new Intl.DisplayNames('en', { type: 'region' }).of(code)!, code]),
@@ -87,6 +88,16 @@ async function main() {
   }
   if (count !== Object.keys(snapshot.labs).length || count < 500 || rows < 10000 || keys.size < 100) {
     throw new Error('Incomplete CPSC directory, preserving current version');
+  }
+  const previous = await readFile(target, 'utf8').then(s => JSON.parse(s) as CpscLabSnapshot)
+    .catch((err: NodeJS.ErrnoException) => {
+      if (err.code === 'ENOENT') return undefined;
+      throw err;
+    });
+  if (previous && (snapshot.as_of < previous.as_of || count < Object.keys(previous.labs).length * 0.8 ||
+    keys.size < previous.scopes.length * 0.8 ||
+    rows < Object.values(previous.labs).reduce((sum, lab) => sum + lab[2].length, 0) * 0.8)) {
+    throw new Error('Older or unexpectedly small CPSC directory, preserving current version');
   }
   console.log({ as_of: snapshot.as_of, count, rows, scopes: keys.size });
   if (!process.argv.includes('--write')) return;

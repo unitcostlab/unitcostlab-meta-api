@@ -1,7 +1,8 @@
 import fs from 'node:fs';
+import { productHint } from './sourcing.js';
 import { DatabaseSync } from 'node:sqlite';
 import { buildHtsSqlite, loadSeedRows } from './hts-builder.js';
-import { normalizeHtsDigits } from './schema.js';
+import { HTS_PATTERN, normalizeHtsDigits, type TargetAudience } from './schema.js';
 
 export interface HtsRecord {
   hts_digits: string;
@@ -26,7 +27,7 @@ export interface HtsStoreMeta {
 }
 
 const STOP_WORDS = new Set([
-  'a', 'an', 'the', 'and', 'or', 'for', 'of', 'with', 'in', 'on', 'to', 'by', 'from', 'set', 'pcs', 'piece', 'pack',
+  'a', 'an', 'the', 'and', 'or', 'for', 'of', 'with', 'in', 'on', 'to', 'by', 'from', 'set', 'pcs', 'piece', 'pack', 'model', 'new', 'sample', 'product', 'other', 'unknown', 'item', 'sku', 'brand',
 ]);
 
 function buildFtsQuery(rawText: string): string {
@@ -38,7 +39,7 @@ function buildFtsQuery(rawText: string): string {
     .slice(0, 10);
 
   if (tokens.length === 0) return '';
-  return tokens.map((t) => `${t}*`).join(' OR ');
+  return Array.from(new Set(tokens)).map((t) => `"${t}"*`).join(' AND ');
 }
 
 function hydrateRow(row: Record<string, unknown>): HtsRecord {
@@ -85,7 +86,7 @@ export class HtsStore {
       });
     }
 
-    this.db = new DatabaseSync(dbPath, dbPath === ':memory:' ? undefined : { readOnly: true });
+    this.db = new DatabaseSync(dbPath, { readOnly: dbPath !== ':memory:' });
     if (dbPath === ':memory:') {
       const { snapshot, rows } = loadSeedRows(seedPath);
       this.initInMemory(snapshot, rows);
@@ -178,60 +179,57 @@ export class HtsStore {
     }
   }
 
-  /**
-   * Look up by exact 10/8/6 digits, falling back to shortest matching prefix
-   * (e.g. querying 9503.00.00 resolves to 9503.00.00.xx or 9503.00.00).
-   */
-  findByCode(rawCode: string): { record: HtsRecord; exact: boolean } | null {
-    const digits = normalizeHtsDigits(rawCode);
-    if (digits.length < 6) return null;
-
-    const exact = this.db
-      .prepare('SELECT * FROM hts_lines WHERE hts_digits = ? LIMIT 1')
-      .get(digits) as Record<string, unknown> | undefined;
-    if (exact) return { record: hydrateRow(exact), exact: true };
-
-    // Prefix match (e.g., 8-digit code matching 10-digit child, or 10-digit matching 8-digit parent)
-    const child = this.db
-      .prepare('SELECT * FROM hts_lines WHERE hts_digits LIKE ? ORDER BY length(hts_digits) ASC, hts_digits ASC LIMIT 1')
-      .get(`${digits}%`) as Record<string, unknown> | undefined;
-    if (child) return { record: hydrateRow(child), exact: false };
-
-    if (digits.length >= 8) {
-      const parent8 = this.db
-        .prepare('SELECT * FROM hts_lines WHERE hts_digits = ? LIMIT 1')
-        .get(digits.slice(0, 8)) as Record<string, unknown> | undefined;
-      if (parent8) return { record: hydrateRow(parent8), exact: false };
-    }
-
-    const parent6 = this.db
-      .prepare('SELECT * FROM hts_lines WHERE subheading6 = ? ORDER BY length(hts_digits) ASC, hts_digits ASC LIMIT 1')
-      .get(digits.slice(0, 6)) as Record<string, unknown> | undefined;
-    if (parent6) return { record: hydrateRow(parent6), exact: false };
-
-    return null;
+  // Earlier mixed indexes injected three discontinued seed codes into Rev. 24.
+  // Never return them as current statistical lines, even before a full re-sync.
+  private current(digits: string): boolean {
+    return this.meta.releaseName !== '2026HTSRev24' ||
+      !['3926909985', '8507600020', '9403200081'].includes(digits);
   }
 
-  /**
-   * Bounded BM25 FTS5 recall (always LIMIT <= 12 per perf-memory).
-   */
-  searchCandidates(queryText: string, limit = 12): HtsRecord[] {
-    const safeLimit = Math.max(1, Math.min(12, Math.floor(limit)));
-    const ftsExpr = buildFtsQuery(queryText);
+  findByCode(rawCode: string): { record: HtsRecord; exact: boolean } | null {
+    if (!HTS_PATTERN.test(rawCode)) return null;
+    const digits = normalizeHtsDigits(rawCode);
+    if (!this.current(digits)) return null;
+    const exact = this.db.prepare('SELECT * FROM hts_lines WHERE hts_digits = ?')
+      .get(digits) as Record<string, unknown> | undefined;
+    if (exact) return { record: hydrateRow(exact), exact: true };
+    if (digits.length === 10) return null;
+
+    const [first] = this.findDescendants(digits);
+    return first ? { record: first, exact: false } : null;
+  }
+
+  findDescendants(digits: string): HtsRecord[] {
+    if (digits.length !== 6 && digits.length !== 8) return [];
+    // Index range, bounded even for broad HS6 branches. A 33rd match means
+    // the caller must request a more precise code before asserting one rate.
+    const rows = this.db.prepare(
+      "SELECT * FROM hts_lines WHERE hts_digits > ? AND hts_digits < ? AND length(hts_digits) = 10 ORDER BY hts_digits LIMIT 33",
+    ).all(digits, digits + ':') as Record<string, unknown>[];
+    return rows.filter((r) => this.current(String(r.hts_digits))).map(hydrateRow);
+  }
+
+  searchCandidates(queryText: string, limit = 12, audience: TargetAudience = 'general'): HtsRecord[] {
+    const safeLimit = Number.isFinite(limit) ? Math.max(1, Math.min(12, Math.floor(limit))) : 12;
+    const shortlist = productHint(queryText, audience);
+    if (shortlist) {
+      const records = shortlist.codes.map((code) => this.findByCode(code)?.record);
+      // A seed/partial index cannot turn an alternative into the principal match.
+      if (!records[0]) return [];
+      return records.filter((r): r is HtsRecord => Boolean(r)).slice(0, safeLimit);
+    }
+    const ftsExpr = buildFtsQuery(queryText.normalize('NFKC'));
     if (!ftsExpr) return [];
 
-    const rows = this.db
-      .prepare(
-        `SELECT l.*, bm25(hts_fts, 0.0, 0.0, 2.0, 1.0) AS rank
-         FROM hts_fts
-         JOIN hts_lines l ON l.hts_digits = hts_fts.hts_digits
-         WHERE hts_fts MATCH ?
-         ORDER BY rank ASC, length(l.hts_digits) DESC
-         LIMIT ?`,
-      )
-      .all(ftsExpr, safeLimit) as Array<Record<string, unknown>>;
+    const rows = this.db.prepare(
+      `SELECT l.*, bm25(hts_fts, 0.0, 0.0, 2.0, 1.0) AS rank
+       FROM hts_fts JOIN hts_lines l ON l.hts_digits = hts_fts.hts_digits
+       WHERE hts_fts MATCH ? AND length(l.hts_digits) = 10
+       ORDER BY rank, l.hts_digits LIMIT ?`,
+    ).all(ftsExpr, safeLimit) as Record<string, unknown>[];
 
-    return rows.map(hydrateRow);
+    const matches = rows.filter((r) => this.current(String(r.hts_digits))).map(hydrateRow);
+    return matches.filter((r) => r.heading4 === matches[0]?.heading4);
   }
 
   close(): void {

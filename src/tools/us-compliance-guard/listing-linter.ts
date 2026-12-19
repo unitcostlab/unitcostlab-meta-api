@@ -214,7 +214,7 @@ export function evaluateListingCopyCompliance(params: {
       ca_targeted: caTargeted,
       risk_level: prop65Risk,
       matched_materials: matchedMaterials.slice(0, 5),
-      named_chemicals: namedChemicals.slice(0, 4),
+      named_chemicals: namedChemicals,
       oehha_short_form_warning: topShortForm,
       oehha_rule_note: matchedMaterials.length > 0 ? compiled.raw.oehha_short_form_rule_note : null,
     },

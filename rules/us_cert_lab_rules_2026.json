@@ -1,7 +1,7 @@
 {
-  "version": "2026-us-cert-lab-verify-v2",
+  "version": "2026-us-cert-lab-verify-v3",
   "effective_as_of": "2026-12-20",
-  "fcc_covered_list_entities": [
+  "fcc_watch_names": [
     "huawei",
     "zte",
     "hytera",
@@ -21,31 +21,47 @@
     "caict",
     "china academy of information and communications technology"
   ],
-  "fcc_bad_labs_rule_note": "FCC Report & Order 25-27 (2025-2026) prohibits FCC recognition of test labs or TCBs with >=10% equity/voting ownership or control by FCC Covered List or designated foreign-adversary entities; China-based labs face heightened TCB audit scrutiny.",
+  "fcc_bad_labs_rule_note": "47 CFR 2.951 requires review of the test site, scope, expiry and ownership. A similar name or a country alone cannot decide recognition.",
   "ul_scope_mismatch_rules": [
     {
+      "code": "UL_JUMP_STARTER_PACK_VS_END_PRODUCT",
+      "product_pattern": "jump[- ]?starter|booster[- ]?pack|portable\\s*power\\s*station|汽车应急启动|便携储能",
+      "invalid_component_standards": ["UL 1642", "UL 2054", "UL 62133", "UL 62133-1", "UL 62133-2", "UL 2056"],
+      "required_end_product_standards": ["UL 2743"],
+      "severity": "HIGH",
+      "summary": "Check UL 2743 for the portable power pack or jump starter."
+    },
+    {
       "code": "UL_POWER_BANK_CELL_VS_END_PRODUCT",
-      "product_pattern": "power\\s*bank|portable\\s*charger|external\\s*battery\\s*pack|jump\\s*starter",
-      "invalid_component_standards": ["UL 1642", "UL1642", "UL 2054", "UL2054", "UL 62133", "UL62133", "IEC 62133"],
+      "product_pattern": "power[- ]?bank|portable\\s*charger|external\\s*battery\\s*pack|充电宝|移动电源",
+      "invalid_component_standards": ["UL 1642", "UL 2054", "UL 62133", "UL 62133-1", "UL 62133-2"],
       "required_end_product_standards": ["UL 2056"],
       "severity": "HIGH",
-      "summary": "Provided UL 1642/2054/62133 standard covers ONLY the internal lithium cell/pack, NOT the finished power bank; Amazon US mandates UL 2056 for end-product power banks."
+      "summary": "Check UL 2056 for the finished power bank."
     },
     {
       "code": "UL_EBIKE_EMOBILITY_CELL_VS_SYSTEM",
-      "product_pattern": "e-?bike|electric\\s*bike|e-?scooter|electric\\s*scooter|hoverboard|self[- ]?balancing|e-?skateboard",
-      "invalid_component_standards": ["UL 1642", "UL1642", "UL 2054", "UL2054", "UL 62133", "UL62133", "UL 62368"],
-      "required_end_product_standards": ["UL 2849", "UL 2272"],
+      "product_pattern": "\\be[- ]?bike\\b|electric\\s*(?:bike|bicycle)|电动自行车|电助力自行车",
+      "invalid_component_standards": ["UL 1642", "UL 2054", "UL 62133", "UL 62133-1", "UL 62133-2", "UL 62368", "UL 62368-1", "UL 2271", "UL 2272"],
+      "required_end_product_standards": ["UL 2849"],
       "severity": "HIGH",
-      "summary": "Component battery/charger UL reports are rejected for e-mobility; Amazon US & NYC/US retailers strictly require full-system UL 2849 (e-bikes) or UL 2272 (e-scooters/hoverboards)."
+      "summary": "Check the UL 2849 bicycle electrical system, including batteries and charger."
+    },
+    {
+      "code": "UL_SCOOTER_CELL_VS_SYSTEM",
+      "product_pattern": "e[- ]?scooter|electric\\s*scooter|hoverboard|self[- ]?balancing|e[- ]?skateboard|电动滑板车|平衡车",
+      "invalid_component_standards": ["UL 1642", "UL 2054", "UL 62133", "UL 62133-1", "UL 62133-2", "UL 62368", "UL 62368-1", "UL 2271", "UL 2849"],
+      "required_end_product_standards": ["UL 2272"],
+      "severity": "HIGH",
+      "summary": "Check UL 2272 for the personal mobility electrical system."
     },
     {
       "code": "UL_BUTTON_BATTERY_REESES_LAW",
       "product_pattern": "button\\s*cell|coin\\s*cell|cr2032|lr44|ag13|key\\s*finder|airtag|remote\\s*control|led\\s*tea\\s*light",
-      "invalid_component_standards": ["UL 1642", "UL1642", "UL 2054", "UL2054", "UL 62133"],
+      "invalid_component_standards": ["UL 1642", "UL 2054", "UL 62133", "UL 62133-1", "UL 62133-2"],
       "required_end_product_standards": ["UL 4200A"],
       "severity": "HIGH",
-      "summary": "Consumer products containing button/coin cells require end-product child-resistant compartment compliance under UL 4200A (Reese's Law, 16 CFR Part 1263), not merely cell-level reports."
+      "summary": "Check whether 16 CFR 1263 applies to the product and compartment design."
     },
     {
       "code": "UL_CHARGER_ADAPTER_END_PRODUCT",
@@ -53,15 +69,15 @@
       "invalid_component_standards": ["UL 1642", "UL1642", "UL 94", "UL94", "UL 758"],
       "required_end_product_standards": ["UL 62368-1", "UL 1310"],
       "severity": "HIGH",
-      "summary": "Plastics flammability (UL 94) or wire (UL 758) component cards do not satisfy end-product charger safety; Amazon US requires UL 62368-1 or UL 1310."
+      "summary": "Request the applicable end-product electrical safety standard and report."
     },
     {
       "code": "UL_LITHIUM_CONSUMER_ELECTRONICS_END_PRODUCT",
-      "product_pattern": "heated\\s*(?:vest|jacket|gloves)|massage\\s*gun|cordless\\s*vacuum|portable\\s*fan|neck\\s*fan|portable\\s*power\\s*station",
+      "product_pattern": "heated\\s*(?:vest|jacket|gloves)|massage\\s*gun|cordless\\s*vacuum",
       "invalid_component_standards": ["UL 1642", "UL1642"],
-      "required_end_product_standards": ["UL 2054", "UL 62368-1", "UL 2743"],
+      "required_end_product_standards": ["UL 2054", "UL 62368-1"],
       "severity": "MEDIUM",
-      "summary": "UL 1642 covers bare lithium cells only; finished lithium consumer devices require pack/end-product safety reports (UL 2054 / UL 62368-1 / UL 2743 for power stations)."
+      "summary": "Match the finished device and intended use to the applicable standard."
     }
   ],
   "recognized_global_tic_labs": [

@@ -1,15 +1,18 @@
 {
   "actorSpecification": 1,
   "name": "cn-us-landed-cost-tariff-mcp",
-  "title": "UnitCostLab Meta-API Studio — 8 Deterministic Trade, Compliance & DevOps MCP Tools (2026)",
-  "description": "8 deterministic REST + Streamable HTTP MCP (/mcp) APIs under UnitCostLab: (1) 2026 CN/HK->US HTSUS tariffs & AD/CVD radar, (2) 2026 US FBA & UPS/FedEx packaging cliff optimizer, (3) 2026-07 CPSC eFiling & EPA/FDA/FTC/Prop 65 listing linter, (4) DHS UFLPA/OFAC SDN & GB 32100 China supplier audit, (5) live openFDA & UL/FCC/CPSC cert/lab verification, (6) US multi-state job posting pay transparency & ATS drift checker, (7) EU Omnibus (Aldi Süd C-330/23) & UK/US promo price compliance calculator, and (8) cross-platform iOS PrivacyInfo.xcprivacy & Google Play Data Safety SDK diff auditor.",
-  "version": "1.3",
+  "title": "UnitCostLab — 12 Trade, Compliance & DevSecOps MCP APIs",
+  "description": "12 deterministic REST + Streamable HTTP MCP (/mcp) + Standard Dataset Run tools under UnitCostLab: CN/HK->US tariffs & AD/CVD, reverse max-FOB negotiator, US FBA/UPS/FedEx fee cliffs, 2026-07 CPSC eFiling & listing linter, DHS UFLPA/OFAC supplier audit, openFDA & CPSC lab verification, US pay transparency checker, EU Omnibus promo price compliance, App SDK privacy diff, B2B entity/RDAP domain consistency, npm/PyPI OSV & license audit, and stateless Shopify catalog diff.",
+  "version": "1.4",
   "buildTag": "latest",
   "usesStandbyMode": true,
   "webServerMcpPath": "/mcp",
   "webServerSchema": "./web_server_openapi.json",
   "input": "./input_schema.json",
   "output": "./output_schema.json",
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  },
   "dockerfile": "../Dockerfile",
-  "readme": "../README.md"
+  "readme": "./README.md"
 }

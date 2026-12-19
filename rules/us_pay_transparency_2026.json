@@ -1,7 +1,7 @@
 {
-  "version": "us-pay-transparency-2026.1",
+  "version": "us-pay-transparency-2026.2",
   "effective_as_of": "2026-12-20",
-  "source_note": "Official US state and municipal pay transparency statutes and labor department guidance verified as of 2026-12. Includes upcoming Delaware mandate effective 2027-09-26.",
+  "source_note": "Screening rules for specific advertised roles. Source links, applicability assumptions and verification gaps are recorded in docs/US_JOB_POSTING_EVIDENCE.md. Effective dates do not recreate all historical statutory text.",
   "jurisdictions": [
     {
       "code": "CA",
@@ -10,7 +10,7 @@
       "effective_from": "2023-01-01",
       "effective_until": null,
       "superseded_by": null,
-      "citation": "Cal. Lab. Code § 432.3 (SB 1162)",
+      "citation": "Cal. Lab. Code §432.3",
       "trigger_stage": "job_posting",
       "threshold_type": "total_employees",
       "min_employees": 15,
@@ -25,7 +25,8 @@
       "allows_link_for_space_limited_ads": false,
       "excludes_unauthorized_third_party_scraping": false,
       "remote_nexus": "Applies to employers with >=15 employees (>=1 in CA) for positions that can ever be filled in California, including remote roles open to CA residents.",
-      "notes": "Requires good-faith hourly or salary pay scale in the posting itself (hyperlinks alone do not satisfy CA DLSE FAQ). Single fixed rate is acceptable when employer intends to pay one fixed amount."
+      "notes": "Post the expected hiring range inline, including applicable piece or commission rates.",
+      "source_url": "https://www.dir.ca.gov/dlse/california_equal_pay_act.htm"
     },
     {
       "code": "CO",
@@ -34,7 +35,7 @@
       "effective_from": "2021-01-01",
       "effective_until": null,
       "superseded_by": null,
-      "citation": "C.R.S. § 8-5-201 (EPEWA & SB 23-105)",
+      "citation": "C.R.S. §8-5-201",
       "trigger_stage": "job_posting",
       "threshold_type": "total_employees",
       "min_employees": 1,
@@ -46,10 +47,12 @@
       "requires_promo_internal_notice": true,
       "pre_interview_healthcare_notice": false,
       "fixed_rate_allowed": true,
-      "allows_link_for_space_limited_ads": true,
+      "allows_link_for_space_limited_ads": false,
       "excludes_unauthorized_third_party_scraping": false,
       "remote_nexus": "Applies to any employer with >=1 employee in Colorado for CO-based roles and remote roles performable in Colorado.",
-      "notes": "Posting must disclose hourly/salary range, general description of benefits & other compensation, and how/when to apply (application deadline under SB 23-105)."
+      "notes": "Show pay and benefits. From 2024 include the anticipated application closing date.",
+      "source_url": "https://leg.colorado.gov/bills/sb23-105",
+      "deadline_from": "2024-01-01"
     },
     {
       "code": "NY",
@@ -58,7 +61,7 @@
       "effective_from": "2023-09-17",
       "effective_until": null,
       "superseded_by": null,
-      "citation": "N.Y. Lab. Law § 194-b; 12 NYCRR Part 194-2",
+      "citation": "N.Y. Lab. Law §194-b",
       "trigger_stage": "job_posting",
       "threshold_type": "total_employees",
       "min_employees": 4,
@@ -67,13 +70,14 @@
       "posting_requires_benefits": false,
       "posting_requires_deadline": false,
       "requires_job_description": true,
-      "requires_promo_internal_notice": true,
+      "requires_promo_internal_notice": false,
       "pre_interview_healthcare_notice": false,
       "fixed_rate_allowed": true,
       "allows_link_for_space_limited_ads": true,
       "excludes_unauthorized_third_party_scraping": true,
       "remote_nexus": "Covers roles physically performed at least in part in NY OR performed outside NY that report to a supervisor, office, or work site in NY. Purely incidental/occasional NY presence (such as infrequent visits or a remote supervisor who happens to live in NY without an employer NY office/work site) requires fact-specific NYSDOL nexus verification.",
-      "notes": "Must include job description if one exists. Employers are not liable for unauthorized third-party scraping/reposting. Space-limited external ads may link to full range."
+      "notes": "Include any existing description. Sole commission requires a statement.",
+      "source_url": "https://dol.ny.gov/pay-transparency-act-frequently-asked-questions"
     },
     {
       "code": "NYC",
@@ -83,7 +87,7 @@
       "effective_from": "2022-11-01",
       "effective_until": null,
       "superseded_by": null,
-      "citation": "NYC Admin. Code § 8-107(32) (Local Laws 32 & 59 of 2022)",
+      "citation": "NYC Admin. Code §8-107(32)",
       "trigger_stage": "job_posting",
       "threshold_type": "total_employees",
       "min_employees": 4,
@@ -92,13 +96,14 @@
       "posting_requires_benefits": false,
       "posting_requires_deadline": false,
       "requires_job_description": false,
-      "requires_promo_internal_notice": true,
+      "requires_promo_internal_notice": false,
       "pre_interview_healthcare_notice": false,
       "fixed_rate_allowed": true,
       "allows_link_for_space_limited_ads": false,
       "excludes_unauthorized_third_party_scraping": false,
       "remote_nexus": "Covers any employer with >=4 workers (including independent contractors) with >=1 in NYC for roles that can or will be performed in whole or in part in NYC.",
-      "notes": "Range must state good-faith minimum and maximum base wage/salary (no open-ended ranges like '$100k+' or 'up to $120k')."
+      "notes": "Count city presence separately. Verify local coverage, including contractors.",
+      "source_url": "https://council.nyc.gov/press/wp-content/uploads/sites/56/2025/01/OID-Salary-Transparency-Report_011725-v51-2.pdf"
     },
     {
       "code": "WA",
@@ -107,11 +112,11 @@
       "effective_from": "2023-01-01",
       "effective_until": null,
       "superseded_by": null,
-      "citation": "RCW 49.58.110 (L&I Admin. Policy ES.E.1; SB 5408)",
+      "citation": "RCW 49.58.110",
       "trigger_stage": "job_posting",
       "threshold_type": "total_employees",
       "min_employees": 15,
-      "min_in_state": 1,
+      "min_in_state": 0,
       "posting_requires_pay_range": true,
       "posting_requires_benefits": true,
       "posting_requires_deadline": false,
@@ -121,8 +126,9 @@
       "fixed_rate_allowed": true,
       "allows_link_for_space_limited_ads": false,
       "excludes_unauthorized_third_party_scraping": true,
-      "remote_nexus": "Covers employers with >=15 employees (>=1 in WA) for WA-based roles and remote roles that could be filled by a Washington-based applicant.",
-      "notes": "Requires wage scale/salary range AND general description of all benefits and other compensation. SB 5408 permits disclosing a single fixed wage figure when no range exists and provides a 5-business-day notice-and-cure period through 2027-07-27."
+      "remote_nexus": "Employer engages in business in WA and recruits a WA-based employee or for a remote position performable from WA.",
+      "notes": "Summarize benefits and other pay inline, even with a link.",
+      "source_url": "https://app.leg.wa.gov/rcw/default.aspx?cite=49.58.110"
     },
     {
       "code": "IL",
@@ -131,7 +137,7 @@
       "effective_from": "2025-01-01",
       "effective_until": null,
       "superseded_by": null,
-      "citation": "820 ILCS 112/10(b-25) (HB 3129)",
+      "citation": "820 ILCS 112/10(b-25)",
       "trigger_stage": "job_posting",
       "threshold_type": "total_employees",
       "min_employees": 15,
@@ -146,7 +152,8 @@
       "allows_link_for_space_limited_ads": true,
       "excludes_unauthorized_third_party_scraping": true,
       "remote_nexus": "Covers employers with >=15 employees for roles physically performed at least in part in IL OR performed outside IL while reporting to a supervisor, office, or work site in IL.",
-      "notes": "Requires pay scale and general description of benefits/other compensation (hyperlink to employer's benefits webpage permitted). Must notify current employees of promotion opportunities within 14 calendar days of external posting."
+      "notes": "A public one-click link must cover this position. External posts start a 14-day notice clock.",
+      "source_url": "https://labor.illinois.gov/faqs/equal-pay-act-salary-transparency-faq.html"
     },
     {
       "code": "MD",
@@ -159,7 +166,7 @@
       "trigger_stage": "job_posting",
       "threshold_type": "total_employees",
       "min_employees": 1,
-      "min_in_state": 1,
+      "min_in_state": 0,
       "posting_requires_pay_range": true,
       "posting_requires_benefits": true,
       "posting_requires_deadline": false,
@@ -167,10 +174,11 @@
       "requires_promo_internal_notice": false,
       "pre_interview_healthcare_notice": false,
       "fixed_rate_allowed": true,
-      "allows_link_for_space_limited_ads": true,
+      "allows_link_for_space_limited_ads": false,
       "excludes_unauthorized_third_party_scraping": false,
-      "remote_nexus": "Covers any employer operating in Maryland for positions physically performed at least in part in Maryland.",
-      "notes": "Requires wage range, general description of benefits, and any other compensation offered in public and internal postings."
+      "remote_nexus": "Position physically performed at least in part in Maryland.",
+      "notes": "Work must be performed at least partly in Maryland.",
+      "source_url": "https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=gle&section=3-304.2&enactments=false"
     },
     {
       "code": "MA",
@@ -194,7 +202,8 @@
       "allows_link_for_space_limited_ads": false,
       "excludes_unauthorized_third_party_scraping": false,
       "remote_nexus": "Covers employers with >=25 employees whose primary place of work is in Massachusetts, including remote roles tied to a MA primary work location.",
-      "notes": "Requires pay range (annual salary or hourly wage range) in job postings; benefits summary is not statutorily required in the posting itself."
+      "notes": "Count prior-year average payroll at a MA primary workplace.",
+      "source_url": "https://www.mass.gov/info-details/pay-transparency-in-massachusetts"
     },
     {
       "code": "MN",
@@ -218,7 +227,8 @@
       "allows_link_for_space_limited_ads": false,
       "excludes_unauthorized_third_party_scraping": false,
       "remote_nexus": "Covers employers with >=30 employees at one or more sites in Minnesota for postings solicited electronically or in print.",
-      "notes": "Requires starting salary range (cannot be open-ended; single fixed rate permitted if no range exists) plus general description of all benefits and other compensation (including health and retirement)."
+      "notes": "List starting pay and benefits. A fixed rate is valid if no range exists.",
+      "source_url": "https://www.revisor.mn.gov/statutes/cite/181.173"
     },
     {
       "code": "NJ",
@@ -242,7 +252,8 @@
       "allows_link_for_space_limited_ads": false,
       "excludes_unauthorized_third_party_scraping": false,
       "remote_nexus": "Covers employers with >=10 employees over 20 calendar weeks that do business, employ persons, or take applications for employment in New Jersey.",
-      "notes": "Requires hourly wage or salary range plus general description of benefits and other compensation programs, and reasonable efforts to notify current department employees of promotions."
+      "notes": "Ten workers over 20 weeks and NJ nexus. Check temp/consulting exceptions.",
+      "source_url": "https://pub.njleg.gov/bills/2024/PL24/91_.PDF"
     },
     {
       "code": "NJ_JERSEY_CITY",
@@ -252,22 +263,23 @@
       "effective_from": "2022-04-13",
       "effective_until": null,
       "superseded_by": null,
-      "citation": "Jersey City Mun. Code § 148-4.1 (Ord. 22-045)",
+      "citation": "Jersey City Code §148-4.1",
       "trigger_stage": "job_posting",
-      "threshold_type": "in_state_employees",
+      "threshold_type": "total_employees",
       "min_employees": 5,
-      "min_in_state": 5,
+      "min_in_state": 0,
       "posting_requires_pay_range": true,
-      "posting_requires_benefits": false,
+      "posting_requires_benefits": true,
       "posting_requires_deadline": false,
       "requires_job_description": false,
-      "requires_promo_internal_notice": true,
+      "requires_promo_internal_notice": false,
       "pre_interview_healthcare_notice": false,
       "fixed_rate_allowed": true,
       "allows_link_for_space_limited_ads": false,
       "excludes_unauthorized_third_party_scraping": false,
-      "remote_nexus": "Covers employers with >=5 employees whose principal place of business is in Jersey City.",
-      "notes": "Requires minimum and maximum salary or hourly wage in print or digital postings."
+      "remote_nexus": "Verify principal place of business in Jersey City, workers including contractors, and an ad circulating in the city.",
+      "notes": "Check principal office, five-worker threshold and city circulation. Include benefits.",
+      "source_url": "https://www.jerseycitynj.gov/residentresources/Inclusion/paytransparency"
     },
     {
       "code": "VT",
@@ -276,7 +288,7 @@
       "effective_from": "2025-07-01",
       "effective_until": null,
       "superseded_by": null,
-      "citation": "21 V.S.A. § 495o (Act 155 / H.704)",
+      "citation": "21 V.S.A. §495p",
       "trigger_stage": "job_posting",
       "threshold_type": "total_employees",
       "min_employees": 5,
@@ -285,13 +297,14 @@
       "posting_requires_benefits": false,
       "posting_requires_deadline": false,
       "requires_job_description": false,
-      "requires_promo_internal_notice": true,
+      "requires_promo_internal_notice": false,
       "pre_interview_healthcare_notice": false,
       "fixed_rate_allowed": true,
       "allows_link_for_space_limited_ads": false,
       "excludes_unauthorized_third_party_scraping": false,
       "remote_nexus": "Covers employers with >=5 employees for roles physically located in Vermont OR remote roles predominantly performing work for a Vermont office/work location.",
-      "notes": "Requires good-faith compensation range in written advertisements for openings, promotions, and transfers."
+      "notes": "Remote work must predominantly serve a Vermont workplace.",
+      "source_url": "https://legislature.vermont.gov/statutes/section/21/005/00495p"
     },
     {
       "code": "DC",
@@ -300,7 +313,7 @@
       "effective_from": "2024-06-30",
       "effective_until": null,
       "superseded_by": null,
-      "citation": "D.C. Code § 32-1452 (D.C. Law 25-138)",
+      "citation": "D.C. Code §§32-1451, 32-1453.01",
       "trigger_stage": "job_posting",
       "threshold_type": "in_state_employees",
       "min_employees": 1,
@@ -309,13 +322,14 @@
       "posting_requires_benefits": false,
       "posting_requires_deadline": false,
       "requires_job_description": false,
-      "requires_promo_internal_notice": true,
+      "requires_promo_internal_notice": false,
       "pre_interview_healthcare_notice": true,
       "fixed_rate_allowed": true,
       "allows_link_for_space_limited_ads": false,
       "excludes_unauthorized_third_party_scraping": false,
       "remote_nexus": "Covers private employers with >=1 employee in D.C. for positions performed in D.C.",
-      "notes": "Requires projected minimum and maximum salary/hourly pay in all job listings, plus disclosure of healthcare benefits before the first interview."
+      "notes": "Disclose healthcare availability before first interview. DC and federal government excluded.",
+      "source_url": "https://code.dccouncil.gov/us/dc/council/code/sections/32-1453.01"
     },
     {
       "code": "HI",
@@ -324,7 +338,7 @@
       "effective_from": "2024-01-01",
       "effective_until": null,
       "superseded_by": null,
-      "citation": "Haw. Rev. Stat. § 378-2.4 (Act 203 / SB 1057)",
+      "citation": "Haw. Rev. Stat. §378-2.8",
       "trigger_stage": "job_posting",
       "threshold_type": "total_employees",
       "min_employees": 50,
@@ -339,7 +353,8 @@
       "allows_link_for_space_limited_ads": false,
       "excludes_unauthorized_third_party_scraping": false,
       "remote_nexus": "Covers employers with >=50 employees for external job listings in Hawaii (exempts internal promotions/transfers).",
-      "notes": "Requires hourly rate or salary range that reasonably reflects actual expected compensation."
+      "notes": "Internal transfers/promotions and collectively bargained public roles excluded.",
+      "source_url": "https://data.capitol.hawaii.gov/hrscurrent/Vol07_Ch0346-0398/HRS0378/HRS_0378-0002_0008.htm"
     },
     {
       "code": "DE",
@@ -348,7 +363,7 @@
       "effective_from": "2027-09-26",
       "effective_until": null,
       "superseded_by": null,
-      "citation": "19 Del. C. § 709B (HS 2 for HB 105, eff. 2027-09-26)",
+      "citation": "19 Del. C. §709C",
       "trigger_stage": "job_posting",
       "threshold_type": "total_employees",
       "min_employees": 26,
@@ -360,10 +375,11 @@
       "requires_promo_internal_notice": false,
       "pre_interview_healthcare_notice": false,
       "fixed_rate_allowed": true,
-      "allows_link_for_space_limited_ads": true,
-      "excludes_unauthorized_third_party_scraping": true,
-      "remote_nexus": "Once effective on 2027-09-26, covers employers with >25 employees (>=26) for Delaware roles and remote roles offered by Delaware-based employers.",
-      "notes": "Not yet enforceable prior to 2027-09-26; will require hourly/salary range plus general description of benefits and other compensation."
+      "allows_link_for_space_limited_ads": false,
+      "excludes_unauthorized_third_party_scraping": false,
+      "remote_nexus": "Delaware jobs and noninternational remote positions offered by an employer based in Delaware, subject to §709C(i) for collective bargaining agreements.",
+      "notes": "Includes noninternational remote jobs offered by Delaware-based employers. Check CBA timing.",
+      "source_url": "https://delcode.delaware.gov/title19/c007/sc01/#709C"
     },
     {
       "code": "CT",
@@ -384,10 +400,11 @@
       "requires_promo_internal_notice": false,
       "pre_interview_healthcare_notice": false,
       "fixed_rate_allowed": true,
-      "allows_link_for_space_limited_ads": true,
+      "allows_link_for_space_limited_ads": false,
       "excludes_unauthorized_third_party_scraping": false,
       "remote_nexus": "Applies to CT employers with >=1 employee; disclosure is triggered upon applicant request or at/before offer rather than in public ad text.",
-      "notes": "Public posting omission is not a statutory violation under Conn. Gen. Stat. § 31-40z, but ATS/recruiter workflows must disclose wage range upon request or before extending an offer."
+      "notes": "Provide the range on request or by the compensation offer, whichever occurs first.",
+      "source_url": "https://cga.ct.gov/current/pub/chap_557.htm#sec_31-40z"
     },
     {
       "code": "NV",
@@ -408,10 +425,11 @@
       "requires_promo_internal_notice": false,
       "pre_interview_healthcare_notice": false,
       "fixed_rate_allowed": true,
-      "allows_link_for_space_limited_ads": true,
+      "allows_link_for_space_limited_ads": false,
       "excludes_unauthorized_third_party_scraping": false,
       "remote_nexus": "Applies to NV employers; wage range must be disclosed to applicants who have completed an interview.",
-      "notes": "Public posting omission is not a statutory violation in NV, but interview completion triggers mandatory wage range disclosure."
+      "notes": "Disclose after interview. An internal applicant must also request the range.",
+      "source_url": "https://www.leg.state.nv.us/NRS/NRS-613.html#NRS613Sec133"
     },
     {
       "code": "RI",
@@ -432,10 +450,11 @@
       "requires_promo_internal_notice": false,
       "pre_interview_healthcare_notice": false,
       "fixed_rate_allowed": true,
-      "allows_link_for_space_limited_ads": true,
+      "allows_link_for_space_limited_ads": false,
       "excludes_unauthorized_third_party_scraping": false,
       "remote_nexus": "Applies to RI employers with >=1 employee; wage range must be provided upon applicant request (and should be given before discussing compensation).",
-      "notes": "Public posting omission is not a statutory violation in RI, but recruiter/ATS must respond with wage range on request."
+      "notes": "Provide the range on request, at hire and on transfer. Prefer before pay discussions.",
+      "source_url": "https://webserver.rilegislature.gov/Statutes/TITLE28/28-6/28-6-22.htm"
     }
   ]
 }

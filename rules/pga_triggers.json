@@ -6,56 +6,56 @@
       "agency": "CPSC",
       "code": "CPSC_TOYS_CPSIA",
       "severity": "HIGH",
-      "summary": "Chapter 9503 toys trigger CBP CPSC PGA filing; children's products (<=12 yrs) require CPC, CPSIA lead/phthalate & ASTM F963 third-party lab testing."
+      "summary": "Check age grading, toy safety rules, third-party testing and CPC for children’s toys."
     },
     {
       "prefixes": ["9504"],
       "agency": "CPSC",
       "code": "CPSC_GAMES_AGE_CHECK",
       "severity": "MEDIUM",
-      "summary": "Tabletop/card games require age-grading clarity: mark 'Adult Collectible / 14+' if adult-targeted, or furnish CPC + CPSIA testing if marketed to <=12 yrs."
+      "summary": "Check intended age and CPC requirements for children’s games."
     },
     {
       "prefixes": ["61", "62", "6302"],
       "agency": "CPSC",
       "code": "CPSC_TEXTILE_FLAMMABILITY",
       "severity": "MEDIUM",
-      "summary": "Apparel and textiles must comply with 16 CFR 1610 flammability standards, FTC care/fiber content labeling, and country-of-origin marking (19 CFR 134)."
+      "summary": "Verify applicable flammability, FTC care and fiber labels, and origin marking."
     },
     {
       "prefixes": ["7323", "3924", "6911", "6912", "9617"],
       "agency": "FDA",
       "code": "FDA_FOOD_CONTACT_21CFR",
       "severity": "MEDIUM",
-      "summary": "Food-contact drinkware/tableware falls under FDA 21 CFR food-contact substance rules; verify food-grade stainless/silicone & Prop 65 lead/cadmium limits."
+      "summary": "For food contact, check FDA material authorization and applicable state limits."
     },
     {
       "prefixes": ["8517", "8518", "8525", "8526"],
       "agency": "FCC",
       "code": "FCC_PART15_RF_AUTH",
       "severity": "HIGH",
-      "summary": "RF/Bluetooth/Wi-Fi electronics trigger CBP FCC PGA flag (Form 740 rules / FCC ID or SDoC under 47 CFR Part 15); unlicensed intentional radiators face detention."
+      "summary": "Check FCC authorization and labeling for radiofrequency functions under 47 CFR Part 15."
     },
     {
       "prefixes": ["8504", "8507"],
       "agency": "CPSC",
       "code": "UL_BATTERY_ELECTRICAL_SAFETY",
       "severity": "HIGH",
-      "summary": "Power supplies and lithium-ion batteries require UN38.3 transport test summary, PHMSA/IATA hazmat packaging, and typically UL/ETL safety certification."
+      "summary": "Check electrical safety. For lithium batteries, verify UN38.3 and transport restrictions."
     },
     {
       "prefixes": ["7117"],
       "agency": "CPSC",
       "code": "CPSC_JEWELRY_HEAVY_METALS",
       "severity": "MEDIUM",
-      "summary": "Metal pins/imitation jewelry require lead/cadmium screening (CPSIA <=100ppm total lead if youth-appealing; CA Prop 65 limits for adult skin contact)."
+      "summary": "Check lead and cadmium limits, especially for children’s jewelry."
     },
     {
       "prefixes": ["3304", "3305", "3307"],
       "agency": "FDA",
       "code": "FDA_COSMETIC_MOCRA",
       "severity": "HIGH",
-      "summary": "Cosmetics require FDA MoCRA facility registration, product listing, INCI ingredient labeling, and Prior Notice/ACE FDA PGA transmission."
+      "summary": "Check MoCRA registration and listing, exemptions, safety substantiation and labels."
     }
   ],
   "material_flag_rules": {
@@ -63,37 +63,37 @@
       "agency": "CPSC",
       "code": "CPSC_REESES_LAW_16CFR1263",
       "severity": "HIGH",
-      "summary": "Button/coin cell batteries trigger mandatory Reese's Law (16 CFR 1263 / UL 4200A) child-resistant compartment, warning labels, and GCC/CPC filing."
+      "summary": "Check 16 CFR 1263 battery access, warnings, certification and toy exceptions."
     },
     "lithium_battery": {
       "agency": "DOT",
       "code": "DOT_PHMSA_UN38_3",
       "severity": "HIGH",
-      "summary": "Lithium batteries require UN38.3 test summary, SDS, and IATA PI 965-970 compliant air packaging; air couriers impose hazmat surcharges."
+      "summary": "Check UN38.3, air-carrier acceptance, packaging and dangerous goods fees."
     },
     "wireless_rf": {
       "agency": "FCC",
       "code": "FCC_INTENTIONAL_RADIATOR_ID",
       "severity": "HIGH",
-      "summary": "Intentional RF transmitters (BT/Wi-Fi/NFC) require valid FCC ID certification and FCC compliance labeling prior to US customs release."
+      "summary": "Verify applicable FCC authorization, ID and labeling for intentional radiators."
     },
     "food_contact": {
       "agency": "FDA",
       "code": "FDA_FOOD_CONTACT_MATERIAL",
       "severity": "MEDIUM",
-      "summary": "Food-contact materials must meet FDA 21 CFR migration/safety specs and state-level PFAS/lead rules (e.g., California AB 1200 / Prop 65)."
+      "summary": "Verify FDA food-contact authorization and applicable state limits."
     },
     "cosmetic_skin": {
       "agency": "FDA",
       "code": "FDA_SKIN_CONTACT_MOCRA",
       "severity": "HIGH",
-      "summary": "Topical/skin-contact cosmetics require FDA MoCRA registration, product listing, and compliant English ingredient/net-weight labeling."
+      "summary": "Check MoCRA registration, listing, exemptions and cosmetic labels."
     },
     "wood_plant": {
       "agency": "USDA",
       "code": "USDA_LACEY_ACT_ISPM15",
       "severity": "MEDIUM",
-      "summary": "Wood articles and solid-wood pallets require ISPM-15 heat-treatment stamp and potentially a Lacey Act Plant & Plant Product Declaration (PPQ 505)."
+      "summary": "Check Lacey Act declarations and ISPM 15 treatment for regulated wood packaging."
     }
   }
 }

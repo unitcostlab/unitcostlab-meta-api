@@ -12,6 +12,17 @@ export const MinInnerMmSchema = z.object({
   height: z.number().finite().positive().max(3000),
 });
 
+const nominalEdge = z.number().finite().min(0.1).max(3556).multipleOf(0.1);
+const quotedFee = z.number().finite().min(0).max(100_000).multipleOf(0.01);
+const MerchantQuoteSchema = z.strictObject({
+  channel: z.enum(PACKAGING_CHANNELS),
+  current_fee_usd: quotedFee,
+  target_fee_usd: quotedFee,
+  target_outer_mm: z.strictObject({ length: nominalEdge, width: nominalEdge, height: nominalEdge })
+    .describe('Proposed nominal outer dimensions on the original L/W/H axes, in 0.1 mm steps.'),
+});
+export type MerchantQuote = z.infer<typeof MerchantQuoteSchema>;
+
 export const PackagingFeeCliffInputBaseSchema = z.object({
   length_cm: z.number().finite().positive().max(350).optional(),
   width_cm: z.number().finite().positive().max(350).optional(),
@@ -24,6 +35,11 @@ export const PackagingFeeCliffInputBaseSchema = z.object({
   channels: z.array(z.enum(PACKAGING_CHANNELS)).min(1).max(3).default(['amazon_fba_us', 'ups_ground', 'fedex_ground']),
   unit_price_usd: z.number().finite().positive().max(50_000).default(25),
   zone: z.enum(US_CARRIER_ZONES).default('5_6'),
+  ground_zone: z.number().int().min(2).max(8).optional()
+    .describe('Exact contiguous US Ground zone. Overrides zone. Otherwise compare the lower saving across the zone band.'),
+  ground_residential: z.boolean().optional().describe('UPS residential or FedEx Home Delivery. Commercial by default.'),
+  merchant_quotes: z.array(MerchantQuoteSchema).min(1).max(3).optional()
+    .describe('Matched all-in USD per unit on the same lane and terms. Target fee must cover packed size through tolerance_mm. Only quoted channels compete.'),
   annual_units: z.number().int().min(1).max(50_000_000).default(10_000),
   tolerance_mm: z.number().finite().min(0).max(25).default(2),
   min_inner_mm: MinInnerMmSchema.optional(),
@@ -34,7 +50,7 @@ export const PackagingFeeCliffInputBaseSchema = z.object({
   tooling_cost_usd: z.number().finite().min(0).max(100_000_000).optional()
     .describe('One-time redesign and tooling cost in USD. Defaults to zero.'),
   include_fba_fuel_surcharge: z.boolean().default(true),
-  is_peak_season: z.boolean().default(false),
+  is_peak_season: z.boolean().default(false).describe('False models regular rates. True models Dec 19, 2026 peak rates for the full quantity.'),
 });
 
 export const PackagingFeeCliffInputSchema = PackagingFeeCliffInputBaseSchema.superRefine((val, ctx) => {
@@ -59,16 +75,35 @@ export const PackagingFeeCliffInputSchema = PackagingFeeCliffInputBaseSchema.sup
   if (val.wall_thickness_mm !== undefined && !val.min_inner_mm) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['min_inner_mm'], message: 'Specify the required interior when giving wall thickness' });
   }
+  const seen = new Set<PackagingChannel>();
+  val.merchant_quotes?.forEach((q, idx) => {
+    const path = ['merchant_quotes', idx];
+    if (seen.has(q.channel) || !val.channels.includes(q.channel)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [...path, 'channel'], message: 'Use each selected channel at most once' });
+    }
+    seen.add(q.channel);
+    const before = hasMetric
+      ? [val.length_cm!, val.width_cm!, val.height_cm!].map(v => v * 10)
+      : [val.length_in!, val.width_in!, val.height_in!].map(v => v * 25.4);
+    const after = [q.target_outer_mm.length, q.target_outer_mm.width, q.target_outer_mm.height];
+    if (after.some(v => v + val.tolerance_mm > 3556 + 1e-8)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [...path, 'target_outer_mm'], message: 'Packed size including tolerance exceeds 140 inches' });
+    } else if (after.some((v, i) => v > before[i]! + 1e-8) || !after.some((v, i) => v < before[i]! - 1e-8)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [...path, 'target_outer_mm'], message: 'Shrink at least one original axis without enlarging any' });
+    }
+  });
 });
 
 export type PackagingFeeCliffInput = z.infer<typeof PackagingFeeCliffInputSchema>;
 
 export interface ChannelCliffEvaluation {
   channel: PackagingChannel;
+  pricing_basis: 'FBA_2026' | 'LIST_2026' | 'ZONE_FLOOR' | 'PRORATED' | 'USER_QUOTE' | 'PENALTY';
+  priced_zone?: number;
   current_tier: string;
   current_tier_label: string;
   current_fee_usd: number;
-  surcharge_usd: number;
+  surcharge_usd: number | null;
   billable_weight_lb: number;
   dim_weight_lb: number;
   triggered_rules: string[];
@@ -89,12 +124,14 @@ export interface PackagingFeeCliffOutput {
     schema_version: '1.0';
     rules_version: string;
     effective_as_of: string;
+    rate_period: 'REGULAR' | 'PEAK_2026_12_19';
     latency_ms: number;
   };
   normalized_package: {
     outer_mm_sorted: [number, number, number];
     outer_in_sorted: [number, number, number];
     ground_in_sorted: [number, number, number];
+    ground_zone: number | null;
     length_plus_girth_in: number;
     cubic_in: number;
     actual_weight_lb: number;
@@ -128,7 +165,7 @@ export const PACKAGING_CLIFF_SEO_METADATA = {
   priceUsd: 0.12,
   title: '2026 US Amazon FBA & UPS/FedEx Packaging Fee-Cliff Reverse Optimizer',
   description:
-    'Model US FBA and UPS/FedEx Ground fee cliffs. Check weight, girth, volume and carton walls, then reprice across bulge tolerance. Returns factory dimensions in input L/W/H order, estimated first-year net and tooling break-even. Confirm modeled prices with your carrier. Specify min_inner_mm to compare deeper tier cuts.',
+    'Compare 2026 US non-apparel FBA and contiguous-US UPS/FedEx Ground fee cliffs. Check carton fit, DIM weight and surcharges across bulge tolerance. Returns factory L/W/H, acceptance limits, net savings and payback. Supply min_inner_mm for deeper cuts, ground_zone for list rates or merchant_quotes to evaluate your own paired quotes.',
   tags: [
     'amazon-fba',
     'packaging-optimization',

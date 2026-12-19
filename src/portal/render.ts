@@ -1,16 +1,22 @@
 import { webGeo } from '../../workbench_kit/index.mjs';
+import {
+  getStudioToolCatalog,
+  MATRIX_GROUP_LABELS,
+  type MatrixGroupId,
+  type StudioToolCatalogEntry,
+} from '../core/catalog.js';
 import type { AppRuntime } from '../core/runtime.js';
 import { STRIPE_CREDIT_PACKS } from '../shells/stripe-webhook.js';
-import { APP_SDK_PRIVACY_DIFF_SEO_METADATA } from '../tools/app-sdk-privacy-diff/schema.js';
-import { CERT_LAB_VERIFY_SEO_METADATA } from '../tools/cert-lab-verify/schema.js';
-import { SUPPLIER_AUDIT_SEO_METADATA } from '../tools/china-supplier-audit/schema.js';
 import { TOOL_SEO_METADATA } from '../tools/cn-us-landed-cost/schema.js';
-import { PACKAGING_CLIFF_SEO_METADATA } from '../tools/packaging-fee-cliff/schema.js';
+import { MAX_FOB_REVERSE_SEO_METADATA } from '../tools/max-fob-reverse-calc/schema.js';
 import { PROMO_PRICE_SEO_METADATA } from '../tools/promo-price-compliance/schema.js';
-import { COMPLIANCE_GUARD_SEO_METADATA } from '../tools/us-compliance-guard/schema.js';
-import { US_JOB_POSTING_SEO_METADATA } from '../tools/us-job-posting-compliance/schema.js';
 import { PORTAL_ASSET_VERSION } from './assets.js';
-import type { PortalShowcaseData, WorkbenchPresetView } from './presets.js';
+import {
+  findWorkbenchPresetForToolSlug,
+  releaseGuidance,
+  type PortalShowcaseData,
+  type WorkbenchPresetView,
+} from './presets.js';
 
 const {
   escHtml,
@@ -25,7 +31,156 @@ const {
   renderJsonLdScript,
 } = webGeo;
 
-type ActiveNav = 'home' | 'docs' | 'pricing' | 'checkout';
+type ActiveNav = 'home' | 'tools' | 'docs' | 'pricing' | 'checkout';
+
+const GROUP_ORDER: readonly MatrixGroupId[] = [
+  'trade-sourcing',
+  'compliance-legal',
+  'devops-software',
+  'ecommerce-intel',
+];
+
+const GROUP_SHORT_TITLE: Record<MatrixGroupId, string> = {
+  'trade-sourcing': 'Trade & Sourcing',
+  'compliance-legal': 'Cross-Domain Compliance',
+  'devops-software': 'DevSecOps & Mobile CI',
+  'ecommerce-intel': 'E-Commerce & Risk Intel',
+};
+
+interface ToolPortalCopy {
+  displayH1: string;
+  cardHeading: string;
+  compactAudience: string;
+  compactTask: string;
+}
+
+const TOOL_PORTAL_COPY: Record<string, ToolPortalCopy> = {
+  'cn-us-landed-cost': {
+    displayH1: 'CN-US Landed Cost API',
+    cardHeading: '#1 CN-US Landed Cost',
+    compactAudience: 'Sourcing agents, ERP pricing & US importers',
+    compactTask: 'USITC HTSUS 2026 tariffs, Sec 301/232, CBP MPF/HMF, AD/CVD radar & carton optimization.',
+  },
+  'packaging-fee-cliff': {
+    displayH1: 'Packaging Fee-Cliff API',
+    cardHeading: '#2 Packaging Fee Cliff',
+    compactAudience: 'Amazon FBA sellers, 3PLs & carton engineers',
+    compactTask: 'Reverse-solves 2026 FBA size-tier and UPS/FedEx AHS/LPS carton trims with 2mm bulge tolerance.',
+  },
+  'us-compliance-guard': {
+    displayH1: 'US Compliance & Linter API',
+    cardHeading: '#3 US Compliance Guard',
+    compactAudience: 'Catalog QA pipelines, sellers & listing agents',
+    compactTask: 'July 2026 CPSC eFiling, CPC/GCC/FCC docs, EPA/FDA/FTC/Prop 65 copy lint & CPSC recalls.',
+  },
+  'china-supplier-audit': {
+    displayH1: 'China Supplier Audit API',
+    cardHeading: '#4 China Supplier Audit',
+    compactAudience: 'Procurement agents, risk teams & B2B buyers',
+    compactTask: '<5ms DHS UFLPA & OFAC screening (10,300+ rows), GB 32100 USCC checksum & R13 export check.',
+  },
+  'cert-lab-verify': {
+    displayH1: 'Cert & Lab Forensics API',
+    cardHeading: '#5 Cert & Lab Forensics',
+    compactAudience: 'Marketplace QA, hardware importers & auditors',
+    compactTask: 'Live openFDA 510(k) lookup, UL cell-vs-end-product fraud, FCC 25-27 bad labs & OEM check.',
+  },
+  'us-job-posting-compliance': {
+    displayH1: 'US Pay Transparency API',
+    cardHeading: '#6 US Job Pay Drift',
+    compactAudience: 'ATS pipelines, HR ops & job-board syndicators',
+    compactTask: 'Check 18 US jurisdictions and identify the exact board fields that differ from ATS pay.',
+  },
+  'promo-price-compliance': {
+    displayH1: 'Promo Price Compliance API',
+    cardHeading: '#7 Promo Price Audit',
+    compactAudience: 'DTC stores, ERP promo engines & retail agents',
+    compactTask: 'Check EU prior prices, correct the sale price or discount, and screen UK and US claims.',
+  },
+  'app-sdk-privacy-diff': {
+    displayH1: 'App SDK Privacy Diff API',
+    cardHeading: '#8 App SDK Privacy Diff',
+    compactAudience: 'iOS/Android/Flutter CI gates & release leads',
+    compactTask: 'Check lockfile changes, PrivacyInfo.xcprivacy reason codes, ATT and Play disclosures.',
+  },
+  'max-fob-reverse-calc': {
+    displayH1: 'Max FOB Reverse Calc API',
+    cardHeading: '#9 Max FOB Reverse Calc',
+    compactAudience: 'Amazon/Shopify sellers, buyers & ERP margins',
+    compactTask: 'Inverts retail price, 2026 tariffs & FBA fees into exact max unit FOB & MOQ negotiation scores.',
+  },
+  'entity-domain-consistency': {
+    displayH1: 'Entity & Domain Audit API',
+    cardHeading: '#10 Entity & Domain Audit',
+    compactAudience: 'B2B buyers, trust & safety & vendor risk ops',
+    compactTask: 'Flags vendor payee mismatches, free webmail, DHS/OFAC hits & live RDAP/DNS domain age gaps.',
+  },
+  'oss-package-health-audit': {
+    displayH1: 'OSS Package Health API',
+    cardHeading: '#11 OSS Package Health',
+    compactAudience: 'Coding agents, DevSecOps CI & legal reviewers',
+    compactTask: 'Pre-install npm/PyPI gate for slopsquatting, Google OSV CVEs, OpenSSF scores & AGPL traps.',
+  },
+  'shopify-catalog-diff': {
+    displayH1: 'Shopify Catalog Diff API',
+    cardHeading: '#12 Shopify Catalog Diff',
+    compactAudience: 'DTC brands, pricing agents & store trackers',
+    compactTask: 'Stateless Shopify snapshot diff catching new SKUs, price cuts, compare-at promos & stockouts.',
+  },
+};
+
+function getToolPortalCopy(tool: StudioToolCatalogEntry): ToolPortalCopy {
+  return (
+    TOOL_PORTAL_COPY[tool.slug] ?? {
+      displayH1: `${tool.shortLabel.replace(/^#\d+\s*/, '')} API`,
+      cardHeading: tool.shortLabel,
+      compactAudience: tool.audience,
+      compactTask: tool.description.slice(0, 110),
+    }
+  );
+}
+
+const TOOL_SEO_TITLES: Record<string, string> = {
+  'cn-us-landed-cost': 'CN-US Landed Cost & Tariff API — UnitCostLab',
+  'packaging-fee-cliff': 'FBA & Carrier Packaging Cliff API — UnitCostLab',
+  'us-compliance-guard': 'US Product Compliance & Linter API — UnitCostLab',
+  'china-supplier-audit': 'China Supplier UFLPA & USCC API — UnitCostLab',
+  'cert-lab-verify': 'UL, FCC & openFDA Lab Forensics API — UnitCostLab',
+  'us-job-posting-compliance': 'US Job Pay Transparency Audit API — UnitCostLab',
+  'promo-price-compliance': 'EU Omnibus & US Promo Price API — UnitCostLab',
+  'app-sdk-privacy-diff': 'Mobile App SDK Privacy Diff API — UnitCostLab',
+  'max-fob-reverse-calc': 'Max FOB Reverse Margin & MOQ API — UnitCostLab',
+  'entity-domain-consistency': 'B2B Entity & Domain RDAP Audit API — UnitCostLab',
+  'oss-package-health-audit': 'npm & PyPI OSV License Audit API — UnitCostLab',
+  'shopify-catalog-diff': 'Stateless Shopify Catalog Diff API — UnitCostLab',
+};
+
+const TOOL_SEO_DESCRIPTIONS: Record<string, string> = {
+  'cn-us-landed-cost':
+    'POST /v1/cn-us-landed-cost (12 cr / $0.12): compare freight quotes, USITC duties, Section 301/232, CBP fees and target margins. REST & MCP. 400/503 = $0.',
+  'packaging-fee-cliff':
+    'POST /v1/packaging-fee-cliff (12 cr / $0.12): Reverse-solve 2026 Amazon FBA size-tier and UPS/FedEx AHS/LPS mm carton trims via REST & MCP.',
+  'us-compliance-guard':
+    'POST /v1/us-compliance-guard (12 cr / $0.12): 2026 CPSC eFiling, CPC/GCC/FCC docs, EPA/FDA/FTC/Prop 65 copy linter & recalls. 400/503 = $0.',
+  'china-supplier-audit':
+    'POST /v1/china-supplier-audit (24 cr / $0.24): <5ms DHS UFLPA & OFAC screening, GB 32100 USCC checksum, 14 China belts & R13 proxy-export.',
+  'cert-lab-verify':
+    'POST /v1/cert-lab-verify (24 cr / $0.24): Live openFDA 510(k) lookups, UL cell-vs-end-product fraud, FCC 25-27 lab checks & OEM mismatches.',
+  'us-job-posting-compliance':
+    'POST /v1/us-job-posting-compliance (12 cr / $0.12): Audit 18 US state/local pay transparency laws & catch ATS-to-job-board salary drift.',
+  'promo-price-compliance':
+    'POST /v1/promo-price-compliance (12 cr / $0.12). Calculate EU 30-day lows and discount limits. Review UK and US former-price claims.',
+  'app-sdk-privacy-diff':
+    'POST /v1/app-sdk-privacy-diff (12 cr / $0.12): Diff Podfile, Gradle, pubspec & package.json for Apple PrivacyInfo.xcprivacy & Play Data Safety.',
+  'max-fob-reverse-calc':
+    'POST /v1/max-fob-reverse-calc (3 cr / $0.03): Invert US retail price, 2026 tariffs & FBA fees into max unit FOB & MOQ negotiation targets.',
+  'entity-domain-consistency':
+    'POST /v1/entity-domain-consistency (8 cr / $0.08): Cross-check B2B payee mismatch, free webmail, DHS/OFAC & live RDAP/DNS domain age.',
+  'oss-package-health-audit':
+    'POST /v1/oss-package-health-audit (4 cr / $0.04): Pre-install npm & PyPI gate for typosquatting, OSV CVEs, OpenSSF scores & AGPL licenses.',
+  'shopify-catalog-diff':
+    'POST /v1/shopify-catalog-diff (5 cr / $0.05): Stateless Shopify catalog diff detecting SKU launches, price cuts, promo shifts & stockouts.',
+};
 
 interface PackView {
   id: 'starter_85' | 'growth_460' | 'scale_2100';
@@ -33,6 +188,8 @@ interface PackView {
   priceUsd: number;
   credits: number;
   unitPrice: string;
+  callsAtStandard: number;
+  callsAtMin: number;
   href: string;
   external: boolean;
   ctaLabel: string;
@@ -61,6 +218,8 @@ function resolvePacks(runtime: AppRuntime): PackView[] {
       priceUsd: pack.priceUsd,
       credits: pack.credits,
       unitPrice: (pack.priceUsd / pack.credits).toFixed(4),
+      callsAtStandard: Math.floor(pack.credits / 12),
+      callsAtMin: Math.floor(pack.credits / 3),
       href: external ? link : '/pricing#packs',
       external,
       ctaLabel: `Buy ${name} — $${pack.priceUsd}`,
@@ -87,28 +246,30 @@ function renderSealSvg(lineText: string): string {
   <rect x="0.5" y="0.5" width="267" height="31" fill="#E8DFCF" stroke="#211C17" stroke-width="1"/>
   <rect x="3.5" y="3.5" width="261" height="25" fill="none" stroke="#9E8F78" stroke-width="1"/>
   <rect x="9" y="12" width="8" height="8" fill="#145E41"/>
-  <text x="22" y="19.5" fill="#1F1A15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.8" font-weight="700" letter-spacing="0.15">${escHtml(lineText)}</text>
+  <text x="22" y="19.5" fill="#1F1A15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.6" font-weight="700" letter-spacing="0.12">${escHtml(lineText)}</text>
 </svg>`;
 }
 
-function buildSnippets(baseUrl: string): Record<string, { title: string; code: string }> {
+function buildSnippets(runtime: AppRuntime): Record<string, { title: string; code: string }> {
+  const baseUrl = runtime.config.publicBaseUrl;
+  const catalog = getStudioToolCatalog(runtime.config);
   return {
     curl: {
-      title: 'cURL · 8 Live REST Endpoints (1 Shared API Key)',
+      title: `cURL · ${catalog.length} Live REST Endpoints (1 Shared API Key)`,
       code: [
-        `# #1 CN-US Landed Cost & Tariff (12 credits / $0.12)`,
-        `curl -X POST ${baseUrl}/v1/cn-us-landed-cost \\`,
+        `# #9 Reverse Max FOB & MOQ Negotiator (${MAX_FOB_REVERSE_SEO_METADATA.creditsPerCall} credits / $0.03)`,
+        `curl -X POST ${baseUrl}/v1/max-fob-reverse-calc \\`,
         `  -H "Authorization: Bearer ama_live_YOUR_KEY" -H "Content-Type: application/json" \\`,
-        `  -d '{"hts_code":"9503.00.0073","unit_fob_usd":2.4,"quantity":500,"etd_date":"2026-12-20"}'`,
+        `  -d '{"retail_price_usd":44.99,"target_net_margin_pct":22,"hts_code":"9503.00.0073","quantity":1000,"freight_per_unit_usd":0.95}'`,
         ``,
-        `# #7 EU Omnibus / UK DMCC / US FTC Promo Price Check (12 credits / $0.12)`,
-        `curl -X POST ${baseUrl}/v1/promo-price-compliance \\`,
+        `# #11 npm / PyPI OSV Vulnerability & License Gate (4 credits / $0.04)`,
+        `curl -X POST ${baseUrl}/v1/oss-package-health-audit \\`,
         `  -H "Authorization: Bearer ama_live_YOUR_KEY" -H "Content-Type: application/json" \\`,
-        `  -d '{"jurisdiction":"EU_DE","channel_id":"de_webshop","promo_start_date":"2026-12-20","promo_price":72,"claimed_reference_price":100,"claimed_discount_pct":28,"price_history":[{"date":"2026-12-02","price":80,"channel_id":"de_webshop"}]}'`,
+        `  -d '{"allow_copyleft":false,"packages":[{"ecosystem":"npm","name":"zod"}]}'`,
       ].join('\n'),
     },
     mcp: {
-      title: 'Remote MCP · All 8 Tools via Streamable HTTP (/mcp)',
+      title: `Remote MCP · All ${catalog.length} Tools via Streamable HTTP (/mcp)`,
       code: JSON.stringify(
         {
           mcpServers: {
@@ -131,33 +292,28 @@ function buildSnippets(baseUrl: string): Record<string, { title: string; code: s
         `  Authorization: 'Bearer ' + process.env.UNITCOSTLAB_API_KEY,`,
         `  'Content-Type': 'application/json',`,
         `};`,
-        `const diff = await fetch('${baseUrl}/v1/app-sdk-privacy-diff', {`,
+        `const diff = await fetch('${baseUrl}/v1/shopify-catalog-diff', {`,
         `  method: 'POST',`,
         `  headers,`,
         `  body: JSON.stringify({`,
-        `    platform: 'cross_platform',`,
-        `    new_sdks: [{ name: 'AppsFlyerFramework', version: '6.14.2' }],`,
-        `    ios_privacy_manifest: { declared_tracking: false },`,
+        `    store_domain: 'example-dtc-store.com',`,
+        `    include_compact_snapshot: true,`,
         `  }),`,
         `}).then((r) => r.json());`,
-        `console.log(diff.verdict, diff.findings.length);`,
+        `console.log(diff.summary.current_product_count, diff.summary.price_cuts_count);`,
       ].join('\n'),
     },
     monid: {
-      title: 'Monid Connector · 8-Tool Discovery & Settlement',
+      title: `Monid Connector · ${catalog.length}-Tool Discovery & Settlement`,
       code: [
-        `# 1. Inspect 8-endpoint provider manifest (free)`,
+        `# 1. Inspect ${catalog.length}-endpoint provider manifest (free)`,
         `curl -s ${baseUrl}/monid-connector.json`,
         ``,
-        `# 2. Live Tools (billing_policy: charge_on_200_only):`,
-        `# - calculate_cn_us_landed_cost      ($0.12 / 1 cr)`,
-        `# - check_packaging_fee_cliff        ($0.12 / 1 cr)`,
-        `# - check_us_product_compliance      ($0.12 / 1 cr)`,
-        `# - audit_china_supplier             ($0.24 / 2 cr)`,
-        `# - verify_product_cert_and_lab      ($0.24 / 2 cr)`,
-        `# - check_us_job_posting_compliance  ($0.12 / 1 cr)`,
-        `# - check_promo_price_compliance     ($0.12 / 1 cr)`,
-        `# - check_app_sdk_privacy_diff       ($0.12 / 1 cr)`,
+        `# 2. Live Tools (billing_policy: charge_on_200_only; 1 cr = $0.01 list):`,
+        ...catalog.map(
+          (t) =>
+            `# - ${t.mcpName.padEnd(34)} ($${t.priceUsd.toFixed(2)} / ${String(t.creditsPerCall).padStart(2)} cr)`,
+        ),
       ].join('\n'),
     },
   };
@@ -179,6 +335,7 @@ function renderShell(params: {
   const canonicalUrl = `${origin}${canonicalPath === '/' ? '/' : canonicalPath}`;
   const ogImageUrl = `${origin}/assets/og-card.svg`;
   const htsMeta = runtime.htsStore.meta;
+  const toolCount = getStudioToolCatalog(runtime.config).length;
   const navCls = (key: ActiveNav) => (activeNav === key ? 'nav-link is-current' : 'nav-link');
 
   return `<!doctype html>
@@ -217,6 +374,7 @@ function renderShell(params: {
       </a>
       <nav class="top-nav" aria-label="Primary navigation">
         <a class="${navCls('home')}" href="/"${activeNav === 'home' ? ' aria-current="page"' : ''}>Studio</a>
+        <a class="${navCls('tools')}" href="/tools"${activeNav === 'tools' ? ' aria-current="page"' : ''}>Tools</a>
         <a class="${navCls('docs')}" href="/docs"${activeNav === 'docs' ? ' aria-current="page"' : ''}>Docs</a>
         <a class="${navCls('pricing')}" href="/pricing"${activeNav === 'pricing' ? ' aria-current="page"' : ''}>Pricing</a>
         <a class="nav-link" href="/openapi.json">OpenAPI</a>
@@ -230,9 +388,10 @@ function renderShell(params: {
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <p class="footer-note">UnitCostLab Meta-API Studio · Domain-agnostic brand for deterministic agent APIs · 8 Live APIs (v1.3) · USITC ${escHtml(htsMeta.releaseName)} &amp; ${escHtml(runtime.sanctionsStore.totalEntries.toLocaleString('en-US'))} DHS/OFAC rows · Informational output only; verify regulated filings with counsel.</p>
+      <p class="footer-note">UnitCostLab Meta-API Studio · Domain-agnostic brand for deterministic agent APIs · ${toolCount} Live APIs (v1.4) · Reference feeds: USITC ${escHtml(htsMeta.releaseName)}, DHS/OFAC (${escHtml(runtime.sanctionsStore.totalEntries.toLocaleString('en-US'))} rows), openFDA, RDAP, OSV/OpenSSF &amp; Shopify Diff · Informational output only; verify regulated filings with counsel.</p>
       <nav class="footer-nav" aria-label="Footer discovery links">
         <a href="/">Studio</a>
+        <a href="/tools">Tools</a>
         <a href="/docs">Docs</a>
         <a href="/pricing">Pricing</a>
         <a href="/openapi.json">OpenAPI</a>
@@ -278,40 +437,101 @@ function kpiToneClass(tone: 'default' | 'green' | 'claret'): string {
   return '';
 }
 
+function renderCatalogCard(
+  tool: StudioToolCatalogEntry,
+  wb: WorkbenchPresetView | undefined,
+  isLead: boolean,
+): string {
+  const copy = getToolPortalCopy(tool);
+  const sampleHtml = wb
+    ? `<details class="sample-details">
+              <summary><span>Live 200 proof (#${tool.index}) · ${escHtml(wb.kpis[0].value)}</span><span>${escHtml(String(wb.responseBytes))} B</span></summary>
+              <div class="sample-details-body">
+                <div class="endpoint-proof">${escHtml(wb.calloutTitle)}${escHtml(wb.calloutText)}</div>
+                <div class="dark-slot">
+                  <div class="dark-slot-bar"><span class="slot-accent">HTTP 200 SAMPLE</span><span>POST ${escHtml(tool.routePath)}</span></div>
+                  <pre class="is-compact">${escHtml(JSON.stringify(wb.responsePayload, null, 2))}</pre>
+                </div>
+              </div>
+            </details>`
+    : '';
+
+  return `<article class="endpoint-card${isLead ? ' endpoint-lead' : ''}">
+            <div class="endpoint-top">
+              <h4>${escHtml(copy.cardHeading)}</h4>
+              <span class="status-live">■ ${tool.creditsPerCall} cr ($${escHtml(tool.priceUsd.toFixed(2))})</span>
+            </div>
+            <div class="endpoint-path"><span>POST ${escHtml(tool.routePath)}</span><span class="endpoint-mcp">MCP: ${escHtml(tool.mcpName)}</span></div>
+            <dl class="spec-kv">
+              <div class="spec-kv-row"><dt>Domain</dt><dd>${escHtml(tool.domain)}</dd></div>
+              <div class="spec-kv-row"><dt>Built for</dt><dd>${escHtml(copy.compactAudience)}</dd></div>
+              <div class="spec-kv-row"><dt>Task</dt><dd>${escHtml(copy.compactTask)}</dd></div>
+            </dl>
+            ${sampleHtml}
+            <div class="endpoint-links">
+              <a href="/tools/${escAttr(tool.slug)}">Tool Page</a>
+              <a href="/docs#${escAttr(tool.slug)}">Docs</a>
+              <a href="/openapi.json">OpenAPI</a>
+            </div>
+          </article>`;
+}
+
+function quoteNumber(name: string, label: string, value?: number, constraints = 'min="0" step="0.01"'): string {
+  return `<div class="field">
+    <label for="live-${name}">${escHtml(label)}</label>
+    <input id="live-${name}" name="${name}" type="number" ${constraints} value="${value ?? ''}">
+  </div>`;
+}
+
+const LANDED_COST_GUIDE_HTML = `
+            <p><a href="/#shipment" class="btn-secondary btn-inline">Compare carrier quotes →</a></p>
+            <p>Use <code class="inline-code">calculate_cn_us_landed_cost</code> with a known HTS code for local lookup. A description returns a candidate to confirm. Check R03 disambiguation, R04 transit alerts, CBP FY2027 fees, ITA AD/CVD and UFLPA flags before ordering.</p>
+            <details class="sample-details" open>
+              <summary><span>Parameters &amp; Constraints (#1)</span><span>Shipment, freight &amp; pricing</span></summary>
+              <div class="table-wrap">
+                <table class="ledger-table">
+                  <thead>
+                    <tr><th>Field</th><th>Type</th><th>Req</th><th>Default / Constraints</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td data-label="Field">hts_code / product_description</td><td class="is-half-mobile" data-label="Type">string</td><td class="is-half-mobile" data-label="Req">Cond.</td><td class="is-block-mobile" data-label="Notes">Prefer 10-digit HTS. Short codes with divergent rates return 400. English (5+) or Chinese (2+) descriptions up to 400 characters.</td></tr>
+                    <tr><td data-label="Field">unit_fob_usd / quantity</td><td class="is-half-mobile" data-label="Type">num / int</td><td class="is-half-mobile" data-label="Req">Yes</td><td class="is-block-mobile" data-label="Notes">Positive unit FOB USD and integer quantity (1–10M)</td></tr>
+                    <tr><td data-label="Field">origin_country / shipping_mode</td><td class="is-half-mobile" data-label="Type">enum</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">CN | HK → US; express_air | air_freight | ocean_lcl | ocean_fcl</td></tr>
+                    <tr><td data-label="Field">freight_usd / other_costs_usd</td><td class="is-half-mobile" data-label="Type">USD</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Total carrier quote for the selected mode and other non-dutiable costs for this shipment. Explicit zero means free freight.</td></tr>
+                    <tr><td data-label="Field">freight_quotes_usd</td><td class="is-half-mobile" data-label="Type">object</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Compare 2–4 carrier totals by mode. Include the selected mode and omit freight_usd. Ocean HMF is added where applicable.</td></tr>
+                    <tr><td data-label="Field">informational_material</td><td class="is-half-mobile" data-label="Type">boolean</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Chapter 49 only. Confirm 9903.05.92 eligibility. Defaults to true for 4901–4905 only.</td></tr>
+                    <tr><td data-label="Field">compare_shipping</td><td class="is-half-mobile" data-label="Type">boolean</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Reprice all four modes with applicable HMF. Requires packed unit_weight_kg, carton_cm (length, width, height) and units_per_carton.</td></tr>
+                    <tr><td data-label="Field">net_weight_kg / metal_weight_pct</td><td class="is-half-mobile" data-label="Type">number</td><td class="is-half-mobile" data-label="Req">Cond.</td><td class="is-block-mobile" data-label="Notes">Net shipment kg for per-kg rates. Combined weight share of covered metals per article for note 16(c).</td></tr>
+                    <tr><td data-label="Field">pricing</td><td class="is-half-mobile" data-label="Type">object</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Set target_margin_pct, selling_fee_pct, fulfillment_per_unit_usd and sellable_units. Add sale_price_usd for contribution, max FOB and freight budget. Apply the two limits separately.</td></tr>
+                    <tr><td data-label="Field">target_audience / material_flags</td><td class="is-half-mobile" data-label="Type">str / arr</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Age and hazard screening. include_cpsc_recalls defaults to true. Inspect recall_status before interpreting counts.</td></tr>
+                    <tr><td data-label="Field">etd_date / entry_date</td><td class="is-half-mobile" data-label="Type">YYYY-MM-DD</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">R04 19 CFR 141.68 transit tariff cutover &amp; exclusion window alerts</td></tr>
+                    <tr><td data-label="Field">transshipment_country / supplier_name</td><td class="is-half-mobile" data-label="Type">ISO2 / str</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Unlocks ITA AD/CVD anti-circumvention corridor &amp; live DHS UFLPA/OFAC supplier cross-screen</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+            <p>Read <code class="inline-code">meta.quote_status</code> first. An <strong>estimate</strong> uses the stated schedule. <strong>Review</strong> means check warnings. A <strong>partial</strong> response excludes freight from its numeric subtotal and is still a paid quote. Individual AD/CVD deposits are excluded.</p>
+            <p>For prepaid landed-cost calls on REST or MCP, reuse <code class="inline-code">Idempotency-Key</code> only on retries. A duplicate returns a conflict without a new debit. <code class="inline-code">X-Request-Id</code> only traces calls.</p>
+            <p>Use <code class="inline-code">pricing</code> for the selected route. With a sale price, <code class="inline-code">shipping_comparison</code> also reports <code class="inline-code">lowest_margin_pct</code> and <code class="inline-code">lowest_max_unit_fob_usd</code> for the cheapest landed route. Change one cost at a time.</p>
+            <p>For compact responses, read <code class="inline-code">additional_flag_codes</code> and <code class="inline-code">additional_alert_codes</code> alongside the detailed items. See <a href="/openapi.json">OpenAPI</a> for a complete pricing example.</p>`;
+
 export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData): string {
   const { config, htsStore, sanctionsStore } = runtime;
   const base = config.publicBaseUrl;
   const origin = normalizeOrigin(base);
+  const catalog = getStudioToolCatalog(config);
   const packs = resolvePacks(runtime);
-  const firstLanded = showcase.presets[0];
+  const starterPack = packs[0]!;
+  const scalePack = packs[2]!;
   const workbenchPresets = showcase.workbenchPresets;
+  const example = TOOL_SEO_METADATA.inputExample;
   const firstWb = workbenchPresets[0];
-  if (!firstLanded || !firstWb) {
+  if (!firstWb) {
     throw new Error('renderHomePage requires at least one computed workbench preset');
   }
 
-  const out = firstLanded.output;
-  const sum = out.landed_cost_summary;
-  const duty = out.duty_stack;
-  const cbp = out.customs_clearance;
-  const snippets = buildSnippets(base);
+  const snippets = buildSnippets(runtime);
   const x402Status = config.x402.enabled ? `Live (${config.x402.network})` : 'Pending Base Payout Wallet';
-
-  const pkgSample = showcase.matrix.packaging;
-  const compSample = showcase.matrix.compliance;
-  const supSample = showcase.matrix.supplier;
-  const certSample = showcase.matrix.certVerify;
-  const jobSample = showcase.matrix.jobPosting;
-  const promoSample = showcase.matrix.promoPrice;
-  const appSdkSample = showcase.matrix.appSdkPrivacy;
-
-  const jobDriftCount = jobSample.output.channel_diffs.reduce((acc, c) => acc + c.drifts.length, 0);
-  const appAppleGaps = appSdkSample.output.store_declaration_deltas.apple_app_privacy_to_verify.filter(
-    (d) => !d.already_declared,
-  ).length;
-  const appPlayGaps = appSdkSample.output.store_declaration_deltas.google_play_data_safety_to_verify.filter(
-    (d) => !d.already_declared,
-  ).length;
 
   const jsonLdScript = renderJsonLdScript([
     buildOrganizationJsonLd({
@@ -331,7 +551,7 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
       pageUrl: '/',
       name: 'UnitCostLab Meta-API Studio',
       description:
-        'Domain-agnostic Meta-API studio for AI agents and automated backends on one prepaid credit ledger and Remote MCP gateway (/mcp). Eight live v1.3 APIs cover cross-border landed cost, parcel packaging cliffs, US product compliance & copy linting, China supplier sanctions, cert/lab forensics, US job-posting pay transparency, EU/UK/US promo pricing law, and mobile SDK privacy diffs.',
+        'Domain-agnostic Meta-API studio for AI agents and automated backends on one fine-grained credit ledger ($0.01/credit list) and Remote MCP gateway (/mcp). Twelve live v1.4 APIs ($0.03-$0.24) cover trade tariffs, reverse max FOB, packaging cliffs, compliance linting, supplier sanctions, lab forensics, US pay transparency, EU/UK/US promo pricing, mobile SDK privacy, B2B entity/RDAP audits, npm/PyPI OSV & license checks, and stateless Shopify catalog diffs.',
       applicationCategory: 'DeveloperApplication',
       operatingSystem: 'Any',
       inLanguage: 'en',
@@ -358,7 +578,7 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
             <span class="pack-name">${escHtml(pk.name)}</span>
             <span class="price-val">$${escHtml(String(pk.priceUsd))}</span>
           </div>
-          <p class="pack-meta">${escHtml(pk.credits.toLocaleString('en-US'))} credits · $${escHtml(pk.unitPrice)}/credit</p>
+          <p class="pack-meta">${escHtml(pk.credits.toLocaleString('en-US'))} cr · $${escHtml(pk.unitPrice)}/cr (up to ${escHtml(pk.callsAtMin.toLocaleString('en-US'))} calls)</p>
           <a class="${pk.isPrimary ? 'btn-primary' : 'btn-secondary'}" ${renderLinkAttrs(pk.href, pk.external)}>${escHtml(pk.ctaLabel)}</a>
         </div>`,
     )
@@ -382,15 +602,43 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
     })
     .join('\n                ');
 
+  const liveOptionsHtml = catalog
+    .map(
+      (t, idx) =>
+        `<option value="${escAttr(t.routePath)}"${idx === 0 ? ' selected' : ''}>#${t.index} POST ${escHtml(t.routePath)} (${t.creditsPerCall} cr / $${t.priceUsd.toFixed(2)})</option>`,
+    )
+    .join('\n                        ');
+
+  const liveDefaults: Record<string, { credits: number; payload: Record<string, unknown> }> = {};
+  for (const t of catalog) {
+    const wb = findWorkbenchPresetForToolSlug(showcase, t.slug);
+    liveDefaults[t.routePath] = {
+      credits: t.creditsPerCall,
+      payload: t.routePath === TOOL_SEO_METADATA.routePath ? example : wb ? wb.requestPayload : t.inputExample,
+    };
+  }
+
+  const catalogGroupBlocksHtml = GROUP_ORDER.map((groupId, gIdx) => {
+    const tools = catalog.filter((t) => t.matrixGroup === groupId);
+    const hasOdd = tools.length % 2 === 1;
+    const cardsHtml = tools
+      .map((t, idx) => renderCatalogCard(t, findWorkbenchPresetForToolSlug(showcase, t.slug), hasOdd && idx === 0))
+      .join('\n          ');
+    return `<h3 class="catalog-group-heading${gIdx === 0 ? ' is-first' : ''}">${escHtml(GROUP_SHORT_TITLE[groupId])} (${tools.length} APIs)</h3>
+        <div class="registry-matrix-grid">
+          ${cardsHtml}
+        </div>`;
+  }).join('\n\n        ');
+
   const firstCrLabel = firstWb.credits === 1 ? '1 credit' : `${firstWb.credits} credits`;
 
   const mainHtml = `<div class="layout-grid">
       <section class="stage-col ledger-stage" data-subject aria-labelledby="page-h1">
-        ${renderSealSvg(`UCL-SPEC · 8 LIVE APIS · 400/503=$0`)}
+        ${renderSealSvg(`UCL-SPEC · 12 LIVE APIS · 400/503=$0`)}
         <div class="ledger-inner">
           <div class="stage-head">
             <h1 id="page-h1">UnitCostLab Meta-API Studio</h1>
-            <p class="stage-lead">Domain-agnostic Meta-API studio for AI agents and automated backends — one prepaid credit ledger, one Remote MCP gateway (<code class="inline-code">/mcp</code>), and <code class="inline-code">HTTP 400/429/503 = $0.00</code>. Eight live v1.3 production APIs span cross-border trade, parcel logistics, US product &amp; supplier compliance, lab forensics, US pay transparency, EU/UK/US promo pricing law, and mobile SDK privacy audits.</p>
+            <p class="stage-lead">Domain-agnostic Meta-API studio for AI agents and automated backends — one fine-grained prepaid ledger (<code class="inline-code">$0.01/cr</code>, calls from <code class="inline-code">$0.03–$0.24</code>), Remote MCP (<code class="inline-code">/mcp</code>), and <code class="inline-code">400/429/503 = $0.00</code> across 12 live APIs.</p>
           </div>
 
           <div class="inspector-section">
@@ -399,7 +647,7 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
               <span id="inspector-endpoint" class="mono-meta">POST ${escHtml(firstWb.endpointPath)} · ${escHtml(firstCrLabel)} ($${escHtml(firstWb.priceUsd.toFixed(2))})</span>
             </div>
 
-            <div class="preset-row" role="group" aria-label="10 server-computed samples across all 8 endpoints">
+            <div class="preset-row" role="group" aria-label="${workbenchPresets.length} server-computed samples across all ${catalog.length} endpoints">
               ${presetButtonsHtml}
             </div>
 
@@ -473,45 +721,123 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
               </div>
             </div>
 
-            <details class="try-panel">
+            <details class="try-panel" id="shipment">
               <summary>
-                <span>Live Endpoint Test — Call Any of the 8 /v1/* Endpoints with Your ama_live Key</span>
-                <span class="mono-meta">HTTP 400/401 = $0.00</span>
+                <span>Try a shipment or test an API endpoint</span>
+                <span class="mono-meta">Charged on success · 400/401 free</span>
               </summary>
               <div class="try-body">
-                <form id="live-try-form">
+                <form id="live-try-form" method="post" autocomplete="off">
                   <div class="form-grid">
                     <div class="field">
                       <label for="live-endpoint">Endpoint</label>
                       <select id="live-endpoint" name="endpoint">
-                        <option value="/v1/cn-us-landed-cost" selected>#1 POST /v1/cn-us-landed-cost (1 cr)</option>
-                        <option value="/v1/packaging-fee-cliff">#2 POST /v1/packaging-fee-cliff (1 cr)</option>
-                        <option value="/v1/us-compliance-guard">#3 POST /v1/us-compliance-guard (1 cr)</option>
-                        <option value="/v1/china-supplier-audit">#4 POST /v1/china-supplier-audit (2 cr)</option>
-                        <option value="/v1/cert-lab-verify">#5 POST /v1/cert-lab-verify (2 cr)</option>
-                        <option value="/v1/us-job-posting-compliance">#6 POST /v1/us-job-posting-compliance (1 cr)</option>
-                        <option value="/v1/promo-price-compliance">#7 POST /v1/promo-price-compliance (1 cr)</option>
-                        <option value="/v1/app-sdk-privacy-diff">#8 POST /v1/app-sdk-privacy-diff (1 cr)</option>
+                        ${liveOptionsHtml}
                       </select>
                     </div>
                     <div class="field">
                       <label for="live-api-key">Bearer API Key (required in production — ama_live_...)</label>
-                      <input id="live-api-key" name="api_key" type="password" autocomplete="off" placeholder="ama_live_...">
+                      <input id="live-api-key" type="password" autocomplete="off" placeholder="ama_live_..."${config.auth.required ? ' required' : ''}>
+                    </div>
+                    <div class="field is-wide" id="live-editor-wrap">
+                      <label for="live-editor">Input method</label>
+                      <select id="live-editor" name="editor">
+                        <option value="guide">Shipment form · Card deck example</option>
+                        <option value="json">JSON request · All fields</option>
+                      </select>
+                    </div>
+                    <div class="field is-wide is-hidden" id="live-payload-wrap">
+                      <label for="live-payload">JSON Request Payload</label>
+                      <textarea id="live-payload" name="payload" rows="6" spellcheck="false">${escHtml(JSON.stringify(example, null, 2))}</textarea>
+                    </div>
+                  </div>
+                  <div id="live-quote-fields">
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="live-hts-code">USITC HTS Code</label>
+                      <input id="live-hts-code" name="hts_code" type="text" maxlength="16" value="${example.hts_code}" placeholder="Leave blank to infer from description">
+                    </div>
+                    <div class="field">
+                      <label for="live-origin">Origin country</label>
+                      <select id="live-origin" name="origin_country">
+                        <option value="CN" selected>CN (China)</option>
+                        <option value="HK">HK (Hong Kong)</option>
+                      </select>
                     </div>
                     <div class="field is-wide">
-                      <label for="live-payload">JSON Request Payload</label>
-                      <textarea id="live-payload" name="payload" rows="6" spellcheck="false">${escHtml(JSON.stringify(firstWb.requestPayload, null, 2))}</textarea>
+                      <label for="live-description">Product description · Needed if HTS is blank</label>
+                      <input id="live-description" name="product_description" type="text" maxlength="400" placeholder="Material, use and age grade · English or Chinese">
                     </div>
+                    <div class="field">
+                      <label for="live-mode">Shipping mode</label>
+                      <select id="live-mode" name="shipping_mode">
+                        <option value="express_air" selected>express_air</option>
+                        <option value="air_freight">air_freight</option>
+                        <option value="ocean_lcl">ocean_lcl</option>
+                        <option value="ocean_fcl">ocean_fcl</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="live-audience">Intended audience</label>
+                      <select id="live-audience" name="target_audience">
+                        <option value="general">General use</option>
+                        <option value="children_under_12">Children under 12</option>
+                        <option value="adult_collectible_14plus" selected>Collectors 14+</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="live-fob">Unit FOB (USD)</label>
+                      <input id="live-fob" name="unit_fob_usd" type="number" step="any" min="0" max="1000000" value="${example.unit_fob_usd}" required>
+                    </div>
+                    <div class="field">
+                      <label for="live-qty">Quantity</label>
+                      <input id="live-qty" name="quantity" type="number" step="1" min="1" max="10000000" value="${example.quantity}" required>
+                    </div>
+                    ${quoteNumber('other_costs_usd', 'Other costs / shipment', example.other_costs_usd)}
+                    <div class="field">
+                      <label for="live-basis">Freight calculation</label>
+                      <select id="live-basis" name="basis">
+                        <option value="compare">Compare all four modes</option>
+                        <option value="quote">One carrier quote</option>
+                        <option value="carriers">Compare carrier quotes</option>
+                        <option value="partial">Subtotal without freight</option>
+                      </select>
+                    </div>
+                    ${quoteNumber('freight_usd', 'Carrier quote / shipment')}
+                    ${quoteNumber('express_air', 'Express quote (USD)')}
+                    ${quoteNumber('air_freight', 'Air freight quote (USD)')}
+                    ${quoteNumber('ocean_lcl', 'Ocean LCL quote (USD)')}
+                    ${quoteNumber('ocean_fcl', 'Ocean FCL quote (USD)')}
+                    ${quoteNumber('unit_weight_kg', 'Packed kg / unit', example.unit_weight_kg, 'step="any" min="0" max="10000"')}
+                    ${quoteNumber('length', 'Carton length (cm)', example.carton_cm.length, 'step="any" min="0" max="1500"')}
+                    ${quoteNumber('width', 'Carton width (cm)', example.carton_cm.width, 'step="any" min="0" max="1500"')}
+                    ${quoteNumber('height', 'Carton height (cm)', example.carton_cm.height, 'step="any" min="0" max="1500"')}
+                    ${quoteNumber('units_per_carton', 'Units per carton', example.units_per_carton, 'step="1" min="1" max="100000"')}
+                    ${quoteNumber('net_weight_kg', 'Net kg / shipment', undefined, 'step="any" min="0"')}
+                    ${quoteNumber('metal_weight_pct', 'Applicable metal (%)', undefined, 'step="any" min="0" max="100"')}
+                  </div>
+                  <p class="inspector-summary" id="freight-note">Leave the carrier quote blank for benchmark rates. A quote applies only to your selected mode.</p>
+                  <details class="quote-pricing" open>
+                    <summary>Pricing &amp; sellable units</summary>
+                    <div class="form-grid">
+                      ${quoteNumber('sale_price_usd', 'Sale price / unit', example.pricing.sale_price_usd)}
+                      ${quoteNumber('target_margin_pct', 'Target margin (%)', example.pricing.target_margin_pct)}
+                      ${quoteNumber('selling_fee_pct', 'Selling fee (%)', example.pricing.selling_fee_pct)}
+                      ${quoteNumber('fulfillment_per_unit_usd', 'Fulfillment / sale', example.pricing.fulfillment_per_unit_usd)}
+                      ${quoteNumber('sellable_units', 'Sellable units', example.pricing.sellable_units, 'step="1" min="1"')}
+                    </div>
+                  </details>
                   </div>
                   <div class="try-actions">
-                    <button type="submit" class="btn-secondary btn-inline">Run Live Request</button>
-                    <span id="live-try-status" class="try-status">Ready · Same-origin POST /v1/cn-us-landed-cost</span>
+                    <button id="live-run" type="submit" class="btn-secondary btn-inline" disabled>Run quote · ${TOOL_SEO_METADATA.creditsPerCall} credits</button>
+                    <span id="live-try-status" class="try-status" role="status">Ready · Same-origin POST /v1/cn-us-landed-cost</span>
                   </div>
                 </form>
+                <div id="live-decision" class="quote-decision" aria-live="polite"></div>
                 <div id="live-try-output-wrap" class="try-output dark-slot is-hidden">
                   <div class="dark-slot-bar">
                     <span class="slot-accent">LIVE RESPONSE</span>
-                    <span>Bounded &lt;= 16 KB</span>
+                    <span id="live-limit">≤ 3 KB</span>
                   </div>
                   <pre id="live-try-output" class="is-compact"></pre>
                 </div>
@@ -525,24 +851,24 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
         <section class="rail-card" aria-labelledby="rail-packs-heading">
           <div class="rail-card-head">
             <h2 id="rail-packs-heading">Prepaid API Credits</h2>
-            <p>1 cr ($0.12) for #1–#3, #6–#8 · 2 cr ($0.24) for #4–#5 · Instant <code class="inline-code">ama_live_</code> key</p>
+            <p>3–24 cr ($0.03–$0.24) across 12 APIs · Instant <code class="inline-code">ama_live_</code> key</p>
           </div>
           <div class="pack-list">
             ${railPacksHtml}
           </div>
-          <p class="rail-footnote">One credit balance covers all 8 live REST endpoints, future cross-industry APIs, and <code class="inline-code">/mcp</code>. <code class="inline-code">GET /v1/account/balance</code> is always free.</p>
+          <p class="rail-footnote">1 credit = $0.01 list ($${escHtml(scalePack.unitPrice)}–$${escHtml(starterPack.unitPrice)} prepaid). Covers all ${catalog.length} APIs &amp; <code class="inline-code">/mcp</code>; <code class="inline-code">/v1/account/balance</code> is free.</p>
         </section>
 
         <section class="rail-card" aria-labelledby="rail-mcp-heading">
           <div class="rail-card-head">
             <h2 id="rail-mcp-heading">Remote MCP Server</h2>
-            <p>8 live cross-industry tools on Streamable HTTP</p>
+            <p>${catalog.length} live cross-industry tools on Streamable HTTP</p>
           </div>
           <div class="mcp-url-box">
             <code id="mcp-endpoint-url">${escHtml(base)}/mcp</code>
             <button id="copy-mcp-url" type="button" class="btn-copy-dark" data-copy-btn data-copy="${escAttr(`${base}/mcp`)}" aria-label="Copy Remote MCP endpoint URL">Copy</button>
           </div>
-          <p class="inspector-summary">Exposes all 8 production tools across trade, packaging, product compliance, suppliers, lab forensics, US pay law, promo pricing &amp; mobile SDK privacy. <code class="inline-code">tools/list</code> is always free.</p>
+          <p class="inspector-summary">Exposes all ${catalog.length} production tools across trade, reverse FOB, compliance, DevSecOps OSV/SDK audits, B2B RDAP checks &amp; Shopify diffs. <code class="inline-code">tools/list</code> is free.</p>
         </section>
 
         <section class="rail-card" aria-labelledby="rail-contract-heading">
@@ -552,12 +878,16 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
           </div>
           <div class="contract-list">
             <div class="contract-row">
-              <span>#1–#3, #6–#8 (HTTP 200)</span>
-              <span class="contract-ok">12 credits ($0.12)</span>
+              <span>#9–#12 Fast Matrix (200)</span>
+              <span class="contract-ok">3–8 cr ($0.03–$0.08)</span>
             </div>
             <div class="contract-row">
-              <span>#4–#5 Audit / Verify (200)</span>
-              <span class="contract-ok">24 credits ($0.24)</span>
+              <span>#1–#3, #6–#8 Std (200)</span>
+              <span class="contract-ok">12 cr ($0.12)</span>
+            </div>
+            <div class="contract-row">
+              <span>#4–#5 Deep Audit (200)</span>
+              <span class="contract-ok">24 cr ($0.24)</span>
             </div>
             <div class="contract-row">
               <span>HTTP 400 / 429 / 503</span>
@@ -565,11 +895,12 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
             </div>
           </div>
           <ul class="rail-links">
-            <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1 Spec<span>8 APIs</span></a></li>
-            <li><a class="rail-link" href="/monid-connector.json">Monid Connector<span>8 Tools</span></a></li>
+            <li><a class="rail-link" href="/tools">All 12 Tools<span>Directory</span></a></li>
+            <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1<span>${catalog.length} APIs</span></a></li>
+            <li><a class="rail-link" href="/monid-connector.json">Monid Spec<span>${catalog.length} Tools</span></a></li>
             <li><a class="rail-link" href="/llms.txt">LLMs Index<span>TEXT</span></a></li>
-            <li><a class="rail-link" href="/healthz">Live Health &amp; Datasets<span>JSON</span></a></li>
-            <li><a class="rail-link" href="https://unitcostlab.com/tariff-margin" target="_blank" rel="noopener noreferrer">Human Calculator<span>unitcostlab.com</span></a></li>
+            <li><a class="rail-link" href="/healthz">Live Health<span>JSON</span></a></li>
+            <li><a class="rail-link" href="https://unitcostlab.com/tariff-margin" target="_blank" rel="noopener noreferrer">Calculator<span>Web</span></a></li>
           </ul>
         </section>
       </aside>
@@ -578,244 +909,33 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
     <section class="ledger-stage registry-band" aria-labelledby="registry-heading">
       <div class="ledger-inner">
         <div class="section-bar">
-          <h2 id="registry-heading">Active API Catalog — 8 Live Production Endpoints (v1.3)</h2>
-          <span class="mono-meta">Per-Endpoint Domain &amp; Audience · Shared Credit Ledger · 4 Channels</span>
+          <h2 id="registry-heading">Active API Matrix (${catalog.length} Live APIs)</h2>
+          <span class="mono-meta">4 Vertical Groups · $0.01/Credit Ledger · Dedicated /tools/&lt;slug&gt; Pages</span>
         </div>
 
-        <p class="geo-summary">UnitCostLab Meta-API Studio operates eight deterministic REST and Remote MCP (<code class="inline-code">/mcp</code>) endpoints on a single domain-agnostic prepaid ledger across two capability tracks: five trade, logistics, compliance, sanctions, and lab forensics APIs plus three cross-industry APIs covering US job-posting pay transparency, EU/UK/US promotional pricing law, and mobile app SDK privacy diffs. Authoritative versioned datasets include USITC <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code> (${escHtml(htsStore.meta.recordCount.toLocaleString('en-US'))} rows), ${escHtml(sanctionsStore.totalEntries.toLocaleString('en-US'))} U.S. DHS UFLPA and OFAC SDN records, live openFDA lookups, 2026 FBA/UPS/FedEx fee cliffs, July 2026 CPSC eFiling rules, EU Omnibus Art. 6a / CJEU Aldi Süd C-330/23 / UK DMCC / US FTC statutes, and Apple PrivacyInfo.xcprivacy / Google Play Data Safety catalogs. Every endpoint runs Zod validation before auth or payment, charges strictly post-<code class="inline-code">HTTP 200</code> (1 credit = $0.01; 12 credits = $0.12; 24 credits = $0.24), and guarantees <code class="inline-code">$0.00</code> on <code class="inline-code">HTTP 400/401/402/413/429/503</code>.</p>
+        <p class="geo-summary">UnitCostLab Meta-API Studio operates twelve deterministic REST and Remote MCP (<code class="inline-code">/mcp</code>) endpoints on a unified domain-agnostic prepaid credit ledger ($0.01/credit list; $0.0079–$0.0098 prepaid; calls priced from $0.03 to $0.24) organized across four capability matrices: Trade, Tariffs &amp; Sourcing Economics (5 APIs), Cross-Border, HR &amp; Retail Compliance (3 APIs), DevSecOps &amp; Mobile Release CI Gates (2 APIs), and E-Commerce Catalog &amp; Counterparty Intelligence (2 APIs). Authoritative datasets include USITC <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code> (${escHtml(htsStore.meta.recordCount.toLocaleString('en-US'))} HTS rows), ${escHtml(sanctionsStore.totalEntries.toLocaleString('en-US'))} U.S. DHS UFLPA and OFAC SDN records, live openFDA, live RDAP/DNS, Google OSV.dev + deps.dev OpenSSF, and stateless Shopify catalog diffs. Callers settle via Stripe Credits, Apify PPE, Monid Broker, or optional x402 Base USDC. Every endpoint validates input before auth or payment and guarantees <code class="inline-code">$0.00</code> on <code class="inline-code">HTTP 400/401/402/413/429/503</code>.</p>
 
-        <h3 class="catalog-group-heading is-first">Cross-Border Trade, Logistics &amp; Supply Chain (5 Live APIs)</h3>
-        <div class="registry-matrix-grid">
-          <article class="endpoint-card endpoint-lead">
-            <div class="endpoint-top">
-              <h4>#1 CN–US Landed Cost, Tariff &amp; AD/CVD Radar</h4>
-              <span class="status-live">■ LIVE · v1.2 · 12 credits ($${escHtml(config.endpointPriceUsd.toFixed(2))})</span>
-            </div>
-            <div class="endpoint-path">POST /v1/cn-us-landed-cost · MCP: calculate_cn_us_landed_cost</div>
-            <dl class="spec-kv">
-              <div class="spec-kv-row"><dt>Domain</dt><dd>Cross-Border Trade &amp; Customs</dd></div>
-              <div class="spec-kv-row"><dt>Built for</dt><dd>Sourcing agents, ERP pricing engines &amp; US importers</dd></div>
-            </dl>
-            <p class="endpoint-desc">Calculates 10-digit USITC <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code> landed cost, stacked MFN + Section 301/232 + <code class="inline-code">9903.05.31</code> duties (IEEPA terminated), CBP FY2027 MPF/HMF, R03/R04 transit rules, and US ITA AD/CVD + UFLPA radar in &lt;150ms.</p>
-            <div class="endpoint-proof">Live proof: 500× $2.40 FOB plush → $${escHtml(sum.landed_cost_per_unit_usd.toFixed(2))}/unit · ${escHtml(duty.effective_total_duty_pct.toFixed(1))}% duty · MPF $${escHtml(cbp.mpf_usd.toFixed(2))} (all 3 golden cases live in workbench)</div>
-            <div class="endpoint-links">
-              <a href="/docs#tool-landed-cost">Schema &amp; R03/R04</a>
-              <a href="/openapi.json">OpenAPI 3.1</a>
-            </div>
-          </article>
-
-          <article class="endpoint-card">
-            <div class="endpoint-top">
-              <h4>#2 Packaging Fee-Cliff Optimizer</h4>
-              <span class="status-live">■ LIVE · v1.0 · 12 credits ($${escHtml(PACKAGING_CLIFF_SEO_METADATA.priceUsd.toFixed(2))})</span>
-            </div>
-            <div class="endpoint-path">POST /v1/packaging-fee-cliff · MCP: check_packaging_fee_cliff</div>
-            <dl class="spec-kv">
-              <div class="spec-kv-row"><dt>Domain</dt><dd>Parcel Logistics &amp; Fulfillment</dd></div>
-              <div class="spec-kv-row"><dt>Built for</dt><dd>Amazon FBA sellers, 3PL optimizers &amp; packaging engineers</dd></div>
-            </dl>
-            <p class="endpoint-desc">Detects 2026 FBA size-tier jumps and UPS/FedEx Ground AHS ($29.50–$41) &amp; LPS ($205–$295) dimensional cliffs in &lt;50ms, reverse-solving exact millimeter trims with bulge tolerance.</p>
-            <div class="endpoint-proof">Live proof: 44.5×34×20.8 cm → trim [${escHtml(pkgSample.output.best_action.trim_mm_by_axis?.join(', ') ?? '0')}] mm saves $${escHtml(pkgSample.output.best_action.savings_per_unit_usd.toFixed(2))}/unit ($${escHtml(pkgSample.output.best_action.annual_savings_usd.toLocaleString('en-US'))}/yr)</div>
-            <details class="sample-details">
-              <summary><span>Inspect Live Sample JSON (#2)</span><span>${escHtml(String(pkgSample.responseBytes))} B</span></summary>
-              <div class="sample-details-body">
-                <div class="dark-slot">
-                  <div class="dark-slot-bar"><span class="slot-accent">HTTP 200 SAMPLE</span><span>POST /v1/packaging-fee-cliff</span></div>
-                  <pre class="is-compact">${escHtml(JSON.stringify(pkgSample.output, null, 2))}</pre>
-                </div>
-              </div>
-            </details>
-            <div class="endpoint-links">
-              <a href="/docs#tool-packaging-cliff">Schema &amp; Rules</a>
-              <a href="/openapi.json">OpenAPI 3.1</a>
-            </div>
-          </article>
-
-          <article class="endpoint-card">
-            <div class="endpoint-top">
-              <h4>#3 US Compliance, CPSC eFiling &amp; Copy Linter</h4>
-              <span class="status-live">■ LIVE · v1.1 · 12 credits ($${escHtml(COMPLIANCE_GUARD_SEO_METADATA.priceUsd.toFixed(2))})</span>
-            </div>
-            <div class="endpoint-path">POST /v1/us-compliance-guard · MCP: check_us_product_compliance</div>
-            <dl class="spec-kv">
-              <div class="spec-kv-row"><dt>Domain</dt><dd>Product Safety &amp; Marketplace Compliance</dd></div>
-              <div class="spec-kv-row"><dt>Built for</dt><dd>Catalog QA pipelines, compliance teams &amp; listing agents</dd></div>
-            </dl>
-            <p class="endpoint-desc">Audits July 8, 2026 CPSC eFiling, CPC/GCC/Reese’s Law/FCC/UN38.3 docs, EPA FIFRA / FDA / FTC / CA Prop 65 (2025–2028) listing claims, GTIN check digits, and CPSC recalls.</p>
-            <div class="endpoint-proof">Live proof: 14+ TCG box + copy lint → eFiling ${escHtml(compSample.output.cpsc_efiling.status)} · ${escHtml(String(compSample.output.listing_copy_audit.violation_count))} copy violations · Prop 65 ${escHtml(compSample.output.listing_copy_audit.prop65_exposure.risk_level)}</div>
-            <details class="sample-details">
-              <summary><span>Inspect Live Sample JSON (#3)</span><span>${escHtml(String(compSample.responseBytes))} B</span></summary>
-              <div class="sample-details-body">
-                <div class="dark-slot">
-                  <div class="dark-slot-bar"><span class="slot-accent">HTTP 200 SAMPLE</span><span>POST /v1/us-compliance-guard</span></div>
-                  <pre class="is-compact">${escHtml(JSON.stringify(compSample.output, null, 2))}</pre>
-                </div>
-              </div>
-            </details>
-            <div class="endpoint-links">
-              <a href="/docs#tool-compliance-guard">Schema &amp; eFiling</a>
-              <a href="/openapi.json">OpenAPI 3.1</a>
-            </div>
-          </article>
-
-          <article class="endpoint-card">
-            <div class="endpoint-top">
-              <h4>#4 China Supplier Sanctions &amp; R13 Audit</h4>
-              <span class="status-live">■ LIVE · v1.0 · 24 credits ($${escHtml(config.supplierAudit.priceUsd.toFixed(2))})</span>
-            </div>
-            <div class="endpoint-path">POST /v1/china-supplier-audit · MCP: audit_china_supplier</div>
-            <dl class="spec-kv">
-              <div class="spec-kv-row"><dt>Domain</dt><dd>Supply-Chain Due Diligence</dd></div>
-              <div class="spec-kv-row"><dt>Built for</dt><dd>Procurement agents, risk officers &amp; B2B sourcing platforms</dd></div>
-            </dl>
-            <p class="endpoint-desc">Screens ${escHtml(sanctionsStore.totalEntries.toLocaleString('en-US'))} official U.S. DHS UFLPA &amp; OFAC SDN rows in &lt;5ms, validates GB 32100 USCC checksums, scores 14 China industrial belts, and applies R13 proxy-export rules.</p>
-            <div class="endpoint-proof">Live proof: Dongguan Molding Factory → ${escHtml(supSample.output.sanctions_screening.status)} · USCC ${supSample.output.uscc_verification.checksum_valid ? 'VALID' : 'CHECK'} · ${escHtml(supSample.output.entity_profile.classification)}</div>
-            <details class="sample-details">
-              <summary><span>Inspect Live Sample JSON (#4)</span><span>${escHtml(String(supSample.responseBytes))} B</span></summary>
-              <div class="sample-details-body">
-                <div class="dark-slot">
-                  <div class="dark-slot-bar"><span class="slot-accent">HTTP 200 SAMPLE</span><span>POST /v1/china-supplier-audit</span></div>
-                  <pre class="is-compact">${escHtml(JSON.stringify(supSample.output, null, 2))}</pre>
-                </div>
-              </div>
-            </details>
-            <div class="endpoint-links">
-              <a href="/docs#tool-supplier-audit">Schema &amp; R13</a>
-              <a href="/openapi.json">OpenAPI 3.1</a>
-            </div>
-          </article>
-
-          <article class="endpoint-card">
-            <div class="endpoint-top">
-              <h4>#5 Certificate &amp; Testing Lab Fraud Verification</h4>
-              <span class="status-live">■ LIVE · v1.0 · 24 credits ($${escHtml(config.certVerify.priceUsd.toFixed(2))})</span>
-            </div>
-            <div class="endpoint-path">POST /v1/cert-lab-verify · MCP: verify_product_cert_and_lab</div>
-            <dl class="spec-kv">
-              <div class="spec-kv-row"><dt>Domain</dt><dd>Quality Assurance &amp; Lab Forensics</dd></div>
-              <div class="spec-kv-row"><dt>Built for</dt><dd>Marketplace gatekeepers, hardware importers &amp; QA auditors</dd></div>
-            </dl>
-            <p class="endpoint-desc">Queries live U.S. <code class="inline-code">api.fda.gov</code> (510(k) &amp; registration) and catches UL cell-vs-end-product scope fraud, FCC SDoC &amp; 25-27 China lab rules, CNAS traps, and OEM mismatches.</p>
-            <div class="endpoint-proof">Live proof: Power Bank + UL 1642 + FCC SDoC → ${escHtml(certSample.output.verdict)} · UL ${escHtml(certSample.output.ul_verification.status)} · ${escHtml(String(certSample.output.red_flags.length))} red flags</div>
-            <details class="sample-details">
-              <summary><span>Inspect Live Sample JSON (#5)</span><span>${escHtml(String(certSample.responseBytes))} B</span></summary>
-              <div class="sample-details-body">
-                <div class="dark-slot">
-                  <div class="dark-slot-bar"><span class="slot-accent">HTTP 200 SAMPLE</span><span>POST /v1/cert-lab-verify</span></div>
-                  <pre class="is-compact">${escHtml(JSON.stringify(certSample.output, null, 2))}</pre>
-                </div>
-              </div>
-            </details>
-            <div class="endpoint-links">
-              <a href="/docs#tool-cert-lab-verify">Schema &amp; Forensics</a>
-              <a href="/openapi.json">OpenAPI 3.1</a>
-            </div>
-          </article>
-        </div>
-
-        <h3 class="catalog-group-heading">Cross-Industry Compliance: HR, Retail Pricing &amp; Mobile Privacy (3 Live APIs)</h3>
-        <div class="registry-matrix-grid">
-          <article class="endpoint-card endpoint-lead">
-            <div class="endpoint-top">
-              <h4>#6 US Multi-State Job Posting &amp; Pay Transparency Checker</h4>
-              <span class="status-live">■ LIVE · v1.0 · 12 credits ($${escHtml(US_JOB_POSTING_SEO_METADATA.priceUsd.toFixed(2))})</span>
-            </div>
-            <div class="endpoint-path">POST /v1/us-job-posting-compliance · MCP: check_us_job_posting_compliance</div>
-            <dl class="spec-kv">
-              <div class="spec-kv-row"><dt>Domain</dt><dd>HR &amp; Recruiting Compliance</dd></div>
-              <div class="spec-kv-row"><dt>Built for</dt><dd>ATS workflows, HR ops teams &amp; multi-state job-board syndication agents</dd></div>
-            </dl>
-            <p class="endpoint-desc">Audits US state/local pay transparency mandates (CA, CO, NY, NYC, WA, DE 2027, etc.) &amp; detects ATS-to-job-board pay/benefits drift without falsely claiming illegality.</p>
-            <div class="endpoint-proof">Live proof: Remote Sr. Backend (CA/CO/NY/WA/DE) → ${escHtml(jobSample.output.verdict)} · ${escHtml(String(jobDriftCount))} board drifts (Greenhouse pay drop + LinkedIn OTE mix) · DE eff. 2027-09-26</div>
-            <details class="sample-details">
-              <summary><span>Inspect Live Sample JSON (#6)</span><span>${escHtml(String(jobSample.responseBytes))} B</span></summary>
-              <div class="sample-details-body">
-                <div class="dark-slot">
-                  <div class="dark-slot-bar"><span class="slot-accent">HTTP 200 SAMPLE</span><span>POST /v1/us-job-posting-compliance</span></div>
-                  <pre class="is-compact">${escHtml(JSON.stringify(jobSample.output, null, 2))}</pre>
-                </div>
-              </div>
-            </details>
-            <div class="endpoint-links">
-              <a href="/docs#tool-job-posting">Schema &amp; States</a>
-              <a href="/openapi.json">OpenAPI 3.1</a>
-            </div>
-          </article>
-
-          <article class="endpoint-card">
-            <div class="endpoint-top">
-              <h4>#7 EU Omnibus / UK DMCC / US FTC Promo Price Checker</h4>
-              <span class="status-live">■ LIVE · v1.0 · 12 credits ($${escHtml(PROMO_PRICE_SEO_METADATA.priceUsd.toFixed(2))})</span>
-            </div>
-            <div class="endpoint-path">POST /v1/promo-price-compliance · MCP: check_promo_price_compliance</div>
-            <dl class="spec-kv">
-              <div class="spec-kv-row"><dt>Domain</dt><dd>E-Commerce Pricing &amp; Consumer Law</dd></div>
-              <div class="spec-kv-row"><dt>Built for</dt><dd>DTC storefronts, Shopify/ERP campaign schedulers &amp; EU/UK/US merchandising agents</dd></div>
-            </dl>
-            <p class="endpoint-desc">Computes per-channel 30-day statutory lowest prior price &amp; max legal discount % under EU Omnibus Art. 6a (Aldi Süd C-330/23), UK DMCC &amp; US FTC/CA § 17501.</p>
-            <div class="endpoint-proof">Live proof: DE webshop EUR 72 vs claimed EUR 100 (28%) → ${escHtml(promoSample.output.verdict)} · 30d low EUR ${escHtml(String(promoSample.output.price_math.statutory_prior_lowest_price ?? ''))} · max legal ${escHtml(String(promoSample.output.price_math.max_legal_discount_pct ?? 0))}%</div>
-            <details class="sample-details">
-              <summary><span>Inspect Live Sample JSON (#7)</span><span>${escHtml(String(promoSample.responseBytes))} B</span></summary>
-              <div class="sample-details-body">
-                <div class="dark-slot">
-                  <div class="dark-slot-bar"><span class="slot-accent">HTTP 200 SAMPLE</span><span>POST /v1/promo-price-compliance</span></div>
-                  <pre class="is-compact">${escHtml(JSON.stringify(promoSample.output, null, 2))}</pre>
-                </div>
-              </div>
-            </details>
-            <div class="endpoint-links">
-              <a href="/docs#tool-promo-price">Schema &amp; Regimes</a>
-              <a href="/openapi.json">OpenAPI 3.1</a>
-            </div>
-          </article>
-
-          <article class="endpoint-card">
-            <div class="endpoint-top">
-              <h4>#8 Mobile App SDK Privacy Manifest &amp; Store Diff</h4>
-              <span class="status-live">■ LIVE · v1.0 · 12 credits ($${escHtml(APP_SDK_PRIVACY_DIFF_SEO_METADATA.priceUsd.toFixed(2))})</span>
-            </div>
-            <div class="endpoint-path">POST /v1/app-sdk-privacy-diff · MCP: check_app_sdk_privacy_diff</div>
-            <dl class="spec-kv">
-              <div class="spec-kv-row"><dt>Domain</dt><dd>Mobile Release &amp; App Store Privacy Compliance</dd></div>
-              <div class="spec-kv-row"><dt>Built for</dt><dd>iOS/Android/Flutter/React Native CI pipelines &amp; release managers</dd></div>
-            </dl>
-            <p class="endpoint-desc">Diffs Podfile.lock / Gradle / pubspec.lock / package.json to flag Apple PrivacyInfo.xcprivacy, Required Reason APIs, ATT triggers &amp; Apple vs. Google Play declaration gaps.</p>
-            <div class="endpoint-proof">Live proof: Podfile.lock (+AppsFlyer, +Firebase) → ${escHtml(appSdkSample.output.verdict)} · ${escHtml(String(appSdkSample.output.apple_manifest_audit.missing_required_reason_apis.length))} missing APIs · ${escHtml(String(appAppleGaps))} iOS / ${escHtml(String(appPlayGaps))} Play gaps</div>
-            <details class="sample-details">
-              <summary><span>Inspect Live Sample JSON (#8)</span><span>${escHtml(String(appSdkSample.responseBytes))} B</span></summary>
-              <div class="sample-details-body">
-                <div class="dark-slot">
-                  <div class="dark-slot-bar"><span class="slot-accent">HTTP 200 SAMPLE</span><span>POST /v1/app-sdk-privacy-diff</span></div>
-                  <pre class="is-compact">${escHtml(JSON.stringify(appSdkSample.output, null, 2))}</pre>
-                </div>
-              </div>
-            </details>
-            <div class="endpoint-links">
-              <a href="/docs#tool-app-sdk-privacy">Schema &amp; Lockfiles</a>
-              <a href="/openapi.json">OpenAPI 3.1</a>
-            </div>
-          </article>
-        </div>
+        ${catalogGroupBlocksHtml}
 
         <aside class="scope-strip" aria-label="UnitCostLab studio scope and expansion policy">
           <div class="scope-strip-inner">
-            <span class="scope-strip-title">STUDIO SCOPE &amp; EXPANSION POLICY</span>
-            <p class="scope-strip-body">UnitCostLab is a unified, domain-agnostic Meta-API brand. Future deterministic APIs across any industry are evaluated independently on real automation demand and ship on the same <code class="inline-code">ama_live_</code> credit ledger, Remote MCP (<code class="inline-code">/mcp</code>) gateway, and <code class="inline-code">400/429/503 = $0.00</code> zero-charge contract.</p>
+            <span class="scope-strip-title">STUDIO SCOPE &amp; MATRIX EXPANSION POLICY</span>
+            <p class="scope-strip-body">UnitCostLab is a unified, domain-agnostic Meta-API brand. New stateless deterministic APIs across any industry ship in parallel on the same <code class="inline-code">ama_live_</code> credit ledger (<code class="inline-code">$0.01/cr</code>), Remote MCP (<code class="inline-code">/mcp</code>) gateway, dedicated <code class="inline-code">/tools/&lt;slug&gt;</code> pages, and <code class="inline-code">400/429/503 = $0.00</code> contract.</p>
           </div>
         </aside>
 
         <div class="channel-strip">
           <div class="channel-chip">
             <strong>Stripe Credits</strong>
-            <span class="is-live-txt">■ Live ($0.0079–$0.0098/cr)</span>
+            <span class="is-live-txt">■ Live ($${escHtml(scalePack.unitPrice)}–$${escHtml(starterPack.unitPrice)}/cr)</span>
           </div>
           <div class="channel-chip">
             <strong>Remote MCP</strong>
-            <span class="is-live-txt">■ Live (8 tools on /mcp)</span>
+            <span class="is-live-txt">■ Live (${catalog.length} tools on /mcp)</span>
           </div>
           <div class="channel-chip">
             <strong>Apify PPE &amp; Monid</strong>
-            <span class="is-live-txt">■ Live ($0.12 / $0.24)</span>
+            <span class="is-live-txt">■ Live ($0.03–$0.24)</span>
           </div>
           <div class="channel-chip">
             <strong>x402 Base USDC</strong>
@@ -828,16 +948,7 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
   const embeddedData = safeJsonForScript({
     presets: workbenchPresets,
     snippets,
-    liveDefaults: {
-      '/v1/cn-us-landed-cost': { credits: 1, payload: firstLanded.requestPayload },
-      '/v1/packaging-fee-cliff': { credits: 1, payload: pkgSample.request },
-      '/v1/us-compliance-guard': { credits: 1, payload: compSample.request },
-      '/v1/china-supplier-audit': { credits: 2, payload: supSample.request },
-      '/v1/cert-lab-verify': { credits: 2, payload: certSample.request },
-      '/v1/us-job-posting-compliance': { credits: 1, payload: jobSample.request },
-      '/v1/promo-price-compliance': { credits: 1, payload: promoSample.request },
-      '/v1/app-sdk-privacy-diff': { credits: 1, payload: appSdkSample.request },
-    },
+    liveDefaults,
   });
 
   const extraScripts = `<script id="portal-presets-data" type="application/json">${embeddedData}</script>
@@ -845,9 +956,9 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
 
   return renderShell({
     runtime,
-    title: 'UnitCostLab Meta-API Studio — 8 Live APIs & Remote MCP',
+    title: 'UnitCostLab Meta-API Studio — 12 Live APIs & Remote MCP',
     description:
-      'UnitCostLab is a domain-agnostic Meta-API studio for AI agents: 8 live deterministic REST & Remote MCP APIs on one credit ledger with 400/503=$0.',
+      'UnitCostLab Meta-API Studio for AI agents: 12 live deterministic REST & Remote MCP APIs ($0.03-$0.24) on one credit ledger with 400/503=$0.',
     canonicalPath: '/',
     activeNav: 'home',
     jsonLdScript,
@@ -856,10 +967,485 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
   });
 }
 
+export function renderToolsDirectoryPage(runtime: AppRuntime, showcase: PortalShowcaseData): string {
+  const { config } = runtime;
+  const origin = normalizeOrigin(config.publicBaseUrl);
+  const catalog = getStudioToolCatalog(config);
+  const starter = resolvePacks(runtime)[0]!;
+
+  const jsonLdScript = renderJsonLdScript([
+    buildOrganizationJsonLd({ origin, name: 'UnitCostLab', email: 'support@unitcostlab.com' }),
+    buildWebSiteJsonLd({ origin, name: 'UnitCostLab Meta-API Studio', inLanguage: 'en' }),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'UnitCostLab 12-API Directory',
+      description:
+        'Directory of all 12 deterministic REST and Remote MCP APIs operated by UnitCostLab Meta-API Studio across trade, compliance, DevSecOps, and e-commerce intelligence.',
+      url: `${origin}/tools`,
+      inLanguage: 'en',
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: 'UnitCostLab 12 Live Meta-APIs',
+      url: `${origin}/tools`,
+      numberOfItems: catalog.length,
+      itemListElement: catalog.map((t, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: `#${t.index} ${t.title}`,
+        url: `${origin}/tools/${t.slug}`,
+      })),
+    },
+    buildBreadcrumbJsonLd({
+      origin,
+      pageUrl: '/tools',
+      items: [
+        { name: 'Meta-API Studio', path: '/' },
+        { name: 'All 12 Tools', path: '/tools' },
+      ],
+    }),
+  ]);
+
+  const groupsHtml = GROUP_ORDER.map((groupId, idx) => {
+    const meta = MATRIX_GROUP_LABELS[groupId];
+    const tools = catalog.filter((t) => t.matrixGroup === groupId);
+    const hasOdd = tools.length % 2 === 1;
+    const cards = tools
+      .map((t, tIdx) => {
+        const wb = findWorkbenchPresetForToolSlug(showcase, t.slug);
+        const copy = getToolPortalCopy(t);
+        const scenariosDetailHtml = `<details class="sample-details">
+              <summary><span>Scenarios &amp; Live Proof (#${t.index})</span><span>${escHtml(t.latencyTarget.split('/')[0]!.trim())}</span></summary>
+              <div class="sample-details-body">
+                ${wb ? `<div class="endpoint-proof">${escHtml(wb.calloutTitle)}${escHtml(wb.calloutText)}</div>` : ''}
+                <div class="tool-meta-bar">${t.scenarios.map((s) => `<span class="tag-pill">${escHtml(s.searchIntentQuery)}</span>`).join('')}</div>
+              </div>
+            </details>`;
+        return `<article class="endpoint-card${hasOdd && tIdx === 0 ? ' endpoint-lead' : ''}">
+            <div class="endpoint-top">
+              <h3>${escHtml(copy.cardHeading)}</h3>
+              <span class="status-live">■ ${t.creditsPerCall} cr ($${escHtml(t.priceUsd.toFixed(2))})</span>
+            </div>
+            <div class="endpoint-path"><span>POST ${escHtml(t.routePath)}</span><span class="endpoint-mcp">MCP: ${escHtml(t.mcpName)}</span></div>
+            <dl class="spec-kv">
+              <div class="spec-kv-row"><dt>Domain</dt><dd>${escHtml(t.domain)}</dd></div>
+              <div class="spec-kv-row"><dt>Built for</dt><dd>${escHtml(copy.compactAudience)}</dd></div>
+              <div class="spec-kv-row"><dt>Task</dt><dd>${escHtml(copy.compactTask)}</dd></div>
+            </dl>
+            ${scenariosDetailHtml}
+            <div class="endpoint-links">
+              <a href="/tools/${escAttr(t.slug)}">Open Tool Page</a>
+              <a href="/docs#${escAttr(t.slug)}">API Schema</a>
+            </div>
+          </article>`;
+      })
+      .join('\n          ');
+
+    return `<section id="group-${escAttr(groupId)}" class="doc-block" aria-labelledby="h-grp-${idx}">
+          <h2 id="h-grp-${idx}">${escHtml(GROUP_SHORT_TITLE[groupId])} (${tools.length} APIs)</h2>
+          <p>${escHtml(meta.subtitle)}</p>
+          <div class="registry-matrix-grid">
+            ${cards}
+          </div>
+        </section>`;
+  }).join('\n\n        ');
+
+  const mainHtml = `<div class="layout-grid">
+      <section class="stage-col ledger-stage" data-subject aria-labelledby="page-h1">
+        ${renderSealSvg('UCL-SPEC · 12-TOOL MATRIX')}
+        <div class="ledger-inner">
+          <div class="stage-head">
+            <h1 id="page-h1">UnitCostLab 12-API Directory</h1>
+            <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+              <a href="/">Studio</a>
+              <span aria-hidden="true">/</span>
+              <span>Tools</span>
+            </nav>
+            <p class="stage-lead">Every UnitCostLab endpoint has a dedicated landing page with live server-computed JSON samples, cURL + Remote MCP examples, scenario tasks, and <code class="inline-code">Accept: text/markdown</code> negotiation.</p>
+          </div>
+          ${groupsHtml}
+        </div>
+      </section>
+
+      <aside class="rail-col" aria-label="Directory groups and quick start">
+        <section class="rail-card" aria-labelledby="dir-groups-heading">
+          <div class="rail-card-head">
+            <h2 id="dir-groups-heading">4 Matrix Groups</h2>
+            <p>Jump directly to a vertical group</p>
+          </div>
+          <ul class="rail-links">
+            ${GROUP_ORDER.map((g) => {
+              const cnt = catalog.filter((t) => t.matrixGroup === g).length;
+              return `<li><a class="rail-link" href="#group-${escAttr(g)}">${escHtml(GROUP_SHORT_TITLE[g])}<span>${cnt} APIs</span></a></li>`;
+            }).join('\n            ')}
+          </ul>
+        </section>
+
+        <section class="rail-card" aria-labelledby="dir-key-heading">
+          <div class="rail-card-head">
+            <h2 id="dir-key-heading">One Shared Ledger</h2>
+            <p>$0.01/credit · 3–24 cr per HTTP 200</p>
+          </div>
+          <div class="pack-row is-primary-pack">
+            <div class="pack-top">
+              <span class="pack-name">${escHtml(starter.name)}</span>
+              <span class="price-val">$${escHtml(String(starter.priceUsd))}</span>
+            </div>
+            <p class="pack-meta">${escHtml(starter.credits.toLocaleString('en-US'))} credits · up to ${escHtml(starter.callsAtMin.toLocaleString('en-US'))} calls</p>
+            <a class="btn-primary" ${renderLinkAttrs(starter.href, starter.external)}>${escHtml(starter.ctaLabel)}</a>
+          </div>
+          <a class="btn-secondary" href="/pricing">View All 3 Packs &amp; Rates</a>
+        </section>
+
+        <section class="rail-card" aria-labelledby="dir-disc-heading">
+          <div class="rail-card-head">
+            <h2 id="dir-disc-heading">Machine Discovery</h2>
+            <p>Zero-auth specs &amp; Markdown feeds</p>
+          </div>
+          <ul class="rail-links">
+            <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1<span>${catalog.length} APIs</span></a></li>
+            <li><a class="rail-link" href="/monid-connector.json">Monid Spec<span>${catalog.length} Tools</span></a></li>
+            <li><a class="rail-link" href="/.well-known/webmcp.json">WebMCP<span>${catalog.length + 2} Tools</span></a></li>
+            <li><a class="rail-link" href="/sitemap.xml">Sitemap XML<span>${catalog.length + 4} URLs</span></a></li>
+          </ul>
+        </section>
+      </aside>
+    </div>`;
+
+  return renderShell({
+    runtime,
+    title: '12 Deterministic Agent APIs — UnitCostLab Matrix',
+    description:
+      'Browse all 12 UnitCostLab deterministic REST and Remote MCP APIs across trade, compliance, DevSecOps, and e-commerce intelligence ($0.03-$0.24).',
+    canonicalPath: '/tools',
+    activeNav: 'tools',
+    jsonLdScript,
+    mainHtml,
+  });
+}
+
+function buildToolFaqs(tool: StudioToolCatalogEntry, base: string): ReadonlyArray<{ question: string; answer: string }> {
+  const scale = STRIPE_CREDIT_PACKS.scale_2100!;
+  const scaleEffective = ((scale.priceUsd / scale.credits) * tool.creditsPerCall).toFixed(4);
+  return [
+    {
+      question: `How much does POST ${tool.routePath} cost per call?`,
+      answer: `${tool.creditsPerCall} credits ($${tool.priceUsd.toFixed(2)} list at $0.01/credit, or ~$${scaleEffective} effective on the Scale prepaid pack). HTTP 400, 401, 402, 413, 429, and 503 responses are always $0.00.`,
+    },
+    {
+      question: `Can AI agents invoke ${tool.mcpName} over Remote MCP?`,
+      answer: `Yes. Connect any Streamable HTTP MCP client to ${base}/mcp with Authorization: Bearer ama_live_... and call tools/call with name "${tool.mcpName}". tools/list and initialize are always free.`,
+    },
+    {
+      question: `What is the latency and billing guarantee for ${tool.shortLabel}?`,
+      answer: `Target latency is ${tool.latencyTarget}. Strict Zod validation executes before authentication or credit deduction, and credits are debited atomically only after a verified HTTP 200 payload is built.`,
+    },
+  ];
+}
+
+export function renderToolDetailPage(
+  runtime: AppRuntime,
+  tool: StudioToolCatalogEntry,
+  showcase: PortalShowcaseData,
+): string {
+  const { config } = runtime;
+  const base = config.publicBaseUrl;
+  const origin = normalizeOrigin(base);
+  const catalog = getStudioToolCatalog(config);
+  const wb = findWorkbenchPresetForToolSlug(showcase, tool.slug);
+  const packs = resolvePacks(runtime);
+  const starter = packs[0]!;
+  const scale = STRIPE_CREDIT_PACKS.scale_2100!;
+  const scaleEffective = ((scale.priceUsd / scale.credits) * tool.creditsPerCall).toFixed(4);
+  const related = catalog.filter((t) => t.matrixGroup === tool.matrixGroup && t.slug !== tool.slug);
+  const reqObj = wb ? wb.requestPayload : tool.inputExample;
+  const faqs = buildToolFaqs(tool, base);
+
+  const copy = getToolPortalCopy(tool);
+  const seoTitle = TOOL_SEO_TITLES[tool.slug] ?? `${tool.shortLabel} API — UnitCostLab Meta-API Studio`;
+  const seoDesc =
+    TOOL_SEO_DESCRIPTIONS[tool.slug] ??
+    `POST ${tool.routePath} (${tool.creditsPerCall} cr / $${tool.priceUsd.toFixed(2)}): Deterministic REST & Remote MCP API for ${tool.domain}. Zero charge on HTTP 400/503.`;
+
+  const jsonLdScript = renderJsonLdScript([
+    buildOrganizationJsonLd({ origin, name: 'UnitCostLab', email: 'support@unitcostlab.com' }),
+    buildWebSiteJsonLd({ origin, name: 'UnitCostLab Meta-API Studio', inLanguage: 'en' }),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebAPI',
+      name: `${tool.title} — UnitCostLab API`,
+      description: seoDesc,
+      url: `${origin}/tools/${tool.slug}`,
+      documentation: `${origin}/docs#${tool.slug}`,
+      termsOfService: `${origin}/pricing`,
+      provider: {
+        '@type': 'Organization',
+        name: 'UnitCostLab',
+        url: origin,
+      },
+      offers: {
+        '@type': 'Offer',
+        price: tool.priceUsd.toFixed(2),
+        priceCurrency: 'USD',
+        availability: 'https://schema.org/InStock',
+        url: `${origin}/pricing`,
+      },
+    },
+    buildBreadcrumbJsonLd({
+      origin,
+      pageUrl: `/tools/${tool.slug}`,
+      items: [
+        { name: 'Meta-API Studio', path: '/' },
+        { name: 'Tools', path: '/tools' },
+        { name: tool.shortLabel, path: `/tools/${tool.slug}` },
+      ],
+    }),
+    buildFaqJsonLd(faqs),
+  ]);
+
+  const curlSnippet = [
+    `curl -X POST ${base}${tool.routePath} \\`,
+    `  -H "Authorization: Bearer ama_live_YOUR_KEY" \\`,
+    `  -H "Content-Type: application/json" \\`,
+    `  -d '${JSON.stringify(reqObj)}'`,
+  ].join('\n');
+
+  const mcpSnippet = JSON.stringify(
+    {
+      jsonrpc: '2.0',
+      id: tool.index,
+      method: 'tools/call',
+      params: {
+        name: tool.mcpName,
+        arguments: reqObj,
+      },
+    },
+    null,
+    2,
+  );
+
+  const liveProofHtml = wb
+    ? `<section class="doc-block" aria-labelledby="h-live-proof">
+          <h2 id="h-live-proof">Live Server-Computed Output</h2>
+          <p>${escHtml(wb.summary)}</p>
+          <div class="kpi-strip">
+            ${wb.kpis
+              .map(
+                (kpi) => `<div class="kpi-cell">
+                <span class="kpi-label">${escHtml(kpi.label)}</span>
+                <span class="kpi-val${kpiToneClass(kpi.tone)}">${escHtml(kpi.value)}</span>
+                <span class="kpi-sub">${escHtml(kpi.sub)}</span>
+              </div>`,
+              )
+              .join('\n            ')}
+          </div>
+          <div class="proof-callout${wb.calloutAlert ? ' is-alert' : ''}">
+            <strong>${escHtml(wb.calloutTitle)}</strong>${escHtml(wb.calloutText)}
+          </div>
+          <div class="payload-grid">
+            <div class="dark-slot">
+              <div class="dark-slot-bar">
+                <span class="slot-accent">REQUEST JSON</span>
+                <span>POST ${escHtml(tool.routePath)}</span>
+              </div>
+              <pre>${escHtml(JSON.stringify(wb.requestPayload, null, 2))}</pre>
+            </div>
+            <div class="dark-slot">
+              <div class="dark-slot-bar">
+                <span class="slot-accent">HTTP 200 RESPONSE</span>
+                <span>${escHtml(wb.responseBudgetLabel)}</span>
+              </div>
+              <pre>${escHtml(JSON.stringify(wb.responsePayload, null, 2))}</pre>
+            </div>
+          </div>
+        </section>`
+    : '';
+
+  const scenariosHtml = tool.scenarios
+    .map(
+      (s) => `<article class="scenario-card">
+            <p class="scenario-title">${escHtml(s.title)}</p>
+            <p class="meta-text">${escHtml(s.summary)}</p>
+            <div class="scenario-query">Query: ${escHtml(s.searchIntentQuery)}</div>
+          </article>`,
+    )
+    .join('\n          ');
+
+  const faqHtml = faqs
+    .map(
+      (f) => `<div class="faq-item">
+            <dt>${escHtml(f.question)}</dt>
+            <dd>${escHtml(f.answer)}</dd>
+          </div>`,
+    )
+    .join('\n          ');
+
+  const topicTagsText = tool.tags
+    .slice(0, 4)
+    .map((tag) => `#${tag}`)
+    .join(' · ');
+
+  const mainHtml = `<div class="layout-grid">
+      <section class="stage-col ledger-stage" data-subject aria-labelledby="page-h1">
+        ${renderSealSvg(`UCL-SPEC · #${tool.index} · ${tool.creditsPerCall} CR`)}
+        <div class="ledger-inner">
+          <div class="stage-head">
+            <h1 id="page-h1">${escHtml(copy.displayH1)}</h1>
+            <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+              <a href="/">Studio</a>
+              <span aria-hidden="true">/</span>
+              <a href="/tools">Tools</a>
+              <span aria-hidden="true">/</span>
+              <span>#${tool.index}</span>
+            </nav>
+            <p class="stage-lead"><strong>${escHtml(tool.title)}</strong> — ${escHtml(tool.description)}</p>
+            <div class="tool-meta-bar">
+              <span class="tag-pill">POST ${escHtml(tool.routePath)}</span>
+              <span class="tag-pill">MCP: ${escHtml(tool.mcpName)}</span>
+              <span class="tag-pill">${tool.creditsPerCall} credits ($${escHtml(tool.priceUsd.toFixed(2))})</span>
+              <span class="tag-pill">${escHtml(tool.latencyTarget)}</span>
+            </div>
+          </div>
+
+          <section class="doc-block" aria-labelledby="h-spec">
+            <h2 id="h-spec">Endpoint Specification &amp; Audience</h2>
+            <div class="table-wrap">
+              <table class="ledger-table">
+                <thead>
+                  <tr><th>Property</th><th>Value</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td data-label="Property">Domain</td><td class="is-block-mobile" data-label="Value">${escHtml(tool.domain)}</td></tr>
+                  <tr><td data-label="Property">Built For</td><td class="is-block-mobile" data-label="Value">${escHtml(tool.audience)}</td></tr>
+                  <tr><td data-label="Property">Matrix Group</td><td class="is-block-mobile" data-label="Value">${escHtml(GROUP_SHORT_TITLE[tool.matrixGroup])}</td></tr>
+                  <tr><td data-label="Property">Pricing</td><td class="is-block-mobile" data-label="Value">${tool.creditsPerCall} credits ($${escHtml(tool.priceUsd.toFixed(2))} list · ~$${escHtml(scaleEffective)} Scale prepaid)</td></tr>
+                  <tr><td data-label="Property">Zero-Charge Contract</td><td class="is-block-mobile" data-label="Value">HTTP 400 / 401 / 402 / 413 / 429 / 503 = $0.00 (post-200 debit only)</td></tr>
+                  <tr><td data-label="Property">Topics</td><td class="is-block-mobile" data-label="Value">${escHtml(topicTagsText)}</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          ${liveProofHtml}
+          ${releaseGuidance(tool.slug).map(line => `<p>${escHtml(line)}</p>`).join('')}
+          ${tool.slug === 'cn-us-landed-cost' ? `<section class="doc-block" aria-label="Shipment guide">${LANDED_COST_GUIDE_HTML}</section>` : ''}
+
+          <section class="doc-block" aria-labelledby="h-scenarios">
+            <h2 id="h-scenarios">Automation &amp; Search Scenarios</h2>
+            <div class="scenario-grid">
+              ${scenariosHtml}
+            </div>
+          </section>
+
+          <section class="doc-block" aria-labelledby="h-code">
+            <h2 id="h-code">REST &amp; Remote MCP Integration</h2>
+            <div class="payload-grid is-equal">
+              <div class="dark-slot">
+                <div class="dark-slot-bar">
+                  <span class="slot-accent">cURL REST</span>
+                  <span class="slot-copy-row">
+                    <span>POST ${escHtml(tool.routePath)}</span>
+                    <button type="button" class="btn-copy-dark" data-copy-btn data-copy-target="tool-curl-code">Copy</button>
+                  </span>
+                </div>
+                <pre id="tool-curl-code" class="is-compact">${escHtml(curlSnippet)}</pre>
+              </div>
+              <div class="dark-slot">
+                <div class="dark-slot-bar">
+                  <span class="slot-accent">REMOTE MCP</span>
+                  <span class="slot-copy-row">
+                    <span>POST /mcp</span>
+                    <button type="button" class="btn-copy-dark" data-copy-btn data-copy-target="tool-mcp-code">Copy</button>
+                  </span>
+                </div>
+                <pre id="tool-mcp-code" class="is-compact">${escHtml(mcpSnippet)}</pre>
+              </div>
+            </div>
+          </section>
+
+          <section class="doc-block" aria-labelledby="h-tool-faq">
+            <h2 id="h-tool-faq">Frequently Asked Questions</h2>
+            <dl class="faq-list">
+              ${faqHtml}
+            </dl>
+          </section>
+        </div>
+      </section>
+
+      <aside class="rail-col" aria-label="Tool billing, key purchase and related endpoints">
+        <section class="rail-card" aria-labelledby="tool-price-heading">
+          <div class="rail-card-head">
+            <h2 id="tool-price-heading">Call Rate &amp; Guarantee</h2>
+            <p>1 credit = $0.01 list · Shared across 12 APIs</p>
+          </div>
+          <div class="contract-list">
+            <div class="contract-row">
+              <span>HTTP 200 Success</span>
+              <span class="contract-ok">${tool.creditsPerCall} cr ($${escHtml(tool.priceUsd.toFixed(2))})</span>
+            </div>
+            <div class="contract-row">
+              <span>Scale Pack Effective</span>
+              <span class="contract-ok">$${escHtml(scaleEffective)}</span>
+            </div>
+            <div class="contract-row">
+              <span>HTTP 400 / 429 / 503</span>
+              <span class="contract-zero">$0.00</span>
+            </div>
+          </div>
+          <a class="btn-primary" ${renderLinkAttrs(starter.href, starter.external)}>${escHtml(starter.ctaLabel)}</a>
+          <a class="btn-secondary" href="/pricing">Compare Credit Packs</a>
+        </section>
+
+        <section class="rail-card" aria-labelledby="tool-related-heading">
+          <div class="rail-card-head">
+            <h2 id="tool-related-heading">Related Matrix APIs</h2>
+            <p>${escHtml(GROUP_SHORT_TITLE[tool.matrixGroup])}</p>
+          </div>
+          <ul class="rail-links">
+            ${related
+              .map(
+                (r) =>
+                  `<li><a class="rail-link" href="/tools/${escAttr(r.slug)}">${escHtml(r.shortLabel)}<span>${r.creditsPerCall} cr</span></a></li>`,
+              )
+              .join('\n            ')}
+            <li><a class="rail-link" href="/tools">All 12 Tools<span>Directory</span></a></li>
+          </ul>
+        </section>
+
+        <section class="rail-card" aria-labelledby="tool-links-heading">
+          <div class="rail-card-head">
+            <h2 id="tool-links-heading">Specs &amp; Formats</h2>
+            <p>Markdown via Accept: text/markdown</p>
+          </div>
+          <ul class="rail-links">
+            <li><a class="rail-link" href="/docs#${escAttr(tool.slug)}">Full Reference<span>/docs</span></a></li>
+            <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1<span>JSON</span></a></li>
+            <li><a class="rail-link" href="/monid-connector.json">Monid Spec<span>JSON</span></a></li>
+            <li><a class="rail-link" href="/.well-known/webmcp.json">WebMCP<span>JSON</span></a></li>
+          </ul>
+        </section>
+      </aside>
+    </div>`;
+
+  return renderShell({
+    runtime,
+    title: seoTitle,
+    description: seoDesc,
+    canonicalPath: `/tools/${tool.slug}`,
+    activeNav: 'tools',
+    jsonLdScript,
+    mainHtml,
+    extraScripts: `<script src="/assets/portal.js?v=${escAttr(PORTAL_ASSET_VERSION)}" defer></script>`,
+  });
+}
+
 export function renderDocsPage(runtime: AppRuntime): string {
   const { config, htsStore, sanctionsStore } = runtime;
   const base = config.publicBaseUrl;
   const origin = normalizeOrigin(base);
+  const catalog = getStudioToolCatalog(config);
   const starter = resolvePacks(runtime)[0]!;
 
   const jsonLdScript = renderJsonLdScript([
@@ -897,217 +1483,60 @@ export function renderDocsPage(runtime: AppRuntime): string {
     2,
   );
 
+  const toolSectionsHtml = catalog
+    .map((t) => {
+      const copy = getToolPortalCopy(t);
+      const exampleKeys = Object.entries(t.inputExample).slice(0, 6);
+      const paramRows = exampleKeys
+        .map(([k, v]) => {
+          const valType = Array.isArray(v) ? 'array' : typeof v;
+          const preview =
+            typeof v === 'object' && v !== null ? JSON.stringify(v).slice(0, 88) : String(v).slice(0, 88);
+          return `<tr><td data-label="Field">${escHtml(k)}</td><td class="is-half-mobile" data-label="Type">${escHtml(valType)}</td><td class="is-block-mobile" data-label="Example">${escHtml(preview)}</td></tr>`;
+        })
+        .join('\n                      ');
+
+      return `<section id="${escAttr(t.slug)}" class="doc-block" aria-labelledby="tool-${escAttr(t.slug)}">
+            <h2 id="tool-${escAttr(t.slug)}">${t.index}. ${escHtml(copy.cardHeading.replace(/^#\d+\s*/, ''))} (${t.creditsPerCall} cr)</h2>
+            <p class="doc-domain-meta">POST ${escHtml(t.routePath)} · ${t.creditsPerCall} cr ($${escHtml(t.priceUsd.toFixed(2))}) · ${escHtml(t.domain)} · MCP: ${escHtml(t.mcpName)}</p>
+            <p>${escHtml(copy.compactTask)} <a href="/tools/${escAttr(t.slug)}">Tool page</a></p>
+            <details class="sample-details">
+              <summary><span>Schema Fields &amp; Notes (#${t.index})</span><span>${escHtml(t.latencyTarget.split('/')[0]!.trim())}</span></summary>
+              <div class="sample-details-body">
+                <p class="meta-text">${escHtml(t.description)}</p>
+                ${releaseGuidance(t.slug).map(line => `<p>${escHtml(line)}</p>`).join('')}
+                <div class="table-wrap">
+                  <table class="ledger-table">
+                    <thead>
+                      <tr><th>Field</th><th>Type</th><th>Golden Example</th></tr>
+                    </thead>
+                    <tbody>
+                      ${paramRows}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </details>
+            ${t.slug === 'cn-us-landed-cost' ? LANDED_COST_GUIDE_HTML : ''}
+          </section>`;
+    })
+    .join('\n\n          ');
+
   const mainHtml = `<div class="layout-grid">
       <section class="stage-col ledger-stage" data-subject aria-labelledby="page-h1">
-        ${renderSealSvg(`UCL-SPEC · 8-API REF · v1.3`)}
+        ${renderSealSvg(`UCL-SPEC · 12-API REF · v1.4`)}
         <div class="ledger-inner">
           <div class="stage-head">
-            <h1 id="page-h1">Meta-API Reference (v1.3)</h1>
-            <p class="stage-lead">Production specification for UnitCostLab Meta-API Studio: all eight live cross-industry REST endpoints, Streamable HTTP <code class="inline-code">/mcp</code>, and <code class="inline-code">GET /v1/account/balance</code>.</p>
+            <h1 id="page-h1">Meta-API Reference (v1.4)</h1>
+            <p class="stage-lead">Production specification for all twelve live UnitCostLab REST endpoints, Streamable HTTP <code class="inline-code">/mcp</code>, and <code class="inline-code">GET /v1/account/balance</code> ($0.01/credit list; calls priced $0.03–$0.24).</p>
           </div>
 
-          <p class="geo-summary">Every UnitCostLab Meta-API Studio endpoint executes the same deterministic four-stage pipeline across REST and stateless Streamable HTTP Remote MCP (<code class="inline-code">/mcp</code>). First, strict Zod schema validation runs before authentication or payment gates so malformed requests always return <code class="inline-code">HTTP 400</code> at $0.00. Second, eligible callers authenticate via prepaid Stripe Bearer keys (<code class="inline-code">ama_live_...</code>), Apify Standby PPE, Monid Broker, or optional x402 Base USDC. Third, computation runs against versioned rule snapshots and public datasets: USITC <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code> (${escHtml(htsStore.meta.recordCount.toLocaleString('en-US'))} rows), DHS/OFAC <code class="inline-code">${escHtml(sanctionsStore.version)}</code> (${escHtml(sanctionsStore.totalEntries.toLocaleString('en-US'))} records), live openFDA, US multi-state pay transparency statutes, EU Omnibus / UK DMCC / US FTC pricing rules, and Apple/Google SDK privacy catalogs. Fourth, atomic credit debiting occurs only after verified <code class="inline-code">HTTP 200</code> output (12 credits for #1–#3 and #6–#8; 24 credits for #4–#5; 1 credit = $0.01 list).</p>
+          <p class="geo-summary">Every UnitCostLab Meta-API Studio endpoint executes the same deterministic four-stage pipeline across REST and stateless Streamable HTTP Remote MCP (<code class="inline-code">/mcp</code>). First, strict Zod schema validation runs before authentication or payment gates so malformed requests always return <code class="inline-code">HTTP 400</code> at $0.00. Second, eligible callers authenticate via prepaid Stripe Bearer keys (<code class="inline-code">ama_live_...</code>), Apify Standby &amp; Dataset PPE, Monid Broker, or optional x402 Base USDC. Third, computation runs against versioned rule snapshots and $0 public datasets: USITC <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code> (${escHtml(htsStore.meta.recordCount.toLocaleString('en-US'))} rows), DHS/OFAC <code class="inline-code">${escHtml(sanctionsStore.version)}</code> (${escHtml(sanctionsStore.totalEntries.toLocaleString('en-US'))} records), live openFDA, live RDAP/DNS, Google OSV.dev + deps.dev OpenSSF, and stateless Shopify catalog diffs. Fourth, atomic credit debiting occurs only after verified <code class="inline-code">HTTP 200</code> output (3–24 credits = $0.03–$0.24), while <code class="inline-code">/healthz</code>, <code class="inline-code">/openapi.json</code>, <code class="inline-code">/v1/account/balance</code>, and MCP <code class="inline-code">tools/list</code> remain permanently free.</p>
 
-          <section id="tool-landed-cost" class="doc-block" aria-labelledby="h-t1">
-            <h2 id="h-t1">1. POST /v1/cn-us-landed-cost (12 credits · $0.12)</h2>
-            <p class="doc-domain-meta">Domain: Cross-Border Trade &amp; Customs · Built for: Sourcing agents, ERP pricing engines &amp; US importers</p>
-            <p>MCP: <code class="inline-code">calculate_cn_us_landed_cost</code>. Mode A 10-digit HTS lookup (&lt;150ms) or Mode B FTS5 + LLM classification with R03 disambiguation, R04 transit window alerts, CBP FY2027 MPF/HMF, and US ITA AD/CVD + UFLPA radar.</p>
-            <details class="sample-details" open>
-              <summary><span>Parameters &amp; Constraints (#1)</span><span>6 fields</span></summary>
-              <div class="sample-details-body">
-                <div class="table-wrap">
-                  <table class="ledger-table">
-                    <thead>
-                      <tr><th>Field</th><th>Type</th><th>Req</th><th>Default / Constraints</th></tr>
-                    </thead>
-                    <tbody>
-                      <tr><td data-label="Field">hts_code / product_description</td><td class="is-half-mobile" data-label="Type">string</td><td class="is-half-mobile" data-label="Req">Cond.</td><td class="is-block-mobile" data-label="Notes">6/8/10-digit HTS (Mode A) or 5–400 char description (Mode B)</td></tr>
-                      <tr><td data-label="Field">unit_fob_usd / quantity</td><td class="is-half-mobile" data-label="Type">num / int</td><td class="is-half-mobile" data-label="Req">Yes</td><td class="is-block-mobile" data-label="Notes">Positive unit FOB USD and integer quantity (1–10M)</td></tr>
-                      <tr><td data-label="Field">origin_country / shipping_mode</td><td class="is-half-mobile" data-label="Type">enum</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">CN | HK → US; express_air | air_freight | ocean_lcl | ocean_fcl</td></tr>
-                      <tr><td data-label="Field">unit_weight_kg / carton_cm</td><td class="is-half-mobile" data-label="Type">num / obj</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Exact rate-card DIM vs actual weight comparison</td></tr>
-                      <tr><td data-label="Field">etd_date / entry_date</td><td class="is-half-mobile" data-label="Type">YYYY-MM-DD</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">R04 19 CFR 141.68 transit tariff cutover alerts</td></tr>
-                      <tr><td data-label="Field">transshipment_country / supplier_name</td><td class="is-half-mobile" data-label="Type">ISO2 / str</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Unlocks ITA AD/CVD anti-circumvention &amp; live DHS/OFAC screen</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </details>
-          </section>
-
-          <section id="tool-packaging-cliff" class="doc-block" aria-labelledby="h-t2">
-            <h2 id="h-t2">2. POST /v1/packaging-fee-cliff (12 credits · $0.12)</h2>
-            <p class="doc-domain-meta">Domain: Parcel Logistics &amp; Fulfillment · Built for: Amazon FBA sellers, 3PL optimizers &amp; packaging engineers</p>
-            <p>MCP: <code class="inline-code">check_packaging_fee_cliff</code>. Evaluates 2026 FBA size tiers and UPS/FedEx Ground AHS/LPS penalties, reverse-solving millimeter carton trims with bulge tolerance and weight-lock guards.</p>
-            <details class="sample-details">
-              <summary><span>Parameters &amp; Constraints (#2)</span><span>4 fields</span></summary>
-              <div class="sample-details-body">
-                <div class="table-wrap">
-                  <table class="ledger-table">
-                    <thead>
-                      <tr><th>Field</th><th>Type</th><th>Req</th><th>Default / Constraints</th></tr>
-                    </thead>
-                    <tbody>
-                      <tr><td data-label="Field">length_cm, width_cm, height_cm</td><td class="is-half-mobile" data-label="Type">number</td><td class="is-half-mobile" data-label="Req">Cond.</td><td class="is-block-mobile" data-label="Notes">Or pass imperial length_in, width_in, height_in</td></tr>
-                      <tr><td data-label="Field">unit_weight_kg / unit_weight_lb</td><td class="is-half-mobile" data-label="Type">number</td><td class="is-half-mobile" data-label="Req">Yes</td><td class="is-block-mobile" data-label="Notes">Actual packaged unit weight; locks out unattainable lighter tiers</td></tr>
-                      <tr><td data-label="Field">channels / zone / unit_price_usd</td><td class="is-half-mobile" data-label="Type">array/enum</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">amazon_fba_us, ups_ground, fedex_ground; zone 2 | 3_4 | 5_6 | 7_8</td></tr>
-                      <tr><td data-label="Field">tolerance_mm / min_inner_mm</td><td class="is-half-mobile" data-label="Type">num / obj</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Default 2mm bulge margin; optional {length, width, height} floor</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </details>
-          </section>
-
-          <section id="tool-compliance-guard" class="doc-block" aria-labelledby="h-t3">
-            <h2 id="h-t3">3. POST /v1/us-compliance-guard (12 credits · $0.12)</h2>
-            <p class="doc-domain-meta">Domain: Product Safety &amp; Marketplace Compliance · Built for: Catalog QA pipelines, compliance teams &amp; listing agents</p>
-            <p>MCP: <code class="inline-code">check_us_product_compliance</code>. Checks July 8, 2026 CPSC eFiling, CPC/GCC/Reese’s Law/FCC/UN38.3/MoCRA docs, EPA/FDA/FTC/CA Prop 65 listing copy linter, GTIN leading zeros, and CPSC recalls.</p>
-            <details class="sample-details">
-              <summary><span>Parameters &amp; Constraints (#3)</span><span>5 fields</span></summary>
-              <div class="sample-details-body">
-                <div class="table-wrap">
-                  <table class="ledger-table">
-                    <thead>
-                      <tr><th>Field</th><th>Type</th><th>Req</th><th>Default / Constraints</th></tr>
-                    </thead>
-                    <tbody>
-                      <tr><td data-label="Field">product_description</td><td class="is-half-mobile" data-label="Type">string</td><td class="is-half-mobile" data-label="Req">Yes</td><td class="is-block-mobile" data-label="Notes">5–400 chars product title/spec</td></tr>
-                      <tr><td data-label="Field">upc / brand / model</td><td class="is-half-mobile" data-label="Type">string</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">8–14 digit string preserving leading zeros + GS1 Mod-10 check</td></tr>
-                      <tr><td data-label="Field">hts_code / material_flags</td><td class="is-half-mobile" data-label="Type">str / arr</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Optional HTS + up to 9 flags (magnets, button_battery, lithium_battery)</td></tr>
-                      <tr><td data-label="Field">sales_channel / target_audience</td><td class="is-half-mobile" data-label="Type">enum</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">amazon_us | shopify_us | tiktok_shop_us | general_import</td></tr>
-                      <tr><td data-label="Field">listing_title / bullet_points / bom_materials</td><td class="is-half-mobile" data-label="Type">str / arr</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">v1.1 EPA FIFRA, FDA, FTC Made-in-USA &amp; CA Prop 65 2025–2028 linter</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </details>
-          </section>
-
-          <section id="tool-supplier-audit" class="doc-block" aria-labelledby="h-t4">
-            <h2 id="h-t4">4. POST /v1/china-supplier-audit (24 credits · $0.24)</h2>
-            <p class="doc-domain-meta">Domain: Supply-Chain Due Diligence · Built for: Procurement agents, risk officers &amp; B2B sourcing platforms</p>
-            <p>MCP: <code class="inline-code">audit_china_supplier</code>. &lt;5ms screening against ${escHtml(sanctionsStore.totalEntries.toLocaleString('en-US'))} official U.S. DHS UFLPA &amp; OFAC SDN records, GB 32100 USCC validation, 14 China industrial belts, and the R13 proxy-export protocol.</p>
-            <details class="sample-details">
-              <summary><span>Parameters &amp; Constraints (#4)</span><span>4 fields</span></summary>
-              <div class="sample-details-body">
-                <div class="table-wrap">
-                  <table class="ledger-table">
-                    <thead>
-                      <tr><th>Field</th><th>Type</th><th>Req</th><th>Default / Constraints</th></tr>
-                    </thead>
-                    <tbody>
-                      <tr><td data-label="Field">supplier_name / supplier_name_en</td><td class="is-half-mobile" data-label="Type">string</td><td class="is-half-mobile" data-label="Req">Yes / No</td><td class="is-block-mobile" data-label="Notes">Chinese or English legal name; supply EN alias for optimal recall</td></tr>
-                      <tr><td data-label="Field">uscc</td><td class="is-half-mobile" data-label="Type">string(18)</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">GB 32100-2015 18-char code verified with modulo-31 checksum</td></tr>
-                      <tr><td data-label="Field">city_or_address / product_category</td><td class="is-half-mobile" data-label="Type">string</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Cross-checked against 14 China manufacturing belts</td></tr>
-                      <tr><td data-label="Field">provided_bol_count</td><td class="is-half-mobile" data-label="Type">int | null</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">0 triggers R13 proxy-export guidance instead of false rejection</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </details>
-          </section>
-
-          <section id="tool-cert-lab-verify" class="doc-block" aria-labelledby="h-t5">
-            <h2 id="h-t5">5. POST /v1/cert-lab-verify (24 credits · $0.24)</h2>
-            <p class="doc-domain-meta">Domain: Quality Assurance &amp; Lab Forensics · Built for: Marketplace gatekeepers, hardware importers &amp; QA auditors</p>
-            <p>MCP: <code class="inline-code">verify_product_cert_and_lab</code>. Real-time official U.S. <code class="inline-code">api.fda.gov</code> lookups plus deterministic detection for UL cell-vs-end-product fraud, FCC SDoC/25-27 China lab rules, CNAS traps, and OEM mismatches.</p>
-            <details class="sample-details">
-              <summary><span>Parameters &amp; Constraints (#5)</span><span>4 fields</span></summary>
-              <div class="sample-details-body">
-                <div class="table-wrap">
-                  <table class="ledger-table">
-                    <thead>
-                      <tr><th>Field</th><th>Type</th><th>Req</th><th>Default / Constraints</th></tr>
-                    </thead>
-                    <tbody>
-                      <tr><td data-label="Field">product_type / product_scope</td><td class="is-half-mobile" data-label="Type">str / enum</td><td class="is-half-mobile" data-label="Req">Yes / No</td><td class="is-block-mobile" data-label="Notes">end_product | battery_cell_only | power_adapter_only | component_subassembly</td></tr>
-                      <tr><td data-label="Field">fda_registration_number / fda_510k_number</td><td class="is-half-mobile" data-label="Type">string</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">7–12 digit FEI/Reg # or K/DEN/P/BK + 6 digits; live openFDA lookup</td></tr>
-                      <tr><td data-label="Field">ul_standard / ul_file_number / fcc_id</td><td class="is-half-mobile" data-label="Type">string</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">UL scope/mark misuse, FCC ID format &amp; SDoC-vs-FCC-ID RF rules</td></tr>
-                      <tr><td data-label="Field">lab_name / lab_country / certificate_holder_name</td><td class="is-half-mobile" data-label="Type">string</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">FCC Covered List / 25-27 lab scrutiny, CNAS check &amp; DHS/OFAC screen</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </details>
-          </section>
-
-          <section id="tool-job-posting" class="doc-block" aria-labelledby="h-t6">
-            <h2 id="h-t6">6. POST /v1/us-job-posting-compliance (12 credits · $0.12)</h2>
-            <p class="doc-domain-meta">Domain: HR &amp; Recruiting Compliance · Built for: ATS workflows, HR ops teams &amp; multi-state job-board syndication agents</p>
-            <p>MCP: <code class="inline-code">check_us_job_posting_compliance</code>. Evaluates US state/local pay transparency laws (CA, CO, NY, NYC, WA, IL, MD, MA, MN, NJ, VT, DC, HI, upcoming DE 2027-09-26, CT/NV/RI stage triggers) and audits ATS-to-job-board pay/benefits drift without falsely claiming illegality when employer facts are unverified.</p>
-            <details class="sample-details">
-              <summary><span>Parameters &amp; Return Contract (#6)</span><span>5 fields</span></summary>
-              <div class="sample-details-body">
-                <div class="table-wrap">
-                  <table class="ledger-table">
-                    <thead>
-                      <tr><th>Field</th><th>Type</th><th>Req</th><th>Default / Constraints</th></tr>
-                    </thead>
-                    <tbody>
-                      <tr><td data-label="Field">job_title / target_jurisdictions</td><td class="is-half-mobile" data-label="Type">str / arr</td><td class="is-half-mobile" data-label="Req">Yes</td><td class="is-block-mobile" data-label="Notes">2–200 char title; 1–25 US codes (e.g. CA, CO, NY, NYC, WA, DE)</td></tr>
-                      <tr><td data-label="Field">source_job</td><td class="is-half-mobile" data-label="Type">object</td><td class="is-half-mobile" data-label="Req">Yes</td><td class="is-block-mobile" data-label="Notes">Canonical ATS pay_min/pay_max, pay_period, pay_basis, benefits &amp; deadline flags</td></tr>
-                      <tr><td data-label="Field">published_variants</td><td class="is-half-mobile" data-label="Type">array</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Up to 20 syndicated boards (Greenhouse, LinkedIn, Indeed) diffed against source_job</td></tr>
-                      <tr><td data-label="Field">is_remote / employer_headcount_total</td><td class="is-half-mobile" data-label="Type">bool / int</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Optional remote_eligible_states, employer_headcount_by_state &amp; reports_to_office_state</td></tr>
-                      <tr><td data-label="Field">Returns</td><td class="is-half-mobile" data-label="Type">JSON</td><td class="is-half-mobile" data-label="Req">200</td><td class="is-block-mobile" data-label="Notes">verdict, jurisdiction_matrix, source_findings, channel_diffs, missing_facts, action_checklist</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </details>
-          </section>
-
-          <section id="tool-promo-price" class="doc-block" aria-labelledby="h-t7">
-            <h2 id="h-t7">7. POST /v1/promo-price-compliance (12 credits · $0.12)</h2>
-            <p class="doc-domain-meta">Domain: E-Commerce Pricing &amp; Consumer Law · Built for: DTC storefronts, Shopify/ERP campaign schedulers &amp; EU/UK/US merchandising agents</p>
-            <p>MCP: <code class="inline-code">check_promo_price_compliance</code>. Computes per-channel 30-day statutory lowest prior price, exact maximum legal advertised discount %, CJEU Aldi Süd (C-330/23) compliance, member-state progressive-reduction rules, and ready-to-render display copy under EU Omnibus Art. 6a, UK DMCC Act 2024, and US FTC / CA § 17501.</p>
-            <details class="sample-details">
-              <summary><span>Parameters &amp; Return Contract (#7)</span><span>5 fields</span></summary>
-              <div class="sample-details-body">
-                <div class="table-wrap">
-                  <table class="ledger-table">
-                    <thead>
-                      <tr><th>Field</th><th>Type</th><th>Req</th><th>Default / Constraints</th></tr>
-                    </thead>
-                    <tbody>
-                      <tr><td data-label="Field">jurisdiction / channel_id</td><td class="is-half-mobile" data-label="Type">enum / str</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">EU_GENERIC, EU_DE/FR/NL/IT/ES/PL/BE, UK, US_FEDERAL, US_CA, US_NY; isolates per channel</td></tr>
-                      <tr><td data-label="Field">promo_start_date / promo_price</td><td class="is-half-mobile" data-label="Type">date / num</td><td class="is-half-mobile" data-label="Req">Yes</td><td class="is-block-mobile" data-label="Notes">YYYY-MM-DD launch date and positive promotional sale price</td></tr>
-                      <tr><td data-label="Field">claimed_reference_price / claimed_discount_pct</td><td class="is-half-mobile" data-label="Type">number</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Optional strikethrough reference price &amp; advertised % off to test for overstatement</td></tr>
-                      <tr><td data-label="Field">price_history</td><td class="is-half-mobile" data-label="Type">array</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Up to 200 {date, price, channel_id?, is_promo?} points; other channels auto-isolated</td></tr>
-                      <tr><td data-label="Field">Returns</td><td class="is-half-mobile" data-label="Type">JSON</td><td class="is-half-mobile" data-label="Req">200</td><td class="is-block-mobile" data-label="Notes">verdict, regime_summary, channel_audit, price_math, compliant_display_payload, findings</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </details>
-          </section>
-
-          <section id="tool-app-sdk-privacy" class="doc-block" aria-labelledby="h-t8">
-            <h2 id="h-t8">8. POST /v1/app-sdk-privacy-diff (12 credits · $0.12)</h2>
-            <p class="doc-domain-meta">Domain: Mobile Release &amp; App Store Privacy Compliance · Built for: iOS/Android/Flutter/React Native CI pipelines &amp; release managers</p>
-            <p>MCP: <code class="inline-code">check_app_sdk_privacy_diff</code>. Parses <code class="inline-code">Podfile.lock</code>, <code class="inline-code">Package.resolved</code>, Gradle, <code class="inline-code">pubspec.lock</code>, <code class="inline-code">package.json</code>, or SDK arrays to flag mandatory Apple <code class="inline-code">PrivacyInfo.xcprivacy</code> SDKs, ITMS-91053 missing Required Reason APIs, ATT tracking conflicts, and Apple App Privacy vs. Google Play Data Safety declaration deltas.</p>
-            <details class="sample-details">
-              <summary><span>Parameters &amp; Return Contract (#8)</span><span>5 fields</span></summary>
-              <div class="sample-details-body">
-                <div class="table-wrap">
-                  <table class="ledger-table">
-                    <thead>
-                      <tr><th>Field</th><th>Type</th><th>Req</th><th>Default / Constraints</th></tr>
-                    </thead>
-                    <tbody>
-                      <tr><td data-label="Field">new_lockfile_text / new_sdks</td><td class="is-half-mobile" data-label="Type">str / arr</td><td class="is-half-mobile" data-label="Req">Cond.</td><td class="is-block-mobile" data-label="Notes">Provide lockfile text (&lt;=16KB) or structured {name, version} array; optional old_* baseline</td></tr>
-                      <tr><td data-label="Field">platform / lockfile_format</td><td class="is-half-mobile" data-label="Type">enum</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">ios | android | cross_platform; auto | podfile_lock | package_resolved | gradle | pubspec_lock | package_json</td></tr>
-                      <tr><td data-label="Field">ios_privacy_manifest</td><td class="is-half-mobile" data-label="Type">object</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">declared_required_reason_apis, declared_tracking, declared_collected_data_types</td></tr>
-                      <tr><td data-label="Field">current_apple_app_privacy / current_google_play_data_safety</td><td class="is-half-mobile" data-label="Type">string[]</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Currently declared store labels to compute exact undeclared store deltas</td></tr>
-                      <tr><td data-label="Field">Returns</td><td class="is-half-mobile" data-label="Type">JSON</td><td class="is-half-mobile" data-label="Req">200</td><td class="is-block-mobile" data-label="Notes">verdict, dependency_diff, apple_manifest_audit, store_declaration_deltas, findings</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </details>
-          </section>
+          ${toolSectionsHtml}
 
           <section id="error-contract" class="doc-block" aria-labelledby="h-errors">
-            <h2 id="h-errors">9. Zero-Charge Contract &amp; Remote MCP</h2>
+            <h2 id="h-errors">13. Zero-Charge Contract &amp; MCP</h2>
             <p>Connect any MCP client to <code class="inline-code">${escHtml(base)}/mcp</code> with <code class="inline-code">Authorization: Bearer ama_live_...</code>. <code class="inline-code">initialize</code>, <code class="inline-code">tools/list</code>, and <code class="inline-code">GET /v1/account/balance</code> are always $0.00.</p>
             <div class="table-wrap">
               <table class="ledger-table">
@@ -1115,23 +1544,23 @@ export function renderDocsPage(runtime: AppRuntime): string {
                   <tr><th>Status</th><th>Error Codes</th><th>Charge</th><th>Behavior</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td data-label="Status">200 OK</td><td class="is-block-mobile" data-label="Error Codes">—</td><td data-label="Charge" class="num-col">12 or 24 credits</td><td class="is-block-mobile" data-label="Behavior">Atomic post-200 debit (#1–#3, #6–#8 = 12cr; #4–#5 = 24cr)</td></tr>
+                  <tr><td data-label="Status">200 OK</td><td class="is-block-mobile" data-label="Error Codes">—</td><td data-label="Charge" class="num-col">3–24 cr</td><td class="is-block-mobile" data-label="Behavior">Post-200 debit ($0.03–$0.24 at $0.01/credit list)</td></tr>
                   <tr><td data-label="Status">400 / 401 / 402</td><td class="is-block-mobile" data-label="Error Codes">VALIDATION_ERROR, HTS_NOT_FOUND, AUTH_REQUIRED, INSUFFICIENT_CREDITS</td><td data-label="Charge" class="num-col">$0.00</td><td class="is-block-mobile" data-label="Behavior">Rejected before or without credit debit</td></tr>
-                  <tr><td data-label="Status">413 / 429 / 503</td><td class="is-block-mobile" data-label="Error Codes">PAYLOAD_TOO_LARGE, RATE_LIMIT_EXCEEDED, BUDGET_GUARD_TRIPPED</td><td data-label="Charge" class="num-col">$0.00</td><td class="is-block-mobile" data-label="Behavior">Zero charge; includes Retry-After on 429</td></tr>
+                  <tr><td data-label="Status">413 / 429 / 503</td><td class="is-block-mobile" data-label="Error Codes">PAYLOAD_TOO_LARGE, RATE_LIMIT_EXCEEDED, UPSTREAM_UNAVAILABLE</td><td data-label="Charge" class="num-col">$0.00</td><td class="is-block-mobile" data-label="Behavior">Zero charge; includes Retry-After on 429</td></tr>
                 </tbody>
               </table>
             </div>
             <details class="sample-details">
-              <summary><span>Inspect /mcp JSON-RPC &amp; Free Balance Examples</span><span>8 Live Tools</span></summary>
+              <summary><span>Inspect /mcp JSON-RPC &amp; Free Balance Examples</span><span>${catalog.length} Live Tools</span></summary>
               <div class="sample-details-body">
                 <div class="payload-grid">
                   <div class="dark-slot">
-                    <div class="dark-slot-bar"><span class="slot-accent">POST /mcp · JSON-RPC 2.0</span><span>8 Live Tools</span></div>
+                    <div class="dark-slot-bar"><span class="slot-accent">POST /mcp · JSON-RPC 2.0</span><span>${catalog.length} Live Tools</span></div>
                     <pre class="is-compact">${escHtml(mcpCallJson)}</pre>
                   </div>
                   <div class="dark-slot">
                     <div class="dark-slot-bar"><span class="slot-accent">GET /v1/account/balance</span><span>Always $0.00</span></div>
-                    <pre class="is-compact">${escHtml(`curl -s ${base}/v1/account/balance \\\n  -H "Authorization: Bearer ama_live_YOUR_KEY"\n\n# Response:\n{\n  "key_prefix": "ama_live_...",\n  "credits_remaining": 84,\n  "total_purchased": 85,\n  "total_consumed": 1\n}`)}</pre>
+                    <pre class="is-compact">${escHtml(`curl -s ${base}/v1/account/balance \\\n  -H "Authorization: Bearer ama_live_YOUR_KEY"\n\n# Response:\n{\n  "key_prefix": "ama_live_...",\n  "credits_remaining": ${starter.credits - 3},\n  "total_purchased": ${starter.credits},\n  "total_consumed": 3\n}`)}</pre>
                   </div>
                 </div>
               </div>
@@ -1147,29 +1576,27 @@ export function renderDocsPage(runtime: AppRuntime): string {
             <p>Markdown via <code class="inline-code">Accept: text/markdown</code></p>
           </div>
           <ul class="rail-links">
-            <li><a class="rail-link" href="#tool-landed-cost">1. Landed Cost (v1.2)<span>1 cr</span></a></li>
-            <li><a class="rail-link" href="#tool-packaging-cliff">2. Packaging Cliff<span>1 cr</span></a></li>
-            <li><a class="rail-link" href="#tool-compliance-guard">3. US Compliance (v1.1)<span>1 cr</span></a></li>
-            <li><a class="rail-link" href="#tool-supplier-audit">4. China Supplier Audit<span>2 cr</span></a></li>
-            <li><a class="rail-link" href="#tool-cert-lab-verify">5. Cert &amp; Lab Verify<span>2 cr</span></a></li>
-            <li><a class="rail-link" href="#tool-job-posting">6. US Pay Transparency<span>1 cr</span></a></li>
-            <li><a class="rail-link" href="#tool-promo-price">7. Promo Price Law<span>1 cr</span></a></li>
-            <li><a class="rail-link" href="#tool-app-sdk-privacy">8. App SDK Privacy<span>1 cr</span></a></li>
-            <li><a class="rail-link" href="#error-contract">9. Zero-Charge &amp; MCP<span>/mcp</span></a></li>
+            ${catalog
+              .map(
+                (t) =>
+                  `<li><a class="rail-link" href="#${escAttr(t.slug)}">${escHtml(t.shortLabel)}<span>${t.creditsPerCall} cr</span></a></li>`,
+              )
+              .join('\n            ')}
+            <li><a class="rail-link" href="#error-contract">13. Zero-Charge<span>/mcp</span></a></li>
           </ul>
         </section>
 
         <section class="rail-card" aria-labelledby="docs-buy-heading">
           <div class="rail-card-head">
             <h2 id="docs-buy-heading">Get an API Key</h2>
-            <p>One key works across all 8 APIs &amp; /mcp</p>
+            <p>One key works across all ${catalog.length} APIs &amp; /mcp</p>
           </div>
           <div class="pack-row is-primary-pack">
             <div class="pack-top">
               <span class="pack-name">${escHtml(starter.name)}</span>
               <span class="price-val">$${escHtml(String(starter.priceUsd))}</span>
             </div>
-            <p class="pack-meta">${escHtml(String(starter.credits))} credits · $${escHtml(starter.unitPrice)} / credit</p>
+            <p class="pack-meta">${escHtml(starter.credits.toLocaleString('en-US'))} credits · $${escHtml(starter.unitPrice)}/cr (up to ${escHtml(starter.callsAtMin.toLocaleString('en-US'))} calls)</p>
             <a class="btn-primary" ${renderLinkAttrs(starter.href, starter.external)}>${escHtml(starter.ctaLabel)}</a>
           </div>
           <a class="btn-secondary" href="/pricing">Compare All 3 Credit Packs</a>
@@ -1181,9 +1608,10 @@ export function renderDocsPage(runtime: AppRuntime): string {
             <p>Always free, zero auth required</p>
           </div>
           <ul class="rail-links">
-            <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1<span>8 APIs</span></a></li>
-            <li><a class="rail-link" href="/monid-connector.json">Monid Connector<span>8 Tools</span></a></li>
-            <li><a class="rail-link" href="/.well-known/webmcp.json">WebMCP Manifest<span>10 Tools</span></a></li>
+            <li><a class="rail-link" href="/tools">All 12 Tools<span>Pages</span></a></li>
+            <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1<span>${catalog.length} APIs</span></a></li>
+            <li><a class="rail-link" href="/monid-connector.json">Monid Spec<span>${catalog.length} Tools</span></a></li>
+            <li><a class="rail-link" href="/.well-known/webmcp.json">WebMCP<span>${catalog.length + 2} Tools</span></a></li>
             <li><a class="rail-link" href="/llms.txt">LLMs Index<span>TEXT</span></a></li>
           </ul>
         </section>
@@ -1192,9 +1620,9 @@ export function renderDocsPage(runtime: AppRuntime): string {
 
   return renderShell({
     runtime,
-    title: 'API Reference (v1.3) — UnitCostLab Meta-API Studio',
+    title: 'API Reference (v1.4) — UnitCostLab Meta-API Studio',
     description:
-      'REST and Remote MCP reference for UnitCostLab Meta-API Studio: schemas, datasets, zero-charge status codes, and examples across all 8 live APIs.',
+      'REST and Remote MCP reference for UnitCostLab Meta-API Studio: schemas, datasets, zero-charge status codes, and examples across all 12 live APIs.',
     canonicalPath: '/docs',
     activeNav: 'docs',
     jsonLdScript,
@@ -1202,41 +1630,50 @@ export function renderDocsPage(runtime: AppRuntime): string {
   });
 }
 
-const PRICING_FAQS: ReadonlyArray<{ question: string; answer: string }> = [
-  {
-    question: 'Am I ever charged for HTTP 400 validation errors, 429 rate limits, or 503 faults?',
-    answer:
-      'No. Input validation runs before auth and payment gates on all eight UnitCostLab endpoints, and credit debiting is strictly post-200. Every 400, 401, 402, 413, 429, and 503 response costs $0.00.',
-  },
-  {
-    question: 'How many credits does each of the eight live endpoints consume?',
-    answer:
-      'Endpoints #1 (Landed Cost), #2 (Packaging Cliff), #3 (US Compliance & Copy Linter), #6 (US Job Posting Pay Transparency), #7 (EU/UK/US Promo Price Compliance), and #8 (Mobile App SDK Privacy Diff) cost 12 credits ($0.12 list) per HTTP 200 call. Endpoints #4 (China Supplier Audit) and #5 (Certificate & Lab Forensics) cost 24 credits ($0.24 list) per HTTP 200 call (1 credit = $0.01 list).',
-  },
-  {
-    question: 'Does one API key work across all 8 cross-industry APIs and Remote MCP (/mcp)?',
-    answer:
-      'Yes. UnitCostLab is a unified, domain-agnostic Meta-API studio. Pass Authorization: Bearer ama_live_... to any of the eight /v1/* endpoints, future studio APIs, or POST /mcp. Checking initialize, tools/list, and GET /v1/account/balance is always free.',
-  },
-  {
-    question: 'Do prepaid credits expire or require a monthly subscription?',
-    answer:
-      'No subscription and no forced monthly expiry. Buy a one-time pack ($10 = 1,020 credits, $49 = 5,520 credits, or $199 = 25,200 credits; 1 credit = $0.01 list) and claim your sealed key immediately at /checkout/success.',
-  },
-  {
-    question: 'What is the status of x402 Base USDC per-call payment?',
-    answer:
-      'The x402 HTTP 402 middleware (eip155:8453 USDC $0.12 for 12-credit endpoints, $0.24 for 24-credit endpoints, with Bazaar discovery) is built in and activates automatically whenever X402_ENABLED=true and a Base payout wallet is configured.',
-  },
-];
+function buildPricingFaqs(): ReadonlyArray<{ question: string; answer: string }> {
+  const starter = STRIPE_CREDIT_PACKS.starter_85!;
+  const growth = STRIPE_CREDIT_PACKS.growth_460!;
+  const scale = STRIPE_CREDIT_PACKS.scale_2100!;
+  return [
+    {
+      question: 'Am I ever charged for HTTP 400 validation errors, 429 rate limits, or 503 faults?',
+      answer:
+        'No. Input validation runs before auth and payment gates on all twelve UnitCostLab endpoints, and credit debiting is strictly post-200. Every 400, 401, 402, 413, 429, and 503 response costs $0.00.',
+    },
+    {
+      question: 'How many credits does each of the twelve live endpoints consume?',
+      answer:
+        'At $0.01/credit list pricing: #9 Max FOB Calc = 3 credits ($0.03), #11 OSS Package Health = 4 credits ($0.04), #12 Shopify Catalog Diff = 5 credits ($0.05), #10 Entity & Domain Audit = 8 credits ($0.08), #1–#3 & #6–#8 = 12 credits ($0.12), and #4–#5 Deep Audits = 24 credits ($0.24).',
+    },
+    {
+      question: 'Does one API key work across all 12 cross-industry APIs and Remote MCP (/mcp)?',
+      answer:
+        'Yes. UnitCostLab is a unified, domain-agnostic Meta-API studio. Pass Authorization: Bearer ama_live_... to any of the twelve /v1/* endpoints, future studio APIs, or POST /mcp. Checking initialize, tools/list, and GET /v1/account/balance is always free.',
+    },
+    {
+      question: 'Do prepaid credits expire or require a monthly subscription?',
+      answer: `No subscription and no forced monthly expiry. Buy a one-time pack ($${starter.priceUsd} = ${starter.credits.toLocaleString('en-US')} credits, $${growth.priceUsd} = ${growth.credits.toLocaleString('en-US')} credits, or $${scale.priceUsd} = ${scale.credits.toLocaleString('en-US')} credits) and claim your sealed key immediately at /checkout/success.`,
+    },
+    {
+      question: 'What is the status of x402 Base USDC per-call payment?',
+      answer:
+        'The x402 HTTP 402 middleware (eip155:8453 USDC $0.03–$0.24 per endpoint with Bazaar discovery) is built in and activates automatically whenever X402_ENABLED=true and a Base payout wallet is configured.',
+    },
+  ];
+}
 
 export function renderPricingPage(runtime: AppRuntime): string {
   const { config, htsStore } = runtime;
   const base = config.publicBaseUrl;
   const origin = normalizeOrigin(base);
+  const catalog = getStudioToolCatalog(config);
   const packs = resolvePacks(runtime);
-  const scaleUnit = Number((STRIPE_CREDIT_PACKS.scale_2100!.priceUsd / STRIPE_CREDIT_PACKS.scale_2100!.credits).toFixed(4));
+  const starterPack = packs[0]!;
+  const growthPack = packs[1]!;
+  const scalePack = packs[2]!;
+  const scalePerCredit = STRIPE_CREDIT_PACKS.scale_2100!.priceUsd / STRIPE_CREDIT_PACKS.scale_2100!.credits;
   const x402Status = config.x402.enabled ? `Live (${config.x402.network})` : 'Pending Base Payout Wallet';
+  const faqs = buildPricingFaqs();
 
   const jsonLdScript = renderJsonLdScript([
     buildOrganizationJsonLd({ origin, name: 'UnitCostLab', email: 'support@unitcostlab.com' }),
@@ -1249,7 +1686,7 @@ export function renderPricingPage(runtime: AppRuntime): string {
         { name: 'Pricing', path: '/pricing' },
       ],
     }),
-    buildFaqJsonLd(PRICING_FAQS),
+    buildFaqJsonLd(faqs),
   ]);
 
   const packCardsHtml = packs
@@ -1259,10 +1696,10 @@ export function renderPricingPage(runtime: AppRuntime): string {
             <h3>${escHtml(pk.name)}</h3>
             <span class="price-val">$${escHtml(String(pk.priceUsd))}</span>
           </div>
-          <p class="pack-meta">${escHtml(pk.credits.toLocaleString('en-US'))} credits · $${escHtml(pk.unitPrice)}/credit</p>
+          <p class="pack-meta">${escHtml(pk.credits.toLocaleString('en-US'))} credits · $${escHtml(pk.unitPrice)}/cr (up to ${escHtml(pk.callsAtMin.toLocaleString('en-US'))} calls)</p>
           <ul>
             <li>${escHtml(pk.note)}</li>
-            <li>All 8 UnitCostLab REST APIs &amp; Remote MCP (<code class="inline-code">/mcp</code>)</li>
+            <li>All ${catalog.length} UnitCostLab REST APIs &amp; Remote MCP (<code class="inline-code">/mcp</code>)</li>
             <li>Instant <code class="inline-code">ama_live_</code> key</li>
             <li>$0.00 on 400 / 429 / 503</li>
           </ul>
@@ -1271,12 +1708,21 @@ export function renderPricingPage(runtime: AppRuntime): string {
     )
     .join('\n        ');
 
-  const faqHtml = PRICING_FAQS.map(
-    (item) => `<div class="faq-item">
+  const rateRowsHtml = catalog
+    .map((t) => {
+      const scaleEff = (scalePerCredit * t.creditsPerCall).toFixed(4);
+      return `<tr><td data-label="Endpoint"><a href="/tools/${escAttr(t.slug)}">POST ${escHtml(t.routePath)}</a></td><td class="is-block-mobile" data-label="MCP Tool">${escHtml(t.mcpName)}</td><td data-label="Credits" class="num-col">${t.creditsPerCall}</td><td data-label="List Rate" class="num-col">$${escHtml(t.priceUsd.toFixed(2))}</td><td data-label="Scale Effective" class="num-col">$${escHtml(scaleEff)}</td></tr>`;
+    })
+    .join('\n                  ');
+
+  const faqHtml = faqs
+    .map(
+      (item) => `<div class="faq-item">
           <dt>${escHtml(item.question)}</dt>
           <dd>${escHtml(item.answer)}</dd>
         </div>`,
-  ).join('\n        ');
+    )
+    .join('\n        ');
 
   const mainHtml = `<div class="layout-grid">
       <section class="stage-col ledger-stage" data-subject aria-labelledby="page-h1">
@@ -1284,10 +1730,10 @@ export function renderPricingPage(runtime: AppRuntime): string {
         <div class="ledger-inner">
           <div class="stage-head">
             <h1 id="page-h1">Meta-API Pricing</h1>
-            <p class="stage-lead">One prepaid credit balance covers all eight live cross-industry UnitCostLab Meta-APIs, future studio releases, and Remote MCP. Charged strictly on verified <code class="inline-code">HTTP 200</code> results — zero subscriptions, zero seats, and <code class="inline-code">400/429/503 = $0.00</code>.</p>
+            <p class="stage-lead">One fine-grained prepaid credit balance ($0.01/credit list) covers all twelve live cross-industry UnitCostLab Meta-APIs ($0.03–$0.24 per call), future studio releases, and Remote MCP. Zero subscriptions and <code class="inline-code">400/429/503 = $0.00</code>.</p>
           </div>
 
-          <p class="geo-summary">UnitCostLab bills deterministically on a unified $0.01 prepaid credit ledger across all eight production endpoints and four settlement channels: Stripe Prepaid Credit Packs ($10 for 1,020 credits = 85 standard $0.12 calls, $49 for 5,520 credits = 460 calls, and $199 for 25,200 credits = 2,100 calls), Apify Standby Pay-Per-Event (unitcost-credit at $0.01/unit), Monid Broker ($0.12/call), and x402 Base USDC HTTP 402 settlement. Six endpoints (#1 Landed Cost, #2 Packaging Cliff, #3 US Compliance &amp; Copy Linter, #6 US Job Posting Pay Transparency, #7 EU/UK/US Promo Price Compliance, and #8 Mobile App SDK Privacy Diff) consume 12 credits ($0.12 list) per HTTP 200 response; two multi-source audit endpoints (#4 China Supplier Audit and #5 Certificate &amp; Lab Verification) consume 24 credits ($0.24 list). Validation errors, auth rejections, rate limits, upstream timeouts, balance checks, and MCP discovery calls are permanently $0.00.</p>
+          <p class="geo-summary">UnitCostLab bills deterministically at $0.01 per credit list price across all twelve production endpoints and four settlement channels: Stripe Prepaid Credit Packs ($${starterPack.priceUsd} for ${starterPack.credits.toLocaleString('en-US')} credits at $${starterPack.unitPrice}/cr, $${growthPack.priceUsd} for ${growthPack.credits.toLocaleString('en-US')} credits at $${growthPack.unitPrice}/cr, and $${scalePack.priceUsd} for ${scalePack.credits.toLocaleString('en-US')} credits at $${scalePack.unitPrice}/cr), Apify Standby &amp; Dataset Pay-Per-Event (unitcost-credit), Monid Broker, and optional x402 Base USDC. Endpoint pricing scales cleanly with workload complexity: 3–8 credits ($0.03–$0.08) for high-frequency stateless checks (#9–#12), 12 credits ($0.12) for standard multi-rule APIs (#1–#3, #6–#8), and 24 credits ($0.24) for deep multi-source forensics (#4–#5). Every prepaid pack issues an instant <code class="inline-code">ama_live_</code> Bearer key with zero monthly subscription, zero forced credit expiry, free <code class="inline-code">/v1/account/balance</code> and MCP <code class="inline-code">tools/list</code> checks, and an enforced <code class="inline-code">$0.00</code> guarantee on HTTP 400, 401, 402, 413, 429, and 503 responses.</p>
 
           <section id="packs" class="doc-block" aria-labelledby="h-packs">
             <div class="section-bar">
@@ -1300,22 +1746,15 @@ export function renderPricingPage(runtime: AppRuntime): string {
           </section>
 
           <section id="endpoint-rates" class="doc-block" aria-labelledby="h-rates">
-            <h2 id="h-rates">2. Credit Consumption Across All 8 Live APIs</h2>
-            <p>Shared ledger across REST and <code class="inline-code">/mcp</code> backed by USITC <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code>, DHS/OFAC snapshots, live openFDA, US pay laws, EU/UK/US pricing statutes, and mobile SDK privacy catalogs.</p>
+            <h2 id="h-rates">2. Credit Rates Across All ${catalog.length} APIs</h2>
+            <p>Shared ledger across REST and <code class="inline-code">/mcp</code> backed by USITC <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code>, DHS/OFAC snapshots, live openFDA, RDAP/DNS, Google OSV.dev + deps.dev, and stateless Shopify catalog diffs.</p>
             <div class="table-wrap">
               <table class="ledger-table">
                 <thead>
                   <tr><th>Endpoint</th><th>MCP Tool</th><th>Credits</th><th>List Rate</th><th>Scale Effective</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td data-label="Endpoint">POST /v1/cn-us-landed-cost</td><td class="is-block-mobile" data-label="MCP Tool">calculate_cn_us_landed_cost</td><td data-label="Credits" class="num-col">12</td><td data-label="List Rate" class="num-col">$0.12</td><td data-label="Scale Effective" class="num-col">$${escHtml((scaleUnit * 12).toFixed(4))}</td></tr>
-                  <tr><td data-label="Endpoint">POST /v1/packaging-fee-cliff</td><td class="is-block-mobile" data-label="MCP Tool">check_packaging_fee_cliff</td><td data-label="Credits" class="num-col">12</td><td data-label="List Rate" class="num-col">$0.12</td><td data-label="Scale Effective" class="num-col">$${escHtml((scaleUnit * 12).toFixed(4))}</td></tr>
-                  <tr><td data-label="Endpoint">POST /v1/us-compliance-guard</td><td class="is-block-mobile" data-label="MCP Tool">check_us_product_compliance</td><td data-label="Credits" class="num-col">12</td><td data-label="List Rate" class="num-col">$0.12</td><td data-label="Scale Effective" class="num-col">$${escHtml((scaleUnit * 12).toFixed(4))}</td></tr>
-                  <tr><td data-label="Endpoint">POST /v1/china-supplier-audit</td><td class="is-block-mobile" data-label="MCP Tool">audit_china_supplier</td><td data-label="Credits" class="num-col">24</td><td data-label="List Rate" class="num-col">$0.24</td><td data-label="Scale Effective" class="num-col">$${escHtml((scaleUnit * 24).toFixed(4))}</td></tr>
-                  <tr><td data-label="Endpoint">POST /v1/cert-lab-verify</td><td class="is-block-mobile" data-label="MCP Tool">verify_product_cert_and_lab</td><td data-label="Credits" class="num-col">24</td><td data-label="List Rate" class="num-col">$0.24</td><td data-label="Scale Effective" class="num-col">$${escHtml((scaleUnit * 24).toFixed(4))}</td></tr>
-                  <tr><td data-label="Endpoint">POST /v1/us-job-posting-compliance</td><td class="is-block-mobile" data-label="MCP Tool">check_us_job_posting_compliance</td><td data-label="Credits" class="num-col">12</td><td data-label="List Rate" class="num-col">$0.12</td><td data-label="Scale Effective" class="num-col">$${escHtml((scaleUnit * 12).toFixed(4))}</td></tr>
-                  <tr><td data-label="Endpoint">POST /v1/promo-price-compliance</td><td class="is-block-mobile" data-label="MCP Tool">check_promo_price_compliance</td><td data-label="Credits" class="num-col">12</td><td data-label="List Rate" class="num-col">$0.12</td><td data-label="Scale Effective" class="num-col">$${escHtml((scaleUnit * 12).toFixed(4))}</td></tr>
-                  <tr><td data-label="Endpoint">POST /v1/app-sdk-privacy-diff</td><td class="is-block-mobile" data-label="MCP Tool">check_app_sdk_privacy_diff</td><td data-label="Credits" class="num-col">12</td><td data-label="List Rate" class="num-col">$0.12</td><td data-label="Scale Effective" class="num-col">$${escHtml((scaleUnit * 12).toFixed(4))}</td></tr>
+                  ${rateRowsHtml}
                 </tbody>
               </table>
             </div>
@@ -1326,34 +1765,34 @@ export function renderPricingPage(runtime: AppRuntime): string {
             <div class="table-wrap">
               <table class="ledger-table">
                 <thead>
-                  <tr><th>Channel</th><th>Status</th><th>Credit Rate</th><th>Auth / Discovery</th><th>Best Fit</th></tr>
+                  <tr><th>Channel</th><th>Status</th><th>Rate</th><th>Auth / Discovery</th><th>Best Fit</th></tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td data-label="Channel">Stripe Prepaid Credits</td>
                     <td data-label="Status"><span class="status-live">■ Live</span></td>
-                    <td data-label="Credit Rate" class="num-col">$0.0079–$0.0098/cr</td>
+                    <td data-label="Rate" class="num-col">$${escHtml(scalePack.unitPrice)}–$${escHtml(starterPack.unitPrice)}/cr</td>
                     <td class="is-block-mobile" data-label="Auth / Discovery">Bearer ama_live_...</td>
                     <td class="is-block-mobile" data-label="Best Fit">Developers, SaaS backends, Claude/Cursor MCP</td>
                   </tr>
                   <tr>
-                    <td data-label="Channel">Apify Standby PPE</td>
+                    <td data-label="Channel">Apify Standby &amp; Dataset PPE</td>
                     <td data-label="Status"><span class="status-live">■ Live</span></td>
-                    <td data-label="Credit Rate" class="num-col">$0.01/unit (12/24)</td>
-                    <td class="is-block-mobile" data-label="Auth / Discovery">Apify Actor Standby</td>
+                    <td data-label="Rate" class="num-col">$0.03–$0.24</td>
+                    <td class="is-block-mobile" data-label="Auth / Discovery">Apify Actor &amp; Public Tasks</td>
                     <td class="is-block-mobile" data-label="Best Fit">Apify Store workflows &amp; pay-per-event agents</td>
                   </tr>
                   <tr>
                     <td data-label="Channel">Monid Broker</td>
                     <td data-label="Status"><span class="status-live">■ Live</span></td>
-                    <td data-label="Credit Rate" class="num-col">$0.01/unit (12/24)</td>
+                    <td data-label="Rate" class="num-col">$0.03–$0.24</td>
                     <td class="is-block-mobile" data-label="Auth / Discovery">/monid-connector.json</td>
                     <td class="is-block-mobile" data-label="Best Fit">Managed agent tool discovery &amp; settlement</td>
                   </tr>
                   <tr>
                     <td data-label="Channel">x402 Base USDC</td>
                     <td data-label="Status">${config.x402.enabled ? '<span class="status-live">■ Live</span>' : escHtml(x402Status)}</td>
-                    <td data-label="Credit Rate" class="num-col">$0.12 / $0.24 USDC</td>
+                    <td data-label="Rate" class="num-col">$0.03–$0.24 USDC</td>
                     <td class="is-block-mobile" data-label="Auth / Discovery">HTTP 402 (${escHtml(config.x402.network)})</td>
                     <td class="is-block-mobile" data-label="Best Fit">Zero-signup autonomous crypto-wallet agents</td>
                   </tr>
@@ -1379,12 +1818,16 @@ export function renderPricingPage(runtime: AppRuntime): string {
           </div>
           <div class="contract-list">
             <div class="contract-row">
-              <span>#1–#3, #6–#8 (HTTP 200)</span>
-              <span class="contract-ok">12 credits</span>
+              <span>#9–#12 Fast Matrix (200)</span>
+              <span class="contract-ok">3–8 cr ($0.03–$0.08)</span>
+            </div>
+            <div class="contract-row">
+              <span>#1–#3, #6–#8 Std (200)</span>
+              <span class="contract-ok">12 cr ($0.12)</span>
             </div>
             <div class="contract-row">
               <span>#4–#5 Audit / Verify (200)</span>
-              <span class="contract-ok">24 credits</span>
+              <span class="contract-ok">24 cr ($0.24)</span>
             </div>
             <div class="contract-row">
               <span>400 / 401 / 402 / 429 / 503</span>
@@ -1409,12 +1852,13 @@ export function renderPricingPage(runtime: AppRuntime): string {
         <section class="rail-card" aria-labelledby="pricing-human-heading">
           <div class="rail-card-head">
             <h2 id="pricing-human-heading">Explore Studio</h2>
-            <p>Inspect live payloads or open the browser calculator</p>
+            <p>Inspect live payloads or browse all 12 tool pages</p>
           </div>
           <ul class="rail-links">
-            <li><a class="rail-link" href="https://unitcostlab.com/tariff-margin" target="_blank" rel="noopener noreferrer">Tariff &amp; Margin Calc<span>unitcostlab.com</span></a></li>
+            <li><a class="rail-link" href="/tools">All 12 Tools<span>/tools</span></a></li>
             <li><a class="rail-link" href="/docs">Full API Docs<span>/docs</span></a></li>
-            <li><a class="rail-link" href="/">Multi-API Workbench<span>/</span></a></li>
+            <li><a class="rail-link" href="/">Workbench<span>/</span></a></li>
+            <li><a class="rail-link" href="https://unitcostlab.com/tariff-margin" target="_blank" rel="noopener noreferrer">Calculator<span>Web</span></a></li>
           </ul>
         </section>
       </aside>
@@ -1424,7 +1868,7 @@ export function renderPricingPage(runtime: AppRuntime): string {
     runtime,
     title: 'Pricing & Credits — UnitCostLab Meta-API Studio',
     description:
-      'Prepaid Stripe credit packs ($10/$49/$199), Remote MCP, Apify PPE, Monid, and x402 USDC rates for all 8 UnitCostLab Meta-APIs. 400/429/503 = $0.',
+      'Prepaid Stripe credit packs ($10/$49/$199), Remote MCP, Apify PPE, Monid, and x402 USDC rates for all 12 UnitCostLab Meta-APIs. 400/503=$0.',
     canonicalPath: '/pricing',
     activeNav: 'pricing',
     jsonLdScript,
@@ -1436,6 +1880,7 @@ export function renderCheckoutSuccessPage(runtime: AppRuntime, sessionIdParam = 
   const { config } = runtime;
   const base = config.publicBaseUrl;
   const origin = normalizeOrigin(base);
+  const toolCount = getStudioToolCatalog(config).length;
   const hasSession = Boolean(sessionIdParam.trim());
 
   const jsonLdScript = renderJsonLdScript([
@@ -1451,10 +1896,12 @@ export function renderCheckoutSuccessPage(runtime: AppRuntime, sessionIdParam = 
     `  -H "Authorization: Bearer ama_live_YOUR_KEY" \\`,
     `  -H "Content-Type: application/json" \\`,
     `  -d '{`,
-    `    "hts_code": "9503.00.0073",`,
+    `    "hts_code": "9504.40.0000",`,
     `    "origin_country": "CN",`,
     `    "unit_fob_usd": 2.4,`,
-    `    "quantity": 500`,
+    `    "quantity": 500,`,
+    `    "freight_usd": 381,`,
+    `    "include_cpsc_recalls": false`,
     `  }'`,
   ].join('\n');
 
@@ -1477,7 +1924,7 @@ export function renderCheckoutSuccessPage(runtime: AppRuntime, sessionIdParam = 
         <div class="ledger-inner">
           <div class="stage-head">
             <h1 id="page-h1">API Key Order Receipt</h1>
-            <p class="stage-lead">Self-serve credential claim for UnitCostLab Meta-API Studio — one prepaid balance works across all 8 live cross-industry REST endpoints and Remote MCP (<code class="inline-code">/mcp</code>). Served with <code class="inline-code">Cache-Control: no-store</code>.</p>
+            <p class="stage-lead">Self-serve credential claim for UnitCostLab Meta-API Studio — one prepaid balance works across all ${toolCount} live cross-industry REST endpoints and Remote MCP (<code class="inline-code">/mcp</code>). Served with <code class="inline-code">Cache-Control: no-store</code>.</p>
           </div>
 
           <div id="claim-status" class="receipt-status" role="status" aria-live="polite">${escHtml(initialStatus)}</div>
@@ -1503,7 +1950,7 @@ export function renderCheckoutSuccessPage(runtime: AppRuntime, sessionIdParam = 
 
           <section class="doc-block" aria-labelledby="h-claim-quick">
             <h2 id="h-claim-quick">Immediate Verification Commands</h2>
-            <p>Once claimed, your key is active immediately across all 8 cross-industry UnitCostLab REST endpoints and Streamable HTTP <code class="inline-code">/mcp</code>.</p>
+            <p>Once claimed, your key is active immediately across all ${toolCount} cross-industry UnitCostLab REST endpoints and Streamable HTTP <code class="inline-code">/mcp</code>.</p>
             <div class="payload-grid is-receipt">
               <div class="dark-slot">
                 <div class="dark-slot-bar">
@@ -1515,7 +1962,7 @@ export function renderCheckoutSuccessPage(runtime: AppRuntime, sessionIdParam = 
               <div class="dark-slot">
                 <div class="dark-slot-bar">
                   <span class="slot-accent">REMOTE MCP CONFIG</span>
-                  <span>POST /mcp (8 tools)</span>
+                  <span>POST /mcp (${toolCount} tools)</span>
                 </div>
                 <pre id="claim-mcp" class="is-compact">${escHtml(sampleMcp)}</pre>
               </div>
@@ -1523,7 +1970,7 @@ export function renderCheckoutSuccessPage(runtime: AppRuntime, sessionIdParam = 
           </section>
 
           <section class="doc-block" aria-labelledby="h-claim-lifecycle">
-            <h2 id="h-claim-lifecycle">Claim Lifecycle &amp; Free Balance Check</h2>
+            <h2 id="h-claim-lifecycle">Claim Lifecycle &amp; Free Balance</h2>
             <p>Verify remaining credits at any time with <code class="inline-code">GET ${escHtml(base)}/v1/account/balance</code> ($0.00 charge).</p>
             <div class="table-wrap">
               <table class="ledger-table">
@@ -1566,9 +2013,10 @@ export function renderCheckoutSuccessPage(runtime: AppRuntime, sessionIdParam = 
             <p>Check balance free anytime</p>
           </div>
           <ul class="rail-links">
-            <li><a class="rail-link" href="/docs">Full API Reference<span>/docs</span></a></li>
-            <li><a class="rail-link" href="/pricing">Buy More Credits<span>/pricing</span></a></li>
-            <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1 Spec<span>8 APIs</span></a></li>
+            <li><a class="rail-link" href="/tools">All ${toolCount} Tools<span>/tools</span></a></li>
+            <li><a class="rail-link" href="/docs">Full API Docs<span>/docs</span></a></li>
+            <li><a class="rail-link" href="/pricing">Buy Credits<span>/pricing</span></a></li>
+            <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1<span>${toolCount} APIs</span></a></li>
             <li><a class="rail-link" href="/">Back to Studio<span>/</span></a></li>
           </ul>
         </section>
@@ -1579,7 +2027,7 @@ export function renderCheckoutSuccessPage(runtime: AppRuntime, sessionIdParam = 
     runtime,
     title: 'Claim API Key — UnitCostLab Meta-API Studio',
     description:
-      'Claim your sealed UnitCostLab Meta-API key after Stripe Checkout to access all 8 live cross-industry REST endpoints and Remote MCP tools.',
+      'Claim your sealed UnitCostLab Meta-API key after Stripe Checkout to access all 12 live cross-industry REST endpoints and Remote MCP tools.',
     canonicalPath: '/checkout/success',
     activeNav: 'checkout',
     jsonLdScript,

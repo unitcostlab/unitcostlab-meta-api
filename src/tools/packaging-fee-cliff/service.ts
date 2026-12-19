@@ -8,7 +8,7 @@ export interface PackagingCliffExecutionResult {
 }
 
 const DISCLAIMER =
-  'Modeled USD. Ground uses whole inches rounded up and proxy freight. Verify quotes and fit.';
+  'US list estimates exclude Ground fuel/area and FBA apparel, hazmat, SIPP/packing. User quotes all-in.';
 
 export class PackagingFeeCliffService {
   private readonly rules: PackagingCliffRules;
@@ -27,6 +27,7 @@ export class PackagingFeeCliffService {
         schema_version: '1.0',
         rules_version: this.rules.version,
         effective_as_of: this.rules.effective_as_of,
+        rate_period: input.is_peak_season ? 'PEAK_2026_12_19' : 'REGULAR',
         latency_ms: latencyMs,
       },
       normalized_package: evaluated.normalized_package,

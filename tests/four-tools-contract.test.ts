@@ -6,14 +6,14 @@ import { createAppRuntime } from '../src/core/runtime.js';
 import { createHttpApp } from '../src/shells/http-server.js';
 import { PACKAGING_CLIFF_SEO_METADATA, PackagingFeeCliffInputBaseSchema } from '../src/tools/packaging-fee-cliff/schema.js';
 import { COMPLIANCE_GUARD_SEO_METADATA, UsComplianceGuardInputSchema } from '../src/tools/us-compliance-guard/schema.js';
-import { SUPPLIER_AUDIT_SEO_METADATA, ChinaSupplierAuditInputSchema } from '../src/tools/china-supplier-audit/schema.js';
+import { SUPPLIER_AUDIT_SEO_METADATA, ChinaSupplierAuditInputBaseSchema } from '../src/tools/china-supplier-audit/schema.js';
 import { CERT_LAB_VERIFY_SEO_METADATA, CertLabVerifyInputBaseSchema } from '../src/tools/cert-lab-verify/schema.js';
 
 process.env.LOG_SILENT = '1';
 const tools = [
   [PACKAGING_CLIFF_SEO_METADATA, PackagingFeeCliffInputBaseSchema.shape],
   [COMPLIANCE_GUARD_SEO_METADATA, UsComplianceGuardInputSchema.shape],
-  [SUPPLIER_AUDIT_SEO_METADATA, ChinaSupplierAuditInputSchema.shape],
+  [SUPPLIER_AUDIT_SEO_METADATA, ChinaSupplierAuditInputBaseSchema.shape],
   [CERT_LAB_VERIFY_SEO_METADATA, CertLabVerifyInputBaseSchema.shape],
 ] as const;
 type Shape = { properties: Record<string, unknown> };

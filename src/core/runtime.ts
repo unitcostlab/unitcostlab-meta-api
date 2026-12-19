@@ -4,7 +4,7 @@ import { loadConfig, type AppConfig } from '../config.js';
 import { webLimiter } from '../kit/workbench.js';
 import type { AppSdkPrivacyRules } from '../tools/app-sdk-privacy-diff/engine.js';
 import { AppSdkPrivacyDiffService } from '../tools/app-sdk-privacy-diff/service.js';
-import type { CpscLabSnapshot } from '../tools/cert-lab-verify/cpsc-labs.js';
+import { loadEvidence } from './evidence.js';
 import type { CertLabRules } from '../tools/cert-lab-verify/engine.js';
 import type {
   OpenFda510kFetcher,
@@ -12,10 +12,7 @@ import type {
   OpenFdaRegistrationFetcher,
 } from '../tools/cert-lab-verify/live-fda.js';
 import { CertLabVerifyService } from '../tools/cert-lab-verify/service.js';
-import {
-  SanctionsStore,
-  type SanctionsSnapshotFile,
-} from '../tools/china-supplier-audit/sanctions-store.js';
+import { SanctionsStore } from '../tools/china-supplier-audit/sanctions-store.js';
 import {
   ChinaSupplierAuditService,
   type ChinaSupplierRules,
@@ -23,17 +20,34 @@ import {
   type ExternalTradeLookupResult,
 } from '../tools/china-supplier-audit/service.js';
 import type { TradeSignalFetcher } from '../tools/china-supplier-audit/trade-signals.js';
+import type { RegistrationFetcher } from '../tools/china-supplier-audit/registration.js';
 import type { CbpFeesRules } from '../tools/cn-us-landed-cost/cbp-engine.js';
 import type { ClassificationPick, LlmClassifierFn } from '../tools/cn-us-landed-cost/classifier.js';
 import type { CpscRecallFetcher, CpscRecallSummary, PgaTriggerRules } from '../tools/cn-us-landed-cost/compliance-engine.js';
-import type { Chapter99Rules } from '../tools/cn-us-landed-cost/duty-engine.js';
+import { compileChapter99Rules, type Chapter99Config, type Chapter99Index } from '../tools/cn-us-landed-cost/duty-engine.js';
 import { HtsStore } from '../tools/cn-us-landed-cost/hts-store.js';
 import { CnUsLandedCostService } from '../tools/cn-us-landed-cost/service.js';
 import type { TradeRemedyRules } from '../tools/cn-us-landed-cost/trade-remedy-engine.js';
+import type {
+  DnsMailResolver,
+  LiveDomainCheckBundle,
+  RdapFetcher,
+  WebsiteProbeFetcher,
+} from '../tools/entity-domain-consistency/engine.js';
+import { EntityDomainConsistencyService } from '../tools/entity-domain-consistency/service.js';
+import { MaxFobReverseCalcService } from '../tools/max-fob-reverse-calc/service.js';
+import type {
+  OsvBatchFetcher,
+  RegistryPackageEvidence,
+  RegistryPackageFetcher,
+} from '../tools/oss-package-health-audit/engine.js';
+import { OssPackageHealthAuditService } from '../tools/oss-package-health-audit/service.js';
 import type { PackagingCliffRules } from '../tools/packaging-fee-cliff/engine.js';
 import { PackagingFeeCliffService } from '../tools/packaging-fee-cliff/service.js';
 import type { PromoPriceRules } from '../tools/promo-price-compliance/engine.js';
 import { PromoPriceComplianceService } from '../tools/promo-price-compliance/service.js';
+import type { ShopifyCatalogFetcher } from '../tools/shopify-catalog-diff/snapshot.js';
+import { ShopifyCatalogDiffService } from '../tools/shopify-catalog-diff/service.js';
 import type { ComplianceEfilingRules, PrecisionRecallFetcher } from '../tools/us-compliance-guard/engine.js';
 import type { ListingComplianceRules } from '../tools/us-compliance-guard/listing-linter.js';
 import { UsComplianceGuardService } from '../tools/us-compliance-guard/service.js';
@@ -63,6 +77,8 @@ export interface AppRuntime {
   recallCache: BoundedTtlCache<CpscRecallSummary>;
   supplierAuditCache: BoundedTtlCache<ExternalTradeLookupResult>;
   fdaCertCache: BoundedTtlCache<OpenFdaCacheEntry>;
+  entityDomainCache: BoundedTtlCache<LiveDomainCheckBundle>;
+  ossPackageCache: BoundedTtlCache<RegistryPackageEvidence>;
   rateLimiter: ReturnType<typeof webLimiter.createBoundedRateLimiter>;
   landedCostService: CnUsLandedCostService;
   packagingCliffService: PackagingFeeCliffService;
@@ -72,6 +88,10 @@ export interface AppRuntime {
   jobPostingComplianceService: UsJobPostingComplianceService;
   promoPriceComplianceService: PromoPriceComplianceService;
   appSdkPrivacyDiffService: AppSdkPrivacyDiffService;
+  maxFobReverseCalcService: MaxFobReverseCalcService;
+  entityDomainConsistencyService: EntityDomainConsistencyService;
+  ossPackageHealthAuditService: OssPackageHealthAuditService;
+  shopifyCatalogDiffService: ShopifyCatalogDiffService;
   metrics: RuntimeMetrics;
   recordMetric(params: {
     status: number;
@@ -89,8 +109,15 @@ export interface CreateRuntimeOptions {
   precisionRecallFetcher?: PrecisionRecallFetcher;
   externalTradeFetcher?: ExternalTradeFetcher;
   tradeSignalFetcher?: TradeSignalFetcher;
+  registrationFetcher?: RegistrationFetcher;
   fdaRegFetcher?: OpenFdaRegistrationFetcher;
   fda510kFetcher?: OpenFda510kFetcher;
+  rdapFetcher?: RdapFetcher;
+  dnsResolver?: DnsMailResolver;
+  websiteProbeFetcher?: WebsiteProbeFetcher;
+  ossRegistryFetcher?: RegistryPackageFetcher;
+  osvBatchFetcher?: OsvBatchFetcher;
+  shopifyCatalogFetcher?: ShopifyCatalogFetcher;
 }
 
 function loadJsonRuleOnce<T>(rulesDir: string, filename: string): T {
@@ -102,7 +129,10 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
   const config = loadConfig(options.configOverrides);
 
   // Load ALL versioned rule & sanctions snapshot files ONCE at boot (zero sync disk I/O on request path)
-  const chapter99Rules = loadJsonRuleOnce<Chapter99Rules>(config.rulesDir, 'us_cn_chapter99_2026.json');
+  const chapter99Rules = compileChapter99Rules(
+    loadJsonRuleOnce<Chapter99Config>(config.rulesDir, 'us_cn_chapter99_2026.json'),
+    loadJsonRuleOnce<Chapter99Index>(config.rulesDir, 'hts_ch99_rev24.json'),
+  );
   const cbpRules = loadJsonRuleOnce<CbpFeesRules>(config.rulesDir, 'cbp_fees_fy2027.json');
   const pgaRules = loadJsonRuleOnce<PgaTriggerRules>(config.rulesDir, 'pga_triggers.json');
   const packagingRules = loadJsonRuleOnce<PackagingCliffRules>(config.rulesDir, 'us_fba_carrier_cliffs_2026.json');
@@ -112,7 +142,7 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
     'us_listing_compliance_2026.json',
   );
   const supplierRules = loadJsonRuleOnce<ChinaSupplierRules>(config.rulesDir, 'cn_supplier_rules_2026.json');
-  const sanctionsSnapshot = loadJsonRuleOnce<SanctionsSnapshotFile>(config.rulesDir, 'us_sanctions_snapshot.json');
+  const { sanctions: sanctionsSnapshot, labs: cpscLabs } = loadEvidence(config.rulesDir);
   const tradeRemedyRules = loadJsonRuleOnce<TradeRemedyRules>(config.rulesDir, 'us_trade_remedy_2026.json');
   const certLabRules = loadJsonRuleOnce<CertLabRules>(config.rulesDir, 'us_cert_lab_rules_2026.json');
   const payTransparencyRules = loadJsonRuleOnce<UsPayTransparencyRules>(
@@ -150,6 +180,16 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
   const fdaCertCache = new BoundedTtlCache<OpenFdaCacheEntry>({
     maxEntries: 2_000,
     defaultTtlMs: 24 * 60 * 60 * 1000,
+  });
+
+  const entityDomainCache = new BoundedTtlCache<LiveDomainCheckBundle>({
+    maxEntries: 1_000,
+    defaultTtlMs: 6 * 60 * 60 * 1000,
+  });
+
+  const ossPackageCache = new BoundedTtlCache<RegistryPackageEvidence>({
+    maxEntries: 1_500,
+    defaultTtlMs: 6 * 60 * 60 * 1000,
   });
 
   // Real runtime wiring of workbench_kit @website/limiter
@@ -192,12 +232,13 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
     auditCache: supplierAuditCache,
     externalTradeFetcher: options.externalTradeFetcher,
     tradeSignalFetcher: options.tradeSignalFetcher,
+    registrationFetcher: options.registrationFetcher,
   });
 
   const certLabVerifyService = new CertLabVerifyService({
     config,
     certLabRules,
-    cpscLabs: loadJsonRuleOnce<CpscLabSnapshot>(config.rulesDir, 'us_cpsc_labs.json'),
+    cpscLabs,
     sanctionsStore,
     fdaCache: fdaCertCache,
     fdaRegFetcher: options.fdaRegFetcher,
@@ -207,6 +248,27 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
   const jobPostingComplianceService = new UsJobPostingComplianceService(payTransparencyRules);
   const promoPriceComplianceService = new PromoPriceComplianceService(promoPriceRules);
   const appSdkPrivacyDiffService = new AppSdkPrivacyDiffService(appSdkPrivacyRules);
+  const maxFobReverseCalcService = new MaxFobReverseCalcService({
+    htsStore,
+    chapter99Rules,
+    cbpRules,
+    packagingCliffService,
+  });
+  const entityDomainConsistencyService = new EntityDomainConsistencyService({
+    sanctionsStore,
+    domainCache: entityDomainCache,
+    rdapFetcher: options.rdapFetcher,
+    dnsResolver: options.dnsResolver,
+    websiteProbeFetcher: options.websiteProbeFetcher,
+  });
+  const ossPackageHealthAuditService = new OssPackageHealthAuditService({
+    packageCache: ossPackageCache,
+    registryFetcher: options.ossRegistryFetcher,
+    osvFetcher: options.osvBatchFetcher,
+  });
+  const shopifyCatalogDiffService = new ShopifyCatalogDiffService({
+    catalogFetcher: options.shopifyCatalogFetcher,
+  });
 
   const metrics: RuntimeMetrics = {
     startedAt: new Date().toISOString(),
@@ -231,6 +293,8 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
     recallCache,
     supplierAuditCache,
     fdaCertCache,
+    entityDomainCache,
+    ossPackageCache,
     rateLimiter,
     landedCostService,
     packagingCliffService,
@@ -240,6 +304,10 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
     jobPostingComplianceService,
     promoPriceComplianceService,
     appSdkPrivacyDiffService,
+    maxFobReverseCalcService,
+    entityDomainConsistencyService,
+    ossPackageHealthAuditService,
+    shopifyCatalogDiffService,
     metrics,
     recordMetric({ status, channel, charged, upstreamCostUsd }) {
       metrics.requestsTotal += 1;
@@ -263,6 +331,8 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
       recallCache.clear();
       supplierAuditCache.clear();
       fdaCertCache.clear();
+      entityDomainCache.clear();
+      ossPackageCache.clear();
       rateLimiter.clear();
       htsStore.close();
       creditLedger.close();

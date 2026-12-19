@@ -6,7 +6,7 @@
     {
       "htsno": "9503.00.00.73",
       "hts_digits": "9503000073",
-      "description": "Toys representing animals or non-human creatures, stuffed (plush toys, plush keychains), other than under 3 years",
+      "description": "Toys, 3 to 12 years of age (check age grade for plush toys or plush keychains)",
       "full_description": "Tricycles, scooters, dolls, other toys; stuffed toys representing animals or non-human creatures (plush toys and plush keychains)",
       "general": "Free",
       "special": "",
@@ -59,8 +59,8 @@
       "footnotes": []
     },
     {
-      "htsno": "3926.90.99.85",
-      "hts_digits": "3926909985",
+      "htsno": "3926.90.99.89",
+      "hts_digits": "3926909989",
       "description": "Other articles of plastics: acrylic standees, UV printed acrylic keychains, display stands, plastic card sleeves",
       "full_description": "Other articles of plastics and articles of other materials of headings 3901 to 3914: Acrylic stands, shaker charms, display holders and protective sleeves",
       "general": "5.3%",
@@ -136,8 +136,8 @@
       "footnotes": []
     },
     {
-      "htsno": "8507.60.00.20",
-      "hts_digits": "8507600020",
+      "htsno": "8507.60.00.90",
+      "hts_digits": "8507600090",
       "description": "Lithium-ion storage batteries, portable power banks, rechargeable battery packs",
       "full_description": "Electric storage batteries, including separators therefor: Lithium-ion rechargeable batteries and power banks",
       "general": "3.4%",
@@ -191,10 +191,10 @@
       "footnotes": []
     },
     {
-      "htsno": "9403.20.00.81",
-      "hts_digits": "9403200081",
-      "description": "Other metal furniture: retail metal display racks, trade show display stands, steel shelving",
-      "full_description": "Other furniture and parts thereof: Other metal furniture, commercial retail display stands and shelving racks",
+      "htsno": "9403.20.00.82",
+      "hts_digits": "9403200082",
+      "description": "Steel racks other than those of statistical reporting number 9403.20.0075",
+      "full_description": "Other furniture and parts thereof: Other metal furniture, steel racks other than boltless or press-fit racks",
       "general": "Free",
       "special": "",
       "other": "45%",
@@ -243,6 +243,17 @@
       "special": "",
       "other": "Free",
       "units": ["No."],
+      "footnotes": []
+    },
+    {
+      "htsno": "7604.10.10.00",
+      "hts_digits": "7604101000",
+      "description": "Profiles",
+      "full_description": "Aluminum bars, rods and profiles: > Of aluminum, not alloyed: > Profiles",
+      "general": "5%",
+      "special": "Free (A,AU,BH,CL,CO,D,E,IL,JO,KR,MA,OM,P,PA,PE,S,SG)",
+      "other": "45%",
+      "units": ["kg"],
       "footnotes": []
     }
   ]

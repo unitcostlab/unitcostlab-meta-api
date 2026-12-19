@@ -184,10 +184,17 @@ describe('Golden Regression Suite (GT-01 ~ GT-06) + Workbench Kit Wiring', () =>
     assert.equal(out.customs_clearance.mpf_usd, 670.86);
     assert.equal(out.customs_clearance.mpf_max_cap_triggered, true);
     assert.equal(out.customs_clearance.hmf_usd, 312.5);
-    assert.ok(out.duty_stack.section_301_list_pct > 0, 'Expected Section 301 List duty on chapter 73 steel');
-    assert.equal(out.duty_stack.section_301_forced_labor_pct, 12.5);
-    assert.ok(out.duty_stack.section_232_pct > 0, 'Expected Section 232 steel duty');
-    assert.ok(out.duty_stack.section_232_heading?.startsWith('9903.81'));
+    // HTSUS Rev 24, III notes 16(c)(iv), 20(f) and 52(f)(1). The full-value
+    // metal duty carries a 9903.05.90 exception to the note 52 surcharge.
+    assert.equal(out.duty_stack.section_301_list_pct, 25);
+    assert.equal(out.duty_stack.section_301_list_heading, '9903.88.03');
+    assert.equal(out.duty_stack.section_301_forced_labor_pct, 0);
+    assert.equal(out.duty_stack.exemption_heading, '9903.05.90');
+    assert.equal(out.duty_stack.section_232_pct, 50);
+    assert.equal(out.duty_stack.section_232_heading, '9903.82.02');
+    assert.equal(out.duty_stack.effective_total_duty_pct, 77.9);
+    assert.equal(out.landed_cost_summary.total_duty_usd, 194_750);
+    assert.ok(out.meta.warnings.includes('VERIFY_301_EXCLUSION'));
     assert.ok(res.responseBytes <= 3072);
   });
 

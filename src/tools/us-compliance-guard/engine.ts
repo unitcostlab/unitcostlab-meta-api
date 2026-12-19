@@ -6,7 +6,8 @@ import {
   evaluateListingCopyCompliance,
   type CompiledListingComplianceRules,
 } from './listing-linter.js';
-import { planFiling, prioritize } from './filing.js';
+import { planFiling, prioritize, reviewChange } from './filing.js';
+import type { RecallIndex } from './recall-index.js';
 import { fetchPrecisionCpscRecallsLive, type PrecisionRecallFetcher, type PrecisionRecallSummary } from './recalls.js';
 export { fetchPrecisionCpscRecallsLive, type PrecisionRecallFetcher } from './recalls.js';
 import type {
@@ -152,6 +153,7 @@ export async function evaluateUsComplianceGuard(params: {
   recallCache: BoundedTtlCache<CpscRecallSummary>;
   recallTimeoutMs: number;
   recallFetcher?: PrecisionRecallFetcher;
+  recallIndex?: RecallIndex;
 }): Promise<Omit<UsComplianceGuardOutput, 'meta' | 'disclaimer'>> {
   const {
     input,
@@ -315,6 +317,9 @@ export async function evaluateUsComplianceGuard(params: {
   if (docTriggers.has('CPC')) docTriggers.delete('GCC');
   const certificate = docTriggers.has('CPC') || docTriggers.has('GCC');
   const filing = planFiling(input, raw, certificate, htsTriggersCpscEfiling || reviewScope);
+  const change = reviewChange(input, filing, docTriggers.has('CPC'));
+  if (change?.status === 'RETEST_OR_RECERTIFY') raiseSeverity('HIGH');
+  if (change?.status === 'VERIFY_SCOPE') raiseSeverity('MEDIUM');
   if (!filing.filing_method) {
     docTriggers.delete('CPSC_EFILING');
     agencies.delete('CBP');
@@ -366,11 +371,12 @@ export async function evaluateUsComplianceGuard(params: {
 
   // 8. UPC validation
   const upcValidation = validateGtinUpc(input.upc);
-  if (upcValidation.provided && upcValidation.check_digit_valid !== true) {
+  const usableGtin = upcValidation.check_digit_valid && !/^0+$/.test(input.upc!);
+  if (upcValidation.provided && !usableGtin) {
     warnings.push({
       code: 'INVALID_GTIN_CHECK_DIGIT',
       severity: 'MEDIUM',
-      summary: 'Invalid GTIN length or check digit.',
+      summary: 'Invalid GTIN length, check digit or placeholder.',
       mitigation: 'Check GS1 barcode before printing. Recall lookup excludes this code.',
     });
     if (maxSeverity === 'LOW') maxSeverity = 'MEDIUM';
@@ -383,18 +389,19 @@ export async function evaluateUsComplianceGuard(params: {
   };
   if (input.include_cpsc_recalls) {
     const category = deriveCategoryKeyword(desc, htsRecord);
-    const mode = upcValidation.check_digit_valid ? 'upc' : input.model ? 'brand_model' : 'category_keyword';
+    const mode = usableGtin ? 'upc' : input.model ? 'brand_model' : 'category_keyword';
     const query = mode === 'upc' ? input.upc! : mode === 'brand_model' ? input.model! : category;
-    const cacheKey = JSON.stringify(['cpsc-v3', mode, query, input.brand, input.model, category]);
+    const cacheKey = JSON.stringify(['cpsc-v4', mode, query, input.brand, input.model, input.lot_code, category]);
     let summary: PrecisionRecallSummary | null = recallCache.get(cacheKey) ?? null;
     if (!summary) {
       summary = await recallFetcher({
         mode, query, category, brand: input.brand, model: input.model, timeoutMs: recallTimeoutMs,
+        ...(!params.recallFetcher && { index: params.recallIndex, lot: input.lot_code }),
       });
       // Injected providers must meet the same completeness standard as the live source.
       if (summary?.count != null && (
         !Number.isSafeInteger(summary.count) || summary.count < 0 ||
-        (summary.partial && (summary.count === 0 || !['UPC', 'BRAND_MODEL'].includes(summary.basis ?? '')))
+        (summary.partial && (summary.count === 0 || !['UPC', 'BRAND_MODEL', 'BRAND_LOT'].includes(summary.basis ?? '')))
       )) summary = null;
       if (summary?.count != null) summary = { ...summary, checkedAt: new Date().toISOString() };
       const transient = summary?.count == null || summary.partial;
@@ -403,7 +410,7 @@ export async function evaluateUsComplianceGuard(params: {
     const count = summary?.count ?? null;
     const basis = count == null ? 'UNKNOWN' : count === 0 ? 'NONE' : summary?.basis ??
       (mode === 'upc' ? 'UPC' : mode === 'brand_model' ? input.brand ? 'BRAND_MODEL' : 'MODEL_ONLY' : 'CATEGORY_ONLY');
-    if (basis === 'UPC' || basis === 'BRAND_MODEL') raiseSeverity('HIGH');
+    if (basis === 'UPC' || basis === 'BRAND_MODEL' || basis === 'BRAND_LOT') raiseSeverity('HIGH');
     else if (count !== 0 || summary?.partial) raiseSeverity('MEDIUM');
     recallScreening = {
       queried: true, query_mode: mode, query_value: query,
@@ -412,6 +419,8 @@ export async function evaluateUsComplianceGuard(params: {
       match_basis: basis, recall_numbers: summary?.numbers?.slice(0, 3) ?? [],
       partial: count === null || !!summary?.partial,
       checked_at: summary?.checkedAt,
+      index_as_of: summary?.indexAsOf,
+      lot_status: input.lot_code ? summary?.lotStatus ?? 'UNRESOLVED' : undefined,
     };
   }
 
@@ -423,7 +432,8 @@ export async function evaluateUsComplianceGuard(params: {
       description_short: htsRecord ? htsRecord.description.slice(0, 120) : null,
     },
     cpsc_efiling: filing,
-    decision: prioritize(recallScreening, listingCopyAudit, filing, maxSeverity),
+    decision: prioritize(recallScreening, listingCopyAudit, filing, maxSeverity, change),
+    material_change_review: change,
     risk_level: maxSeverity,
     pga_agencies: Array.from(agencies),
     mandatory_documents: mandatoryDocuments,

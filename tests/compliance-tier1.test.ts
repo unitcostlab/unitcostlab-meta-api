@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { request } from 'node:http';
 import { after, before, describe, it } from 'node:test';
+import { serve } from '@hono/node-server';
 import type { FacilitatorClient } from '@x402/core/server';
 import { createAppRuntime, type AppRuntime } from '../src/core/runtime.js';
 import { createHttpApp } from '../src/shells/http-server.js';
@@ -198,7 +201,7 @@ describe('Tier-1 Compliance Meta-API Matrix (#6 US Job Posting, #7 Promo Price, 
       assert.equal(out.compliant_display_payload.recommended_max_discount_pct, 10);
     });
 
-    it('Differentiates EU progressive-reduction rules (EU_DE allows pre-campaign anchor vs EU_FR / EU_PL reject)', () => {
+    it('Checks an incomplete continuous-sale record without assuming a defined French campaign period', () => {
       const baseReq = {
         channel_id: 'eu_webshop',
         promo_start_date: '2026-12-20',
@@ -217,6 +220,7 @@ describe('Tier-1 Compliance Meta-API Matrix (#6 US Job Posting, #7 Promo Price, 
         PromoPriceComplianceInputSchema.parse({ ...baseReq, jurisdiction: 'EU_DE' }),
       ).output;
       assert.equal(deOut.verdict, 'COMPLIANT');
+      assert.equal(deOut.release_gate.decision, 'REVIEW', 'A possible anchor does not prove complete coverage');
       assert.equal(deOut.price_math.statutory_prior_lowest_price, 100);
       assert.ok(deOut.findings.some((f) => f.code === 'PROGRESSIVE_REDUCTION_ANCHOR_APPLIED'));
 
@@ -224,6 +228,7 @@ describe('Tier-1 Compliance Meta-API Matrix (#6 US Job Posting, #7 Promo Price, 
         PromoPriceComplianceInputSchema.parse({ ...baseReq, jurisdiction: 'EU_FR' }),
       ).output;
       assert.equal(frOut.verdict, 'NON_COMPLIANT');
+      assert.equal(frOut.release_gate.decision, 'REVIEW', 'The French exception needs a defined period');
       assert.equal(frOut.price_math.statutory_prior_lowest_price, 80);
       assert.ok(frOut.findings.some((f) => f.code === 'MEMBER_STATE_PROGRESSIVE_REDUCTION_DISALLOWED'));
       assert.ok(frOut.findings.some((f) => f.code === 'CJEU_ALDI_SUD_DISCOUNT_BASE_VIOLATION'));
@@ -268,7 +273,7 @@ describe('Tier-1 Compliance Meta-API Matrix (#6 US Job Posting, #7 Promo Price, 
       assert.equal(dePerishable.verdict, 'EXEMPT_OR_OUT_OF_SCOPE');
     });
 
-    it('Flags US_CA 90-day prevailing price gaps and emits FTC 2024 Negative Option VACATED temporal alert for US subscription promos', () => {
+    it('Flags California three-month evidence gaps and emits the vacated FTC negative option alert', () => {
       const caOut = runtime.promoPriceComplianceService.evaluate(
         PromoPriceComplianceInputSchema.parse({
           jurisdiction: 'US_CA',
@@ -306,8 +311,10 @@ describe('Tier-1 Compliance Meta-API Matrix (#6 US Job Posting, #7 Promo Price, 
       assert.equal(out.dependency_diff.added_sdks.length, 2);
       assert.equal(out.dependency_diff.upgraded_sdks.length, 1);
 
-      // Apple mandatory list includes Alamofire, Sentry, AppsFlyerFramework, FirebaseAnalytics
+      // Apple names the actual bundled SDKs. A privacy risk signal alone cannot put an SDK on its list.
       assert.ok(out.apple_manifest_audit.mandatory_manifest_sdks.length >= 3);
+      assert.deepEqual(out.apple_manifest_audit.mandatory_manifest_sdks.map(s => s.sdk_name).sort(),
+        ['Alamofire', 'FirebaseCrashlytics', 'SnapKit']);
       assert.ok(out.apple_manifest_audit.missing_required_reason_apis.includes('NSPrivacyAccessedAPICategoryUserDefaults'));
       assert.ok(out.apple_manifest_audit.att_tracking_review_sdks.includes('AppsFlyerFramework'));
 
@@ -438,7 +445,7 @@ describe('Tier-1 Compliance Meta-API Matrix (#6 US Job Posting, #7 Promo Price, 
       assert.equal(ok8.headers.get('x-credits-remaining'), '0');
     });
 
-    it('Remote MCP /mcp executes #6/#7/#8 and fires Apify PPE count=1 strictly on success', async () => {
+    it('Remote MCP /mcp executes #6/#7/#8 and fires Apify PPE count=12 strictly on success', async () => {
       const charged: Array<{ eventName: string; count: number }> = [];
       const openRuntime = createAppRuntime({ configOverrides: { ledgerDbPath: ':memory:' } });
       try {
@@ -477,7 +484,7 @@ describe('Tier-1 Compliance Meta-API Matrix (#6 US Job Posting, #7 Promo Price, 
       }
     });
 
-    it('x402 middleware prices #6/#7/#8 at $0.12 (120000 Base USDC) with Bazaar discovery and returns 400 BEFORE 402 on bad input', async () => {
+    it('x402 middleware prices #6/#7/#8 at $0.12 (120000 Base USDC) with Bazaar discovery and returns 400 BEFORE 402 on bad input', async (t) => {
       const mockFacilitator: FacilitatorClient = {
         async verify() {
           return { isValid: true, payer: '0x1111111111111111111111111111111111111111' };
@@ -515,6 +522,12 @@ describe('Tier-1 Compliance Meta-API Matrix (#6 US Job Posting, #7 Promo Price, 
       });
       try {
         const app = createHttpApp(xRuntime, { x402FacilitatorClient: mockFacilitator, x402SyncOnStart: true });
+        // In-memory requests cannot detect an oversized PAYMENT-REQUIRED header.
+        const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port: 0 });
+        t.after(() => new Promise<void>((resolve, reject) => server.close(err => err ? reject(err) : resolve())));
+        await once(server, 'listening');
+        const address = server.address();
+        assert.ok(address && typeof address === 'object');
 
         // Invalid payload must return 400 BEFORE 402
         const badPromo = await app.request('/v1/promo-price-compliance', {
@@ -542,6 +555,18 @@ describe('Tier-1 Compliance Meta-API Matrix (#6 US Job Posting, #7 Promo Price, 
           assert.equal(decoded.accepts?.[0]?.network, 'eip155:8453');
           assert.equal(decoded.accepts?.[0]?.amount, '120000');
           assert.ok(decoded.extensions && 'bazaar' in decoded.extensions);
+          const status = await new Promise<number | undefined>((resolve, reject) => {
+            const req = request({
+              host: '127.0.0.1', port: address.port, path, method: 'POST', agent: false,
+              headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(5000),
+            }, response => {
+              response.resume();
+              resolve(response.statusCode);
+            });
+            req.on('error', reject);
+            req.end(JSON.stringify(body));
+          });
+          assert.equal(status, 402, 'The full Bazaar challenge must reach a standard HTTP client');
         }
       } finally {
         xRuntime.close();

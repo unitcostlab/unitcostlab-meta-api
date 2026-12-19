@@ -18,6 +18,12 @@ export const FULL_PGA_FIELDS = [
   'product_id', 'citation_codes', 'manufacture_date', 'manufacture_place', 'test_date', 'testing_lab', 'contact',
 ] as const;
 export const REFERENCE_PGA_FIELDS = ['certifier_id', 'product_id', 'version_id'] as const;
+export const MATERIAL_CHANGES = [
+  'component_only', 'component_scope_unknown', 'product_design', 'production_process', 'manufacturer',
+] as const;
+export const CHANGE_EVIDENCE = [
+  'scope_review', 'prior_reports', 'accepted_lab_retest', 'replacement_cpc', 'current_registry_version',
+] as const;
 
 export const UsComplianceGuardInputSchema = z.object({
   product_description: z.string().trim().min(5).max(400),
@@ -41,6 +47,12 @@ export const UsComplianceGuardInputSchema = z.object({
     .optional(),
   brand: z.string().trim().min(1).max(80).optional(),
   model: z.string().trim().min(1).max(80).optional(),
+  lot_code: z.string().trim().min(2).max(60).optional()
+    .describe('Product lot or batch. Compared locally only. Never supply customer or contact data.'),
+  material_change: z.enum(MATERIAL_CHANGES).optional()
+    .describe('Change after certification that may affect compliance. component_only requires evidence that the effect is isolated.'),
+  change_evidence: z.array(z.enum(CHANGE_EVIDENCE)).max(5).default([])
+    .describe('Names of evidence held for the current revision. No files or personal details.'),
   target_audience: z.enum(TARGET_AUDIENCES).default('general'),
   material_flags: z.array(z.enum(COMPLIANCE_MATERIAL_FLAGS)).max(9).default([]),
   sales_channel: z.enum(SALES_CHANNELS).default('amazon_us'),
@@ -117,10 +129,16 @@ export interface UsComplianceGuardOutput {
   };
   risk_level: 'LOW' | 'MEDIUM' | 'HIGH';
   decision: {
-    action: 'HOLD_RECALL' | 'FIX_LISTING' | 'PREPARE_FILING' | 'REVIEW' | 'NO_FLAGS';
+    action: 'HOLD_RECALL' | 'HOLD_CERTIFICATE' | 'FIX_LISTING' | 'PREPARE_FILING' | 'REVIEW' | 'NO_FLAGS';
     next_step: string;
   };
-  omitted?: { documents: string[]; warnings: string[]; claims: string[] };
+  material_change_review?: {
+    status: 'RETEST_OR_RECERTIFY' | 'VERIFY_SCOPE' | 'EVIDENCE_DECLARED';
+    test_scope: 'FINISHED_PRODUCT' | 'AFFECTED_COMPONENT' | 'ASSESS_AFFECTED_RULES' | 'CONFIRM_CERTIFICATE_TYPE';
+    missing: (typeof CHANGE_EVIDENCE)[number][];
+    reference: string;
+  };
+  omitted?: { documents: string[]; warnings: string[]; claims: string[]; material_labels?: number };
   pga_agencies: string[];
   mandatory_documents: MandatoryDocumentItem[];
   channel_listing_warnings: ChannelListingWarning[];
@@ -132,10 +150,12 @@ export interface UsComplianceGuardOutput {
     status: 'MATCHES_FOUND' | 'NO_MATCHES' | 'UNAVAILABLE_TIMEOUT_FALLBACK' | 'SKIPPED';
     matches_count: number | null;
     top_hazards: string[];
-    match_basis: 'UPC' | 'BRAND_MODEL' | 'MODEL_ONLY' | 'CATEGORY_ONLY' | 'NONE' | 'UNKNOWN';
+    match_basis: 'UPC' | 'BRAND_MODEL' | 'BRAND_LOT' | 'MODEL_ONLY' | 'LOT_ONLY' | 'CATEGORY_ONLY' | 'NONE' | 'UNKNOWN';
     recall_numbers: string[];
     partial: boolean;
     checked_at?: string;
+    index_as_of?: string;
+    lot_status?: 'LISTED' | 'OTHER_LOT_LISTED' | 'UNRESOLVED';
   };
   disclaimer: string;
 }
@@ -147,7 +167,7 @@ export const COMPLIANCE_GUARD_SEO_METADATA = {
   priceUsd: 0.12,
   title: '2026 US Product Compliance, CPSC eFiling & Listing Copy Linter (EPA/FDA/FTC/Prop 65)',
   description:
-    'US import and listing triage. Checks CPC/GCC, battery and RF documents, CPSC eFiling by entry route and date (July 8, 2026 standard, January 8, 2027 FTZ withdrawal), missing Full or Reference PGA fields, GTIN, and public CPSC recall candidates by UPC/model/category. Flags EPA, FDA, FTC, UL/FCC and California Prop 65 copy risks. Returns priority action and evidence gaps, never legal clearance.',
+    'US import and listing triage. Checks CPC/GCC, material-change retesting, CPSC eFiling by route and date (July 8, 2026 standard, January 8, 2027 FTZ withdrawal), missing PGA fields and CPSC recalls by GTIN, brand, model and lot. Flags EPA, FDA, FTC, UL/FCC and California Prop 65 claims. Returns priority action and evidence gaps, never legal clearance.',
   tags: [
     'us-compliance',
     'cpsc-efiling',

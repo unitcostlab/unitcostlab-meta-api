@@ -16,6 +16,7 @@ import {
   type ListingComplianceRules,
 } from './listing-linter.js';
 import type { UsComplianceGuardInput, UsComplianceGuardOutput } from './schema.js';
+import { loadRecallSnapshot, RecallIndex } from './recall-index.js';
 
 export interface UsComplianceGuardServiceDeps {
   config: AppConfig;
@@ -73,8 +74,15 @@ function fitResponse(out: UsComplianceGuardOutput): number {
     else if (out.recall_screening.query_value) out.recall_screening.query_value = null;
     else if (exposure.oehha_short_form_warning) exposure.oehha_short_form_warning = null;
     else if (out.recall_screening.top_hazards.length) out.recall_screening.top_hazards = [];
+    else if (exposure.matched_materials.length) {
+      omitted.material_labels = exposure.matched_materials.length;
+      exposure.matched_materials = [];
+      exposure.oehha_rule_note = null;
+    }
     else if (documents.length) omitted.documents.unshift(documents.pop()!.code);
     else if (claims.length) omitted.claims.unshift(claims.pop()!.code);
+    else if (out.cpsc_efiling.summary) out.cpsc_efiling.summary = '';
+    else if (out.disclaimer.length > 20) out.disclaimer = 'Screen only.';
     else throw new Error('Compliance report exceeds response budget. No charge.');
   }
   return bytes;
@@ -84,11 +92,18 @@ export class UsComplianceGuardService {
   private readonly deps: UsComplianceGuardServiceDeps;
   private readonly compiledRules: CompiledComplianceRules;
   private readonly compiledListingRules: CompiledListingComplianceRules;
+  private readonly recallIndex?: RecallIndex;
+
+  get recallEvidence() {
+    return this.recallIndex ? { as_of: this.recallIndex.asOf, indexed_notices: this.recallIndex.count } : null;
+  }
 
   constructor(deps: UsComplianceGuardServiceDeps) {
     this.deps = deps;
     this.compiledRules = compileComplianceRules(deps.complianceRules);
     this.compiledListingRules = compileListingComplianceRules(deps.listingComplianceRules);
+    const snapshot = !deps.recallFetcher && loadRecallSnapshot(deps.config.rulesDir);
+    if (snapshot) this.recallIndex = new RecallIndex(snapshot);
   }
 
   async checkForBilling(input: UsComplianceGuardInput): Promise<UsComplianceGuardExecutionResult> {
@@ -135,6 +150,7 @@ export class UsComplianceGuardService {
       recallCache,
       recallTimeoutMs: config.precisionRecallTimeoutMs,
       recallFetcher,
+      recallIndex: this.recallIndex,
     });
 
     const latencyMs = Math.max(1, Math.round(performance.now() - startMs));

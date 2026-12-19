@@ -1,0 +1,174 @@
+import { z } from 'zod';
+import { domainParts, nameKey, payeeMatch, domainComparison } from './identity.js';
+
+const partyName = z.string().trim().min(2).max(200).refine(v => nameKey(v).length >= 2 && /\p{L}/u.test(v), {
+  message: 'Supply an organization name with at least two meaningful characters.',
+});
+const publicDomain = z.string().trim().min(3).max(253).refine(v => domainParts(v) !== null, {
+  message: 'Provide a registrable public domain. IP literals, local hosts and bare public suffixes are invalid.',
+});
+
+export const EntityDomainConsistencyInputBaseSchema = z.object({
+  claimed_entity_name: partyName,
+  website_domain: publicDomain.optional(),
+  contact_email: z.string().trim().email().max(160).refine(v => !!domainParts(v.split('@')[1], true), {
+    message: 'Contact email must use a registrable public domain.',
+  }).optional(),
+  payee_or_beneficiary_name: partyName.optional(),
+  payee_name: partyName.optional().describe('Legacy alias for payee_or_beneficiary_name.'),
+  previous_verified_payee_name: partyName.optional().describe('Payee in the independently verified vendor record.'),
+  previous_verified_domain: publicDomain.optional().describe('Previously verified vendor domain, independent of the latest message.'),
+  bank_details_changed: z.boolean().optional().describe('Change flag only. Never submit account numbers or banking credentials.'),
+  require_live_evidence: z.boolean().default(false).describe('Bypass cached lookups and return 503 if RDAP age, mail DNS or the requested website check is unavailable.'),
+  claimed_country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/, { message: 'claimed_country must be a 2-letter ISO code' })
+    .optional(),
+  claimed_founded_year: z.number().int().min(1850).max(2030).optional(),
+  claimed_certifications: z.array(z.string().trim().min(1).max(60)).max(10).default([]),
+  include_live_checks: z.boolean().optional().describe('Run public lookups if website_domain is provided. Defaults to true.'),
+  run_live_checks: z.boolean().optional().describe('Legacy alias for include_live_checks.'),
+  include_website_probe: z.boolean().default(true),
+}).strict();
+
+export const EntityDomainConsistencyInputSchema = EntityDomainConsistencyInputBaseSchema.transform(
+  ({ run_live_checks, payee_name, ...v }, ctx) => {
+    if (run_live_checks !== undefined && v.include_live_checks !== undefined && v.include_live_checks !== run_live_checks) {
+      ctx.addIssue({ code: 'custom', path: ['include_live_checks'], message: 'Conflicting run_live_checks value.' });
+    }
+    if (payee_name && v.payee_or_beneficiary_name && nameKey(payee_name) !== nameKey(v.payee_or_beneficiary_name)) {
+      ctx.addIssue({ code: 'custom', path: ['payee_or_beneficiary_name'], message: 'Conflicting payee_name value.' });
+    }
+    return {
+      ...v, include_live_checks: v.include_live_checks ?? run_live_checks ?? true,
+      payee_or_beneficiary_name: v.payee_or_beneficiary_name ?? payee_name,
+    };
+  },
+).superRefine((v, ctx) => {
+  if (v.previous_verified_payee_name && !v.payee_or_beneficiary_name) {
+    ctx.addIssue({ code: 'custom', path: ['payee_or_beneficiary_name'], message: 'Provide the current payee for comparison.' });
+  }
+  if ((v.previous_verified_domain || v.require_live_evidence) && !v.website_domain) {
+    ctx.addIssue({ code: 'custom', path: ['website_domain'], message: 'A current website domain is required.' });
+  }
+  if (v.require_live_evidence && !v.include_live_checks) {
+    ctx.addIssue({ code: 'custom', path: ['include_live_checks'], message: 'Required live checks cannot be disabled.' });
+  }
+  if (v.claimed_founded_year && v.claimed_founded_year > new Date().getUTCFullYear()) {
+    ctx.addIssue({ code: 'custom', path: ['claimed_founded_year'], message: 'Founding year cannot be in the future.' });
+  }
+});
+
+export type EntityDomainConsistencyInput = z.infer<typeof EntityDomainConsistencyInputSchema>;
+
+export interface ConsistencyFinding {
+  code: string;
+  severity: 'INFO' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  category: 'SANCTIONS' | 'PAYMENT' | 'EMAIL' | 'DOMAIN' | 'WEBSITE';
+  summary: string;
+}
+
+export interface EntityDomainConsistencyOutput {
+  meta: {
+    schema_version: '1.0';
+    rules_version: string;
+    sanctions_snapshot_version: string;
+    live_checks_status: 'DISABLED' | 'COMPLETE' | 'PARTIAL' | 'UNAVAILABLE';
+    live_checked_at: string | null;
+    compacted?: boolean;
+    unchecked_claims?: string[];
+    cache_hit: boolean;
+    latency_ms: number;
+  };
+  verdict: 'CONSISTENT_ON_CHECKED_SIGNALS' | 'VERIFY_CONTRADICTIONS' | 'HIGH_RISK_CONTRADICTION' | 'SANCTIONS_BLOCK' | 'INSUFFICIENT_EVIDENCE';
+  risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | 'UNKNOWN';
+  normalized_domain: string | null;
+  payment_review: {
+    action: 'ESCALATE_SANCTIONS' | 'HOLD_AND_CALL_BACK' | 'VERIFY_DOCUMENTS' | 'COLLECT_EVIDENCE' | 'STANDARD_DUAL_CONTROL';
+    payee_match: ReturnType<typeof payeeMatch>;
+    email_alignment: ReturnType<typeof domainComparison>['alignment'];
+    payee_changed: boolean | null;
+    domain_changed: boolean | null;
+    bank_details_changed: boolean | null;
+  };
+  sanctions_check: {
+    status: 'CLEAR_IN_SNAPSHOT' | 'EXACT_HIT' | 'REVIEW_CANDIDATE' | 'LIMITED_COVERAGE' | 'STALE_SNAPSHOT' | 'UNAVAILABLE';
+    synced_at: string;
+    source_dates: { dhs: string | null; ofac: string | null };
+    refresh_required: boolean;
+    exact_parties: string[];
+    review_parties: string[];
+    hit_count: number;
+    matched_lists: string[];
+    top_match: string | null;
+    top_record_id: string | null;
+    matches?: Array<{
+      party: 'ENTITY' | 'PAYEE';
+      list: 'DHS_UFLPA' | 'OFAC_SDN';
+      record_id: string;
+      method: 'EXACT_NAME' | 'EXACT_ALIAS' | 'EXACT_USCC' | 'FUZZY_TOKEN_OVERLAP';
+    }>;
+  };
+  domain_evidence: {
+    checked: boolean;
+    rdap_domain: string | null;
+    shared_host: boolean;
+    dns_domain: string | null;
+    rdap_status: 'OK' | 'NOT_FOUND' | 'UNAVAILABLE' | 'SKIPPED';
+    registration_date: string | null;
+    domain_age_days: number | null;
+    registrar: string | null;
+    dns_status: 'OK' | 'UNAVAILABLE' | 'SKIPPED';
+    has_mx: boolean | null;
+    has_spf: boolean | null;
+    has_dmarc: boolean | null;
+    null_mx: boolean | null;
+    spf_minus_all_only: boolean | null;
+    dmarc_policy: 'none' | 'quarantine' | 'reject' | null;
+  };
+  website_probe: {
+    checked: boolean;
+    status: 'REACHABLE' | 'HTTP_ERROR' | 'UNAVAILABLE' | 'SKIPPED';
+    redirected_off_domain: boolean | null;
+    http_status: number | null;
+    page_title: string | null;
+    entity_mentioned_on_home: boolean | null;
+    copyright_year: number | null;
+  };
+  findings: ConsistencyFinding[];
+  additional_finding_codes?: string[];
+  needs_verification: string[];
+  disclaimer: string;
+}
+
+export const ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA = {
+  mcpName: 'check_entity_domain_consistency',
+  routePath: '/v1/entity-domain-consistency',
+  slug: 'entity-domain-consistency',
+  creditsPerCall: 8,
+  priceUsd: 0.08,
+  title: 'B2B Entity, Payee, Email & Domain Age (RDAP/DNS/Sanctions) Consistency Checker',
+  description:
+    'Before a wire, compare the entity, beneficiary and email domain to verified vendor records. Flag changed payment instructions, lookalikes and listed parties. Combine DHS UFLPA / OFAC SDN organization snapshots, RDAP age, MX/SPF/DMARC and an optional homepage check. Returns payment_review.action and evidence gaps. Use require_live_evidence to reject incomplete live checks. Screening only. Never send bank account numbers.',
+  tags: [
+    'vendor-verification',
+    'counterparty-due-diligence',
+    'rdap-domain-age',
+    'email-domain-check',
+    'payee-mismatch',
+    'ofac-sanctions',
+    'b2b-risk',
+  ],
+  inputExample: {
+    claimed_entity_name: 'Shenzhen BrightCore Precision Co., Ltd.',
+    website_domain: 'brightcore-precision.com',
+    contact_email: 'sales.brightcore@gmail.com',
+    payee_or_beneficiary_name: 'Hong Kong Apex Universal Trading Limited',
+    claimed_country: 'CN',
+    claimed_founded_year: 2009,
+    include_live_checks: false,
+    include_website_probe: false,
+  },
+} as const;

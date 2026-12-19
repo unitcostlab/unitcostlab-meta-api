@@ -1,9 +1,9 @@
 {
   "name": "agent-meta-api",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "type": "module",
-  "description": "UnitCostLab Meta-API Studio — 8 Live Deterministic Trade, Compliance, HR, Promo & Mobile Privacy APIs (One Core, Four Shells: x402 + Apify Standby MCP + Monid + Stripe REST)",
+  "description": "UnitCostLab Meta-API Studio — 12 Live Deterministic Trade, Compliance, DevSecOps & E-Commerce APIs (One Core, Four Shells: x402 + Apify Standby/Dataset MCP + Monid + Stripe REST)",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -17,7 +17,11 @@
     "sync:hts:seed": "tsx scripts/sync-usitc-hts.ts --seed-only",
     "sync:sanctions": "tsx scripts/sync-us-sanctions.ts",
     "sync:cpsc-labs": "tsx scripts/sync-cpsc-labs.ts",
+    "sync:cpsc-recalls": "tsx scripts/sync-cpsc-recalls.ts",
+    "sync:trade-controls": "tsx scripts/sync-trade-controls.ts",
     "sync:adcvd": "tsx scripts/sync-us-adcvd.ts",
+    "matrix:export-apify": "tsx scripts/matrix/export-apify.ts",
+    "matrix:scaffold": "tsx scripts/matrix/scaffold-tool.ts",
     "test": "tsx --test tests/*.test.ts",
     "bench": "tsx tests/bench.ts"
   },
@@ -29,11 +33,16 @@
     "@x402/extensions": "^2.34.0",
     "@x402/hono": "^2.34.0",
     "hono": "^4.13.7",
-    "zod": "^3.25.76"
+    "saxes": "^6.0.0",
+    "spdx-expression-parse": "^4.0.0",
+    "tldts": "^7.6.9",
+    "undici": "^7.30.5",
+    "zod": "^3.25.76",
+    "zod-to-json-schema": "^3.25.2"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
-    "saxes": "^6.0.0",
+    "@types/spdx-expression-parse": "^4.0.0",
     "tsx": "^4.20.0",
     "typescript": "^5.8.3"
   }

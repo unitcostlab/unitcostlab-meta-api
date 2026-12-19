@@ -2,7 +2,7 @@
   "fiscal_year": "FY2027",
   "effective_from": "2026-10-01",
   "effective_to": "2027-09-30",
-  "authority": "CBP Dec. 26-14 (Federal Register) & 19 CFR 24.23 / 24.24",
+  "authority": "FR Doc 2026-15530 & 19 CFR 24.23, 24.24(d)(3)(i), 143.21(a), 143.22",
   "de_minimis": {
     "eligible_cn": false,
     "eligible_hk": false,
@@ -10,12 +10,13 @@
     "suspended_since_cn_hk": "2025-05-02"
   },
   "formal_entry_threshold_usd": 2500,
+  "chapter99_threshold_usd": 250,
   "mpf": {
     "formal_rate": 0.003464,
     "formal_rate_pct": 0.3464,
     "formal_min_usd": 34.58,
     "formal_max_usd": 670.86,
-    "informal_automated_usd": 2.69
+    "informal_automated_usd": 2.77
   },
   "hmf": {
     "ocean_rate": 0.00125,
@@ -49,7 +50,8 @@
       "container_20ft_usd": 2450.0,
       "container_40hc_usd": 3650.0,
       "cbm_per_20ft": 28.0,
-      "cbm_per_40hc": 68.0
+      "cbm_per_40hc": 68.0,
+      "benchmark_payload_kg": 25000
     }
   }
 }

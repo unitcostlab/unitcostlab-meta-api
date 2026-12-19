@@ -1,7 +1,12 @@
+import {
+  EntityDomainDecisionSchema, MaxFobDecisionSchema, OssPackageDecisionSchema, ShopifyDecisionSchema,
+} from '../core/decision-schemas.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { z } from 'zod';
 import { BudgetGuardError } from '../core/cost-guard.js';
 import { logEvent } from '../core/logger.js';
+import { ReleaseDecisionSchema } from '../core/release-gate.js';
 import type { AppRuntime } from '../core/runtime.js';
 import {
   APP_SDK_PRIVACY_DIFF_SEO_METADATA,
@@ -14,6 +19,7 @@ import {
   CertLabVerifyInputSchema,
 } from '../tools/cert-lab-verify/schema.js';
 import {
+  ChinaSupplierAuditInputBaseSchema,
   ChinaSupplierAuditInputSchema,
   SUPPLIER_AUDIT_SEO_METADATA,
 } from '../tools/china-supplier-audit/schema.js';
@@ -24,6 +30,21 @@ import {
 } from '../tools/cn-us-landed-cost/schema.js';
 import { DomainNotFoundError } from '../tools/cn-us-landed-cost/service.js';
 import {
+  ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA,
+  EntityDomainConsistencyInputBaseSchema,
+  EntityDomainConsistencyInputSchema,
+} from '../tools/entity-domain-consistency/schema.js';
+import {
+  MAX_FOB_REVERSE_SEO_METADATA,
+  MaxFobReverseCalcInputBaseSchema,
+  MaxFobReverseCalcInputSchema,
+} from '../tools/max-fob-reverse-calc/schema.js';
+import {
+  OSS_PACKAGE_HEALTH_SEO_METADATA,
+  OssPackageHealthInputBaseSchema,
+  OssPackageHealthInputSchema,
+} from '../tools/oss-package-health-audit/schema.js';
+import {
   PACKAGING_CLIFF_SEO_METADATA,
   PackagingFeeCliffInputBaseSchema,
   PackagingFeeCliffInputSchema,
@@ -33,6 +54,11 @@ import {
   PromoPriceComplianceInputBaseSchema,
   PromoPriceComplianceInputSchema,
 } from '../tools/promo-price-compliance/schema.js';
+import {
+  SHOPIFY_CATALOG_DIFF_SEO_METADATA,
+  ShopifyCatalogDiffInputBaseSchema,
+  ShopifyCatalogDiffInputSchema,
+} from '../tools/shopify-catalog-diff/schema.js';
 import {
   COMPLIANCE_GUARD_SEO_METADATA,
   UsComplianceGuardInputSchema,
@@ -58,8 +84,18 @@ export interface McpToolChargeInfo {
 export interface CreateMcpServerOptions {
   channel?: 'apify' | 'stripe_credit' | 'open_dev';
   discoveryOnly?: boolean;
-  onPreCheckCredits?: (creditsPerCall: number) => void;
+  enabledTools?: ReadonlySet<string>;
+  onPreCheckCredits?: (creditsPerCall: number, toolName: string) => void;
   onPostSuccessCharge?: (info: McpToolChargeInfo) => Promise<void> | void;
+}
+
+export function parseEnabledToolsEnv(raw: string | undefined): Set<string> | undefined {
+  if (!raw || !raw.trim()) return undefined;
+  const parsed = raw
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  return parsed.length > 0 ? new Set(parsed) : undefined;
 }
 
 export class InsufficientCreditsError extends Error {
@@ -71,7 +107,7 @@ export class InsufficientCreditsError extends Error {
 }
 
 /**
- * Builds an MCP server exposing all 8 live UnitCostLab Studio tools with full Tool-SEO metadata.
+ * Builds an MCP server exposing all 12 live UnitCostLab Studio tools with full Tool-SEO metadata.
  * Billing guarantee: `onPostSuccessCharge` runs ONLY after successful calculation;
  * validation errors (400) and upstream/budget errors (503) return isError=true with ZERO charge.
  */
@@ -81,10 +117,11 @@ export function createStudioMcpServer(
 ): McpServer {
   const server = new McpServer({
     name: 'agent-meta-api-studio',
-    version: '1.3.0',
+    version: '1.4.0',
   });
 
   const channel = options.channel ?? 'open_dev';
+  const enabledTools = options.enabledTools ?? parseEnabledToolsEnv(process.env.UNITCOSTLAB_ENABLED_TOOLS);
 
   function registerStudioTool<TInput>(params: {
     name: string;
@@ -92,16 +129,21 @@ export function createStudioMcpServer(
     description: string;
     creditsPerCall: number;
     openWorldHint: boolean;
-    shape: z.ZodRawShape;
+    shape: z.ZodRawShape | z.AnyZodObject;
+    outputSchema?: z.AnyZodObject;
     schema: z.ZodType<TInput, z.ZodTypeDef, unknown>;
     execute: (input: TInput) => Promise<McpToolExecutionSummary> | McpToolExecutionSummary;
   }) {
+    if (enabledTools && !enabledTools.has(params.name)) {
+      return;
+    }
     server.registerTool(
       params.name,
       {
         title: params.title,
         description: params.description,
         inputSchema: params.shape,
+        outputSchema: params.outputSchema,
         annotations: {
           readOnlyHint: true,
           destructiveHint: false,
@@ -109,7 +151,7 @@ export function createStudioMcpServer(
           openWorldHint: params.openWorldHint,
         },
       },
-      async (rawArgs) => {
+      async (rawArgs: unknown): Promise<CallToolResult> => {
         if (options.discoveryOnly) {
           runtime.recordMetric({ status: 401, channel, charged: false });
           return {
@@ -148,10 +190,12 @@ export function createStudioMcpServer(
 
         try {
           if (options.onPreCheckCredits) {
-            options.onPreCheckCredits(params.creditsPerCall);
+            options.onPreCheckCredits(params.creditsPerCall, params.name);
           }
 
           const result = await params.execute(parsed.data);
+          // The SDK checks structuredContent after this handler. Fail before charging too.
+          if (params.outputSchema) params.outputSchema.parse(result.output);
 
           if (options.onPostSuccessCharge) {
             await options.onPostSuccessCharge({
@@ -253,7 +297,8 @@ export function createStudioMcpServer(
     description: TOOL_SEO_METADATA.description,
     creditsPerCall: TOOL_SEO_METADATA.creditsPerCall,
     openWorldHint: true,
-    shape: CnUsLandedCostInputBaseSchema.shape,
+    // Passing just .shape makes the SDK silently strip misspelled price fields.
+    shape: CnUsLandedCostInputBaseSchema,
     schema: CnUsLandedCostInputSchema,
     execute: (data) => runtime.landedCostService.calculate(data),
   });
@@ -289,7 +334,7 @@ export function createStudioMcpServer(
     description: SUPPLIER_AUDIT_SEO_METADATA.description,
     creditsPerCall: SUPPLIER_AUDIT_SEO_METADATA.creditsPerCall,
     openWorldHint: true,
-    shape: ChinaSupplierAuditInputSchema.shape,
+    shape: ChinaSupplierAuditInputBaseSchema.shape,
     schema: ChinaSupplierAuditInputSchema,
     execute: (data) => runtime.supplierAuditService.audit(data),
   });
@@ -306,40 +351,95 @@ export function createStudioMcpServer(
     execute: (data) => runtime.certLabVerifyService.verify(data),
   });
 
-  // #6 US Multi-State Job Posting Pay Transparency & Cross-Channel Drift Checker (1 credit / $0.12)
+  // #6 US Multi-State Job Posting Pay Transparency & Cross-Channel Drift Checker (12 credits / $0.12)
   registerStudioTool({
     name: US_JOB_POSTING_SEO_METADATA.mcpName,
     title: US_JOB_POSTING_SEO_METADATA.title,
     description: US_JOB_POSTING_SEO_METADATA.description,
     creditsPerCall: US_JOB_POSTING_SEO_METADATA.creditsPerCall,
     openWorldHint: false,
-    shape: UsJobPostingComplianceInputBaseSchema.shape,
+    shape: UsJobPostingComplianceInputBaseSchema,
+    outputSchema: ReleaseDecisionSchema,
     schema: UsJobPostingComplianceInputSchema,
     execute: (data) => runtime.jobPostingComplianceService.evaluate(data),
   });
 
-  // #7 EU Omnibus Art. 6a (Aldi Süd C-330/23) & UK/US Promo Price Compliance Calculator (1 credit / $0.12)
+  // #7 EU Omnibus Art. 6a (Aldi Süd C-330/23) & UK/US Promo Price Compliance Calculator (12 credits / $0.12)
   registerStudioTool({
     name: PROMO_PRICE_SEO_METADATA.mcpName,
     title: PROMO_PRICE_SEO_METADATA.title,
     description: PROMO_PRICE_SEO_METADATA.description,
     creditsPerCall: PROMO_PRICE_SEO_METADATA.creditsPerCall,
     openWorldHint: false,
-    shape: PromoPriceComplianceInputBaseSchema.shape,
+    shape: PromoPriceComplianceInputBaseSchema,
+    outputSchema: ReleaseDecisionSchema,
     schema: PromoPriceComplianceInputSchema,
     execute: (data) => runtime.promoPriceComplianceService.evaluate(data),
   });
 
-  // #8 Cross-Platform App Release SDK Privacy Manifest & Store Declaration Diff Auditor (1 credit / $0.12)
+  // #8 Cross-Platform App Release SDK Privacy Manifest & Store Declaration Diff Auditor (12 credits / $0.12)
   registerStudioTool({
     name: APP_SDK_PRIVACY_DIFF_SEO_METADATA.mcpName,
     title: APP_SDK_PRIVACY_DIFF_SEO_METADATA.title,
     description: APP_SDK_PRIVACY_DIFF_SEO_METADATA.description,
     creditsPerCall: APP_SDK_PRIVACY_DIFF_SEO_METADATA.creditsPerCall,
     openWorldHint: false,
-    shape: AppSdkPrivacyDiffInputBaseSchema.shape,
+    shape: AppSdkPrivacyDiffInputBaseSchema,
+    outputSchema: ReleaseDecisionSchema,
     schema: AppSdkPrivacyDiffInputSchema,
     execute: (data) => runtime.appSdkPrivacyDiffService.evaluate(data),
+  });
+
+  // #9 Reverse Target-Margin Max FOB & MOQ Quote Negotiator (3 credits / $0.03)
+  registerStudioTool({
+    name: MAX_FOB_REVERSE_SEO_METADATA.mcpName,
+    title: MAX_FOB_REVERSE_SEO_METADATA.title,
+    description: MAX_FOB_REVERSE_SEO_METADATA.description,
+    creditsPerCall: MAX_FOB_REVERSE_SEO_METADATA.creditsPerCall,
+    openWorldHint: false,
+    shape: MaxFobReverseCalcInputBaseSchema,
+    schema: MaxFobReverseCalcInputSchema,
+    outputSchema: MaxFobDecisionSchema,
+    execute: (data) => runtime.maxFobReverseCalcService.evaluate(data),
+  });
+
+  // #10 B2B Entity, Payee, Email & RDAP/DNS Domain Consistency Checker (8 credits / $0.08)
+  registerStudioTool({
+    name: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.mcpName,
+    title: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.title,
+    description: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.description,
+    creditsPerCall: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.creditsPerCall,
+    openWorldHint: true,
+    shape: EntityDomainConsistencyInputBaseSchema,
+    schema: EntityDomainConsistencyInputSchema,
+    outputSchema: EntityDomainDecisionSchema,
+    execute: (data) => runtime.entityDomainConsistencyService.check(data),
+  });
+
+  // #11 Open-Source Package Health, OSV Vulnerability, OpenSSF & Commercial License Auditor (4 credits / $0.04)
+  registerStudioTool({
+    name: OSS_PACKAGE_HEALTH_SEO_METADATA.mcpName,
+    title: OSS_PACKAGE_HEALTH_SEO_METADATA.title,
+    description: OSS_PACKAGE_HEALTH_SEO_METADATA.description,
+    creditsPerCall: OSS_PACKAGE_HEALTH_SEO_METADATA.creditsPerCall,
+    openWorldHint: true,
+    shape: OssPackageHealthInputBaseSchema,
+    schema: OssPackageHealthInputSchema,
+    outputSchema: OssPackageDecisionSchema,
+    execute: (data) => runtime.ossPackageHealthAuditService.audit(data),
+  });
+
+  // #12 Stateless Shopify Storefront Catalog, Price, Discount & Stockout Diff Engine (5 credits / $0.05)
+  registerStudioTool({
+    name: SHOPIFY_CATALOG_DIFF_SEO_METADATA.mcpName,
+    title: SHOPIFY_CATALOG_DIFF_SEO_METADATA.title,
+    description: SHOPIFY_CATALOG_DIFF_SEO_METADATA.description,
+    creditsPerCall: SHOPIFY_CATALOG_DIFF_SEO_METADATA.creditsPerCall,
+    openWorldHint: true,
+    shape: ShopifyCatalogDiffInputBaseSchema,
+    schema: ShopifyCatalogDiffInputSchema,
+    outputSchema: ShopifyDecisionSchema,
+    execute: (data) => runtime.shopifyCatalogDiffService.diff(data),
   });
 
   return server;

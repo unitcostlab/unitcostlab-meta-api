@@ -1,0 +1,15 @@
+{
+  "actorSpecification": 1,
+  "name": "unitcostlab-devops-software-mcp",
+  "title": "UnitCostLab DevSecOps & Mobile Release CI Gates — 2 Deterministic MCP & API Tools",
+  "description": "App SDK privacy manifests, npm/PyPI OSV vulnerabilities & commercial license checks. Includes check_app_sdk_privacy_diff ($0.12), audit_oss_package_health ($0.04). Runs in Apify Standby MCP (/mcp) and Standard Dataset Run modes with pay-per-event ($0.01/unit) billing and strict zero charge on invalid input or upstream outage.",
+  "version": "1.4",
+  "buildTag": "latest",
+  "usesStandbyMode": true,
+  "webServerMcpPath": "/mcp",
+  "dockerfile": "../../../Dockerfile",
+  "environmentVariables": {
+    "UNITCOSTLAB_MATRIX_GROUP": "devops-software",
+    "UNITCOSTLAB_ENABLED_TOOLS": "check_app_sdk_privacy_diff,audit_oss_package_health"
+  }
+}

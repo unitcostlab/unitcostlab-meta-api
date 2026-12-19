@@ -47,6 +47,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       runtime = createAppRuntime({
         configOverrides: {
           ledgerDbPath: ':memory:',
+          publicBaseUrl: 'https://api.unitcostlab.com',
           x402: {
             enabled: true,
             payTo: '0x2222222222222222222222222222222222222222',
@@ -109,9 +110,11 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       const paymentHeader = res.headers.get('payment-required');
       assert.ok(paymentHeader, 'Expected PAYMENT-REQUIRED header on 402 response');
       const decoded = JSON.parse(Buffer.from(paymentHeader, 'base64').toString('utf8')) as {
+        resource: { url: string };
         accepts?: Array<{ network?: string; amount?: string; payTo?: string }>;
         extensions?: Record<string, unknown>;
       };
+      assert.equal(decoded.resource.url, 'https://api.unitcostlab.com/v1/cn-us-landed-cost');
       assert.equal(decoded.accepts?.[0]?.network, 'eip155:8453');
       assert.equal(decoded.accepts?.[0]?.amount, '120000'); // $0.12 USDC (6 decimals)
       assert.ok(decoded.extensions && 'bazaar' in decoded.extensions, 'Expected Bazaar discovery extension in 402');
@@ -544,6 +547,10 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
           'check_us_job_posting_compliance',
           'check_promo_price_compliance',
           'check_app_sdk_privacy_diff',
+          'calculate_max_fob_reverse',
+          'check_entity_domain_consistency',
+          'audit_oss_package_health',
+          'diff_shopify_catalog',
         ],
       );
 
@@ -774,11 +781,15 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       assert.ok('/v1/us-job-posting-compliance' in oaJson.paths);
       assert.ok('/v1/promo-price-compliance' in oaJson.paths);
       assert.ok('/v1/app-sdk-privacy-diff' in oaJson.paths);
+      assert.ok('/v1/max-fob-reverse-calc' in oaJson.paths);
+      assert.ok('/v1/entity-domain-consistency' in oaJson.paths);
+      assert.ok('/v1/oss-package-health-audit' in oaJson.paths);
+      assert.ok('/v1/shopify-catalog-diff' in oaJson.paths);
 
       const monid = await app.request('/monid-connector.json');
       assert.equal(monid.status, 200);
       const mJson = (await monid.json()) as { endpoints: Array<{ price_usd: number; path: string }> };
-      assert.equal(mJson.endpoints.length, 8);
+      assert.equal(mJson.endpoints.length, 12);
       assert.equal(mJson.endpoints[0]?.price_usd, 0.12);
       assert.equal(mJson.endpoints[0]?.path, '/v1/cn-us-landed-cost');
       assert.equal(mJson.endpoints[3]?.price_usd, 0.24);
@@ -791,6 +802,14 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       assert.equal(mJson.endpoints[6]?.path, '/v1/promo-price-compliance');
       assert.equal(mJson.endpoints[7]?.price_usd, 0.12);
       assert.equal(mJson.endpoints[7]?.path, '/v1/app-sdk-privacy-diff');
+      assert.equal(mJson.endpoints[8]?.price_usd, 0.03);
+      assert.equal(mJson.endpoints[8]?.path, '/v1/max-fob-reverse-calc');
+      assert.equal(mJson.endpoints[9]?.price_usd, 0.08);
+      assert.equal(mJson.endpoints[9]?.path, '/v1/entity-domain-consistency');
+      assert.equal(mJson.endpoints[10]?.price_usd, 0.04);
+      assert.equal(mJson.endpoints[10]?.path, '/v1/oss-package-health-audit');
+      assert.equal(mJson.endpoints[11]?.price_usd, 0.05);
+      assert.equal(mJson.endpoints[11]?.path, '/v1/shopify-catalog-diff');
 
       // Exhaust rate limit (maxHits=8) from a fresh IP
       let saw429 = false;

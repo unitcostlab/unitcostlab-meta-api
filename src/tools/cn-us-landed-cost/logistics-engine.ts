@@ -1,6 +1,7 @@
 import { webCrossborder } from '../../kit/workbench.js';
 import type { CbpFeesRules } from './cbp-engine.js';
 import type { ShippingMode } from './schema.js';
+import { amountCents, usd } from './money.js';
 
 export interface LogisticsEstimate {
   shipping_mode: ShippingMode;
@@ -12,6 +13,8 @@ export interface LogisticsEstimate {
   freight_usd: number | null;
   freight_source: 'user_provided' | 'estimated_benchmark' | 'omitted';
   packaging_optimization_hint: string | null;
+  volume_cbm?: number;
+  containers?: { ft20: number; hc40: number };
 }
 
 function round2(n: number): number {
@@ -33,10 +36,9 @@ export function evaluateLogistics(params: {
   rules: CbpFeesRules;
 }): LogisticsEstimate {
   const { shippingMode, quantity, freightUsd, unitWeightKg, cartonCm, unitsPerCarton, rules } = params;
-  const userFreight = freightUsd !== undefined && freightUsd !== null ? round2(freightUsd) : null;
-
-  const actualTotalKg =
-    unitWeightKg !== undefined ? round2(unitWeightKg * quantity) : null;
+  const userFreight = freightUsd !== undefined && freightUsd !== null ? usd(amountCents(freightUsd)) : null;
+  // A tiny fraction above a billing step still buys the next step.
+  const actualTotalKg = unitWeightKg !== undefined ? unitWeightKg * quantity : null;
 
   const cartons =
     cartonCm && unitsPerCarton
@@ -52,13 +54,13 @@ export function evaluateLogistics(params: {
     let volTotalKg: number | null = null;
     if (cartonCm && cartons > 0) {
       // Real runtime wiring to @website/crossborder DIM weight estimator
-      const perCartonVol = webCrossborder.estimateVolumetricWeightKg({
+      const totalDim = webCrossborder.estimateVolumetricWeightKg({
         lengthCm: cartonCm.length,
         widthCm: cartonCm.width,
-        heightCm: cartonCm.height,
+        heightCm: cartonCm.height * cartons,
         dimDivisor: divisor,
       });
-      volTotalKg = round2(perCartonVol * cartons);
+      volTotalKg = round2(totalDim);
     }
 
     let chargeableKg: number | null = null;
@@ -73,7 +75,7 @@ export function evaluateLogistics(params: {
 
       const estimateForDimensions = (lengthCm: number, widthCm: number, totalHeightCm: number) =>
         webCrossborder.estimateParcelShipping({
-          actualWeightKg: effectiveActualKg,
+          actualWeightKg: Math.max(effectiveActualKg, lengthCm * widthCm * totalHeightCm / divisor),
           lengthCm,
           widthCm,
           heightCm: totalHeightCm,
@@ -116,7 +118,7 @@ export function evaluateLogistics(params: {
             Math.floor((perCartonActual * divisor) / (cartonCm.length * cartonCm.width) + 1e-9),
           );
           if (physTargetHeight < cartonCm.height) {
-            hint = `Volumetric weight (${volTotalKg}kg) exceeds actual weight (${actualTotalKg}kg) under 1:${divisor} divisor. Reducing carton height from ${cartonCm.height}cm to ${physTargetHeight}cm aligns volumetric weight to actual weight; actual freight savings depend on your contracted rate card.`;
+            hint = `Test carton height ${cartonCm.height}cm to ${physTargetHeight}cm. Verify savings against your contracted rate card.`;
           }
         } else if (actualOnlyParcel !== null) {
           const floorChargeableKg = actualOnlyParcel.chargeableKg;
@@ -150,7 +152,7 @@ export function evaluateLogistics(params: {
             if (savedUsd > 0 && currentFee > 0) {
               const savePct = round2((savedUsd / currentFee) * 100);
               const optChargeableKg = round2(optimizedParcel.chargeableKg);
-              hint = `Reducing carton height from ${cartonCm.height}cm to ${targetHeight}cm lowers benchmark chargeable weight from ${chargeableKg}kg to ${optChargeableKg}kg (est. benchmark freight $${currentFee.toFixed(2)} -> $${optimizedFee.toFixed(2)}, saving $${savedUsd.toFixed(2)} / ${savePct.toFixed(2)}%).`;
+              hint = `Height from ${cartonCm.height}cm to ${targetHeight}cm: ${chargeableKg}kg -> ${optChargeableKg}kg, $${currentFee.toFixed(2)} -> $${optimizedFee.toFixed(2)}, save $${savedUsd.toFixed(2)} / ${savePct.toFixed(2)}%.`;
             }
           }
         }
@@ -158,7 +160,7 @@ export function evaluateLogistics(params: {
 
       return {
         shipping_mode: shippingMode,
-        actual_weight_kg: actualTotalKg,
+        actual_weight_kg: actualTotalKg === null ? null : Number(actualTotalKg.toFixed(6)),
         volumetric_weight_kg: volTotalKg,
         chargeable_weight_kg: chargeableKg,
         volumetric_divisor: divisor,
@@ -182,35 +184,44 @@ export function evaluateLogistics(params: {
     };
   }
 
-  // Ocean LCL / FCL (CBM based)
+  // Ocean LCL: charge the greater of cubic metres and metric tonnes (W/M).
+  // FCL: compare box capacity and payload before rounding any measurement.
   const totalCbm =
     cartonCm && cartons > 0
-      ? round2(((cartonCm.length * cartonCm.width * cartonCm.height) / 1_000_000) * cartons)
+      ? (cartonCm.length * cartonCm.width * cartonCm.height * cartons) / 1_000_000
       : null;
 
   const volEquivKg = totalCbm !== null ? round2(totalCbm * 1000) : null;
   let estOcean: number | null = null;
+  let containers: LogisticsEstimate['containers'];
+  let billedKg: number | null = null;
   if (shippingMode === 'ocean_lcl' && totalCbm !== null) {
     const lcl = rules.freight_benchmarks_cn_us.ocean_lcl;
-    const billedCbm = Math.max(lcl.min_cbm, totalCbm);
-    estOcean = round2(billedCbm * lcl.per_cbm_usd + lcl.destination_handling_usd);
-  } else if (shippingMode === 'ocean_fcl') {
+    const billedCbm = Math.max(lcl.min_cbm, totalCbm, (actualTotalKg ?? 0) / 1000);
+    billedKg = round2(billedCbm * 1000);
+    estOcean = usd(amountCents(billedCbm * lcl.per_cbm_usd + lcl.destination_handling_usd));
+  } else if (shippingMode === 'ocean_fcl' && totalCbm !== null) {
     const fcl = rules.freight_benchmarks_cn_us.ocean_fcl;
-    if (totalCbm !== null) {
-      estOcean = totalCbm <= fcl.cbm_per_20ft ? fcl.container_20ft_usd : fcl.container_40hc_usd;
-    } else if (userFreight === null) {
-      estOcean = fcl.container_20ft_usd;
-    }
+    // Same benchmark payload. A 40HC holds more than two 20ft containers
+    // at less than twice the fee. Minimize count, then upgrade only as needed.
+    const count = Math.max(1, Math.ceil(totalCbm / fcl.cbm_per_40hc),
+      Math.ceil((actualTotalKg ?? 0) / fcl.benchmark_payload_kg));
+    const hc40 = Math.max(0, Math.ceil((totalCbm - count * fcl.cbm_per_20ft) /
+      (fcl.cbm_per_40hc - fcl.cbm_per_20ft)));
+    containers = { ft20: count - hc40, hc40 };
+    estOcean = containers.ft20 * fcl.container_20ft_usd + hc40 * fcl.container_40hc_usd;
   }
 
   return {
     shipping_mode: shippingMode,
-    actual_weight_kg: actualTotalKg,
+    actual_weight_kg: actualTotalKg === null ? null : Number(actualTotalKg.toFixed(6)),
+    ...(totalCbm === null ? {} : { volume_cbm: Number(totalCbm.toFixed(6)) }),
+    ...(containers && userFreight === null ? { containers } : {}),
     volumetric_weight_kg: volEquivKg,
-    chargeable_weight_kg:
-      actualTotalKg !== null || volEquivKg !== null ? Math.max(actualTotalKg ?? 0, volEquivKg ?? 0) : null,
+    chargeable_weight_kg: billedKg,
     volumetric_divisor: 1000,
-    is_volumetric_penalized: actualTotalKg !== null && volEquivKg !== null && volEquivKg > actualTotalKg * 1.1,
+    is_volumetric_penalized: billedKg !== null && actualTotalKg !== null &&
+      billedKg > Math.max(actualTotalKg, rules.freight_benchmarks_cn_us.ocean_lcl.min_cbm * 1000),
     freight_usd: userFreight ?? estOcean,
     freight_source: userFreight !== null ? 'user_provided' : estOcean !== null ? 'estimated_benchmark' : 'omitted',
     packaging_optimization_hint: null,

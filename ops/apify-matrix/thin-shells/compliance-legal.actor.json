@@ -1,0 +1,15 @@
+{
+  "actorSpecification": 1,
+  "name": "unitcostlab-compliance-legal-mcp",
+  "title": "UnitCostLab Cross-Border, HR & Retail Compliance — 3 Deterministic MCP & API Tools",
+  "description": "CPSC eFiling, listing copy linting, US pay transparency drift & EU Omnibus pricing. Includes check_us_product_compliance ($0.12), check_us_job_posting_compliance ($0.12), check_promo_price_compliance ($0.12). Runs in Apify Standby MCP (/mcp) and Standard Dataset Run modes with pay-per-event ($0.01/unit) billing and strict zero charge on invalid input or upstream outage.",
+  "version": "1.4",
+  "buildTag": "latest",
+  "usesStandbyMode": true,
+  "webServerMcpPath": "/mcp",
+  "dockerfile": "../../../Dockerfile",
+  "environmentVariables": {
+    "UNITCOSTLAB_MATRIX_GROUP": "compliance-legal",
+    "UNITCOSTLAB_ENABLED_TOOLS": "check_us_product_compliance,check_us_job_posting_compliance,check_promo_price_compliance"
+  }
+}
