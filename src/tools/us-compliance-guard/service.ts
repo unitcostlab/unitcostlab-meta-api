@@ -33,8 +33,52 @@ export interface UsComplianceGuardExecutionResult {
   responseBytes: number;
 }
 
-const DISCLAIMER =
-  'Deterministic compliance screening based on published 2026 CPSC eFiling rules, CBP PGA triggers, and public CPSC SaferProducts recall API; confirm final lab test scopes with an ISO/IEC 17025 accredited laboratory or licensed customs broker.';
+const DISCLAIMER = 'Screening only. Confirm scope, exposure and lots. No clearance.';
+
+// FTS uses prefix OR. An age word, unit or number alone can put a gate, a
+// transformer or an unrelated commodity first. Do not derive a PGA from it.
+function supportedCandidate(query: string, candidate: HtsRecord): boolean {
+  const tokens = (s: string) => new Set((s.toLowerCase().match(/[a-z]{3,}/g) ?? [])
+    .filter(t => !/^(?:for|from|with|and|the|other|age|ages|year|years|young|child|children|adult|kids|not|under|over)$/.test(t))
+    .map(t => t.replace(/ies$/, 'y').replace(/([^s])s$/, '$1')));
+  // Accessories listed after "with" cannot establish the finished good's heading.
+  const terms = tokens(query.split(/\bwith\b/i)[0]!);
+  const matched = tokens(candidate.full_description);
+  const exact = tokens(candidate.description);
+  if (terms.size === 1 && exact.size === 1) return exact.has([...terms][0]!);
+  return [...terms].filter(t => matched.has(t)).length >= 2;
+}
+
+// Keep every finding code, the full counts and the original risk decision. For complex
+// SKUs, return as many detailed rows as fit and identify every code lacking detail.
+function fitResponse(out: UsComplianceGuardOutput): number {
+  const size = () => Buffer.byteLength(JSON.stringify(out));
+  const limit = 3072;
+  let bytes = size();
+  if (bytes <= limit) return bytes;
+  out.resolved_hts.description_short = null;
+  out.recall_screening.top_hazards = out.recall_screening.top_hazards.slice(0, 1);
+  if ((bytes = size()) <= limit) return bytes;
+  const documents = out.mandatory_documents;
+  const claims = out.listing_copy_audit.violations;
+  const warnings = out.channel_listing_warnings;
+  const omitted: NonNullable<typeof out.omitted> = { documents: [], claims: [], warnings: [] };
+  out.omitted = omitted;
+  const exposure = out.listing_copy_audit.prop65_exposure;
+  while ((bytes = size()) > limit) {
+    if (warnings.length > 1) omitted.warnings.unshift(warnings.pop()!.code);
+    else if (documents.length > 1 && documents.length >= claims.length) omitted.documents.unshift(documents.pop()!.code);
+    else if (claims.length > 1) omitted.claims.unshift(claims.pop()!.code);
+    else if (warnings.length) omitted.warnings.unshift(warnings.pop()!.code);
+    else if (out.recall_screening.query_value) out.recall_screening.query_value = null;
+    else if (exposure.oehha_short_form_warning) exposure.oehha_short_form_warning = null;
+    else if (out.recall_screening.top_hazards.length) out.recall_screening.top_hazards = [];
+    else if (documents.length) omitted.documents.unshift(documents.pop()!.code);
+    else if (claims.length) omitted.claims.unshift(claims.pop()!.code);
+    else throw new Error('Compliance report exceeds response budget. No charge.');
+  }
+  return bytes;
+}
 
 export class UsComplianceGuardService {
   private readonly deps: UsComplianceGuardServiceDeps;
@@ -45,6 +89,14 @@ export class UsComplianceGuardService {
     this.deps = deps;
     this.compiledRules = compileComplianceRules(deps.complianceRules);
     this.compiledListingRules = compileListingComplianceRules(deps.listingComplianceRules);
+  }
+
+  async checkForBilling(input: UsComplianceGuardInput): Promise<UsComplianceGuardExecutionResult> {
+    const result = await this.check(input);
+    if (result.output.recall_screening.status === 'UNAVAILABLE_TIMEOUT_FALLBACK') {
+      throw new Error('CPSC recall lookup temporarily unavailable. No charge. Retry later or set include_cpsc_recalls=false for offline screening.');
+    }
+    return result;
   }
 
   async check(input: UsComplianceGuardInput): Promise<UsComplianceGuardExecutionResult> {
@@ -67,7 +119,7 @@ export class UsComplianceGuardService {
       htsSource = 'user_provided';
     } else {
       const candidates = htsStore.searchCandidates(input.product_description, 1);
-      if (candidates.length > 0) {
+      if (candidates[0] && supportedCandidate(input.product_description, candidates[0])) {
         htsRecord = candidates[0]!;
         htsSource = 'fts_inferred';
       }
@@ -81,7 +133,7 @@ export class UsComplianceGuardService {
       htsRecord,
       htsSource,
       recallCache,
-      recallTimeoutMs: config.cpscRecallsTimeoutMs,
+      recallTimeoutMs: config.precisionRecallTimeoutMs,
       recallFetcher,
     });
 
@@ -98,7 +150,7 @@ export class UsComplianceGuardService {
       disclaimer: DISCLAIMER,
     };
 
-    const responseBytes = Buffer.byteLength(JSON.stringify(output), 'utf8');
+    const responseBytes = fitResponse(output);
     return {
       output,
       upstreamCostUsd: 0,

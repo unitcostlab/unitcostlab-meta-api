@@ -1,10 +1,10 @@
 {
   "events": [
     {
-      "eventName": "landed-cost-calc",
-      "eventTitle": "UnitCostLab Sourcing API / MCP Credit (HTTP 200 / MCP Success)",
-      "eventDescription": "Charged strictly after a successful API or MCP call: 1 unit ($0.12) for Landed Cost, Packaging Fee Cliff, or US Compliance Guard; 2 units ($0.24) for China Supplier Audit. Validation errors (400), rate limits (429), and upstream errors (503) are never charged.",
-      "eventPriceUsd": 0.12
+      "eventName": "unitcost-credit",
+      "eventTitle": "UnitCostLab Meta-API / MCP Credit (HTTP 200 / MCP Success)",
+      "eventDescription": "Charged only after a successful API or MCP call. Landed Cost, Packaging Fee Cliff, US Compliance Guard, US Job Posting Pay Transparency, EU/UK/US Promo Price Compliance and App SDK Privacy Diff cost 12 units ($0.12). China Supplier Audit and Cert & Lab Verification cost 24 units ($0.24). Failed requests are never charged.",
+      "eventPriceUsd": 0.01
     }
   ]
 }

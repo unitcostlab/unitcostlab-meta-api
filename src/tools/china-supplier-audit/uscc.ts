@@ -32,7 +32,7 @@ export function verifyChinaUscc(
       registration_authority: null,
       entity_type: null,
       admin_division_code: null,
-      note: 'No 18-digit China USCC supplied; request a business license (营业执照) copy to verify registration identity.',
+      note: 'No mainland USCC provided. Check the registration extract.',
     };
   }
 
@@ -73,7 +73,7 @@ export function verifyChinaUscc(
     entity_type: entityType,
     admin_division_code: adminDiv,
     note: overallValid
-      ? `Valid GB 32100-2015 checksum (${authority} · ${entityType}, division ${adminDiv}). Cross-check live registration status via GSXT before wiring deposits.`
-      : `GB 32100-2015 check failed (expected check char "${expectedCheck ?? 'INVALID_CHAR'}", got "${actualCheck}"); verify the supplier's business license for typos or forgery.`,
+      ? 'GB 32100 structural check only. Verify legal name and status in GSXT.'
+      : 'Invalid GB 32100 character, division or checksum. Obtain a current license.',
   };
 }

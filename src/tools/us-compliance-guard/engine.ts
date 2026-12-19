@@ -2,9 +2,13 @@ import type { BoundedTtlCache } from '../../core/cache.js';
 import type { CpscRecallSummary, PgaTriggerRules } from '../cn-us-landed-cost/compliance-engine.js';
 import type { HtsRecord } from '../cn-us-landed-cost/hts-store.js';
 import {
+  affirmative,
   evaluateListingCopyCompliance,
   type CompiledListingComplianceRules,
 } from './listing-linter.js';
+import { planFiling, prioritize } from './filing.js';
+import { fetchPrecisionCpscRecallsLive, type PrecisionRecallFetcher, type PrecisionRecallSummary } from './recalls.js';
+export { fetchPrecisionCpscRecallsLive, type PrecisionRecallFetcher } from './recalls.js';
 import type {
   ChannelListingWarning,
   ComplianceMaterialFlag,
@@ -26,6 +30,7 @@ export interface ComplianceEfilingRules {
   version: string;
   effective_as_of: string;
   cpsc_efiling_mandatory_date: string;
+  ftz_withdrawal_mandatory_date: string;
   cpsc_efiling_hts_prefixes: string[];
   mandatory_documents: Record<string, ComplianceDocumentTemplate>;
   keyword_triggers: Array<{
@@ -37,12 +42,6 @@ export interface ComplianceEfilingRules {
   }>;
   tcg_collectible_false_positive_pattern: string;
 }
-
-export type PrecisionRecallFetcher = (params: {
-  mode: 'upc' | 'brand_model' | 'category_keyword';
-  query: string;
-  timeoutMs: number;
-}) => Promise<CpscRecallSummary | null>;
 
 export function validateGtinUpc(rawUpc?: string): UsComplianceGuardOutput['upc_validation'] {
   if (!rawUpc) {
@@ -89,47 +88,6 @@ export function validateGtinUpc(rawUpc?: string): UsComplianceGuardOutput['upc_v
   };
 }
 
-export async function fetchPrecisionCpscRecallsLive(params: {
-  mode: 'upc' | 'brand_model' | 'category_keyword';
-  query: string;
-  timeoutMs: number;
-}): Promise<CpscRecallSummary | null> {
-  const queryParam =
-    params.mode === 'upc'
-      ? `UPC=${encodeURIComponent(params.query)}`
-      : params.mode === 'brand_model'
-        ? `ProductModel=${encodeURIComponent(params.query)}`
-        : `ProductName=${encodeURIComponent(params.query)}`;
-
-  const url = `https://www.saferproducts.gov/RestWebServices/Recall?${queryParam}&Format=json`;
-  try {
-    const res = await fetch(url, {
-      headers: { Accept: 'application/json', 'User-Agent': 'agent-meta-api/1.1' },
-      signal: AbortSignal.timeout(params.timeoutMs),
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as unknown;
-    if (!Array.isArray(data)) return null;
-
-    const hazards: string[] = [];
-    for (const item of data.slice(0, 12)) {
-      if (item && typeof item === 'object' && Array.isArray((item as { Hazards?: unknown[] }).Hazards)) {
-        for (const h of (item as { Hazards: Array<{ Name?: string }> }).Hazards) {
-          const name = String(h?.Name ?? '').trim();
-          if (name && !hazards.includes(name)) {
-            hazards.push(name.slice(0, 110));
-            if (hazards.length >= 3) break;
-          }
-        }
-      }
-      if (hazards.length >= 3) break;
-    }
-    return { count: data.length, topHazards: hazards };
-  } catch {
-    return null;
-  }
-}
-
 export interface CompiledComplianceRules {
   raw: ComplianceEfilingRules;
   keywordRegexes: Array<{
@@ -146,7 +104,7 @@ export function compileComplianceRules(raw: ComplianceEfilingRules): CompiledCom
   return {
     raw,
     keywordRegexes: raw.keyword_triggers.map((k) => ({
-      regex: new RegExp(k.pattern, 'i'),
+      regex: new RegExp(k.pattern, 'gi'),
       doc_keys: k.doc_keys,
       severity: k.severity,
       agency: k.agency,
@@ -180,7 +138,7 @@ function deriveCategoryKeyword(desc: string, htsRecord: HtsRecord | null): strin
   if (htsRecord?.hts_digits.startsWith('9503')) return 'toy';
   if (htsRecord?.hts_digits.startsWith('8507')) return 'lithium battery';
   if (htsRecord?.hts_digits.startsWith('7117')) return 'jewelry';
-  const words = lower.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 4);
+  const words = lower.match(/\b[a-z]{4,32}\b/g) ?? [];
   return words.slice(0, 2).join(' ') || 'consumer product';
 }
 
@@ -235,24 +193,23 @@ export async function evaluateUsComplianceGuard(params: {
   };
 
   // 1. Target audience triggers
-  const isPlushOrSoftToy = /plush|stuffed|doll|rattle|teether/i.test(desc) || Boolean(htsRecord?.hts_digits.startsWith('9503'));
+  const ageSensitive = /\b(?:plush|stuffed (?:toy|animal)|doll)s?\b/i.test(desc);
+  const adult = input.target_audience === 'adult_collectible_14plus';
+  let reviewScope = false;
   const isTcgOrCollectible = compiledRules.tcgRegex.test(desc);
 
   if (input.target_audience === 'children_under_12') {
     addDoc('CPC', 'target_audience:children_under_12');
     addDoc('CPSC_EFILING', 'target_audience:children_under_12');
     raiseSeverity('HIGH');
-  } else if (input.target_audience === 'adult_collectible_14plus' && /plush|stuffed|doll/i.test(desc)) {
-    addDoc('CPC', 'cpsc_16cfr1200_plush_age_override');
-    addDoc('CPSC_EFILING', 'cpsc_16cfr1200_plush_age_override');
+  } else if (adult && ageSensitive) {
+    reviewScope = true;
     raiseSeverity('HIGH');
     warnings.push({
       code: 'CPSC_16CFR1200_PLUSH_SUBSTANTIVE_REVIEW',
       severity: 'HIGH',
-      summary:
-        'Plush or stuffed items labeled 14+ frequently fail CPSC 4-factor age determination and are reclassified as children’s toys.',
-      mitigation:
-        'Budget CPSIA + ASTM F963 third-party lab testing and CPC eFiling before shipping to Amazon FBA or US retail.',
+      summary: 'A 14+ label alone cannot establish age grade.',
+      mitigation: 'Review design, labeling, marketing and consumer recognition under 16 CFR 1200.',
     });
   }
 
@@ -276,14 +233,20 @@ export async function evaluateUsComplianceGuard(params: {
 
   // 3. Keyword triggers in product_description
   for (const kw of compiledRules.keywordRegexes) {
-    if (kw.regex.test(desc)) {
-      // Do not falsely require CPC solely from "blind box" or "doll" if adult collectible TCG card without plush
-      for (const key of kw.doc_keys) {
-        if (key === 'CPC' && input.target_audience === 'adult_collectible_14plus' && isTcgOrCollectible && !/plush|stuffed|baby|toddler|kids|children/i.test(desc)) {
-          continue;
-        }
-        addDoc(key, `keyword_match:${kw.agency.toLowerCase()}`);
+    if (affirmative(desc, kw.regex)) {
+      if (kw.doc_keys.includes('CPC') && adult && !affirmative(desc, /\b(?:baby|toddler|kids?|children)\b/gi)) {
+        reviewScope = true;
+        continue;
       }
+      // A magnetic closure alone does not establish a subject magnet product.
+      if (kw.doc_keys.includes('GCC') && !kw.doc_keys.includes('REESES_LAW_16CFR1263')
+          && !input.material_flags.includes('magnets') && !/\b(?:loose|separable|detachable|magnetic (?:balls|tiles))\b/i.test(desc)) {
+        reviewScope = true;
+        agencies.add('CPSC');
+        raiseSeverity('MEDIUM');
+        continue;
+      }
+      for (const key of kw.doc_keys) addDoc(key, 'keyword_match:' + kw.agency.toLowerCase());
       agencies.add(kw.agency);
       raiseSeverity(kw.severity);
       if (kw.note) {
@@ -308,22 +271,24 @@ export async function evaluateUsComplianceGuard(params: {
       }
     }
     htsTriggersCpscEfiling = raw.cpsc_efiling_hts_prefixes.some((p) => digits.startsWith(p));
-    if (htsTriggersCpscEfiling && !docTriggers.has('CPSC_EFILING')) {
-      if (isPlushOrSoftToy && input.target_audience !== 'adult_collectible_14plus') {
-        addDoc('CPSC_EFILING', `hts_prefix:${digits.slice(0, 4)}`);
-      }
-    }
+  }
+
+  if (input.material_flags.includes('magnets') || affirmative(desc, /\b(?:magnets?|magnetic|neodymium)\b/gi)) {
+    warnings.push({
+      code: 'SAFETY_RULE_CPSC',
+      severity: 'MEDIUM',
+      summary: 'Confirm 16 CFR 1262 scope, loose parts and flux.',
+      mitigation: 'Check toy exclusion under 16 CFR 1250 before filing.',
+    });
   }
 
   // 5. Amazon / Marketplace TCG & Adult Collectible False-Positive Toy Trap
-  if (isTcgOrCollectible && input.target_audience !== 'children_under_12') {
+  if (isTcgOrCollectible && input.target_audience !== 'children_under_12' && ['amazon_us', 'tiktok_shop_us'].includes(input.sales_channel)) {
     warnings.push({
       code: 'AMAZON_TCG_FALSE_POSITIVE_CPC_TRAP',
       severity: 'MEDIUM',
-      summary:
-        'US marketplace compliance bots (especially Amazon US & TikTok Shop) frequently auto-flag trading cards, deck boxes, acrylic stands, and anime figures as children’s toys demanding a CPC.',
-      mitigation:
-        'Set catalog minimum age to 14+/168+ months, remove words like "toy/kids/children" from title & bullets, and keep a CPSC 16 CFR Part 1200 age-grading statement ready for listing appeal.',
+      summary: 'Collector items may trigger toy review.',
+      mitigation: 'Keep age-grade evidence. Align claims with actual use.',
     });
     if (maxSeverity === 'LOW') maxSeverity = 'MEDIUM';
   }
@@ -332,8 +297,8 @@ export async function evaluateUsComplianceGuard(params: {
     warnings.push({
       code: 'AMAZON_FBA_HAZMAT_REVIEW',
       severity: 'HIGH',
-      summary: 'Amazon US FBA requires SDS/MSDS + UN38.3 Battery Test Summary approval before creating inbound shipments.',
-      mitigation: 'Upload compliant UN38.3 summary and watt-hour rating via Seller Central Dangerous Goods classification tool.',
+      summary: 'Check dangerous goods classification.',
+      mitigation: 'Prepare UN 38.3, watt-hours and any requested SDS.',
     });
   }
 
@@ -341,30 +306,21 @@ export async function evaluateUsComplianceGuard(params: {
     warnings.push({
       code: 'TIKTOK_SHOP_US_PRE_LISTING_GATE',
       severity: 'HIGH',
-      summary: 'TikTok Shop US enforces upfront document upload for children’s products (CPC) and cosmetics (MoCRA) prior to listing activation.',
-      mitigation: 'Prepare ISO/IEC 17025 lab report and US Responsible Person contact before SKU creation.',
+      summary: 'Check category-specific listing evidence.',
+      mitigation: 'Confirm required documents with Seller Center.',
     });
   }
 
-  // 6. CPSC eFiling 2026-07-08 determination
-  const hasHardCpscDoc =
-    docTriggers.has('CPC') ||
-    docTriggers.has('GCC') ||
-    docTriggers.has('REESES_LAW_16CFR1263') ||
-    docTriggers.has('CPSC_EFILING');
-
-  const cpscEfilingStatus: UsComplianceGuardOutput['cpsc_efiling']['status'] = hasHardCpscDoc
-    ? 'REQUIRED_SINCE_2026_07_08'
-    : htsTriggersCpscEfiling
-      ? 'LIKELY_REQUIRED_VERIFY_AGE'
-      : 'NOT_TRIGGERED';
-
-  const cpscEfilingSummary =
-    cpscEfilingStatus === 'REQUIRED_SINCE_2026_07_08'
-      ? `Mandatory since ${raw.cpsc_efiling_mandatory_date}: upload CPC/GCC certificate data to the CPSC Product Registry and submit a CBP PGA Message Set at US customs entry.`
-      : cpscEfilingStatus === 'LIKELY_REQUIRED_VERIFY_AGE'
-        ? `HTS heading ${htsRecord?.hts_digits.slice(0, 4)} is monitored under the ${raw.cpsc_efiling_mandatory_date} CPSC eFiling rule; verify whether product is children's/regulated consumer merchandise or document non-applicability.`
-        : 'No CPSC consumer safety rule or regulated HTS prefix triggered mandatory CPSC eFiling for this input.';
+  // One finished product needs a CPC or a GCC, never both for the same age scope.
+  if (docTriggers.has('CPC')) docTriggers.delete('GCC');
+  const certificate = docTriggers.has('CPC') || docTriggers.has('GCC');
+  const filing = planFiling(input, raw, certificate, htsTriggersCpscEfiling || reviewScope);
+  if (!filing.filing_method) {
+    docTriggers.delete('CPSC_EFILING');
+    agencies.delete('CBP');
+  }
+  if (filing.filing_method === 'registry') agencies.delete('CBP');
+  if (filing.status === 'LIKELY_REQUIRED_VERIFY_AGE') raiseSeverity('MEDIUM');
 
   // 6b. T2 Listing Copy Compliance Linter (EPA FIFRA, FDA Claims, FTC/UL/FCC Misuse, CA Prop 65)
   const listingCopyAudit = evaluateListingCopyCompliance({
@@ -400,87 +356,63 @@ export async function evaluateUsComplianceGuard(params: {
     mandatoryDocuments.push({
       code: tpl.code,
       name: tpl.name,
-      agency: tpl.agency,
-      efiling_required: tpl.efiling_required,
+      agency: docKey === 'CPSC_EFILING' && filing.filing_method === 'registry' ? 'CPSC' : tpl.agency,
+      efiling_required: tpl.efiling_required && filing.filing_method !== null,
       estimated_lab_cost_usd: tpl.estimated_lab_cost_usd,
-      summary: tpl.summary,
+      summary: docKey === 'CPSC_EFILING' ? filing.summary : tpl.summary,
       triggered_by: Array.from(triggers),
     });
   }
 
   // 8. UPC validation
   const upcValidation = validateGtinUpc(input.upc);
-  if (upcValidation.provided && upcValidation.check_digit_valid === false) {
+  if (upcValidation.provided && upcValidation.check_digit_valid !== true) {
     warnings.push({
       code: 'INVALID_GTIN_CHECK_DIGIT',
       severity: 'MEDIUM',
-      summary: `Provided UPC/GTIN "${upcValidation.normalized_upc}" failed GS1 Mod-10 check digit validation.`,
-      mitigation: 'Verify the barcode against your GS1 prefix before printing packaging or creating Amazon ASINs.',
+      summary: 'Invalid GTIN length or check digit.',
+      mitigation: 'Check GS1 barcode before printing. Recall lookup excludes this code.',
     });
     if (maxSeverity === 'LOW') maxSeverity = 'MEDIUM';
   }
 
-  // 9. Multi-signal CPSC recall lookup ($0, bounded cache + 3-min negative cache)
-  let recallScreening: UsComplianceGuardOutput['recall_screening'];
-  if (!input.include_cpsc_recalls) {
+  // 9. Cache hits depend on every identity signal used by the official cross-check.
+  let recallScreening: UsComplianceGuardOutput['recall_screening'] = {
+    queried: false, query_mode: 'skipped', query_value: null, status: 'SKIPPED',
+    matches_count: null, top_hazards: [], match_basis: 'UNKNOWN', recall_numbers: [], partial: false,
+  };
+  if (input.include_cpsc_recalls) {
+    const category = deriveCategoryKeyword(desc, htsRecord);
+    const mode = upcValidation.check_digit_valid ? 'upc' : input.model ? 'brand_model' : 'category_keyword';
+    const query = mode === 'upc' ? input.upc! : mode === 'brand_model' ? input.model! : category;
+    const cacheKey = JSON.stringify(['cpsc-v3', mode, query, input.brand, input.model, category]);
+    let summary: PrecisionRecallSummary | null = recallCache.get(cacheKey) ?? null;
+    if (!summary) {
+      summary = await recallFetcher({
+        mode, query, category, brand: input.brand, model: input.model, timeoutMs: recallTimeoutMs,
+      });
+      // Injected providers must meet the same completeness standard as the live source.
+      if (summary?.count != null && (
+        !Number.isSafeInteger(summary.count) || summary.count < 0 ||
+        (summary.partial && (summary.count === 0 || !['UPC', 'BRAND_MODEL'].includes(summary.basis ?? '')))
+      )) summary = null;
+      if (summary?.count != null) summary = { ...summary, checkedAt: new Date().toISOString() };
+      const transient = summary?.count == null || summary.partial;
+      recallCache.set(cacheKey, summary ?? { count: null, topHazards: [] }, transient ? 180_000 : undefined);
+    }
+    const count = summary?.count ?? null;
+    const basis = count == null ? 'UNKNOWN' : count === 0 ? 'NONE' : summary?.basis ??
+      (mode === 'upc' ? 'UPC' : mode === 'brand_model' ? input.brand ? 'BRAND_MODEL' : 'MODEL_ONLY' : 'CATEGORY_ONLY');
+    if (basis === 'UPC' || basis === 'BRAND_MODEL') raiseSeverity('HIGH');
+    else if (count !== 0 || summary?.partial) raiseSeverity('MEDIUM');
     recallScreening = {
-      queried: false,
-      query_mode: 'skipped',
-      query_value: null,
-      status: 'SKIPPED',
-      matches_count: null,
-      top_hazards: [],
+      queried: true, query_mode: mode, query_value: query,
+      status: count === null ? 'UNAVAILABLE_TIMEOUT_FALLBACK' : count > 0 ? 'MATCHES_FOUND' : 'NO_MATCHES',
+      matches_count: count, top_hazards: summary?.topHazards.slice(0, 3) ?? [],
+      match_basis: basis, recall_numbers: summary?.numbers?.slice(0, 3) ?? [],
+      partial: count === null || !!summary?.partial,
+      checked_at: summary?.checkedAt,
     };
-  } else {
-    const mode: 'upc' | 'brand_model' | 'category_keyword' = input.upc
-      ? 'upc'
-      : input.model
-        ? 'brand_model'
-        : 'category_keyword';
-    const queryValue =
-      mode === 'upc'
-        ? input.upc!
-        : mode === 'brand_model'
-          ? input.brand
-            ? `${input.brand} ${input.model}`
-            : input.model!
-          : deriveCategoryKeyword(desc, htsRecord);
-
-    const cacheKey = `v2|${mode}|${queryValue.toLowerCase()}`;
-    const cached = recallCache.get(cacheKey);
-    let summary: CpscRecallSummary | null = cached ?? null;
-
-    if (!cached) {
-      summary = await recallFetcher({ mode, query: queryValue, timeoutMs: recallTimeoutMs });
-      if (summary) {
-        recallCache.set(cacheKey, summary);
-      } else {
-        recallCache.set(cacheKey, { count: null, topHazards: [] }, 180_000);
-      }
-    }
-
-    if (!summary || summary.count === null) {
-      recallScreening = {
-        queried: true,
-        query_mode: mode,
-        query_value: queryValue,
-        status: 'UNAVAILABLE_TIMEOUT_FALLBACK',
-        matches_count: null,
-        top_hazards: [],
-      };
-    } else {
-      if (summary.count > 0 && mode !== 'category_keyword') {
-        raiseSeverity('HIGH');
-      }
-      recallScreening = {
-        queried: true,
-        query_mode: mode,
-        query_value: queryValue,
-        status: summary.count > 0 ? 'MATCHES_FOUND' : 'NO_MATCHES',
-        matches_count: summary.count,
-        top_hazards: summary.topHazards,
-      };
-    }
   }
 
   return {
@@ -490,12 +422,8 @@ export async function evaluateUsComplianceGuard(params: {
       source: htsSource,
       description_short: htsRecord ? htsRecord.description.slice(0, 120) : null,
     },
-    cpsc_efiling: {
-      mandatory_effective_date: raw.cpsc_efiling_mandatory_date,
-      status: cpscEfilingStatus,
-      cbp_pga_message_set_required: cpscEfilingStatus === 'REQUIRED_SINCE_2026_07_08',
-      summary: cpscEfilingSummary,
-    },
+    cpsc_efiling: filing,
+    decision: prioritize(recallScreening, listingCopyAudit, filing, maxSeverity),
     risk_level: maxSeverity,
     pga_agencies: Array.from(agencies),
     mandatory_documents: mandatoryDocuments,

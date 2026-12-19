@@ -1,0 +1,235 @@
+import { z } from 'zod';
+import type { CpscResult } from './cpsc-labs.js';
+
+export const CERT_PRODUCT_SCOPES = [
+  'end_product',
+  'battery_cell_only',
+  'power_adapter_only',
+  'component_subassembly',
+] as const;
+export type CertProductScope = (typeof CERT_PRODUCT_SCOPES)[number];
+
+export const CERT_CLAIM_TYPES = ['test_report_only', 'certification_mark_listing', 'unknown'] as const;
+export type CertClaimType = (typeof CERT_CLAIM_TYPES)[number];
+
+export const FCC_AUTH_TYPES = ['fcc_id', 'fcc_sdoc', 'unknown'] as const;
+export type FccAuthType = (typeof FCC_AUTH_TYPES)[number];
+
+export const CERT_MARKETPLACES = ['amazon_us', 'amazon_uk', 'tiktok_shop_us', 'us_customs_cbp'] as const;
+export type CertMarketplace = (typeof CERT_MARKETPLACES)[number];
+
+export const CertLabVerifyInputBaseSchema = z.object({
+  product_type: z.string().trim().min(2).max(200),
+  product_model: z.string().trim().min(2).max(80).optional().describe('Exact model to look for in the FDA device or trade name.'),
+  fda_product_code: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/).optional(),
+  product_scope: z.enum(CERT_PRODUCT_SCOPES).default('end_product'),
+  has_wireless_rf: z.boolean().default(false),
+  claim_type: z.enum(CERT_CLAIM_TYPES).default('unknown'),
+  fcc_id: z.string().trim().min(3).max(40).optional(),
+  fcc_authorization_type: z.enum(FCC_AUTH_TYPES).default('unknown'),
+  ul_file_number: z.string().trim().min(3).max(30).optional(),
+  ul_standard: z.string().trim().min(2).max(40).optional(),
+  fda_registration_number: z
+    .string()
+    .trim()
+    .regex(/^\d{7,12}$/, { message: 'fda_registration_number must be a 7-12 digit FDA Establishment Registration / FEI number' })
+    .optional(),
+  fda_510k_number: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^(?:K|DEN|P|BK)\d{6}$/, { message: 'fda_510k_number must match K/DEN/P/BK + 6 digits (e.g. K193632)' })
+    .optional(),
+  cpsc_lab_id: z
+    .string()
+    .trim()
+    .regex(/^\d{4,5}$/, { message: 'cpsc_lab_id must be a 4-5 digit official CPSC Accepted Lab ID' })
+    .optional(),
+  cpsc_scopes: z.array(z.string().trim().min(2).max(48)).min(1).max(8).optional()
+    .describe('CPSC scope references in order, e.g. ASTM F963-23 4.27 or 16 CFR 1501. An edition alone cannot prove coverage.'),
+  lab_name: z.string().trim().min(2).max(160).optional(),
+  lab_country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/, { message: 'lab_country must be a 2-letter ISO code (e.g. CN, US, HK, DE)' })
+    .optional(),
+  lab_accreditations: z.array(z.string().trim().min(1).max(40)).max(8).default([]),
+  certificate_holder_name: z.string().trim().min(2).max(200).optional(),
+  listing_manufacturer_name: z.string().trim().min(2).max(200).optional(),
+  target_marketplace: z.enum(CERT_MARKETPLACES).default('amazon_us'),
+  include_live_fda_lookup: z.boolean().default(true),
+});
+
+export const CertLabVerifyInputSchema = CertLabVerifyInputBaseSchema.superRefine((val, ctx) => {
+  if (val.cpsc_scopes && !val.cpsc_lab_id) {
+    ctx.addIssue({ code: 'custom', path: ['cpsc_lab_id'], message: 'cpsc_scopes requires cpsc_lab_id.' });
+  }
+  if ((val.fda_product_code || val.product_model) && !val.fda_510k_number) {
+    ctx.addIssue({ code: 'custom', path: ['fda_510k_number'], message: 'FDA product code and model checks require a premarket number.' });
+  }
+  const hasAnyEvidence = Boolean(
+    val.fcc_id ||
+      val.fcc_authorization_type !== 'unknown' ||
+      val.ul_file_number ||
+      val.ul_standard ||
+      val.fda_registration_number ||
+      val.fda_510k_number ||
+      val.cpsc_lab_id ||
+      val.lab_name ||
+      val.certificate_holder_name,
+  );
+  if (!hasAnyEvidence) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['fcc_id'],
+      message:
+        'Provide at least one certificate or lab signal (fcc_id, ul_file_number, ul_standard, fda_registration_number, fda_510k_number, cpsc_lab_id, lab_name, or certificate_holder_name).',
+    });
+  }
+});
+
+export type CertLabVerifyInput = z.infer<typeof CertLabVerifyInputSchema>;
+
+export interface FdaLiveVerificationBlock {
+  queried: boolean;
+  registration_status:
+    | 'VERIFIED_ACTIVE'
+    | 'VERIFIED_INACTIVE_OR_EXPIRED'
+    | 'STATUS_UNCONFIRMED'
+    | 'NOT_FOUND_IN_OPENFDA'
+    | 'UPSTREAM_TIMEOUT_UNVERIFIED'
+    | 'NOT_REQUESTED';
+  k510_status:
+    | 'VERIFIED_CLEARED'
+    | 'VERIFIED_OTHER_DECISION'
+    | 'DE_NOVO_GRANTED'
+    | 'PMA_APPROVED'
+    | 'NOT_FOUND_IN_OPENFDA'
+    | 'UPSTREAM_TIMEOUT_UNVERIFIED'
+    | 'NOT_REQUESTED';
+  registered_firm_name: string | null;
+  registered_country: string | null;
+  reg_expiry_year: string | null;
+  establishment_types: string[];
+  has_us_agent: boolean | null;
+  listed_products_sample: string[];
+  k510_applicant: string | null;
+  k510_device_name: string | null;
+  k510_decision_date: string | null;
+  decision_code?: string | null;
+  product_code?: string | null;
+  registration_link?: 'LINKED' | 'NOT_LISTED';
+  product_code_check?: 'MATCH' | 'MISMATCH' | 'UNCONFIRMED';
+  model_check?: 'IN_DEVICE_NAME' | 'UNCONFIRMED';
+  approval_misrepresentation_note: string | null;
+}
+
+export interface UlVerificationBlock {
+  checked: boolean;
+  status:
+    | 'SCOPE_MISMATCH_DETECTED'
+    | 'MARK_MISUSE_RISK'
+    | 'FORMAT_INVALID'
+    | 'FORMAT_AND_SCOPE_OK_PORTAL_MANUAL_VERIFY'
+    | 'NOT_REQUESTED';
+  file_number_valid_format: boolean | null;
+  scope_mismatch_code: string | null;
+  required_end_product_standards: string[];
+  summary: string;
+}
+
+export interface FccVerificationBlock {
+  checked: boolean;
+  status:
+    | 'COVERED_LIST_OR_BAD_LAB_BLOCK'
+    | 'SDOC_VS_FCC_ID_SCOPE_VIOLATION'
+    | 'FORMAT_INVALID'
+    | 'FORMAT_OK_EAS_MANUAL_VERIFY'
+    | 'NOT_REQUESTED';
+  fcc_id_valid_format: boolean | null;
+  grantee_code: string | null;
+  covered_list_hit: boolean;
+  china_lab_scrutiny_triggered: boolean;
+  summary: string;
+}
+
+export interface LabAndMismatchBlock {
+  cpsc?: CpscResult;
+  cpsc_lab_id_valid_format: boolean | null;
+  recognized_global_tic_lab: boolean | null;
+  cnas_marketplace_rejection_risk: 'LOW' | 'MEDIUM' | 'HIGH';
+  manufacturer_mismatch: {
+    evaluated: boolean;
+    mismatch_detected: boolean;
+    token_overlap_score: number | null;
+    compared_entities: string[];
+    note: string;
+  };
+  sanctions_cross_check: {
+    status: 'SANCTIONED_MATCH_FOUND' | 'REVIEW_CANDIDATE' | 'CLEAR_IN_SNAPSHOT' | 'NOT_EVALUATED';
+    matched_entities: string[];
+  };
+}
+
+export interface CertLabVerifyOutput {
+  meta: {
+    schema_version: '1.0';
+    rules_version: string;
+    data_as_of: string;
+    live_fda_cache_hit: boolean;
+    compacted?: boolean;
+    latency_ms: number;
+  };
+  risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  verdict:
+    | 'CRITICAL_FRAUD_OR_RESTRICTED_ENTITY'
+    | 'HIGH_RISK_SCOPE_OR_MISMATCH'
+    | 'MANUAL_VERIFY_REQUIRED'
+    | 'VERIFIED_LOW_RISK';
+  fda_verification: FdaLiveVerificationBlock;
+  ul_verification: UlVerificationBlock;
+  fcc_verification: FccVerificationBlock;
+  lab_and_entity_audit: LabAndMismatchBlock;
+  red_flags: string[];
+  actionable_checklist: string[];
+  evidence_sources: string[];
+  manual_verification_links: Record<string, string>;
+  disclaimer: string;
+}
+
+export const CERT_LAB_VERIFY_SEO_METADATA = {
+  mcpName: 'verify_product_cert_and_lab',
+  routePath: '/v1/cert-lab-verify',
+  creditsPerCall: 24,
+  priceUsd: 0.24,
+  title: 'UL / FCC / FDA / CPSC Product Certificate & Testing Lab Fraud Verification API',
+  description:
+    'Before paying a supplier, compare device registration or FEI with 510(k), De Novo or original PMA records, applicant, product code and model in openFDA. BK numbers require manual CBER review. Check a CPSC lab ID and branch against dated acceptance records by exact testing scope (zero-based indices into cpsc_scopes). Flag component vs finished-product UL claims, FCC ID/SDoC issues, manufacturer conflicts and DHS/OFAC name matches. UL and FCC require manual portal confirmation. A public record cannot authenticate a report.',
+  tags: [
+    'certificate-verification',
+    'fda-510k',
+    'openfda',
+    'fcc-id',
+    'fcc-covered-list',
+    'ul-2056',
+    'cpsc-lab',
+    'amazon-compliance',
+    'supply-chain-fraud',
+  ],
+  inputExample: {
+    product_type: '10000mAh portable lithium power bank with Bluetooth tracker',
+    product_scope: 'end_product',
+    has_wireless_rf: true,
+    claim_type: 'certification_mark_listing',
+    fcc_authorization_type: 'fcc_sdoc',
+    ul_standard: 'UL 1642',
+    lab_name: 'Shenzhen Huatongwei Testing Lab',
+    lab_country: 'CN',
+    lab_accreditations: ['CNAS'],
+    certificate_holder_name: 'Dongguan Xinyuan Energy Co., Ltd.',
+    listing_manufacturer_name: 'ApexVolt USA Brand LLC',
+    target_marketplace: 'amazon_us',
+    include_live_fda_lookup: false,
+  },
+} as const;

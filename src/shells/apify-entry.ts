@@ -17,7 +17,7 @@ export interface ApifyChargePayload {
 /**
  * Lightweight Apify Pay-Per-Event (PPE) charging client using Apify's official v2 Run Charge REST endpoint.
  * Runs ONLY after HTTP 200 / MCP tool success. Never charges on 400/429/503.
- * Supports count=1 ($0.12) for #1/#2/#3 and count=2 ($0.24) for #4 supplier audit.
+ * Each unitcost-credit event unit is worth $0.01. Use the tool’s declared credit count.
  */
 export function createApifyPpeCharger(): ((payload: ApifyChargePayload) => Promise<void>) | undefined {
   const token = process.env.APIFY_TOKEN?.trim();

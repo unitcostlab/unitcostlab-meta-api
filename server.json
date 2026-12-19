@@ -1,14 +1,14 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.unitcostlab.api/cn-us-landed-cost",
-  "title": "UnitCostLab CN-US Tariff, FBA Cliff, Compliance & Supplier Audit MCP",
-  "description": "4 deterministic CN-US sourcing tools: 2026 tariffs, FBA/UPS cliffs, CPSC eFiling & UFLPA audit.",
+  "title": "UnitCostLab Meta-API Studio — 8 Deterministic Compliance, Trade & DevOps Tools",
+  "description": "8 deterministic APIs: US tariffs, FBA cliffs, CPSC, UFLPA, openFDA, US pay, EU Omnibus, App SDK.",
   "websiteUrl": "https://api.unitcostlab.com",
   "repository": {
     "url": "https://github.com/unitcostlab/unitcostlab-meta-api",
     "source": "github"
   },
-  "version": "1.1.0",
+  "version": "1.3.0",
   "remotes": [
     {
       "type": "streamable-http",

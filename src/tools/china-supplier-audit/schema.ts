@@ -1,8 +1,16 @@
 import { z } from 'zod';
 
+const organization = z.string().trim().min(2).max(200)
+  .regex(/[\p{L}\p{N}].*[\p{L}\p{N}]/u, 'Supply a legal entity name')
+  .refine(name => /\p{L}/u.test(name) && !/[\p{Cc}@]/u.test(name), 'Use an organization name only');
+
 export const ChinaSupplierAuditInputSchema = z.object({
-  supplier_name: z.string().trim().min(2).max(200),
-  supplier_name_en: z.string().trim().min(2).max(200).optional(),
+  supplier_name: organization,
+  supplier_name_en: organization.optional(),
+  beneficiary_name: organization.optional().describe('Corporate payee on bank instructions. Never send account numbers.'),
+  exporter_name: organization.optional().describe('Exporter or shipper on the invoice or bill of lading.'),
+  manufacturer_name: organization.optional().describe('Plant operator on the test report or audit.'),
+  include_trade_signals: z.boolean().default(false).describe('Opt in to share the supplier name only with Monid/Tendata for company and customs-line counts. Requires a configured gateway.'),
   uscc: z
     .string()
     .trim()
@@ -18,6 +26,13 @@ export const ChinaSupplierAuditInputSchema = z.object({
 });
 
 export type ChinaSupplierAuditInput = z.infer<typeof ChinaSupplierAuditInputSchema>;
+export type Party = 'supplier' | 'beneficiary' | 'exporter' | 'manufacturer';
+export interface TradeSignals {
+  year: number;
+  company_candidates: number;
+  us_import_lines: number;
+  name_match_in_sample: boolean;
+}
 
 export interface SanctionsHit {
   id: string;
@@ -25,7 +40,8 @@ export interface SanctionsHit {
   matched_name: string;
   program: string;
   effective_date: string | null;
-  match_type: 'EXACT_NAME' | 'EXACT_ALIAS' | 'FUZZY_TOKEN_OVERLAP';
+  match_type: 'EXACT_NAME' | 'EXACT_ALIAS' | 'EXACT_USCC' | 'FUZZY_TOKEN_OVERLAP';
+  party?: Party;
   match_score: number;
   remarks_short: string;
 }
@@ -46,6 +62,8 @@ export interface ChinaSupplierAuditOutput {
     rules_version: string;
     sanctions_snapshot_version: string;
     sanctions_records_screened: number;
+    data_as_of: { dhs: string | null; ofac: string | null; synced: string };
+    compacted?: boolean;
     latency_ms: number;
   };
   risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
@@ -55,12 +73,20 @@ export interface ChinaSupplierAuditOutput {
     | 'PROCEED_WITH_R13_VERIFICATION'
     | 'LOW_RISK_VERIFIED_SIGNALS';
   sanctions_screening: {
-    status: 'SANCTIONED_MATCH_FOUND' | 'CLEAR_IN_SNAPSHOT';
+    status: 'SANCTIONED_MATCH_FOUND' | 'POSSIBLE_MATCH_REVIEW' | 'CLEAR_IN_SNAPSHOT' | 'LIMITED_COVERAGE';
+    review_parties: Party[];
+    exact_parties: Party[];
+    refresh_required: boolean;
     uflpa_hit: boolean;
     ofac_sdn_hit: boolean;
     hits: SanctionsHit[];
     screened_queries: string[];
     note: string;
+  };
+  payment_review: {
+    action: 'STOP' | 'HOLD' | 'VERIFY_BEFORE_PAYMENT';
+    different_names: Party[];
+    next_step: string;
   };
   uscc_verification: UsccVerificationResult;
   entity_profile: {
@@ -76,7 +102,8 @@ export interface ChinaSupplierAuditOutput {
     };
   };
   export_verification: {
-    status: 'sanctioned_block' | 'verified_direct_exporter' | 'inconclusive_proxy_export_likely';
+    status: 'sanctioned_block' | 'identity_review_pending' | 'verified_direct_exporter' | 'reported_unverified' | 'inconclusive_proxy_export_likely';
+    trade_signals?: TradeSignals;
     export_records_source: 'caller_provided' | 'external_trade_api' | 'not_connected_zero_fabrication';
     direct_us_bol_count: number | null;
     proxy_export_likelihood: 'HIGH' | 'MEDIUM' | 'LOW' | 'NOT_APPLICABLE';
@@ -91,11 +118,11 @@ export interface ChinaSupplierAuditOutput {
 export const SUPPLIER_AUDIT_SEO_METADATA = {
   mcpName: 'audit_china_supplier',
   routePath: '/v1/china-supplier-audit',
-  creditsPerCall: 2,
+  creditsPerCall: 24,
   priceUsd: 0.24,
   title: 'China Supplier Due Diligence, DHS UFLPA / OFAC Sanctions & R13 Proxy-Export Audit',
   description:
-    'Instant pre-PO China & Hong Kong supplier screening: <5ms live screening against official U.S. DHS UFLPA Entity List & U.S. Treasury OFAC SDN sanctions snapshots, GB 32100-2015 18-digit USCC checksum & entity-type verification, factory vs. trading company signal scoring across 14 China industrial belts, and the R13 proxy-export anti-false-negative protocol (preventing false rejection of genuine factories exporting via licensed agents). Zero fabricated customs records.',
+    'Before a China/HK deposit, compare the seller, corporate payee, exporter and factory. Screen DHS UFLPA and OFAC SDN organization snapshots by name, aliases and available USCCs. Separate exact hits from review candidates, check GB 32100, 14 industrial belts and R13 proxy exports. Returns payment_review and evidence gaps. Optional Monid/Tendata counts are signals only. No registry or payment clearance.',
   tags: [
     'china-sourcing',
     'supplier-due-diligence',

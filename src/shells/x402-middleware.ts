@@ -4,19 +4,31 @@ import { bazaarResourceServerExtension, declareDiscoveryExtension } from '@x402/
 import { paymentMiddleware, x402ResourceServer } from '@x402/hono';
 import type { MiddlewareHandler } from 'hono';
 import type { AppConfig } from '../config.js';
+import { APP_SDK_PRIVACY_DIFF_SEO_METADATA } from '../tools/app-sdk-privacy-diff/schema.js';
+import { CERT_LAB_VERIFY_SEO_METADATA } from '../tools/cert-lab-verify/schema.js';
 import { SUPPLIER_AUDIT_SEO_METADATA } from '../tools/china-supplier-audit/schema.js';
 import { TOOL_SEO_METADATA } from '../tools/cn-us-landed-cost/schema.js';
 import { PACKAGING_CLIFF_SEO_METADATA } from '../tools/packaging-fee-cliff/schema.js';
+import { PROMO_PRICE_SEO_METADATA } from '../tools/promo-price-compliance/schema.js';
 import { COMPLIANCE_GUARD_SEO_METADATA } from '../tools/us-compliance-guard/schema.js';
+import { US_JOB_POSTING_SEO_METADATA } from '../tools/us-job-posting-compliance/schema.js';
 import {
+  APP_SDK_PRIVACY_DIFF_INPUT_JSON_SCHEMA,
+  APP_SDK_PRIVACY_DIFF_OUTPUT_EXAMPLE,
+  CERT_LAB_VERIFY_INPUT_JSON_SCHEMA,
+  CERT_LAB_VERIFY_OUTPUT_EXAMPLE,
   CHINA_SUPPLIER_AUDIT_INPUT_JSON_SCHEMA,
   CHINA_SUPPLIER_AUDIT_OUTPUT_EXAMPLE,
   CN_US_LANDED_COST_INPUT_JSON_SCHEMA,
   CN_US_LANDED_COST_OUTPUT_EXAMPLE,
   PACKAGING_FEE_CLIFF_INPUT_JSON_SCHEMA,
   PACKAGING_FEE_CLIFF_OUTPUT_EXAMPLE,
+  PROMO_PRICE_INPUT_JSON_SCHEMA,
+  PROMO_PRICE_OUTPUT_EXAMPLE,
   US_COMPLIANCE_GUARD_INPUT_JSON_SCHEMA,
   US_COMPLIANCE_GUARD_OUTPUT_EXAMPLE,
+  US_JOB_POSTING_INPUT_JSON_SCHEMA,
+  US_JOB_POSTING_OUTPUT_EXAMPLE,
 } from './monid-connector.js';
 
 export interface CreateX402Options {
@@ -109,6 +121,46 @@ export function buildX402RoutesConfig(config: AppConfig): RoutesConfig {
       inputExample: SUPPLIER_AUDIT_SEO_METADATA.inputExample as unknown as Record<string, unknown>,
       inputSchema: CHINA_SUPPLIER_AUDIT_INPUT_JSON_SCHEMA as unknown as Record<string, unknown>,
       outputExample: CHINA_SUPPLIER_AUDIT_OUTPUT_EXAMPLE as unknown as Record<string, unknown>,
+    }),
+    [`POST ${CERT_LAB_VERIFY_SEO_METADATA.routePath}`]: buildRouteEntry({
+      config,
+      priceUsd: config.certVerify.priceUsd,
+      serviceName: 'UL / FCC / FDA / CPSC Certificate & Testing Lab Fraud Verification',
+      description: CERT_LAB_VERIFY_SEO_METADATA.description,
+      tags: CERT_LAB_VERIFY_SEO_METADATA.tags,
+      inputExample: CERT_LAB_VERIFY_SEO_METADATA.inputExample as unknown as Record<string, unknown>,
+      inputSchema: CERT_LAB_VERIFY_INPUT_JSON_SCHEMA as unknown as Record<string, unknown>,
+      outputExample: CERT_LAB_VERIFY_OUTPUT_EXAMPLE as unknown as Record<string, unknown>,
+    }),
+    [`POST ${US_JOB_POSTING_SEO_METADATA.routePath}`]: buildRouteEntry({
+      config,
+      priceUsd: US_JOB_POSTING_SEO_METADATA.priceUsd,
+      serviceName: 'US Multi-State Job Posting Pay Transparency & Cross-Channel Drift Checker',
+      description: US_JOB_POSTING_SEO_METADATA.description,
+      tags: US_JOB_POSTING_SEO_METADATA.tags,
+      inputExample: US_JOB_POSTING_SEO_METADATA.inputExample as unknown as Record<string, unknown>,
+      inputSchema: US_JOB_POSTING_INPUT_JSON_SCHEMA as unknown as Record<string, unknown>,
+      outputExample: US_JOB_POSTING_OUTPUT_EXAMPLE as unknown as Record<string, unknown>,
+    }),
+    [`POST ${PROMO_PRICE_SEO_METADATA.routePath}`]: buildRouteEntry({
+      config,
+      priceUsd: PROMO_PRICE_SEO_METADATA.priceUsd,
+      serviceName: 'EU Omnibus Art. 6a (Aldi Süd C-330/23) & UK/US Promo Price Compliance Calculator',
+      description: PROMO_PRICE_SEO_METADATA.description,
+      tags: PROMO_PRICE_SEO_METADATA.tags,
+      inputExample: PROMO_PRICE_SEO_METADATA.inputExample as unknown as Record<string, unknown>,
+      inputSchema: PROMO_PRICE_INPUT_JSON_SCHEMA as unknown as Record<string, unknown>,
+      outputExample: PROMO_PRICE_OUTPUT_EXAMPLE as unknown as Record<string, unknown>,
+    }),
+    [`POST ${APP_SDK_PRIVACY_DIFF_SEO_METADATA.routePath}`]: buildRouteEntry({
+      config,
+      priceUsd: APP_SDK_PRIVACY_DIFF_SEO_METADATA.priceUsd,
+      serviceName: 'Cross-Platform App Release SDK Privacy Manifest & Store Declaration Diff Auditor',
+      description: APP_SDK_PRIVACY_DIFF_SEO_METADATA.description,
+      tags: APP_SDK_PRIVACY_DIFF_SEO_METADATA.tags,
+      inputExample: APP_SDK_PRIVACY_DIFF_SEO_METADATA.inputExample as unknown as Record<string, unknown>,
+      inputSchema: APP_SDK_PRIVACY_DIFF_INPUT_JSON_SCHEMA as unknown as Record<string, unknown>,
+      outputExample: APP_SDK_PRIVACY_DIFF_OUTPUT_EXAMPLE as unknown as Record<string, unknown>,
     }),
   };
 }

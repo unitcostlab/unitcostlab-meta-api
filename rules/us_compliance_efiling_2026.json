@@ -1,5 +1,5 @@
 {
-  "version": "2026-us-compliance-efiling-v1",
+  "version": "2026-us-compliance-efiling-v2",
   "effective_as_of": "2026-12-20",
   "cpsc_efiling_mandatory_date": "2026-07-08",
   "cpsc_efiling_hts_prefixes": [
@@ -20,86 +20,147 @@
   "mandatory_documents": {
     "CPC": {
       "code": "CPSC_CPC",
-      "name": "Children's Product Certificate (CPC)",
+      "name": "Children's Product Certificate",
       "agency": "CPSC",
       "efiling_required": true,
       "estimated_lab_cost_usd": "500-1500",
-      "summary": "Required for products intended primarily for children <=12 years; must cite CPSC-accepted third-party lab tests (CPSIA lead/phthalates, ASTM F963) and permanent tracking label."
+      "summary": "Check age, safety rules, accepted lab tests and tracking labels."
     },
     "GCC": {
       "code": "CPSC_GCC",
-      "name": "General Certificate of Conformity (GCC)",
+      "name": "General Certificate of Conformity",
       "agency": "CPSC",
       "efiling_required": true,
       "estimated_lab_cost_usd": "250-900",
-      "summary": "Required for general-use consumer products subject to CPSC safety rules (e.g. Reese's Law button cells, magnets, adult furniture tip-over, flame standards)."
+      "summary": "Confirm the applicable general-use safety standard and test basis."
     },
     "CPSC_EFILING": {
       "code": "CPSC_EFILING_PGA_2026",
-      "name": "CPSC eFiling Product Registry & CBP PGA Message Set (Mandatory July 8, 2026)",
+      "name": "CPSC certificate data",
       "agency": "CPSC / CBP",
       "efiling_required": true,
-      "estimated_lab_cost_usd": "0 (portal filing; lab tests separate)",
-      "summary": "Since July 8, 2026, importers of CPSC-regulated consumer goods must upload certificate data (CPC/GCC) into the CPSC Product Registry and file a PGA Message Set with CBP at entry."
+      "estimated_lab_cost_usd": "0",
+      "summary": "File at entry via Full or Reference PGA, or register mail before arrival."
     },
     "FCC_SDOC_ID": {
       "code": "FCC_EQUIPMENT_AUTH",
-      "name": "FCC SDoC / FCC ID Equipment Authorization (47 CFR Part 15)",
+      "name": "FCC equipment authorization",
       "agency": "FCC",
       "efiling_required": false,
       "estimated_lab_cost_usd": "800-3500",
-      "summary": "Unintentional radiators require FCC SDoC; Bluetooth/Wi-Fi/RF intentional radiators require FCC ID certification and US Responsible Party."
+      "summary": "Check SDoC or ID for the radio and host configuration."
     },
     "UN38_3_LITHIUM": {
       "code": "DOT_PHMSA_UN38_3",
-      "name": "UN38.3 Lithium Battery Test Summary + MSDS + Watt-Hour Labeling",
+      "name": "UN 38.3 test summary",
       "agency": "DOT / FAA / Amazon Hazmat",
       "efiling_required": false,
       "estimated_lab_cost_usd": "600-1800",
-      "summary": "Mandatory for air/ocean transport and Amazon FBA Dangerous Goods review whenever lithium-ion or lithium-metal cells are present."
+      "summary": "Verify lithium chemistry, battery model, mode and transport documents."
     },
     "REESES_LAW_16CFR1263": {
       "code": "CPSC_REESES_LAW_16CFR1263",
-      "name": "Reese's Law Button/Coin Cell Compliance (16 CFR Part 1263 + UL 4200A)",
+      "name": "Reese’s Law / UL 4200A",
       "agency": "CPSC",
       "efiling_required": true,
       "estimated_lab_cost_usd": "900-2200",
-      "summary": "Consumer products containing button/coin cell batteries require child-resistant battery compartments (UL 4200A), GCC, CPSC eFiling, and specific choking/ingestion warnings."
+      "summary": "Check compartment and warnings. Verify 16 CFR 1250 toy exception."
     },
     "FDA_FOOD_CONTACT": {
       "code": "FDA_21CFR_FOOD_CONTACT",
-      "name": "FDA Food Contact Material Testing (21 CFR 175-178) & Prior Notice",
+      "name": "FDA food contact",
       "agency": "FDA",
       "efiling_required": false,
       "estimated_lab_cost_usd": "400-1200",
-      "summary": "Food-contact plastics, silicone, ceramics, and stainless steel require FDA 21 CFR migration compliance; consumables additionally require FDA facility registration and Prior Notice."
+      "summary": "Confirm authorization for intended food, temperature and duration."
     },
     "FDA_MOCRA_COSMETIC": {
       "code": "FDA_MOCRA_2026",
-      "name": "FDA MoCRA Facility Registration, Product Listing & Safety Substantiation",
+      "name": "FDA MoCRA",
       "agency": "FDA",
       "efiling_required": false,
       "estimated_lab_cost_usd": "300-1500",
-      "summary": "Cosmetics and skin-contact personal care imports require FDA MoCRA facility registration, product listing, compliant INCI ingredient labeling, and US adverse-event contact."
+      "summary": "Check exemptions, registration, product listing, safety and labeling."
     },
     "PROP_65": {
       "code": "CA_PROP65_WARNING",
-      "name": "California Proposition 65 Chemical Warning / Safe-Harbor Test",
+      "name": "CA exposure review",
       "agency": "California OEHHA",
       "efiling_required": false,
       "estimated_lab_cost_usd": "150-500",
-      "summary": "PVC, soft plastics, painted hardware, ceramics, and electronics sold into California risk bounty litigation unless tested below safe-harbor lead/phthalate/DEHP limits or labeled with Prop 65 warning."
+      "summary": "Check exposure before deciding if any warning applies."
     }
   },
   "keyword_triggers": [
-    { "pattern": "button cell|coin cell|cr2032|lr44|ag13", "doc_keys": ["REESES_LAW_16CFR1263", "GCC", "CPSC_EFILING"], "severity": "HIGH", "agency": "CPSC" },
-    { "pattern": "magnet|neodymium|magnetic ball|magnetic tile", "doc_keys": ["GCC", "CPSC_EFILING"], "severity": "HIGH", "agency": "CPSC", "note": "High-powered magnets face strict CPSC 16 CFR Part 1262 flux index (<50 kG2mm2) and small-parts ban." },
-    { "pattern": "lithium|power bank|li-ion|rechargeable|18650|battery pack", "doc_keys": ["UN38_3_LITHIUM"], "severity": "HIGH", "agency": "DOT" },
-    { "pattern": "bluetooth|wi-fi|wifi|zigbee|wireless|rf |2\\.4ghz|nfc", "doc_keys": ["FCC_SDOC_ID"], "severity": "HIGH", "agency": "FCC" },
-    { "pattern": "plush|stuffed|doll|rattle|teether|pacifier|baby|toddler|kids|children|blind box", "doc_keys": ["CPC", "CPSC_EFILING"], "severity": "HIGH", "agency": "CPSC" },
-    { "pattern": "pvc|vinyl|painted|ceramic|silicone|cable|charger", "doc_keys": ["PROP_65"], "severity": "MEDIUM", "agency": "CA_OEHHA" },
-    { "pattern": "mug|cup|tumbler|bottle|lunchbox|kitchen|utensil|food|cookware", "doc_keys": ["FDA_FOOD_CONTACT"], "severity": "MEDIUM", "agency": "FDA" },
-    { "pattern": "cosmetic|serum|lotion|lipstick|makeup|skincare|nail polish|tattoo", "doc_keys": ["FDA_MOCRA_COSMETIC"], "severity": "HIGH", "agency": "FDA" }
+    {
+      "pattern": "\\b(?:button[- ](?:cell|battery)|coin[- ](?:cell|battery)|cr2032|lr44|ag13)\\b",
+      "doc_keys": [
+        "REESES_LAW_16CFR1263",
+        "GCC",
+        "CPSC_EFILING"
+      ],
+      "severity": "HIGH",
+      "agency": "CPSC"
+    },
+    {
+      "pattern": "\\b(?:magnets?|magnetic|neodymium)\\b",
+      "doc_keys": [
+        "GCC",
+        "CPSC_EFILING"
+      ],
+      "severity": "HIGH",
+      "agency": "CPSC"
+    },
+    {
+      "pattern": "\\b(?:lithium|power banks?|li-ion|18650)\\b",
+      "doc_keys": [
+        "UN38_3_LITHIUM"
+      ],
+      "severity": "HIGH",
+      "agency": "DOT"
+    },
+    {
+      "pattern": "\\b(?:bluetooth|wi-fi|wifi|zigbee|wireless|rf|2[.]4ghz|nfc)\\b",
+      "doc_keys": [
+        "FCC_SDOC_ID"
+      ],
+      "severity": "HIGH",
+      "agency": "FCC"
+    },
+    {
+      "pattern": "\\b(?:plush(?:ies|es)?|stuffed (?:animal|toy)s?|dolls?|rattles?|teethers?|pacifiers?|baby|babies|toddlers?|kids?|children(?:['’]s)?|blind box(?:es)?)\\b",
+      "doc_keys": [
+        "CPC",
+        "CPSC_EFILING"
+      ],
+      "severity": "HIGH",
+      "agency": "CPSC"
+    },
+    {
+      "pattern": "\\b(?:mugs?|cups?|tumblers?|bottles?|lunchbox(?:es)?|utensils?|food[- ]contact|cookware)\\b",
+      "doc_keys": [
+        "FDA_FOOD_CONTACT"
+      ],
+      "severity": "MEDIUM",
+      "agency": "FDA"
+    },
+    {
+      "pattern": "\\b(?:cosmetics?|serum|lotion|lipstick|makeup|skincare|nail polish|tattoo)\\b",
+      "doc_keys": [
+        "FDA_MOCRA_COSMETIC"
+      ],
+      "severity": "HIGH",
+      "agency": "FDA"
+    }
   ],
-  "tcg_collectible_false_positive_pattern": "trading card|tcg|booster|playing card|board game|collectible card|deck box|card sleeve|anime figure|garage kit|acrylic stand"
+  "tcg_collectible_false_positive_pattern": "trading card|tcg|booster|playing card|board game|collectible card|deck box|card sleeve|anime figure|garage kit|acrylic stand",
+  "ftz_withdrawal_mandatory_date": "2027-01-08",
+  "evidence_sources": [
+    "https://www.cpsc.gov/FAQ/eFiling-Frequently-Asked-Questions-FAQ",
+    "https://www.law.cornell.edu/cfr/text/16/1110.13",
+    "https://www.cpsc.gov/Business--Manufacturing/Business-Education/Business-Guidance/Magnets",
+    "https://www.cpsc.gov/Business--Manufacturing/Business-Education/Business-Guidance/Button-Cell-and-Coin-Battery",
+    "https://www.cpsc.gov/Business--Manufacturing/Business-Education/Childrens-Products",
+    "https://www.cpsc.gov/Recalls/CPSC-Recalls-Application-Program-Interface-API-Information"
+  ]
 }

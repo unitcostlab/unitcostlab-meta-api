@@ -8,7 +8,7 @@ export interface PackagingCliffExecutionResult {
 }
 
 const DISCLAIMER =
-  'Deterministic estimate using published 2026 Amazon US FBA size tiers and published 2026 UPS/FedEx Ground dimensional surcharge thresholds; negotiated carrier discounts and cubiscan rounding variances may apply.';
+  'Modeled USD. Ground uses whole inches rounded up and proxy freight. Verify quotes and fit.';
 
 export class PackagingFeeCliffService {
   private readonly rules: PackagingCliffRules;

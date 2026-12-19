@@ -57,6 +57,11 @@ export type StripeSessionClaimResult =
 const CLAIM_WINDOW_MS = 24 * 60 * 60 * 1000;
 const CLAIM_REFRESH_GRACE_MS = 15 * 60 * 1000;
 
+export const CREDIT_UNIT_USD = 0.01;
+export const LEGACY_CREDIT_SCALE_FACTOR = 12;
+export const LEDGER_UNIT_VERSION = 'cent_v2';
+export const APIFY_PPE_EVENT_NAME = 'unitcost-credit';
+
 function deriveSealKey(secret: string): Buffer {
   return crypto.createHash('sha256').update(`ama-stripe-claim-v1:${secret}`, 'utf8').digest();
 }
@@ -151,7 +156,85 @@ export class CreditLedger {
       );
 
       CREATE INDEX IF NOT EXISTS idx_stripe_claims_expires ON stripe_session_claims(expires_at);
+
+      CREATE TABLE IF NOT EXISTS schema_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
     `);
+
+    this.migrateToCentCreditsIfNeeded();
+  }
+
+  private migrateToCentCreditsIfNeeded(): void {
+    const now = new Date().toISOString();
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const existing = this.db
+        .prepare("SELECT value FROM schema_meta WHERE key = 'ledger_unit_version'")
+        .get() as { value: string } | undefined;
+      if (existing?.value === LEDGER_UNIT_VERSION) {
+        this.db.exec('COMMIT');
+        return;
+      }
+
+      const counts = this.db
+        .prepare(
+          `SELECT
+             (SELECT COUNT(*) FROM api_accounts) AS accounts_count,
+             (SELECT COUNT(*) FROM credit_events) AS events_count,
+             (SELECT COUNT(*) FROM stripe_session_claims) AS claims_count`,
+        )
+        .get() as { accounts_count: number; events_count: number; claims_count: number };
+
+      const hasLegacyRows =
+        Number(counts.accounts_count) > 0 || Number(counts.events_count) > 0 || Number(counts.claims_count) > 0;
+
+      if (hasLegacyRows) {
+        this.db
+          .prepare(
+            `UPDATE api_accounts
+             SET credits_remaining = credits_remaining * ?,
+                 total_purchased = total_purchased * ?,
+                 total_consumed = total_consumed * ?,
+                 updated_at = ?`,
+          )
+          .run(LEGACY_CREDIT_SCALE_FACTOR, LEGACY_CREDIT_SCALE_FACTOR, LEGACY_CREDIT_SCALE_FACTOR, now);
+
+        this.db
+          .prepare('UPDATE credit_events SET delta_credits = delta_credits * ?')
+          .run(LEGACY_CREDIT_SCALE_FACTOR);
+
+        this.db
+          .prepare('UPDATE stripe_session_claims SET credits = credits * ?')
+          .run(LEGACY_CREDIT_SCALE_FACTOR);
+      }
+
+      this.db
+        .prepare(
+          `INSERT INTO schema_meta (key, value, updated_at)
+           VALUES ('ledger_unit_version', ?, ?)
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+        )
+        .run(LEDGER_UNIT_VERSION, now);
+
+      this.db.exec('COMMIT');
+    } catch (err) {
+      try {
+        this.db.exec('ROLLBACK');
+      } catch {
+        // ignore rollback error
+      }
+      throw err;
+    }
+  }
+
+  getLedgerUnitVersion(): string {
+    const row = this.db
+      .prepare("SELECT value FROM schema_meta WHERE key = 'ledger_unit_version'")
+      .get() as { value: string } | undefined;
+    return row?.value ?? LEDGER_UNIT_VERSION;
   }
 
   createAccount(params: { label: string; initialCredits?: number; rawKey?: string }): {
@@ -577,12 +660,13 @@ export class CreditLedger {
         )
         .run(amount, amount, now, keyHash, amount);
 
+      const debitEventId = `debit_${requestId}_${crypto.randomUUID().slice(0, 8)}`;
       this.db
         .prepare(
           `INSERT INTO credit_events (event_id, api_key_hash, delta_credits, source, amount_usd, created_at)
            VALUES (?, ?, ?, ?, 0, ?)`,
         )
-        .run(`debit_${requestId}`, keyHash, -amount, source, now);
+        .run(debitEventId, keyHash, -amount, source, now);
 
       this.db.exec('COMMIT');
       return { ok: true, creditsRemaining: Number(row.credits_remaining) - amount };

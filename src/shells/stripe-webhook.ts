@@ -1,12 +1,21 @@
 import type { Context } from 'hono';
+import { CREDIT_UNIT_USD } from '../core/credits.js';
 import { logEvent } from '../core/logger.js';
 import type { AppRuntime } from '../core/runtime.js';
 import { webPayment } from '../kit/workbench.js';
 
+/**
+ * Prepaid Stripe packs denominated in fine-grained $0.01 credits (1 credit = $0.01 list value).
+ * Pack IDs (`starter_85`, `growth_460`, `scale_2100`) and Stripe Payment Link IDs remain unchanged
+ * for full backward compatibility with live Checkout links:
+ * - starter_85: 1,020 credits ($10) = 85 × $0.12 calls or 340 × $0.03 calls
+ * - growth_460: 5,520 credits ($49) = 460 × $0.12 calls or 1,840 × $0.03 calls
+ * - scale_2100: 25,200 credits ($199) = 2,100 × $0.12 calls or 8,400 × $0.03 calls
+ */
 export const STRIPE_CREDIT_PACKS: Record<string, { credits: number; priceUsd: number }> = {
-  starter_85: { credits: 85, priceUsd: 10 },
-  growth_460: { credits: 460, priceUsd: 49 },
-  scale_2100: { credits: 2100, priceUsd: 199 },
+  starter_85: { credits: 1020, priceUsd: 10 },
+  growth_460: { credits: 5520, priceUsd: 49 },
+  scale_2100: { credits: 25200, priceUsd: 199 },
 };
 
 interface StripeWebhookEvent {
@@ -56,31 +65,37 @@ function resolveCreditsFromSession(
   if (rawPaymentLink) {
     const plinks = runtime.config.stripePaymentLinkIds;
     if (plinks.starter_85 && rawPaymentLink === plinks.starter_85) {
-      return { packId: 'starter_85', credits: 85, amountUsd: 10 };
+      return { packId: 'starter_85', credits: STRIPE_CREDIT_PACKS.starter_85!.credits, amountUsd: STRIPE_CREDIT_PACKS.starter_85!.priceUsd };
     }
     if (plinks.growth_460 && rawPaymentLink === plinks.growth_460) {
-      return { packId: 'growth_460', credits: 460, amountUsd: 49 };
+      return { packId: 'growth_460', credits: STRIPE_CREDIT_PACKS.growth_460!.credits, amountUsd: STRIPE_CREDIT_PACKS.growth_460!.priceUsd };
     }
     if (plinks.scale_2100 && rawPaymentLink === plinks.scale_2100) {
-      return { packId: 'scale_2100', credits: 2100, amountUsd: 199 };
+      return { packId: 'scale_2100', credits: STRIPE_CREDIT_PACKS.scale_2100!.credits, amountUsd: STRIPE_CREDIT_PACKS.scale_2100!.priceUsd };
     }
   }
 
   const explicitCredits = Number.parseInt(session.metadata?.credits ?? '', 10);
-  if (Number.isFinite(explicitCredits) && explicitCredits >= 1 && explicitCredits <= 100_000) {
+  if (Number.isFinite(explicitCredits) && explicitCredits >= 1 && explicitCredits <= 1_000_000) {
     const amountUsd =
       typeof session.amount_total === 'number' && Number.isFinite(session.amount_total)
         ? Math.round((session.amount_total / 100) * 100) / 100
-        : Math.round(explicitCredits * 0.12 * 100) / 100;
+        : Math.round(explicitCredits * CREDIT_UNIT_USD * 100) / 100;
     return { packId: `custom_${explicitCredits}`, credits: explicitCredits, amountUsd };
   }
 
   // Fallback by exact USD cents amount
   const currency = (session.currency || 'usd').trim().toLowerCase();
   if (currency === 'usd') {
-    if (session.amount_total === 1000) return { packId: 'starter_85', credits: 85, amountUsd: 10 };
-    if (session.amount_total === 4900) return { packId: 'growth_460', credits: 460, amountUsd: 49 };
-    if (session.amount_total === 19900) return { packId: 'scale_2100', credits: 2100, amountUsd: 199 };
+    if (session.amount_total === 1000) {
+      return { packId: 'starter_85', credits: STRIPE_CREDIT_PACKS.starter_85!.credits, amountUsd: STRIPE_CREDIT_PACKS.starter_85!.priceUsd };
+    }
+    if (session.amount_total === 4900) {
+      return { packId: 'growth_460', credits: STRIPE_CREDIT_PACKS.growth_460!.credits, amountUsd: STRIPE_CREDIT_PACKS.growth_460!.priceUsd };
+    }
+    if (session.amount_total === 19900) {
+      return { packId: 'scale_2100', credits: STRIPE_CREDIT_PACKS.scale_2100!.credits, amountUsd: STRIPE_CREDIT_PACKS.scale_2100!.priceUsd };
+    }
   }
 
   return null;

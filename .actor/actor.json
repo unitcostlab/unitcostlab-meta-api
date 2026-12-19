@@ -1,9 +1,9 @@
 {
   "actorSpecification": 1,
   "name": "cn-us-landed-cost-tariff-mcp",
-  "title": "UnitCostLab CN-US Tariff, FBA Cliff, Compliance & Supplier Audit MCP (2026)",
-  "description": "4 deterministic CN/HK -> US sourcing & compliance tools in one Standby REST + MCP (/mcp) server: 2026 HTSUS stacked tariffs + R03/R04, 2026 FBA & UPS/FedEx packaging cliff optimizer, 2026-07 CPSC eFiling & recalls guard, and DHS UFLPA / OFAC SDN + GB 32100 USCC + R13 China supplier audit.",
-  "version": "1.0",
+  "title": "UnitCostLab Meta-API Studio — 8 Deterministic Trade, Compliance & DevOps MCP Tools (2026)",
+  "description": "8 deterministic REST + Streamable HTTP MCP (/mcp) APIs under UnitCostLab: (1) 2026 CN/HK->US HTSUS tariffs & AD/CVD radar, (2) 2026 US FBA & UPS/FedEx packaging cliff optimizer, (3) 2026-07 CPSC eFiling & EPA/FDA/FTC/Prop 65 listing linter, (4) DHS UFLPA/OFAC SDN & GB 32100 China supplier audit, (5) live openFDA & UL/FCC/CPSC cert/lab verification, (6) US multi-state job posting pay transparency & ATS drift checker, (7) EU Omnibus (Aldi Süd C-330/23) & UK/US promo price compliance calculator, and (8) cross-platform iOS PrivacyInfo.xcprivacy & Google Play Data Safety SDK diff auditor.",
+  "version": "1.3",
   "buildTag": "latest",
   "usesStandbyMode": true,
   "webServerMcpPath": "/mcp",

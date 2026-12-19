@@ -1,0 +1,100 @@
+{
+  "version": "2026-us-cert-lab-verify-v2",
+  "effective_as_of": "2026-12-20",
+  "fcc_covered_list_entities": [
+    "huawei",
+    "zte",
+    "hytera",
+    "hikvision",
+    "hangzhou hikvision",
+    "dahua",
+    "zhejiang dahua",
+    "kaspersky",
+    "ao kaspersky",
+    "china mobile",
+    "china telecom",
+    "china unicom",
+    "pacific network",
+    "comnet",
+    "cetc",
+    "china electronics technology group",
+    "caict",
+    "china academy of information and communications technology"
+  ],
+  "fcc_bad_labs_rule_note": "FCC Report & Order 25-27 (2025-2026) prohibits FCC recognition of test labs or TCBs with >=10% equity/voting ownership or control by FCC Covered List or designated foreign-adversary entities; China-based labs face heightened TCB audit scrutiny.",
+  "ul_scope_mismatch_rules": [
+    {
+      "code": "UL_POWER_BANK_CELL_VS_END_PRODUCT",
+      "product_pattern": "power\\s*bank|portable\\s*charger|external\\s*battery\\s*pack|jump\\s*starter",
+      "invalid_component_standards": ["UL 1642", "UL1642", "UL 2054", "UL2054", "UL 62133", "UL62133", "IEC 62133"],
+      "required_end_product_standards": ["UL 2056"],
+      "severity": "HIGH",
+      "summary": "Provided UL 1642/2054/62133 standard covers ONLY the internal lithium cell/pack, NOT the finished power bank; Amazon US mandates UL 2056 for end-product power banks."
+    },
+    {
+      "code": "UL_EBIKE_EMOBILITY_CELL_VS_SYSTEM",
+      "product_pattern": "e-?bike|electric\\s*bike|e-?scooter|electric\\s*scooter|hoverboard|self[- ]?balancing|e-?skateboard",
+      "invalid_component_standards": ["UL 1642", "UL1642", "UL 2054", "UL2054", "UL 62133", "UL62133", "UL 62368"],
+      "required_end_product_standards": ["UL 2849", "UL 2272"],
+      "severity": "HIGH",
+      "summary": "Component battery/charger UL reports are rejected for e-mobility; Amazon US & NYC/US retailers strictly require full-system UL 2849 (e-bikes) or UL 2272 (e-scooters/hoverboards)."
+    },
+    {
+      "code": "UL_BUTTON_BATTERY_REESES_LAW",
+      "product_pattern": "button\\s*cell|coin\\s*cell|cr2032|lr44|ag13|key\\s*finder|airtag|remote\\s*control|led\\s*tea\\s*light",
+      "invalid_component_standards": ["UL 1642", "UL1642", "UL 2054", "UL2054", "UL 62133"],
+      "required_end_product_standards": ["UL 4200A"],
+      "severity": "HIGH",
+      "summary": "Consumer products containing button/coin cells require end-product child-resistant compartment compliance under UL 4200A (Reese's Law, 16 CFR Part 1263), not merely cell-level reports."
+    },
+    {
+      "code": "UL_CHARGER_ADAPTER_END_PRODUCT",
+      "product_pattern": "wall\\s*charger|usb[- ]?c\\s*charger|ac\\s*adapter|gan\\s*charger|travel\\s*adapter|power\\s*supply",
+      "invalid_component_standards": ["UL 1642", "UL1642", "UL 94", "UL94", "UL 758"],
+      "required_end_product_standards": ["UL 62368-1", "UL 1310"],
+      "severity": "HIGH",
+      "summary": "Plastics flammability (UL 94) or wire (UL 758) component cards do not satisfy end-product charger safety; Amazon US requires UL 62368-1 or UL 1310."
+    },
+    {
+      "code": "UL_LITHIUM_CONSUMER_ELECTRONICS_END_PRODUCT",
+      "product_pattern": "heated\\s*(?:vest|jacket|gloves)|massage\\s*gun|cordless\\s*vacuum|portable\\s*fan|neck\\s*fan|portable\\s*power\\s*station",
+      "invalid_component_standards": ["UL 1642", "UL1642"],
+      "required_end_product_standards": ["UL 2054", "UL 62368-1", "UL 2743"],
+      "severity": "MEDIUM",
+      "summary": "UL 1642 covers bare lithium cells only; finished lithium consumer devices require pack/end-product safety reports (UL 2054 / UL 62368-1 / UL 2743 for power stations)."
+    }
+  ],
+  "recognized_global_tic_labs": [
+    "sgs",
+    "intertek",
+    "tuv rheinland",
+    "tüv rheinland",
+    "tuv sud",
+    "tüv süd",
+    "bureau veritas",
+    "ul solutions",
+    "underwriters laboratories",
+    "eurofins",
+    "dekra",
+    "csa group",
+    "nemko",
+    "qima",
+    "cti",
+    "centre testing international",
+    "bacl",
+    "bay area compliance",
+    "waltek"
+  ],
+  "wireless_rf_product_pattern": "\\b(?:bluetooth|wi-?fi|zigbee|wireless|rf\\b|2\\.4\\s*ghz|5\\s*ghz|nfc|lora|cellular|4g|5g|walkie[- ]?talkie|drone|smartwatch|earbuds|airtag|tracker|transmitter|transceiver)\\b",
+  "official_manual_verification_urls": {
+    "fcc_eas": "https://apps.fcc.gov/oetcf/eas/reports/GenericSearch.cfm",
+    "fcc_test_firms": "https://apps.fcc.gov/oetcf/eas/reports/TestFirmSearch.cfm",
+    "fcc_covered_list": "https://www.fcc.gov/supplychain/coveredlist",
+    "ul_product_iq": "https://productiq.ulprospector.com/",
+    "cpsc_lab_search": "https://www.cpsc.gov/cgi-bin/labsearch/",
+    "fda_pma": "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpma/pma.cfm",
+    "fda_denovo": "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/denovo.cfm",
+    "fda_registration": "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfRL/rl.cfm",
+    "fda_510k": "https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfPMN/pmn.cfm"
+  }
+}

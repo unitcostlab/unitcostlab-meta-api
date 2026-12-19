@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "UnitCostLab CN-US Tariff, FBA Cliff, Compliance & Supplier Audit MCP (2026)",
-    "version": "1.1.0",
-    "description": "Four deterministic 2026 China/Hong Kong to US sourcing & compliance APIs exposed via Standby REST and Streamable HTTP MCP (/mcp): Landed Cost & Tariffs (+R03/R04), FBA & UPS/FedEx Packaging Fee Cliff Optimizer, US Product Compliance & 2026-07 CPSC eFiling Guard, and China Supplier DHS UFLPA / OFAC SDN & R13 Proxy-Export Audit."
+    "title": "UnitCostLab Meta-API Studio — 8 Deterministic REST & MCP Tools (2026)",
+    "version": "1.3.0",
+    "description": "Eight deterministic cross-industry compliance, trade, logistics, HR, promotional pricing & mobile privacy APIs exposed via Standby REST and Streamable HTTP MCP (/mcp): CN-US Landed Cost & AD/CVD Radar, FBA & UPS/FedEx Packaging Cliff Optimizer, US Product Compliance & Listing Copy Linter, China Supplier DHS UFLPA/OFAC & R13 Audit, Live openFDA + UL/FCC/CPSC Cert & Lab Verification, US Multi-State Job Posting Pay Transparency & Drift Checker, EU Omnibus (Aldi Süd C-330/23) & UK/US Promo Price Compliance Calculator, and Cross-Platform App SDK Privacy Manifest & Store Declaration Diff."
   },
   "paths": {
     "/health": {
@@ -12,7 +12,7 @@
         "operationId": "getHealth",
         "responses": {
           "200": {
-            "description": "Service is healthy and all 4 live tools, 2026 HTSUS dataset, and federal sanctions snapshot are loaded.",
+            "description": "Service is healthy and all 8 live tools, 2026 HTSUS dataset, ITA AD/CVD snapshot, federal sanctions snapshot, and temporal compliance rulebooks are loaded.",
             "content": {
               "application/json": {
                 "schema": {
@@ -65,7 +65,10 @@
                   "material_flags": { "type": "array", "items": { "type": "string" } },
                   "include_cpsc_recalls": { "type": "boolean", "default": true },
                   "etd_date": { "type": "string", "description": "Optional YYYY-MM-DD factory ETD for R04 transit tariff risk window" },
-                  "entry_date": { "type": "string", "description": "Optional YYYY-MM-DD US CBP entry date for R04 transit tariff risk window" }
+                  "entry_date": { "type": "string", "description": "Optional YYYY-MM-DD US CBP entry date for R04 transit tariff risk window" },
+                  "transshipment_country": { "type": "string", "description": "Optional 2-letter ISO transshipment country (e.g. VN, MY, TH, MX) for ITA anti-circumvention screening" },
+                  "supplier_name": { "type": "string", "description": "Optional supplier name for instant DHS UFLPA / OFAC SDN cross-screening" },
+                  "include_trade_remedy_radar": { "type": "boolean", "default": true }
                 }
               }
             }
@@ -79,7 +82,7 @@
     },
     "/v1/packaging-fee-cliff": {
       "post": {
-        "summary": "Optimize 2026 US Amazon FBA size tier & UPS/FedEx Ground AHS/LPS packaging cliffs (1 credit / $0.12)",
+        "summary": "Optimize 2026 US Amazon FBA size tier & UPS/FedEx Ground AHS/LPS packaging cliffs (12 credits / $0.12)",
         "operationId": "checkPackagingFeeCliff",
         "requestBody": {
           "required": true,
@@ -104,8 +107,12 @@
                   "zone": { "type": "string", "enum": ["2", "3_4", "5_6", "7_8"], "default": "5_6" },
                   "annual_units": { "type": "integer", "default": 10000, "example": 12000 },
                   "tolerance_mm": { "type": "number", "default": 2 },
+                  "wall_thickness_mm": { "type": "number", "minimum": 0, "maximum": 25, "description": "Single wall per side. Requires min_inner_mm." },
+                  "carton_change_usd_per_unit": { "type": "number", "minimum": 0, "maximum": 50000, "default": 0 },
+                  "tooling_cost_usd": { "type": "number", "minimum": 0, "maximum": 100000000, "default": 0 },
                   "min_inner_mm": {
                     "type": "object",
+                    "required": ["length", "width", "height"],
                     "properties": {
                       "length": { "type": "number" },
                       "width": { "type": "number" },
@@ -120,14 +127,14 @@
           }
         },
         "responses": {
-          "200": { "description": "FBA & UPS/FedEx cliff diagnosis with reverse-tolerance trim recommendations (charges 1 unit)." },
+          "200": { "description": "Modeled tier changes, trial carton in original L/W/H order, first-year net and tooling payback (charges 12 units)." },
           "400": { "description": "Validation error (never charged)." }
         }
       }
     },
     "/v1/us-compliance-guard": {
       "post": {
-        "summary": "Audit 2026-07 CPSC eFiling, CPC/GCC/FCC/UN38.3/FDA certificates, UPC check digit & CPSC recalls (1 credit / $0.12)",
+        "summary": "Audit 2026-07 CPSC eFiling, CPC/GCC/FCC/UN38.3/FDA certificates, UPC check digit & CPSC recalls (12 credits / $0.12)",
         "operationId": "checkUsProductCompliance",
         "requestBody": {
           "required": true,
@@ -145,21 +152,32 @@
                   "target_audience": { "type": "string", "enum": ["general", "children_under_12", "adult_collectible_14plus"], "default": "general" },
                   "material_flags": { "type": "array", "items": { "type": "string" } },
                   "sales_channel": { "type": "string", "enum": ["amazon_us", "shopify_us", "tiktok_shop_us", "general_import"], "default": "amazon_us" },
-                  "include_cpsc_recalls": { "type": "boolean", "default": true }
+                  "entry_date": { "type": "string", "format": "date" },
+                  "entry_route": { "type": "string", "enum": ["standard", "ftz_withdrawal", "international_mail", "domestic"] },
+                  "pga_mode": { "type": "string", "enum": ["full", "reference"], "default": "full" },
+                  "pga_fields": { "type": "array", "maxItems": 7, "items": { "type": "string", "enum": ["product_id", "citation_codes", "manufacture_date", "manufacture_place", "test_date", "testing_lab", "contact", "certifier_id", "version_id"] } },
+                  "include_cpsc_recalls": { "type": "boolean", "default": true },
+                  "listing_title": { "type": "string" },
+                  "bullet_points": { "type": "array", "items": { "type": "string" } },
+                  "a_plus_text": { "type": "string" },
+                  "bom_materials": { "type": "array", "items": { "type": "string" } },
+                  "origin_country": { "type": "string", "default": "CN" },
+                  "target_states": { "type": "array", "items": { "type": "string" } }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "2026 US compliance gate checklist, eFiling status & CPSC recall audit (charges 1 unit)." },
+          "200": { "description": "2026 US compliance gate checklist, eFiling status & CPSC recall audit (charges 12 units)." },
+          "503": { "description": "Requested CPSC recall lookup unavailable (never charged)." },
           "400": { "description": "Validation error (never charged)." }
         }
       }
     },
     "/v1/china-supplier-audit": {
       "post": {
-        "summary": "Screen China/HK supplier against DHS UFLPA & OFAC SDN, verify GB 32100 USCC & R13 proxy-export risk (2 credits / $0.24)",
+        "summary": "Screen China/HK supplier against DHS UFLPA & OFAC SDN, verify GB 32100 USCC & R13 proxy-export risk (24 credits / $0.24)",
         "operationId": "auditChinaSupplier",
         "requestBody": {
           "required": true,
@@ -171,6 +189,10 @@
                 "properties": {
                   "supplier_name": { "type": "string", "example": "东莞市华创精密模塑制造有限公司" },
                   "supplier_name_en": { "type": "string", "example": "Dongguan Huachuang Precision Molding Manufacturing Co., Ltd." },
+                  "beneficiary_name": { "type": "string", "minLength": 2, "maxLength": 200, "description": "Corporate payee, no bank numbers." },
+                  "exporter_name": { "type": "string", "minLength": 2, "maxLength": 200 },
+                  "manufacturer_name": { "type": "string", "minLength": 2, "maxLength": 200 },
+                  "include_trade_signals": { "type": "boolean", "default": false, "description": "Opt in to send supplier name to Monid/Tendata for candidate and customs-line counts. Requires a configured gateway." },
                   "uscc": { "type": "string", "example": "91441900MA51ABCD10" },
                   "city_or_address": { "type": "string", "example": "Dongguan, Guangdong" },
                   "business_scope": { "type": "string" },
@@ -184,14 +206,159 @@
           }
         },
         "responses": {
-          "200": { "description": "Sanctions screening, USCC verification, factory/trader profile & R13 audit (charges 2 units)." },
+          "200": { "description": "Sanctions screening, USCC verification, factory/trader profile & R13 audit (charges 24 units)." },
+          "503": { "description": "Requested trade evidence unavailable or budget exceeded (never charged)." },
+          "400": { "description": "Validation error (never charged)." }
+        }
+      }
+    },
+    "/v1/cert-lab-verify": {
+      "post": {
+        "summary": "Verify UL/FCC/FDA/CPSC product certificates & testing labs (live openFDA + UL scope + FCC 25-27 + manufacturer mismatch, 24 credits / $0.24)",
+        "operationId": "verifyProductCertAndLab",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["product_type"],
+                "properties": {
+                  "product_type": { "type": "string", "example": "10000mAh portable lithium power bank with Bluetooth tracker" },
+                  "product_model": { "type": "string", "minLength": 2, "maxLength": 80, "description": "Requires fda_510k_number." },
+                  "fda_product_code": { "type": "string", "pattern": "^[A-Z]{3}$", "description": "Requires fda_510k_number." },
+                  "cpsc_scopes": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "string", "minLength": 2, "maxLength": 48 }, "description": "Exact clauses, e.g. 16 CFR 1501. Requires cpsc_lab_id." },
+                  "product_scope": { "type": "string", "enum": ["end_product", "battery_cell_only", "power_adapter_only", "component_subassembly"], "default": "end_product" },
+                  "has_wireless_rf": { "type": "boolean", "default": false },
+                  "claim_type": { "type": "string", "enum": ["test_report_only", "certification_mark_listing", "unknown"], "default": "unknown" },
+                  "fcc_id": { "type": "string" },
+                  "fcc_authorization_type": { "type": "string", "enum": ["fcc_id", "fcc_sdoc", "unknown"], "default": "unknown" },
+                  "ul_file_number": { "type": "string" },
+                  "ul_standard": { "type": "string", "example": "UL 1642" },
+                  "fda_registration_number": { "type": "string" },
+                  "fda_510k_number": { "type": "string" },
+                  "cpsc_lab_id": { "type": "string" },
+                  "lab_name": { "type": "string" },
+                  "lab_country": { "type": "string" },
+                  "lab_accreditations": { "type": "array", "items": { "type": "string" } },
+                  "certificate_holder_name": { "type": "string" },
+                  "listing_manufacturer_name": { "type": "string" },
+                  "target_marketplace": { "type": "string", "enum": ["amazon_us", "amazon_uk", "tiktok_shop_us", "us_customs_cbp"], "default": "amazon_us" },
+                  "include_live_fda_lookup": { "type": "boolean", "default": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Live openFDA + UL/FCC/CPSC forensic cert & lab report (charges 24 units)." },
+          "400": { "description": "Validation error (never charged)." },
+          "503": { "description": "Requested openFDA lookup or lab snapshot unavailable (never charged)." }
+        }
+      }
+    },
+    "/v1/us-job-posting-compliance": {
+      "post": {
+        "summary": "Check US multi-state pay transparency rules (18 jurisdictions incl. upcoming DE 2027-09-26) and ATS-to-job-board drift (1 credit / $0.12)",
+        "operationId": "checkUsJobPostingCompliance",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["job_title", "target_jurisdictions", "source_job"],
+                "properties": {
+                  "as_of_date": { "type": "string", "format": "date", "example": "2026-12-20" },
+                  "job_title": { "type": "string", "example": "Senior Backend Engineer (Remote US)" },
+                  "target_jurisdictions": { "type": "array", "items": { "type": "string" }, "example": ["CA", "CO", "NY", "WA", "DE"] },
+                  "is_remote": { "type": "boolean", "default": false },
+                  "employer_headcount_total": { "type": "integer" },
+                  "employer_headcount_by_state": { "type": "object", "additionalProperties": { "type": "integer" } },
+                  "ny_presence_is_incidental_only": { "type": "boolean", "default": false },
+                  "is_internal_promotion": { "type": "boolean", "default": false },
+                  "source_job": { "type": "object" },
+                  "published_variants": { "type": "array", "items": { "type": "object" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "US pay transparency jurisdiction matrix, channel drift report & missing-facts guidance (charges 1 unit)." },
+          "400": { "description": "Validation error (never charged)." }
+        }
+      }
+    },
+    "/v1/promo-price-compliance": {
+      "post": {
+        "summary": "Compute EU Omnibus Art. 6a / CJEU C-330/23 (Aldi Süd) 30-day prior lowest price, max legal discount % & UK/US promo checks (1 credit / $0.12)",
+        "operationId": "checkPromoPriceCompliance",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["promo_start_date", "promo_price"],
+                "properties": {
+                  "jurisdiction": { "type": "string", "enum": ["EU_GENERIC", "EU_DE", "EU_FR", "EU_NL", "EU_IT", "EU_ES", "EU_PL", "EU_BE", "UK", "US_FEDERAL", "US_CA", "US_NY"], "default": "EU_GENERIC" },
+                  "channel_id": { "type": "string", "default": "default_webshop" },
+                  "product_type": { "type": "string", "enum": ["tangible_goods", "perishable_goods", "digital_content_or_service", "service"], "default": "tangible_goods" },
+                  "offer_type": { "type": "string", "enum": ["standard_discount", "sitewide_promo_code", "rrp_comparison", "subscription_intro"], "default": "standard_discount" },
+                  "currency": { "type": "string", "default": "EUR" },
+                  "promo_start_date": { "type": "string", "format": "date", "example": "2026-12-20" },
+                  "promo_price": { "type": "number", "example": 72 },
+                  "claimed_reference_price": { "type": "number", "example": 100 },
+                  "claimed_discount_pct": { "type": "number", "example": 28 },
+                  "price_history": { "type": "array", "items": { "type": "object" } },
+                  "is_progressive_reduction": { "type": "boolean", "default": false },
+                  "progressive_campaign_start_date": { "type": "string", "format": "date" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Per-channel statutory prior lowest price, max legal discount %, compliant display payload & findings (charges 1 unit)." },
+          "400": { "description": "Validation error (never charged)." }
+        }
+      }
+    },
+    "/v1/app-sdk-privacy-diff": {
+      "post": {
+        "summary": "Diff mobile release SDK lockfiles/lists against Apple PrivacyInfo.xcprivacy, Required Reason APIs, ATT & Apple/Google Play declarations (1 credit / $0.12)",
+        "operationId": "checkAppSdkPrivacyDiff",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "platform": { "type": "string", "enum": ["ios", "android", "cross_platform"], "default": "cross_platform" },
+                  "lockfile_format": { "type": "string", "enum": ["auto", "podfile_lock", "package_resolved", "gradle", "pubspec_lock", "package_json"], "default": "auto" },
+                  "old_sdks": { "type": "array", "items": { "type": "object" } },
+                  "new_sdks": { "type": "array", "items": { "type": "object" } },
+                  "old_lockfile_text": { "type": "string" },
+                  "new_lockfile_text": { "type": "string" },
+                  "ios_privacy_manifest": { "type": "object" },
+                  "current_apple_app_privacy": { "type": "array", "items": { "type": "string" } },
+                  "current_google_play_data_safety": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Dependency diff, Apple mandatory PrivacyInfo.xcprivacy audit, ATT triggers & cross-store declaration deltas (charges 1 unit)." },
           "400": { "description": "Validation error (never charged)." }
         }
       }
     },
     "/mcp": {
       "post": {
-        "summary": "Streamable HTTP MCP endpoint exposing all 4 live tools (calculate_cn_us_landed_cost, check_packaging_fee_cliff, check_us_product_compliance, audit_china_supplier)",
+        "summary": "Streamable HTTP MCP endpoint exposing all 8 live tools (calculate_cn_us_landed_cost, check_packaging_fee_cliff, check_us_product_compliance, audit_china_supplier, verify_product_cert_and_lab, check_us_job_posting_compliance, check_promo_price_compliance, check_app_sdk_privacy_diff)",
         "operationId": "callMcpEndpoint",
         "requestBody": {
           "required": true,

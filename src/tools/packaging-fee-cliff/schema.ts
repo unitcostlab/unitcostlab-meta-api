@@ -27,6 +27,12 @@ export const PackagingFeeCliffInputBaseSchema = z.object({
   annual_units: z.number().int().min(1).max(50_000_000).default(10_000),
   tolerance_mm: z.number().finite().min(0).max(25).default(2),
   min_inner_mm: MinInnerMmSchema.optional(),
+  wall_thickness_mm: z.number().finite().min(0).max(25).optional()
+    .describe('Single wall per side. Requires min_inner_mm in the original L/W/H order.'),
+  carton_change_usd_per_unit: z.number().finite().min(0).max(50_000).optional()
+    .describe('Incremental packaging cost per shipped unit, USD. Defaults to zero.'),
+  tooling_cost_usd: z.number().finite().min(0).max(100_000_000).optional()
+    .describe('One-time redesign and tooling cost in USD. Defaults to zero.'),
   include_fba_fuel_surcharge: z.boolean().default(true),
   is_peak_season: z.boolean().default(false),
 });
@@ -34,19 +40,24 @@ export const PackagingFeeCliffInputBaseSchema = z.object({
 export const PackagingFeeCliffInputSchema = PackagingFeeCliffInputBaseSchema.superRefine((val, ctx) => {
   const hasMetric = val.length_cm !== undefined && val.width_cm !== undefined && val.height_cm !== undefined;
   const hasImperial = val.length_in !== undefined && val.width_in !== undefined && val.height_in !== undefined;
-  if (!hasMetric && !hasImperial) {
+  const anyMetric = val.length_cm !== undefined || val.width_cm !== undefined || val.height_cm !== undefined;
+  const anyImperial = val.length_in !== undefined || val.width_in !== undefined || val.height_in !== undefined;
+  if ((!hasMetric && !hasImperial) || (anyMetric && anyImperial)) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['length_cm'],
       message: 'Provide either metric (length_cm, width_cm, height_cm) or imperial (length_in, width_in, height_in) dimensions',
     });
   }
-  if (val.unit_weight_kg === undefined && val.unit_weight_lb === undefined) {
+  if ((val.unit_weight_kg === undefined) === (val.unit_weight_lb === undefined)) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['unit_weight_kg'],
-      message: 'Provide either unit_weight_kg or unit_weight_lb',
+      message: 'Provide exactly one of unit_weight_kg or unit_weight_lb',
     });
+  }
+  if (val.wall_thickness_mm !== undefined && !val.min_inner_mm) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['min_inner_mm'], message: 'Specify the required interior when giving wall thickness' });
   }
 });
 
@@ -83,11 +94,13 @@ export interface PackagingFeeCliffOutput {
   normalized_package: {
     outer_mm_sorted: [number, number, number];
     outer_in_sorted: [number, number, number];
+    ground_in_sorted: [number, number, number];
     length_plus_girth_in: number;
     cubic_in: number;
     actual_weight_lb: number;
     dim_weight_lb_139: number;
     tolerance_mm_applied: number;
+    sorted_axes: string;
   };
   channels: ChannelCliffEvaluation[];
   best_action: {
@@ -97,6 +110,12 @@ export interface PackagingFeeCliffOutput {
     annual_savings_usd: number;
     recommended_outer_mm: [number, number, number] | null;
     trim_mm_by_axis: [number, number, number] | null;
+    factory_outer_mm: [number, number, number] | null;
+    max_packed_mm: [number, number, number] | null;
+    break_even_savings_usd_per_unit: number;
+    first_year_net_usd: number;
+    break_even_units: number | null;
+    decision: 'NO_DROP' | 'SKIP' | 'CHECK_FIT' | 'PILOT';
     summary: string;
   };
   disclaimer: string;
@@ -105,11 +124,11 @@ export interface PackagingFeeCliffOutput {
 export const PACKAGING_CLIFF_SEO_METADATA = {
   mcpName: 'check_packaging_fee_cliff',
   routePath: '/v1/packaging-fee-cliff',
-  creditsPerCall: 1,
+  creditsPerCall: 12,
   priceUsd: 0.12,
   title: '2026 US Amazon FBA & UPS/FedEx Packaging Fee-Cliff Reverse Optimizer',
   description:
-    'Detect hidden 2026 US Amazon FBA size-tier jumps (Small Standard / Large Standard / Small Bulky / Large Bulky / Extra-Large) and UPS/FedEx Ground AHS ($29.50-$41) & LPS ($205-$295) dimensional surcharges in <50ms. Reverse-calculates the exact millimeter carton trim needed with manufacturing bulge tolerance (default 2mm), guards against weight-locked false savings and inner-dimension floors, and outputs exact per-unit and annualized ROI.',
+    'Model US FBA and UPS/FedEx Ground fee cliffs. Check weight, girth, volume and carton walls, then reprice across bulge tolerance. Returns factory dimensions in input L/W/H order, estimated first-year net and tooling break-even. Confirm modeled prices with your carrier. Specify min_inner_mm to compare deeper tier cuts.',
   tags: [
     'amazon-fba',
     'packaging-optimization',

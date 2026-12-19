@@ -1,4 +1,4 @@
-export const PORTAL_ASSET_VERSION = '20261220g';
+export const PORTAL_ASSET_VERSION = '20261220i';
 
 export const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
   <rect width="32" height="32" fill="#211C17"/>
@@ -6,6 +6,56 @@ export const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0
   <rect x="6" y="6" width="20" height="20" fill="none" stroke="#E88B28" stroke-width="1"/>
   <path d="M9 10h3v10h4V10h3v13H9z" fill="#FAF6EE"/>
   <rect x="21" y="19" width="3" height="4" fill="#A85305"/>
+</svg>`;
+
+export const OG_CARD_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#F3EDE2"/>
+  <rect x="28" y="28" width="1144" height="574" fill="#FAF6EE" stroke="#211C17" stroke-width="3"/>
+  <rect x="38" y="38" width="1124" height="554" fill="none" stroke="#9E8F78" stroke-width="1.5"/>
+  <rect x="38" y="38" width="1124" height="90" fill="#211C17"/>
+  <rect x="38" y="128" width="1124" height="4" fill="#A85305"/>
+  <rect x="72" y="71" width="20" height="20" fill="#A85305" stroke="#E88B28" stroke-width="2"/>
+  <text x="108" y="89" fill="#FAF6EE" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif" font-size="24" font-weight="700" letter-spacing="0.5">UNITCOSTLAB META-API STUDIO · v1.3</text>
+  <rect x="756" y="61" width="374" height="42" fill="#E8DFCF" stroke="#9E8F78" stroke-width="1.5"/>
+  <rect x="772" y="76" width="12" height="12" fill="#145E41"/>
+  <text x="796" y="87" fill="#1F1A15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">UCL-SPEC · 8 LIVE APIS · 400/503=$0</text>
+  <text x="72" y="206" fill="#1F1A15" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif" font-size="50" font-weight="700">UnitCostLab Meta-API Studio</text>
+  <text x="72" y="250" fill="#52483D" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif" font-size="23">Domain-agnostic deterministic APIs &amp; Remote MCP (/mcp) across Trade, HR, Retail Pricing &amp; Mobile Privacy</text>
+  <line x1="72" y1="278" x2="1128" y2="278" stroke="#CEC3B0" stroke-width="1.5"/>
+  <rect x="72" y="298" width="252" height="96" fill="#FFFFFF" stroke="#9E8F78" stroke-width="1.5"/>
+  <text x="86" y="328" fill="#145E41" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">#1 · TRADE · 1 CR</text>
+  <text x="86" y="358" fill="#1F1A15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/v1/cn-us-landed-cost</text>
+  <text x="86" y="381" fill="#52483D" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13">USITC HTSUS &amp; AD/CVD</text>
+  <rect x="340" y="298" width="252" height="96" fill="#FFFFFF" stroke="#9E8F78" stroke-width="1.5"/>
+  <text x="354" y="328" fill="#145E41" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">#2 · LOGISTICS · 1 CR</text>
+  <text x="354" y="358" fill="#1F1A15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/v1/packaging-fee-cliff</text>
+  <text x="354" y="381" fill="#52483D" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13">FBA / UPS / FedEx Trim</text>
+  <rect x="608" y="298" width="252" height="96" fill="#FFFFFF" stroke="#9E8F78" stroke-width="1.5"/>
+  <text x="622" y="328" fill="#145E41" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">#3 · PRODUCT QA · 1 CR</text>
+  <text x="622" y="358" fill="#1F1A15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/v1/us-compliance-guard</text>
+  <text x="622" y="381" fill="#52483D" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13">CPSC eFiling &amp; Linter</text>
+  <rect x="876" y="298" width="252" height="96" fill="#FFFFFF" stroke="#9E8F78" stroke-width="1.5"/>
+  <text x="890" y="328" fill="#A85305" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">#4 · DUE DILIGENCE · 2 CR</text>
+  <text x="890" y="358" fill="#1F1A15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/v1/china-supplier-audit</text>
+  <text x="890" y="381" fill="#52483D" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13">UFLPA / OFAC &amp; USCC</text>
+  <rect x="72" y="410" width="252" height="96" fill="#FFFFFF" stroke="#9E8F78" stroke-width="1.5"/>
+  <text x="86" y="440" fill="#A85305" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">#5 · LAB FORENSICS · 2 CR</text>
+  <text x="86" y="470" fill="#1F1A15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/v1/cert-lab-verify</text>
+  <text x="86" y="493" fill="#52483D" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13">openFDA / UL / FCC Lab</text>
+  <rect x="340" y="410" width="252" height="96" fill="#FFFFFF" stroke="#9E8F78" stroke-width="1.5"/>
+  <text x="354" y="440" fill="#145E41" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">#6 · HR COMPLIANCE · 1 CR</text>
+  <text x="354" y="470" fill="#1F1A15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700">/v1/us-job-posting-compliance</text>
+  <text x="354" y="493" fill="#52483D" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13">US Pay Law &amp; Board Drift</text>
+  <rect x="608" y="410" width="252" height="96" fill="#FFFFFF" stroke="#9E8F78" stroke-width="1.5"/>
+  <text x="622" y="440" fill="#145E41" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">#7 · RETAIL LAW · 1 CR</text>
+  <text x="622" y="470" fill="#1F1A15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700">/v1/promo-price-compliance</text>
+  <text x="622" y="493" fill="#52483D" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13">EU Omnibus / DMCC / FTC</text>
+  <rect x="876" y="410" width="252" height="96" fill="#FFFFFF" stroke="#9E8F78" stroke-width="1.5"/>
+  <text x="890" y="440" fill="#145E41" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">#8 · MOBILE PRIVACY · 1 CR</text>
+  <text x="890" y="470" fill="#1F1A15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="15" font-weight="700">/v1/app-sdk-privacy-diff</text>
+  <text x="890" y="493" fill="#52483D" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13">iOS xcprivacy &amp; Play Diff</text>
+  <rect x="72" y="528" width="1056" height="44" fill="#E8DFCF" stroke="#9E8F78" stroke-width="1"/>
+  <text x="90" y="556" fill="#1F1A15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">api.unitcostlab.com  ·  8 Live Cross-Industry APIs  ·  Stripe Credits · Remote MCP (/mcp) · Apify PPE · Monid · x402</text>
 </svg>`;
 
 export const PORTAL_CSS = `:root {
@@ -72,7 +122,7 @@ summary:focus-visible {
   outline-offset: 2px;
 }
 
-h1, h2, h3, p, ul, ol, dl, dd, pre, figure {
+h1, h2, h3, h4, p, ul, ol, dl, dd, pre, figure {
   margin: 0;
 }
 
@@ -93,7 +143,7 @@ h1 {
   color: var(--ink);
 }
 
-h2, h3 {
+h2, h3, h4 {
   font-family: var(--font-body);
   font-size: var(--fs-sub);
   line-height: 1.3;
@@ -153,7 +203,7 @@ button, input, select, textarea {
   outline-offset: 2px;
 }
 
-/* --- Form-7501 Static Charcoal Topbar (0 sticky overlap) --- */
+/* --- Static Charcoal Specification Topbar (0 sticky overlap) --- */
 .topbar {
   background-color: var(--bg-ink-bar);
   color: var(--bg-sheet);
@@ -240,7 +290,7 @@ button, input, select, textarea {
 .shell {
   max-width: 1380px;
   margin: 0 auto;
-  padding: 20px 24px 36px;
+  padding: 18px 24px 30px;
 }
 
 .layout-grid {
@@ -255,7 +305,7 @@ button, input, select, textarea {
   min-width: 0;
 }
 
-/* --- Double-Border Customs Ledger Stage ([data-subject]) --- */
+/* --- Double-Border Engineering Specification Stage ([data-subject]) --- */
 .ledger-stage {
   position: relative;
   background-color: var(--bg-sheet);
@@ -265,12 +315,12 @@ button, input, select, textarea {
 
 .ledger-inner {
   border: 1px solid var(--rule);
-  padding: 20px 22px 22px;
+  padding: 18px 22px 20px;
   background-color: var(--bg-sheet);
 }
 
-/* Single Controlled Geometric Break: API-7501 Seal biting top seam (-10px) */
-.seal-7501 {
+/* Single Controlled Geometric Break: UCL-SPEC Seal biting top seam (-10px) */
+.seal-spec {
   position: absolute;
   top: -10px;
   right: 18px;
@@ -282,7 +332,7 @@ button, input, select, textarea {
 
 .stage-head {
   padding-right: 282px;
-  padding-bottom: 14px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -290,7 +340,7 @@ button, input, select, textarea {
   margin-top: 8px;
   font-size: var(--fs-body);
   color: var(--ink-muted);
-  max-width: 68ch;
+  max-width: 74ch;
 }
 
 .inline-code {
@@ -304,9 +354,9 @@ button, input, select, textarea {
   overflow-wrap: anywhere;
 }
 
-/* --- Live Deterministic Payload Inspector --- */
+/* --- Unified Multi-API Live Workbench --- */
 .inspector-section {
-  margin-top: 16px;
+  margin-top: 14px;
 }
 
 .section-bar {
@@ -333,13 +383,13 @@ button, input, select, textarea {
 .preset-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: 6px;
+  margin-bottom: 12px;
 }
 
 .preset-btn {
   min-height: 44px;
-  padding: 8px 14px;
+  padding: 7px 10px;
   background-color: var(--bg-kraft);
   color: var(--ink);
   border: 1px solid var(--rule-strong);
@@ -364,7 +414,7 @@ button, input, select, textarea {
 .inspector-box {
   border: 1px solid var(--rule-strong);
   background-color: var(--white);
-  padding: 16px;
+  padding: 14px 16px;
 }
 
 .inspector-head {
@@ -373,7 +423,7 @@ button, input, select, textarea {
   align-items: baseline;
   justify-content: space-between;
   gap: 6px 14px;
-  padding-bottom: 10px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -385,7 +435,7 @@ button, input, select, textarea {
 
 /* 4-cell KPI Readout Strip */
 .kpi-strip {
-  margin-top: 12px;
+  margin-top: 10px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
@@ -394,7 +444,7 @@ button, input, select, textarea {
 .kpi-cell {
   background-color: var(--bg-sheet);
   border: 1px solid var(--rule);
-  padding: 10px 12px;
+  padding: 9px 11px;
   min-width: 0;
 }
 
@@ -413,6 +463,7 @@ button, input, select, textarea {
   font-weight: 700;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .kpi-val.is-green {
@@ -430,12 +481,13 @@ button, input, select, textarea {
   font-size: var(--fs-meta);
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
-/* Native SVG Stacked Cost Ruler */
+/* Native SVG Stacked Composition Ruler */
 .ruler-box {
-  margin-top: 12px;
-  padding: 10px 12px;
+  margin-top: 10px;
+  padding: 9px 12px;
   background-color: var(--bg-sheet);
   border: 1px solid var(--rule);
 }
@@ -458,7 +510,7 @@ button, input, select, textarea {
   margin-top: 8px;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: 6px 14px;
   list-style: none;
   padding: 0;
 }
@@ -487,16 +539,21 @@ button, input, select, textarea {
 
 /* Single Callout Banner inside Inspector */
 .proof-callout {
-  margin-top: 12px;
-  padding: 10px 12px;
+  margin-top: 10px;
+  padding: 9px 12px;
   background-color: var(--bg-kraft);
   border: 1px solid var(--rule-strong);
+  border-left: 3px solid var(--green);
   font-size: var(--fs-meta);
   color: var(--ink);
 }
 
 .proof-callout strong {
   color: var(--green);
+}
+
+.proof-callout.is-alert {
+  border-left-color: var(--claret);
 }
 
 .proof-callout.is-alert strong {
@@ -507,6 +564,7 @@ button, input, select, textarea {
   margin-top: 8px;
   font-size: var(--fs-meta);
   color: var(--ink-muted);
+  overflow-wrap: anywhere;
 }
 
 .compliance-strip .flag-tag {
@@ -517,7 +575,7 @@ button, input, select, textarea {
 
 /* Request / Response Split Dark Inspection Slots */
 .payload-grid {
-  margin-top: 12px;
+  margin-top: 10px;
   display: grid;
   grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
   gap: 10px;
@@ -569,21 +627,21 @@ button, input, select, textarea {
   scrollbar-color: #9E8F78 #211C17;
   scrollbar-width: thin;
   overflow: auto;
-  max-height: 250px;
+  max-height: 230px;
   line-height: 1.45;
   white-space: pre;
 }
 
 .dark-slot pre.is-compact {
-  max-height: 210px;
+  max-height: 195px;
 }
 
 /* Code Snippet Tabs */
 .snippet-block {
-  margin-top: 14px;
+  margin-top: 12px;
   border: 1px solid var(--rule-strong);
   background-color: var(--bg-sheet);
-  padding: 14px;
+  padding: 12px 14px;
 }
 
 .tab-bar {
@@ -661,9 +719,9 @@ button, input, select, textarea {
   color: var(--bg-sheet);
 }
 
-/* Collapsible Live Key Try-It Form */
+/* Collapsible Multi-Endpoint Live Key Try-It Form */
 .try-panel {
-  margin-top: 14px;
+  margin-top: 12px;
   border: 1px solid var(--rule-strong);
   background-color: var(--bg-kraft);
 }
@@ -675,9 +733,10 @@ button, input, select, textarea {
   font-weight: 700;
   color: var(--ink);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px 10px;
 }
 
 .try-body {
@@ -688,7 +747,7 @@ button, input, select, textarea {
 
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -721,7 +780,22 @@ button, input, select, textarea {
   font-size: var(--fs-body);
 }
 
-.field input::placeholder {
+.field textarea {
+  width: 100%;
+  min-height: 132px;
+  padding: 10px 12px;
+  background-color: var(--white);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-body);
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
   color: var(--ink-muted);
 }
 
@@ -743,38 +817,111 @@ button, input, select, textarea {
   margin-top: 10px;
 }
 
-/* --- Full-Width Asymmetric Meta-API Product Registry Band (65:35 Live vs Planned) --- */
+/* --- Active API Catalog (Dual Domain Groups · Zero-Orphan Asymmetric Grids) --- */
 .registry-band {
-  margin-top: 20px;
+  margin-top: 18px;
 }
 
-.registry-asym-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
-  gap: 14px;
-  align-items: start;
+.catalog-group-heading {
+  margin-top: 18px;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--fs-sub);
+  color: var(--ink);
+}
+
+.catalog-group-heading.is-first {
+  margin-top: 4px;
 }
 
 .registry-matrix-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  align-items: stretch;
+  gap: 12px;
+  align-items: start;
 }
 
 .endpoint-card {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   background-color: var(--white);
   border: 2px solid var(--ink);
-  padding: 16px;
+  padding: 14px 16px;
   min-width: 0;
 }
 
+.endpoint-lead {
+  grid-column: 1 / -1;
+  border-left: 4px solid var(--amber);
+}
+
+.endpoint-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 14px;
+}
+
+.status-live {
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  color: var(--green);
+}
+
+.endpoint-path {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  color: var(--ink);
+  background-color: var(--bg-kraft);
+  border: 1px solid var(--rule);
+  padding: 5px 10px;
+  white-space: nowrap;
+  overflow-x: auto;
+}
+
+.spec-kv {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+
+.spec-kv-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: baseline;
+}
+
+.spec-kv dt {
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  min-width: 74px;
+}
+
+.spec-kv dd {
+  font-size: var(--fs-meta);
+  color: var(--ink);
+  flex: 1 1 180px;
+}
+
+.endpoint-desc {
+  margin-top: 8px;
+  font-size: var(--fs-body);
+  color: var(--ink);
+}
+
 .endpoint-proof {
-  margin-top: 10px;
-  padding: 8px 10px;
+  margin-top: 8px;
+  padding: 7px 10px;
   background-color: var(--bg-kraft);
   border: 1px solid var(--rule-strong);
   font-family: var(--font-mono);
@@ -784,7 +931,7 @@ button, input, select, textarea {
 }
 
 .sample-details {
-  margin-top: 10px;
+  margin-top: 8px;
   border: 1px solid var(--rule-strong);
   background-color: var(--bg-sheet);
 }
@@ -809,56 +956,54 @@ button, input, select, textarea {
   background-color: var(--white);
 }
 
-.planned-stack {
+.endpoint-links {
+  margin-top: 6px;
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
+  flex-wrap: wrap;
+  gap: 4px 16px;
 }
 
-.endpoint-live {
-  background-color: var(--white);
-  border: 2px solid var(--ink);
-  padding: 16px;
+.endpoint-links a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: var(--fs-body);
+  font-weight: 600;
 }
 
-.endpoint-top {
+/* Studio Scope & Expansion Policy Strip */
+.scope-strip {
+  margin-top: 14px;
+  background-color: var(--bg-sheet);
+  border: 2px solid var(--rule-strong);
+  padding: 2px;
+}
+
+.scope-strip-inner {
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--amber);
+  background-color: var(--bg-kraft);
+  padding: 10px 14px;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px 14px;
+  gap: 6px 16px;
 }
 
-.status-live {
+.scope-strip-title {
   font-family: var(--font-mono);
   font-size: var(--fs-meta);
   font-weight: 700;
-  color: var(--green);
+  color: var(--ink);
+  white-space: nowrap;
 }
 
-.status-planned {
-  font-family: var(--font-mono);
+.scope-strip-body {
   font-size: var(--fs-meta);
-  font-weight: 700;
   color: var(--ink-muted);
-}
-
-.endpoint-path {
-  margin-top: 6px;
-  font-family: var(--font-mono);
-  font-size: var(--fs-meta);
-  color: var(--ink);
-  background-color: var(--bg-kraft);
-  border: 1px solid var(--rule);
-  padding: 6px 10px;
-  overflow-x: auto;
-}
-
-.endpoint-desc {
-  margin-top: 10px;
-  font-size: var(--fs-body);
-  color: var(--ink);
+  flex: 1 1 420px;
 }
 
 .channel-strip {
@@ -894,59 +1039,23 @@ button, input, select, textarea {
   font-weight: 700;
 }
 
-.endpoint-links {
-  margin-top: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}
-
-.endpoint-links a {
-  display: inline-flex;
-  align-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  font-size: var(--fs-body);
-  font-weight: 600;
-}
-
-.planned-grid {
-  margin-top: 12px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  gap: 12px;
-}
-
-.endpoint-planned {
-  background-color: var(--bg-kraft);
-  border: 1px solid var(--rule-strong);
-  padding: 14px;
-  min-width: 0;
-}
-
-.endpoint-planned p {
-  margin-top: 6px;
-  font-size: var(--fs-meta);
-  color: var(--ink-muted);
-}
-
 /* --- Right Rail (32%) --- */
 .rail-col {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .rail-card {
   background-color: var(--bg-sheet);
   border: 1px solid var(--rule-strong);
-  padding: 16px 18px;
+  padding: 14px 16px;
 }
 
 .rail-card-head {
-  padding-bottom: 10px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--rule);
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .rail-card-head p {
@@ -958,13 +1067,13 @@ button, input, select, textarea {
 .pack-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .pack-row {
   background-color: var(--white);
   border: 1px solid var(--rule);
-  padding: 12px;
+  padding: 10px 12px;
 }
 
 .pack-row.is-primary-pack {
@@ -1004,13 +1113,13 @@ button, input, select, textarea {
 
 /* Sole Solid Primary CTA per Screen (#A85305) */
 .btn-primary {
-  margin-top: 10px;
+  margin-top: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   min-height: 44px;
-  padding: 10px 14px;
+  padding: 9px 14px;
   background-color: var(--amber);
   color: var(--white);
   border: 2px solid var(--amber);
@@ -1030,7 +1139,7 @@ button, input, select, textarea {
 
 /* Secondary Outline CTA (Growth, Scale, Form Actions) */
 .btn-secondary {
-  margin-top: 10px;
+  margin-top: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1063,7 +1172,7 @@ button, input, select, textarea {
   background-color: var(--bg-ink-bar);
   color: var(--bg-sheet);
   border: 1px solid var(--ink);
-  padding: 10px 12px;
+  padding: 8px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1079,8 +1188,8 @@ button, input, select, textarea {
 .contract-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 6px;
+  margin-bottom: 10px;
 }
 
 .contract-row {
@@ -1088,7 +1197,7 @@ button, input, select, textarea {
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 7px 10px;
   background-color: var(--bg-kraft);
   border: 1px solid var(--rule);
   font-family: var(--font-mono);
@@ -1138,15 +1247,15 @@ button, input, select, textarea {
   font-weight: 400;
 }
 
-/* --- Tables (Docs & Pricing) --- */
+/* --- Tables & Docs Sections (Docs & Pricing) --- */
 .doc-block {
-  margin-top: 20px;
-  padding-top: 16px;
+  margin-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid var(--rule);
 }
 
 .doc-block:first-of-type {
-  margin-top: 14px;
+  margin-top: 12px;
   padding-top: 0;
   border-top: 0;
 }
@@ -1156,8 +1265,24 @@ button, input, select, textarea {
   color: var(--ink-muted);
 }
 
+.doc-domain-meta {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  color: var(--ink);
+}
+
+.geo-summary {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background-color: var(--bg-kraft);
+  border: 1px solid var(--rule);
+  font-size: var(--fs-meta);
+  color: var(--ink);
+}
+
 .table-wrap {
-  margin-top: 10px;
+  margin-top: 8px;
   width: 100%;
   overflow-x: auto;
   border: 1px solid var(--rule-strong);
@@ -1175,13 +1300,13 @@ button, input, select, textarea {
   background-color: var(--bg-kraft);
   color: var(--ink);
   font-weight: 700;
-  padding: 9px 10px;
+  padding: 8px 10px;
   border-bottom: 1px solid var(--rule-strong);
   white-space: nowrap;
 }
 
 .ledger-table td {
-  padding: 8px 10px;
+  padding: 7px 10px;
   border-bottom: 1px solid var(--rule);
   color: var(--ink);
   vertical-align: top;
@@ -1198,7 +1323,7 @@ button, input, select, textarea {
 
 /* --- Pricing Packs Asymmetric Ledger Grid --- */
 .pricing-packs-grid {
-  margin-top: 14px;
+  margin-top: 12px;
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.96fr) minmax(0, 0.96fr);
   gap: 12px;
@@ -1210,7 +1335,7 @@ button, input, select, textarea {
   flex-direction: column;
   background-color: var(--white);
   border: 1px solid var(--rule-strong);
-  padding: 16px;
+  padding: 14px 16px;
   min-width: 0;
 }
 
@@ -1219,7 +1344,7 @@ button, input, select, textarea {
 }
 
 .pricing-card ul {
-  margin: 10px 0 12px;
+  margin: 8px 0 10px;
   padding-left: 18px;
 }
 
@@ -1235,7 +1360,7 @@ button, input, select, textarea {
 }
 
 .rail-footnote {
-  margin-top: 10px;
+  margin-top: 8px;
   font-size: var(--fs-meta);
   color: var(--ink-muted);
 }
@@ -1250,7 +1375,7 @@ button, input, select, textarea {
 .faq-item {
   border: 1px solid var(--rule);
   background-color: var(--white);
-  padding: 12px 14px;
+  padding: 11px 14px;
 }
 
 .faq-item dt {
@@ -1355,7 +1480,7 @@ button, input, select, textarea {
 
 /* --- Site Footer --- */
 .site-footer {
-  margin-top: 28px;
+  margin-top: 22px;
   border-top: 2px solid var(--rule-strong);
   background-color: var(--bg-kraft);
 }
@@ -1363,7 +1488,7 @@ button, input, select, textarea {
 .footer-inner {
   max-width: 1380px;
   margin: 0 auto;
-  padding: 16px 24px 24px;
+  padding: 14px 24px 20px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1379,7 +1504,7 @@ button, input, select, textarea {
 .footer-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: 4px 12px;
 }
 
 .footer-nav a {
@@ -1395,12 +1520,12 @@ button, input, select, textarea {
 /* --- Responsive Breakpoints --- */
 @media (max-width: 1024px) {
   .layout-grid,
-  .registry-asym-grid,
-  .registry-matrix-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .registry-matrix-grid,
   .pricing-packs-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .endpoint-lead {
+    grid-column: auto;
   }
   .channel-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1412,12 +1537,12 @@ button, input, select, textarea {
     padding: 6px 14px;
   }
   .shell {
-    padding: 14px 14px 28px;
+    padding: 14px 14px 22px;
   }
   .ledger-inner {
-    padding: 16px 14px 18px;
+    padding: 14px 14px 16px;
   }
-  .seal-7501 {
+  .seal-spec {
     right: 12px;
     top: -10px;
     width: 256px;
@@ -1427,17 +1552,37 @@ button, input, select, textarea {
     padding-right: 0;
     padding-top: 24px;
   }
+  .preset-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--rule);
+    scrollbar-width: thin;
+    scrollbar-color: var(--rule-strong) var(--bg-kraft);
+  }
+  .preset-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 44px;
+    font-size: var(--fs-body);
+  }
   .kpi-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .dark-slot pre {
+    max-height: 175px;
+  }
+  .dark-slot pre.is-compact {
+    max-height: 145px;
+  }
   .payload-grid,
   .payload-grid.is-receipt,
-  .planned-grid,
   .form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .footer-inner {
-    padding: 14px 14px 20px;
+    padding: 12px 14px 18px;
   }
 }
 
@@ -1519,6 +1664,26 @@ button, input, select, textarea {
     width: 100%;
     min-height: 44px;
   }
+  .endpoint-card {
+    padding: 11px 12px;
+  }
+  .spec-kv {
+    margin-top: 6px;
+    gap: 2px;
+  }
+  .endpoint-desc {
+    margin-top: 6px;
+  }
+  .endpoint-proof {
+    margin-top: 6px;
+    padding: 6px 8px;
+  }
+  .sample-details {
+    margin-top: 6px;
+  }
+  .endpoint-links {
+    margin-top: 4px;
+  }
 }
 
 @media (max-width: 420px) {
@@ -1530,12 +1695,12 @@ button, input, select, textarea {
     padding: 0 6px;
   }
   .shell {
-    padding: 12px 10px 24px;
+    padding: 10px 10px 18px;
   }
   .ledger-inner {
-    padding: 14px 12px 16px;
+    padding: 12px 12px 14px;
   }
-  .seal-7501 {
+  .seal-spec {
     right: 8px;
     top: -10px;
     width: 248px;
@@ -1543,17 +1708,12 @@ button, input, select, textarea {
   }
   .inspector-box,
   .snippet-block,
-  .endpoint-live,
-  .endpoint-card,
   .rail-card {
-    padding: 12px;
-  }
-  .channel-strip {
-    grid-template-columns: minmax(0, 1fr);
+    padding: 11px 12px;
   }
   .preset-btn,
   .tab-btn {
-    padding: 8px 10px;
+    padding: 6px 10px;
   }
 }
 
@@ -1572,6 +1732,7 @@ export const PORTAL_JS = `(() => {
   const ac = new AbortController();
   const { signal } = ac;
   const timers = new Set();
+  let activeFetchAc = null;
 
   function trackTimeout(fn, ms) {
     const id = setTimeout(() => {
@@ -1586,6 +1747,10 @@ export const PORTAL_JS = `(() => {
     'pagehide',
     () => {
       ac.abort();
+      if (activeFetchAc) {
+        activeFetchAc.abort();
+        activeFetchAc = null;
+      }
       for (const id of timers) clearTimeout(id);
       timers.clear();
     },
@@ -1643,38 +1808,59 @@ export const PORTAL_JS = `(() => {
     for (const p of payload.presets) presetsById.set(p.id, p);
   }
   const snippets = payload.snippets || {};
+  const liveDefaults = payload.liveDefaults || {};
 
   const panel = document.getElementById('inspector-panel');
+  const endpointEl = document.getElementById('inspector-endpoint');
   const titleEl = document.getElementById('inspector-title');
   const htsEl = document.getElementById('inspector-hts');
   const summaryEl = document.getElementById('inspector-summary');
-  const kpiUnitEl = document.getElementById('kpi-unit-landed');
-  const kpiUnitSubEl = document.getElementById('kpi-unit-sub');
-  const kpiDutyEl = document.getElementById('kpi-duty-pct');
-  const kpiDutySubEl = document.getElementById('kpi-duty-sub');
-  const kpiFeesEl = document.getElementById('kpi-cbp-fees');
-  const kpiFeesSubEl = document.getElementById('kpi-cbp-sub');
-  const kpiFreightEl = document.getElementById('kpi-freight');
-  const kpiFreightSubEl = document.getElementById('kpi-freight-sub');
+
+  const kpiNodes = [
+    {
+      label: document.getElementById('kpi-label-0'),
+      val: document.getElementById('kpi-unit-landed'),
+      sub: document.getElementById('kpi-unit-sub'),
+    },
+    {
+      label: document.getElementById('kpi-label-1'),
+      val: document.getElementById('kpi-duty-pct'),
+      sub: document.getElementById('kpi-duty-sub'),
+    },
+    {
+      label: document.getElementById('kpi-label-2'),
+      val: document.getElementById('kpi-cbp-fees'),
+      sub: document.getElementById('kpi-cbp-sub'),
+    },
+    {
+      label: document.getElementById('kpi-label-3'),
+      val: document.getElementById('kpi-freight'),
+      sub: document.getElementById('kpi-freight-sub'),
+    },
+  ];
+
+  const rulerTitleEl = document.getElementById('ruler-title');
+  const rulerMetaEl = document.getElementById('ruler-meta');
+  const rulerSvg = document.getElementById('cost-ruler-svg');
+  const segEls = [
+    document.getElementById('seg-fob'),
+    document.getElementById('seg-duty'),
+    document.getElementById('seg-fees'),
+    document.getElementById('seg-freight'),
+  ];
+  const legEls = [
+    document.getElementById('leg-fob'),
+    document.getElementById('leg-duty'),
+    document.getElementById('leg-fees'),
+    document.getElementById('leg-freight'),
+  ];
+
   const calloutEl = document.getElementById('inspector-callout');
   const complianceEl = document.getElementById('inspector-compliance');
+  const reqEndpointEl = document.getElementById('req-endpoint');
   const reqJsonEl = document.getElementById('req-json');
   const resJsonEl = document.getElementById('res-json');
   const bytesEl = document.getElementById('res-bytes');
-
-  const segFob = document.getElementById('seg-fob');
-  const segDuty = document.getElementById('seg-duty');
-  const segFees = document.getElementById('seg-fees');
-  const segFreight = document.getElementById('seg-freight');
-  const legFob = document.getElementById('leg-fob');
-  const legDuty = document.getElementById('leg-duty');
-  const legFees = document.getElementById('leg-fees');
-  const legFreight = document.getElementById('leg-freight');
-  const rulerSvg = document.getElementById('cost-ruler-svg');
-
-  function fmtUsd(n) {
-    return '$' + Number(n || 0).toFixed(2);
-  }
 
   function renderPreset(id) {
     const p = presetsById.get(id);
@@ -1687,143 +1873,83 @@ export const PORTAL_JS = `(() => {
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
 
-    const out = p.output;
-    const sum = out.landed_cost_summary;
-    const duty = out.duty_stack;
-    const cbp = out.customs_clearance;
-    const log = out.logistics;
-    const comp = out.compliance_red_flags;
-    const ub = p.unitBreakdown;
-
+    if (endpointEl) {
+      const crLabel = p.credits === 1 ? '1 credit' : p.credits + ' credits';
+      endpointEl.textContent =
+        'POST ' + p.endpointPath + ' · ' + crLabel + ' ($' + Number(p.priceUsd || 0).toFixed(2) + ')';
+    }
     if (titleEl) titleEl.textContent = p.label;
-    if (htsEl) htsEl.textContent = 'HTS ' + out.classification.hts_code + ' · ' + out.meta.execution_mode;
+    if (htsEl) htsEl.textContent = p.metaRight;
     if (summaryEl) summaryEl.textContent = p.summary;
 
-    if (kpiUnitEl) kpiUnitEl.textContent = fmtUsd(sum.landed_cost_per_unit_usd);
-    if (kpiUnitSubEl) {
-      kpiUnitSubEl.textContent =
-        fmtUsd(sum.total_landed_cost_usd) + ' total (' + sum.landed_multiplier_vs_fob.toFixed(2) + 'x FOB)';
-    }
-
-    if (kpiDutyEl) {
-      kpiDutyEl.textContent = duty.effective_total_duty_pct.toFixed(1) + '%';
-      kpiDutyEl.classList.toggle('is-claret', duty.effective_total_duty_pct >= 25);
-    }
-    if (kpiDutySubEl) {
-      kpiDutySubEl.textContent =
-        'MFN ' + duty.mfn_rate_pct + '% + 301 ' + (duty.section_301_list_pct + duty.section_301_forced_labor_pct) + '%';
-    }
-
-    if (kpiFeesEl) kpiFeesEl.textContent = fmtUsd(sum.customs_fees_usd);
-    if (kpiFeesSubEl) {
-      kpiFeesSubEl.textContent =
-        'MPF ' + fmtUsd(cbp.mpf_usd) + (cbp.hmf_usd > 0 ? ' + HMF ' + fmtUsd(cbp.hmf_usd) : ' · No HMF');
-    }
-
-    if (kpiFreightEl) {
-      kpiFreightEl.textContent = log.freight_usd !== null ? fmtUsd(log.freight_usd) : 'Omitted';
-    }
-    if (kpiFreightSubEl) {
-      if (log.chargeable_weight_kg !== null && log.actual_weight_kg !== null) {
-        kpiFreightSubEl.textContent =
-          log.chargeable_weight_kg + 'kg billed / ' + log.actual_weight_kg + 'kg actual';
-      } else {
-        kpiFreightSubEl.textContent = log.shipping_mode + ' · ' + log.freight_source;
+    if (Array.isArray(p.kpis)) {
+      for (let i = 0; i < 4; i += 1) {
+        const item = p.kpis[i];
+        const slot = kpiNodes[i];
+        if (!item || !slot) continue;
+        if (slot.label) slot.label.textContent = item.label;
+        if (slot.val) {
+          slot.val.textContent = item.value;
+          slot.val.classList.toggle('is-green', item.tone === 'green');
+          slot.val.classList.toggle('is-claret', item.tone === 'claret');
+        }
+        if (slot.sub) slot.sub.textContent = item.sub;
       }
     }
 
-    const totalW = 640;
-    const wFob = Math.max(0, Math.round((ub.fobPct / 100) * totalW));
-    const wDuty = Math.max(0, Math.round((ub.dutyPct / 100) * totalW));
-    const wFees = Math.max(0, Math.round((ub.feesPct / 100) * totalW));
-    const wFreight = Math.max(0, totalW - wFob - wDuty - wFees);
+    if (rulerTitleEl) rulerTitleEl.textContent = p.rulerTitle;
+    if (rulerMetaEl) rulerMetaEl.textContent = p.rulerMeta;
+    if (rulerSvg) rulerSvg.setAttribute('aria-label', p.rulerAriaLabel);
 
-    if (segFob) {
-      segFob.setAttribute('x', '0');
-      segFob.setAttribute('width', String(wFob));
+    if (Array.isArray(p.rulerSegments) && p.rulerSegments.length === 4) {
+      const totalW = 640;
+      const w0 = Math.max(0, Math.round((p.rulerSegments[0].pct / 100) * totalW));
+      const w1 = Math.max(0, Math.round((p.rulerSegments[1].pct / 100) * totalW));
+      const w2 = Math.max(0, Math.round((p.rulerSegments[2].pct / 100) * totalW));
+      const w3 = Math.max(0, totalW - w0 - w1 - w2);
+      const xs = [0, w0, w0 + w1, w0 + w1 + w2];
+      const ws = [w0, w1, w2, w3];
+      for (let i = 0; i < 4; i += 1) {
+        if (segEls[i]) {
+          segEls[i].setAttribute('x', String(xs[i]));
+          segEls[i].setAttribute('width', String(ws[i]));
+        }
+        if (legEls[i]) {
+          legEls[i].textContent = p.rulerSegments[i].legend;
+        }
+      }
     }
-    if (segDuty) {
-      segDuty.setAttribute('x', String(wFob));
-      segDuty.setAttribute('width', String(wDuty));
-    }
-    if (segFees) {
-      segFees.setAttribute('x', String(wFob + wDuty));
-      segFees.setAttribute('width', String(wFees));
-    }
-    if (segFreight) {
-      segFreight.setAttribute('x', String(wFob + wDuty + wFees));
-      segFreight.setAttribute('width', String(wFreight));
-    }
-    if (rulerSvg) {
-      rulerSvg.setAttribute(
-        'aria-label',
-        'Unit landed cost breakdown for ' +
-          p.label +
-          ': FOB ' +
-          ub.fobPct +
-          '%, Duty ' +
-          ub.dutyPct +
-          '%, CBP Fees ' +
-          ub.feesPct +
-          '%, Freight ' +
-          ub.freightPct +
-          '%',
-      );
-    }
-
-    if (legFob) legFob.textContent = 'FOB ' + fmtUsd(ub.fobPerUnit) + ' (' + ub.fobPct + '%)';
-    if (legDuty) legDuty.textContent = 'Duty ' + fmtUsd(ub.dutyPerUnit) + ' (' + ub.dutyPct + '%)';
-    if (legFees) legFees.textContent = 'CBP ' + fmtUsd(ub.feesPerUnit) + ' (' + ub.feesPct + '%)';
-    if (legFreight) legFreight.textContent = 'Freight ' + fmtUsd(ub.freightPerUnit) + ' (' + ub.freightPct + '%)';
 
     if (calloutEl) {
       calloutEl.textContent = '';
+      calloutEl.classList.toggle('is-alert', Boolean(p.calloutAlert));
       const strong = document.createElement('strong');
-      if (log.packaging_optimization_hint) {
-        calloutEl.classList.remove('is-alert');
-        strong.textContent = 'Rate-Card Freight Optimization: ';
-        calloutEl.appendChild(strong);
-        calloutEl.appendChild(document.createTextNode(log.packaging_optimization_hint));
-      } else {
-        calloutEl.classList.add('is-alert');
-        strong.textContent = '[!] Duty & Hazmat Alert: ';
-        calloutEl.appendChild(strong);
-        calloutEl.appendChild(
-          document.createTextNode(
-            duty.effective_total_duty_pct +
-              '% stacked duty (' +
-              (duty.section_301_list_heading || 'MFN') +
-              ' + ' +
-              (duty.section_301_forced_labor_heading || '9903.05.31') +
-              ') + Ocean HMF ' +
-              fmtUsd(cbp.hmf_usd) +
-              '.',
-          ),
-        );
-      }
+      strong.textContent = p.calloutTitle || '';
+      calloutEl.appendChild(strong);
+      calloutEl.appendChild(document.createTextNode(p.calloutText || ''));
     }
 
     if (complianceEl) {
       complianceEl.textContent = '';
       const tag = document.createElement('span');
       tag.className = 'flag-tag';
-      tag.textContent = '[!] ' + comp.risk_level + ' PGA (' + comp.pga_agencies.join(', ') + '): ';
+      tag.textContent = p.stripTag || '';
       complianceEl.appendChild(tag);
-      const codes = comp.flags.map((f) => f.code).join(' · ');
-      complianceEl.appendChild(document.createTextNode(codes || 'No mandatory PGA flags'));
+      complianceEl.appendChild(document.createTextNode(p.stripText || ''));
     }
 
+    if (reqEndpointEl) reqEndpointEl.textContent = 'POST ' + p.endpointPath;
     if (reqJsonEl) {
       reqJsonEl.textContent = JSON.stringify(p.requestPayload, null, 2);
       reqJsonEl.scrollTop = 0;
       reqJsonEl.scrollLeft = 0;
     }
     if (resJsonEl) {
-      resJsonEl.textContent = JSON.stringify(out, null, 2);
+      resJsonEl.textContent = JSON.stringify(p.responsePayload, null, 2);
       resJsonEl.scrollTop = 0;
       resJsonEl.scrollLeft = 0;
     }
-    if (bytesEl) bytesEl.textContent = p.responseBytes + ' B / 3072 B budget';
+    if (bytesEl) bytesEl.textContent = p.responseBudgetLabel || p.responseBytes + ' B';
   }
 
   document.querySelectorAll('[data-preset-btn]').forEach((btn) => {
@@ -1869,48 +1995,67 @@ export const PORTAL_JS = `(() => {
   });
 
   const tryForm = document.getElementById('live-try-form');
+  const tryEndpointEl = document.getElementById('live-endpoint');
+  const tryPayloadEl = document.getElementById('live-payload');
   const tryStatus = document.getElementById('live-try-status');
   const tryOutWrap = document.getElementById('live-try-output-wrap');
   const tryOutPre = document.getElementById('live-try-output');
 
+  if (tryEndpointEl && tryPayloadEl) {
+    tryEndpointEl.addEventListener(
+      'change',
+      () => {
+        const ep = String(tryEndpointEl.value || '/v1/cn-us-landed-cost');
+        const def = Object.prototype.hasOwnProperty.call(liveDefaults, ep) ? liveDefaults[ep] : null;
+        if (def && def.payload) {
+          tryPayloadEl.value = JSON.stringify(def.payload, null, 2);
+        }
+        if (tryStatus) {
+          tryStatus.textContent = 'Ready · Same-origin POST ' + ep;
+        }
+      },
+      { signal },
+    );
+  }
+
   if (tryForm) {
-    let activeFetchAc = null;
     tryForm.addEventListener(
       'submit',
       async (ev) => {
         ev.preventDefault();
         if (activeFetchAc) activeFetchAc.abort();
         activeFetchAc = new AbortController();
-        const timeoutId = trackTimeout(() => activeFetchAc && activeFetchAc.abort(), 12000);
+        const currentAc = activeFetchAc;
+        const timeoutId = trackTimeout(() => currentAc.abort(), 12000);
 
         const fd = new FormData(tryForm);
+        const rawEp = String(fd.get('endpoint') || '/v1/cn-us-landed-cost').trim();
+        const endpoint = Object.prototype.hasOwnProperty.call(liveDefaults, rawEp)
+          ? rawEp
+          : '/v1/cn-us-landed-cost';
         const apiKey = String(fd.get('api_key') || '').trim();
-        const htsCode = String(fd.get('hts_code') || '').trim();
-        const origin = String(fd.get('origin_country') || 'CN').trim();
-        const unitFob = Number(fd.get('unit_fob_usd'));
-        const qty = Number.parseInt(String(fd.get('quantity') || '100'), 10);
-        const mode = String(fd.get('shipping_mode') || 'express_air').trim();
+        const rawBody = String(fd.get('payload') || '').trim();
 
-        const reqBody = {
-          hts_code: htsCode || '9503.00.0073',
-          origin_country: origin,
-          destination_country: 'US',
-          unit_fob_usd: Number.isFinite(unitFob) && unitFob > 0 ? unitFob : 2.4,
-          quantity: Number.isFinite(qty) && qty >= 1 ? qty : 100,
-          shipping_mode: mode,
-          include_cpsc_recalls: false,
-        };
+        let parsedBody;
+        try {
+          parsedBody = JSON.parse(rawBody);
+        } catch {
+          clearTimeout(timeoutId);
+          timers.delete(timeoutId);
+          if (tryStatus) tryStatus.textContent = 'Invalid JSON syntax — fix request body (0 charge).';
+          return;
+        }
 
         const headers = { 'Content-Type': 'application/json' };
         if (apiKey) headers.Authorization = 'Bearer ' + apiKey;
 
-        if (tryStatus) tryStatus.textContent = 'Sending POST /v1/cn-us-landed-cost ...';
+        if (tryStatus) tryStatus.textContent = 'Sending POST ' + endpoint + ' ...';
         try {
-          const res = await fetch('/v1/cn-us-landed-cost', {
+          const res = await fetch(endpoint, {
             method: 'POST',
             headers,
-            body: JSON.stringify(reqBody),
-            signal: activeFetchAc.signal,
+            body: JSON.stringify(parsedBody),
+            signal: currentAc.signal,
           });
           const text = await res.text();
           let formatted = text.slice(0, 16384);
@@ -1920,8 +2065,20 @@ export const PORTAL_JS = `(() => {
             // keep raw bounded text
           }
           const rem = res.headers.get('x-credits-remaining');
-          const ch = res.headers.get('x-billing-channel');
-          const chargeNote = res.status === 200 ? 'Charged 1 credit' : 'Zero charge ($0.00)';
+          const ch = res.headers.get('x-billing-channel') || '';
+          const chargedHdr = res.headers.get('x-credits-charged');
+          const defaultCr = (liveDefaults[endpoint] && liveDefaults[endpoint].credits) || 1;
+          let chargeNote = 'Zero charge ($0.00)';
+          if (res.status === 200) {
+            if (ch === 'stripe_credit') {
+              const n = Number(chargedHdr || defaultCr);
+              chargeNote = 'Charged ' + n + (n === 1 ? ' credit' : ' credits');
+            } else if (ch === 'open_dev') {
+              chargeNote = 'Open Dev ($0.00)';
+            } else if (ch) {
+              chargeNote = 'Settled via ' + ch;
+            }
+          }
           if (tryStatus) {
             tryStatus.textContent =
               'HTTP ' +
@@ -1938,11 +2095,12 @@ export const PORTAL_JS = `(() => {
             tryStatus.textContent =
               err && err.name === 'AbortError'
                 ? 'Request timed out (0 charge).'
-                : 'Network error calling /v1/cn-us-landed-cost.';
+                : 'Network error calling ' + endpoint + '.';
           }
         } finally {
           clearTimeout(timeoutId);
           timers.delete(timeoutId);
+          if (activeFetchAc === currentAc) activeFetchAc = null;
         }
       },
       { signal },

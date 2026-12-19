@@ -210,7 +210,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       assert.equal(topupRes.status, 200);
       const topupData = (await topupRes.json()) as { applied: boolean; credits_remaining: number };
       assert.equal(topupData.applied, true);
-      assert.equal(topupData.credits_remaining, 85);
+      assert.equal(topupData.credits_remaining, 1020);
 
       // 2. Duplicate replay of same Stripe event ID must NOT double-credit
       const replayRes = await app.request('/webhooks/stripe', {
@@ -224,9 +224,9 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       assert.equal(replayRes.status, 200);
       const replayData = (await replayRes.json()) as { duplicate: boolean; credits_remaining: number };
       assert.equal(replayData.duplicate, true);
-      assert.equal(replayData.credits_remaining, 85);
+      assert.equal(replayData.credits_remaining, 1020);
 
-      // 3. Valid API call succeeds (200) and debits exactly 1 credit (85 -> 84)
+      // 3. Valid API call succeeds (200) and debits exactly 12 credits ($0.12) (1020 -> 1008)
       const okRes = await app.request('/v1/cn-us-landed-cost', {
         method: 'POST',
         headers: {
@@ -241,11 +241,11 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
         }),
       });
       assert.equal(okRes.status, 200);
-      assert.equal(okRes.headers.get('x-credits-remaining'), '84');
+      assert.equal(okRes.headers.get('x-credits-remaining'), '1008');
       assert.equal(okRes.headers.get('x-billing-channel'), 'stripe_credit');
-      assert.equal(runtime.creditLedger.getBalanceByRawKey(account.rawKey).creditsRemaining, 84);
+      assert.equal(runtime.creditLedger.getBalanceByRawKey(account.rawKey).creditsRemaining, 1008);
 
-      // 4. Invalid request (400) -> ZERO debit (remains 84)
+      // 4. Invalid request (400) -> ZERO debit (remains 1008)
       const badRes = await app.request('/v1/cn-us-landed-cost', {
         method: 'POST',
         headers: {
@@ -255,9 +255,9 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
         body: JSON.stringify({ origin_country: 'VN', unit_fob_usd: 2.4, quantity: 100 }),
       });
       assert.equal(badRes.status, 400);
-      assert.equal(runtime.creditLedger.getBalanceByRawKey(account.rawKey).creditsRemaining, 84);
+      assert.equal(runtime.creditLedger.getBalanceByRawKey(account.rawKey).creditsRemaining, 1008);
 
-      // 5. Upstream BudgetGuardError (503) -> ZERO debit (remains 84)
+      // 5. Upstream BudgetGuardError (503) -> ZERO debit (remains 1008)
       failMode = true;
       const errRes = await app.request('/v1/cn-us-landed-cost', {
         method: 'POST',
@@ -274,7 +274,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       });
       failMode = false;
       assert.equal(errRes.status, 503);
-      assert.equal(runtime.creditLedger.getBalanceByRawKey(account.rawKey).creditsRemaining, 84);
+      assert.equal(runtime.creditLedger.getBalanceByRawKey(account.rawKey).creditsRemaining, 1008);
 
       // 6. Zero-credit key gets 402 INSUFFICIENT_CREDITS
       const emptyAcc = runtime.creditLedger.createAccount({ label: 'empty', initialCredits: 0 });
@@ -339,7 +339,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       };
       assert.equal(firstData.provisioned, true);
       assert.equal(firstData.duplicate, false);
-      assert.equal(firstData.credits_remaining, 460);
+      assert.equal(firstData.credits_remaining, 5520);
 
       // 3. Stripe webhook retry with same session/event is strictly idempotent
       const retryHook = await app.request('/webhooks/stripe', {
@@ -359,7 +359,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       };
       assert.equal(retryData.provisioned, false);
       assert.equal(retryData.duplicate, true);
-      assert.equal(retryData.credits_remaining, 460);
+      assert.equal(retryData.credits_remaining, 5520);
       assert.equal(retryData.order_no, firstData.order_no);
 
       // 4. Claim API reveals usable ama_live_... key
@@ -377,7 +377,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       };
       assert.equal(claimData.status, 'claimed');
       assert.ok(claimData.api_key.startsWith('ama_live_'));
-      assert.equal(claimData.credits, 460);
+      assert.equal(claimData.credits, 5520);
       assert.equal(claimData.pack_id, 'growth_460');
 
       // 5. Claimed key works immediately on /v1/account/balance and /v1/cn-us-landed-cost
@@ -386,9 +386,10 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
         headers: { Authorization: `Bearer ${claimData.api_key}` },
       });
       assert.equal(balBefore.status, 200);
-      const balJson = (await balBefore.json()) as { credits_remaining: number; total_consumed: number };
-      assert.equal(balJson.credits_remaining, 460);
+      const balJson = (await balBefore.json()) as { credits_remaining: number; total_consumed: number; credit_unit_usd: number };
+      assert.equal(balJson.credits_remaining, 5520);
       assert.equal(balJson.total_consumed, 0);
+      assert.equal(balJson.credit_unit_usd, 0.01);
 
       const apiCall = await app.request('/v1/cn-us-landed-cost', {
         method: 'POST',
@@ -404,7 +405,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
         }),
       });
       assert.equal(apiCall.status, 200);
-      assert.equal(apiCall.headers.get('x-credits-remaining'), '459');
+      assert.equal(apiCall.headers.get('x-credits-remaining'), '5508');
 
       // 6. Refreshing within 15m grace still succeeds, but after 16m the sealed key is wiped
       const afterGrace = runtime.creditLedger.claimStripeSessionKey({
@@ -461,7 +462,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
         credits_remaining: number;
       };
       assert.equal(eurData.provisioned, true);
-      assert.equal(eurData.credits_remaining, 2100);
+      assert.equal(eurData.credits_remaining, 25200);
 
       const claimRes = await app.request('/v1/checkout/claim', {
         method: 'POST',
@@ -477,7 +478,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       };
       assert.equal(claimData.status, 'claimed');
       assert.equal(claimData.pack_id, 'scale_2100');
-      assert.equal(claimData.credits, 2100);
+      assert.equal(claimData.credits, 25200);
       assert.ok(claimData.api_key.startsWith('ama_live_'));
 
       // Expanded payment_link object form + GBP Adaptive Pricing
@@ -510,7 +511,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
         credits_remaining: number;
       };
       assert.equal(gbpData.provisioned, true);
-      assert.equal(gbpData.credits_remaining, 85);
+      assert.equal(gbpData.credits_remaining, 1020);
     });
 
     it('Allows unauthenticated MCP initialize and tools/list discovery under AUTH_REQUIRED=true while still gating tools/call with 401', async () => {
@@ -539,6 +540,10 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
           'check_packaging_fee_cliff',
           'check_us_product_compliance',
           'audit_china_supplier',
+          'verify_product_cert_and_lab',
+          'check_us_job_posting_compliance',
+          'check_promo_price_compliance',
+          'check_app_sdk_privacy_diff',
         ],
       );
 
@@ -558,6 +563,57 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       assert.equal(callRes.status, 401);
       const callJson = (await callRes.json()) as { error?: string };
       assert.equal(callJson.error, 'AUTH_REQUIRED');
+    });
+
+    it('Prevents duplicate client X-Request-Id from crashing credit debit and pre-checks 24-credit balance before MCP tool execution', async () => {
+      const app = createHttpApp(runtime);
+      const acct = runtime.creditLedger.createAccount({ label: 'req-id-and-mcp-guard', initialCredits: 36 });
+
+      // 1. Two valid paid REST calls reusing the exact same client X-Request-Id must BOTH succeed and debit 24 credits total
+      for (let i = 0; i < 2; i += 1) {
+        const res = await app.request('/v1/cn-us-landed-cost', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${acct.rawKey}`,
+            'X-Request-Id': 'dup-client-req-id-001',
+          },
+          body: JSON.stringify({
+            hts_code: '9503.00.0073',
+            origin_country: 'CN',
+            unit_fob_usd: 2.4,
+            quantity: 100,
+          }),
+        });
+        assert.equal(res.status, 200);
+      }
+      assert.equal(runtime.creditLedger.getBalanceByRawKey(acct.rawKey).creditsRemaining, 12);
+
+      // 2. With 12 credits left, calling a 24-credit MCP tool must fail BEFORE execution with INSUFFICIENT_CREDITS and zero debit
+      const mcpRes = await app.request('/mcp', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream',
+          Authorization: `Bearer ${acct.rawKey}`,
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 99,
+          method: 'tools/call',
+          params: {
+            name: 'audit_china_supplier',
+            arguments: { supplier_name: 'Dongguan Precision Molding Co., Ltd.' },
+          },
+        }),
+      });
+      assert.equal(mcpRes.status, 200);
+      const mcpJson = (await mcpRes.json()) as {
+        result?: { isError?: boolean; content?: Array<{ text?: string }> };
+      };
+      assert.equal(mcpJson.result?.isError, true);
+      assert.ok(mcpJson.result?.content?.[0]?.text?.includes('INSUFFICIENT_CREDITS'));
+      assert.equal(runtime.creditLedger.getBalanceByRawKey(acct.rawKey).creditsRemaining, 12);
     });
   });
 
@@ -658,7 +714,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
         duty_stack?: { effective_total_duty_pct?: number };
       };
       assert.equal(parsedOut.duty_stack?.effective_total_duty_pct, 12.5);
-      assert.deepEqual(chargedEvents, ['landed-cost-calc']);
+      assert.deepEqual(chargedEvents, ['unitcost-credit']);
 
       // Invalid tools/call (VN corridor) -> returns isError=true and ZERO additional charge
       const badCallRes = await app.request('/mcp', {
@@ -714,15 +770,27 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       assert.ok('/v1/packaging-fee-cliff' in oaJson.paths);
       assert.ok('/v1/us-compliance-guard' in oaJson.paths);
       assert.ok('/v1/china-supplier-audit' in oaJson.paths);
+      assert.ok('/v1/cert-lab-verify' in oaJson.paths);
+      assert.ok('/v1/us-job-posting-compliance' in oaJson.paths);
+      assert.ok('/v1/promo-price-compliance' in oaJson.paths);
+      assert.ok('/v1/app-sdk-privacy-diff' in oaJson.paths);
 
       const monid = await app.request('/monid-connector.json');
       assert.equal(monid.status, 200);
       const mJson = (await monid.json()) as { endpoints: Array<{ price_usd: number; path: string }> };
-      assert.equal(mJson.endpoints.length, 4);
+      assert.equal(mJson.endpoints.length, 8);
       assert.equal(mJson.endpoints[0]?.price_usd, 0.12);
       assert.equal(mJson.endpoints[0]?.path, '/v1/cn-us-landed-cost');
       assert.equal(mJson.endpoints[3]?.price_usd, 0.24);
       assert.equal(mJson.endpoints[3]?.path, '/v1/china-supplier-audit');
+      assert.equal(mJson.endpoints[4]?.price_usd, 0.24);
+      assert.equal(mJson.endpoints[4]?.path, '/v1/cert-lab-verify');
+      assert.equal(mJson.endpoints[5]?.price_usd, 0.12);
+      assert.equal(mJson.endpoints[5]?.path, '/v1/us-job-posting-compliance');
+      assert.equal(mJson.endpoints[6]?.price_usd, 0.12);
+      assert.equal(mJson.endpoints[6]?.path, '/v1/promo-price-compliance');
+      assert.equal(mJson.endpoints[7]?.price_usd, 0.12);
+      assert.equal(mJson.endpoints[7]?.path, '/v1/app-sdk-privacy-diff');
 
       // Exhaust rate limit (maxHits=8) from a fresh IP
       let saw429 = false;

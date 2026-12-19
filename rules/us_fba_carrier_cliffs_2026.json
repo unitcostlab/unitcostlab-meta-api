@@ -1,7 +1,11 @@
 {
-  "version": "2026-us-fba-ups-fedex-v1",
+  "version": "2026-us-fba-ups-fedex-v2",
   "effective_as_of": "2026-12-20",
-  "notes": "2026 US Amazon FBA size tiers & non-peak baseline fulfillment rates (with 3.5% fuel surcharge option) + 2026 UPS & FedEx Ground dimensional AHS/LPS thresholds.",
+  "notes": "Static estimates. Ground base freight is a linear proxy. Commercial non-peak surcharge bands below are based on secondary summaries, not negotiated rates. Ground dimensions round up to full inches in this stress scenario. FBA rates remain modeled.",
+  "ground_surcharge_sources": {
+    "ups_ground": "https://redstagfulfillment.com/ups-large-package-surcharge/",
+    "fedex_ground": "https://redstagfulfillment.com/fedex-oversized-fees/"
+  },
   "amazon_fba_us": {
     "dim_divisor_in3_per_lb": 139,
     "fuel_surcharge_pct": 3.5,
@@ -121,7 +125,7 @@
   },
   "carriers_us_2026": {
     "ups_ground": {
-      "label": "UPS Ground (US Commercial Published 2026)",
+      "label": "UPS Ground (US commercial estimate)",
       "dim_divisor_in3_per_lb": 139,
       "base_rate_first_lb_zone5": 12.15,
       "per_additional_lb_zone5": 0.92,
@@ -132,33 +136,37 @@
         "max_cubic_in": 10368,
         "max_actual_weight_lb": 50.0,
         "min_billable_weight_lb": 40.0,
+        "weight_usd_by_zone": { "2": 46.50, "3_4": 50.75, "5_6": 56.25, "7_8": 58.75 },
         "surcharge_usd_by_zone": {
-          "2": 29.50,
-          "3_4": 33.00,
+          "2": 30.00,
+          "3_4": 33.25,
           "5_6": 38.50,
-          "7_8": 41.00
+          "7_8": 40.50
         }
       },
       "lps": {
+        "max_cubic_in": 17280,
+        "max_actual_weight_lb": 110,
         "max_longest_in": 96.0,
         "max_length_plus_girth_in": 130.0,
         "min_billable_weight_lb": 90.0,
         "surcharge_usd_by_zone": {
-          "2": 225.00,
-          "3_4": 250.00,
-          "5_6": 275.00,
-          "7_8": 295.00
+          "2": 219.50,
+          "3_4": 239.50,
+          "5_6": 273.00,
+          "7_8": 286.00
         }
       },
       "over_maximum_limits": {
+        "min_billable_weight_lb": 150,
         "max_longest_in": 108.0,
         "max_length_plus_girth_in": 165.0,
         "max_actual_weight_lb": 150.0,
-        "surcharge_usd": 1450.00
+        "surcharge_usd": 1875.00
       }
     },
     "fedex_ground": {
-      "label": "FedEx Ground / Home Delivery (US Published 2026)",
+      "label": "FedEx Ground (US estimate)",
       "dim_divisor_in3_per_lb": 139,
       "base_rate_first_lb_zone5": 11.95,
       "per_additional_lb_zone5": 0.90,
@@ -169,6 +177,7 @@
         "max_cubic_in": 10368,
         "max_actual_weight_lb": 50.0,
         "min_billable_weight_lb": 40.0,
+        "weight_usd_by_zone": { "2": 46.00, "3_4": 50.25, "5_6": 56.25, "7_8": 58.75 },
         "surcharge_usd_by_zone": {
           "2": 29.50,
           "3_4": 32.75,
@@ -177,21 +186,24 @@
         }
       },
       "lps": {
+        "max_cubic_in": 17280,
+        "max_actual_weight_lb": 110,
         "max_longest_in": 96.0,
         "max_length_plus_girth_in": 130.0,
         "min_billable_weight_lb": 90.0,
         "surcharge_usd_by_zone": {
-          "2": 205.00,
-          "3_4": 230.00,
-          "5_6": 255.00,
-          "7_8": 275.00
+          "2": 255.00,
+          "3_4": 275.00,
+          "5_6": 320.00,
+          "7_8": 330.00
         }
       },
       "over_maximum_limits": {
+        "min_billable_weight_lb": 90,
         "max_longest_in": 108.0,
         "max_length_plus_girth_in": 165.0,
         "max_actual_weight_lb": 150.0,
-        "surcharge_usd": 1350.00
+        "surcharge_usd": 1875.00
       }
     }
   }

@@ -4,6 +4,16 @@ import { BudgetGuardError } from '../core/cost-guard.js';
 import { logEvent } from '../core/logger.js';
 import type { AppRuntime } from '../core/runtime.js';
 import {
+  APP_SDK_PRIVACY_DIFF_SEO_METADATA,
+  AppSdkPrivacyDiffInputBaseSchema,
+  AppSdkPrivacyDiffInputSchema,
+} from '../tools/app-sdk-privacy-diff/schema.js';
+import {
+  CERT_LAB_VERIFY_SEO_METADATA,
+  CertLabVerifyInputBaseSchema,
+  CertLabVerifyInputSchema,
+} from '../tools/cert-lab-verify/schema.js';
+import {
   ChinaSupplierAuditInputSchema,
   SUPPLIER_AUDIT_SEO_METADATA,
 } from '../tools/china-supplier-audit/schema.js';
@@ -19,9 +29,19 @@ import {
   PackagingFeeCliffInputSchema,
 } from '../tools/packaging-fee-cliff/schema.js';
 import {
+  PROMO_PRICE_SEO_METADATA,
+  PromoPriceComplianceInputBaseSchema,
+  PromoPriceComplianceInputSchema,
+} from '../tools/promo-price-compliance/schema.js';
+import {
   COMPLIANCE_GUARD_SEO_METADATA,
   UsComplianceGuardInputSchema,
 } from '../tools/us-compliance-guard/schema.js';
+import {
+  US_JOB_POSTING_SEO_METADATA,
+  UsJobPostingComplianceInputBaseSchema,
+  UsJobPostingComplianceInputSchema,
+} from '../tools/us-job-posting-compliance/schema.js';
 
 export interface McpToolExecutionSummary {
   output: unknown;
@@ -38,6 +58,7 @@ export interface McpToolChargeInfo {
 export interface CreateMcpServerOptions {
   channel?: 'apify' | 'stripe_credit' | 'open_dev';
   discoveryOnly?: boolean;
+  onPreCheckCredits?: (creditsPerCall: number) => void;
   onPostSuccessCharge?: (info: McpToolChargeInfo) => Promise<void> | void;
 }
 
@@ -50,7 +71,7 @@ export class InsufficientCreditsError extends Error {
 }
 
 /**
- * Builds an MCP server exposing all 4 flagship Studio tools with full Tool-SEO metadata.
+ * Builds an MCP server exposing all 8 live UnitCostLab Studio tools with full Tool-SEO metadata.
  * Billing guarantee: `onPostSuccessCharge` runs ONLY after successful calculation;
  * validation errors (400) and upstream/budget errors (503) return isError=true with ZERO charge.
  */
@@ -60,7 +81,7 @@ export function createStudioMcpServer(
 ): McpServer {
   const server = new McpServer({
     name: 'agent-meta-api-studio',
-    version: '1.1.0',
+    version: '1.3.0',
   });
 
   const channel = options.channel ?? 'open_dev';
@@ -126,6 +147,10 @@ export function createStudioMcpServer(
         }
 
         try {
+          if (options.onPreCheckCredits) {
+            options.onPreCheckCredits(params.creditsPerCall);
+          }
+
           const result = await params.execute(parsed.data);
 
           if (options.onPostSuccessCharge) {
@@ -221,19 +246,19 @@ export function createStudioMcpServer(
     );
   }
 
-  // #1 CN-US Landed Cost & Compliance (v1.1: R03 + R04, 1 credit / $0.12)
+  // #1 CN-US Landed Cost & Compliance (v1.2: R03 + R04 + T5, 12 credits / $0.12)
   registerStudioTool({
     name: TOOL_SEO_METADATA.mcpName,
     title: TOOL_SEO_METADATA.title,
     description: TOOL_SEO_METADATA.description,
-    creditsPerCall: 1,
+    creditsPerCall: TOOL_SEO_METADATA.creditsPerCall,
     openWorldHint: true,
     shape: CnUsLandedCostInputBaseSchema.shape,
     schema: CnUsLandedCostInputSchema,
     execute: (data) => runtime.landedCostService.calculate(data),
   });
 
-  // #2 2026 FBA + UPS/FedEx Packaging Fee-Cliff Reverse Optimizer (1 credit / $0.12)
+  // #2 2026 FBA + UPS/FedEx Packaging Fee-Cliff Reverse Optimizer (12 credits / $0.12)
   registerStudioTool({
     name: PACKAGING_CLIFF_SEO_METADATA.mcpName,
     title: PACKAGING_CLIFF_SEO_METADATA.title,
@@ -245,7 +270,7 @@ export function createStudioMcpServer(
     execute: (data) => runtime.packagingCliffService.evaluate(data),
   });
 
-  // #3 2026-07 CPSC eFiling & US Product Compliance Guard (1 credit / $0.12)
+  // #3 2026-07 CPSC eFiling & US Product Compliance Guard (12 credits / $0.12)
   registerStudioTool({
     name: COMPLIANCE_GUARD_SEO_METADATA.mcpName,
     title: COMPLIANCE_GUARD_SEO_METADATA.title,
@@ -254,10 +279,10 @@ export function createStudioMcpServer(
     openWorldHint: true,
     shape: UsComplianceGuardInputSchema.shape,
     schema: UsComplianceGuardInputSchema,
-    execute: (data) => runtime.complianceGuardService.check(data),
+    execute: (data) => runtime.complianceGuardService.checkForBilling(data),
   });
 
-  // #4 China Supplier Audit (DHS UFLPA / OFAC SDN + GB 32100 + R13 + R44, 2 credits / $0.24)
+  // #4 China Supplier Audit (DHS UFLPA / OFAC SDN + GB 32100 + R13 + R44, 24 credits / $0.24)
   registerStudioTool({
     name: SUPPLIER_AUDIT_SEO_METADATA.mcpName,
     title: SUPPLIER_AUDIT_SEO_METADATA.title,
@@ -267,6 +292,54 @@ export function createStudioMcpServer(
     shape: ChinaSupplierAuditInputSchema.shape,
     schema: ChinaSupplierAuditInputSchema,
     execute: (data) => runtime.supplierAuditService.audit(data),
+  });
+
+  // #5 UL / FCC / FDA / CPSC Product Certificate & Lab Fraud Verification (24 credits / $0.24)
+  registerStudioTool({
+    name: CERT_LAB_VERIFY_SEO_METADATA.mcpName,
+    title: CERT_LAB_VERIFY_SEO_METADATA.title,
+    description: CERT_LAB_VERIFY_SEO_METADATA.description,
+    creditsPerCall: CERT_LAB_VERIFY_SEO_METADATA.creditsPerCall,
+    openWorldHint: true,
+    shape: CertLabVerifyInputBaseSchema.shape,
+    schema: CertLabVerifyInputSchema,
+    execute: (data) => runtime.certLabVerifyService.verify(data),
+  });
+
+  // #6 US Multi-State Job Posting Pay Transparency & Cross-Channel Drift Checker (1 credit / $0.12)
+  registerStudioTool({
+    name: US_JOB_POSTING_SEO_METADATA.mcpName,
+    title: US_JOB_POSTING_SEO_METADATA.title,
+    description: US_JOB_POSTING_SEO_METADATA.description,
+    creditsPerCall: US_JOB_POSTING_SEO_METADATA.creditsPerCall,
+    openWorldHint: false,
+    shape: UsJobPostingComplianceInputBaseSchema.shape,
+    schema: UsJobPostingComplianceInputSchema,
+    execute: (data) => runtime.jobPostingComplianceService.evaluate(data),
+  });
+
+  // #7 EU Omnibus Art. 6a (Aldi Süd C-330/23) & UK/US Promo Price Compliance Calculator (1 credit / $0.12)
+  registerStudioTool({
+    name: PROMO_PRICE_SEO_METADATA.mcpName,
+    title: PROMO_PRICE_SEO_METADATA.title,
+    description: PROMO_PRICE_SEO_METADATA.description,
+    creditsPerCall: PROMO_PRICE_SEO_METADATA.creditsPerCall,
+    openWorldHint: false,
+    shape: PromoPriceComplianceInputBaseSchema.shape,
+    schema: PromoPriceComplianceInputSchema,
+    execute: (data) => runtime.promoPriceComplianceService.evaluate(data),
+  });
+
+  // #8 Cross-Platform App Release SDK Privacy Manifest & Store Declaration Diff Auditor (1 credit / $0.12)
+  registerStudioTool({
+    name: APP_SDK_PRIVACY_DIFF_SEO_METADATA.mcpName,
+    title: APP_SDK_PRIVACY_DIFF_SEO_METADATA.title,
+    description: APP_SDK_PRIVACY_DIFF_SEO_METADATA.description,
+    creditsPerCall: APP_SDK_PRIVACY_DIFF_SEO_METADATA.creditsPerCall,
+    openWorldHint: false,
+    shape: AppSdkPrivacyDiffInputBaseSchema.shape,
+    schema: AppSdkPrivacyDiffInputSchema,
+    execute: (data) => runtime.appSdkPrivacyDiffService.evaluate(data),
   });
 
   return server;

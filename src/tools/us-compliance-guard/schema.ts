@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  CnUsLandedCostInputBaseSchema,
   MATERIAL_FLAGS,
   TARGET_AUDIENCES,
   normalizeHtsDigits,
@@ -11,6 +12,12 @@ export type ComplianceMaterialFlag = (typeof COMPLIANCE_MATERIAL_FLAGS)[number];
 
 export const SALES_CHANNELS = ['amazon_us', 'shopify_us', 'tiktok_shop_us', 'general_import'] as const;
 export type SalesChannel = (typeof SALES_CHANNELS)[number];
+
+// Presence only. Never request contact details, certificate contents or broker credentials.
+export const FULL_PGA_FIELDS = [
+  'product_id', 'citation_codes', 'manufacture_date', 'manufacture_place', 'test_date', 'testing_lab', 'contact',
+] as const;
+export const REFERENCE_PGA_FIELDS = ['certifier_id', 'product_id', 'version_id'] as const;
 
 export const UsComplianceGuardInputSchema = z.object({
   product_description: z.string().trim().min(5).max(400),
@@ -38,6 +45,10 @@ export const UsComplianceGuardInputSchema = z.object({
   material_flags: z.array(z.enum(COMPLIANCE_MATERIAL_FLAGS)).max(9).default([]),
   sales_channel: z.enum(SALES_CHANNELS).default('amazon_us'),
   include_cpsc_recalls: z.boolean().default(true),
+  entry_date: CnUsLandedCostInputBaseSchema.shape.entry_date,
+  entry_route: z.enum(['standard', 'ftz_withdrawal', 'international_mail', 'domestic']).optional(),
+  pga_mode: z.enum(['full', 'reference']).default('full'),
+  pga_fields: z.array(z.enum([...FULL_PGA_FIELDS, 'certifier_id', 'version_id'])).max(7).default([]),
   listing_title: z.string().trim().min(1).max(300).optional(),
   bullet_points: z.array(z.string().trim().min(1).max(600)).max(10).optional(),
   a_plus_text: z.string().trim().min(1).max(3000).optional(),
@@ -95,11 +106,21 @@ export interface UsComplianceGuardOutput {
   };
   cpsc_efiling: {
     mandatory_effective_date: string;
-    status: 'REQUIRED_SINCE_2026_07_08' | 'LIKELY_REQUIRED_VERIFY_AGE' | 'NOT_TRIGGERED';
+    status: 'REQUIRED_SINCE_2026_07_08' | 'LIKELY_REQUIRED_VERIFY_AGE' | 'NOT_TRIGGERED'
+      | 'FTZ_REQUIRED_SINCE_2027_01_08' | 'BEFORE_EFFECTIVE_DATE' | 'DOMESTIC_NO_ENTRY' | 'MAIL_REGISTRY_REQUIRED';
+    entry_date: string;
+    entry_route: NonNullable<UsComplianceGuardInput['entry_route']>;
+    filing_method: 'full' | 'reference' | 'registry' | null;
+    missing_fields: string[];
     cbp_pga_message_set_required: boolean;
     summary: string;
   };
   risk_level: 'LOW' | 'MEDIUM' | 'HIGH';
+  decision: {
+    action: 'HOLD_RECALL' | 'FIX_LISTING' | 'PREPARE_FILING' | 'REVIEW' | 'NO_FLAGS';
+    next_step: string;
+  };
+  omitted?: { documents: string[]; warnings: string[]; claims: string[] };
   pga_agencies: string[];
   mandatory_documents: MandatoryDocumentItem[];
   channel_listing_warnings: ChannelListingWarning[];
@@ -111,6 +132,10 @@ export interface UsComplianceGuardOutput {
     status: 'MATCHES_FOUND' | 'NO_MATCHES' | 'UNAVAILABLE_TIMEOUT_FALLBACK' | 'SKIPPED';
     matches_count: number | null;
     top_hazards: string[];
+    match_basis: 'UPC' | 'BRAND_MODEL' | 'MODEL_ONLY' | 'CATEGORY_ONLY' | 'NONE' | 'UNKNOWN';
+    recall_numbers: string[];
+    partial: boolean;
+    checked_at?: string;
   };
   disclaimer: string;
 }
@@ -118,11 +143,11 @@ export interface UsComplianceGuardOutput {
 export const COMPLIANCE_GUARD_SEO_METADATA = {
   mcpName: 'check_us_product_compliance',
   routePath: '/v1/us-compliance-guard',
-  creditsPerCall: 1,
+  creditsPerCall: 12,
   priceUsd: 0.12,
   title: '2026 US Product Compliance, CPSC eFiling & Listing Copy Linter (EPA/FDA/FTC/Prop 65)',
   description:
-    'Pre-listing US compliance & copy-linting gate for Amazon US, TikTok Shop US, Shopify, and CBP import entries. Evaluates mandatory July 8, 2026 CPSC eFiling & required lab certificates (CPC, GCC, Reese’s Law, FCC, UN38.3, FDA MoCRA), scans listing_title/bullet_points/a_plus_text/bom_materials for EPA FIFRA pesticide takedown triggers (40 CFR 152.25), FDA disease/"FDA Approved" traps, UL/FCC/Made-in-USA claim misuse, and California Prop 65 bounty-litigation materials with 2025-2028 OEHHA named-chemical short-form warnings, flags Amazon TCG false-positive traps, validates GTIN/UPC leading zeros, and screens live CPSC recalls.',
+    'US import and listing triage. Checks CPC/GCC, battery and RF documents, CPSC eFiling by entry route and date (July 8, 2026 standard, January 8, 2027 FTZ withdrawal), missing Full or Reference PGA fields, GTIN, and public CPSC recall candidates by UPC/model/category. Flags EPA, FDA, FTC, UL/FCC and California Prop 65 copy risks. Returns priority action and evidence gaps, never legal clearance.',
   tags: [
     'us-compliance',
     'cpsc-efiling',

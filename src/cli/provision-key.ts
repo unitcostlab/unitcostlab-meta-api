@@ -18,7 +18,7 @@ function getArg(args: string[], flag: string, fallback = ''): string {
 function main(): void {
   const args = process.argv.slice(2);
   const label = getArg(args, '--label', 'manual-client');
-  const credits = Number.parseInt(getArg(args, '--credits', '85'), 10);
+  const credits = Number.parseInt(getArg(args, '--credits', '1020'), 10);
   const ledgerPathArg = getArg(args, '--ledger', '');
 
   if (!Number.isFinite(credits) || credits < 0) {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { TradeRemedyRadarOutput } from './trade-remedy-engine.js';
 
 export const MATERIAL_FLAGS = [
   'steel',
@@ -82,6 +83,14 @@ export const CnUsLandedCostInputBaseSchema = z.object({
     .trim()
     .refine(isValidIsoDate, { message: 'entry_date must be a valid ISO date YYYY-MM-DD' })
     .optional(),
+  transshipment_country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/, { message: 'transshipment_country must be a 2-letter ISO code (e.g. VN, MY, TH, MX)' })
+    .optional(),
+  supplier_name: z.string().trim().min(2).max(200).optional(),
+  include_trade_remedy_radar: z.boolean().default(true),
 });
 
 export const CnUsLandedCostInputSchema = CnUsLandedCostInputBaseSchema.superRefine((val, ctx) => {
@@ -220,15 +229,18 @@ export interface CnUsLandedCostOutput {
     top_recall_hazards: string[];
   };
   transit_tariff_risk?: TransitTariffRisk;
+  trade_remedy_radar?: TradeRemedyRadarOutput;
   disclaimer: string;
 }
 
 export const TOOL_SEO_METADATA = {
   mcpName: 'calculate_cn_us_landed_cost',
   routePath: '/v1/cn-us-landed-cost',
-  title: 'China to US Tariff, Landed Cost & CPSC Compliance Calculator (2026 HTSUS + Section 301)',
+  creditsPerCall: 12,
+  priceUsd: 0.12,
+  title: 'China to US Tariff, Landed Cost, AD/CVD Anti-Circumvention & CPSC Compliance Calculator (2026)',
   description:
-    'Calculate real-time 2026 China/Hong Kong to US total landed cost in one deterministic call (<1.5s). Replaces 5 manual steps: 10-digit USITC HTSUS classification (with top alternatives), stacked duty breakdown (MFN + Section 301 Lists 1-4A + July 2026 12.5% Section 301 Forced Labor 9903.05.31 + Section 232, confirming IEEPA tariffs terminated Feb 2026), CBP FY2027 MPF ($34.58-$670.86) & ocean HMF, volumetric vs actual weight freight optimization, and mandatory CBP PGA flags (CPSC/FDA/FCC) with live CPSC recall counts. Pass hts_code for instant 100% deterministic math or product_description for AI-assisted lookup.',
+    'Calculate real-time 2026 China/Hong Kong to US total landed cost in one deterministic call (<1.5s). Replaces 6 manual steps: 10-digit USITC HTSUS classification (with R03 disambiguation), stacked duty breakdown (MFN + Section 301 Lists 1-4A + July 2026 12.5% Forced Labor 9903.05.31 + Section 232, confirming IEEPA terminated Feb 2026), R04 transit tariff window alerts, US ITA AD/CVD antidumping/countervailing duty scope & SE Asia/Mexico anti-circumvention + DHS UFLPA sector/supplier radar, CBP FY2027 MPF ($34.58-$670.86) & ocean HMF, volumetric freight optimization, and live CPSC recalls.',
   tags: [
     'customs',
     'tariff',
@@ -236,6 +248,9 @@ export const TOOL_SEO_METADATA = {
     'hts-code',
     'landed-cost',
     'section-301',
+    'ad-cvd',
+    'anti-circumvention',
+    'uflpa',
     'cpsc-compliance',
     'ecommerce-sourcing',
     'supply-chain',

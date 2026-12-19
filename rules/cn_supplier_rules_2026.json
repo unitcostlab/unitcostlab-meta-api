@@ -1,5 +1,5 @@
 {
-  "version": "2026-cn-supplier-audit-v1",
+  "version": "2026-cn-supplier-audit-v2",
   "effective_as_of": "2026-12-20",
   "uscc_registration_authorities": {
     "1": "Institution Organization Bureau",
@@ -41,8 +41,8 @@
     { "city_pattern": "香港|hong\\s*kong", "province": "Hong Kong SAR", "categories": ["trading_hub", "holding_company", "export_billing_entity"] }
   ],
   "r13_proxy_export_verification_checklist": [
-    "Request a recent China VAT special invoice (增值税专用发票) or official enterprise credit report (国家企业信用信息公示系统) matching the exact RMB/USD beneficiary name.",
-    "Verify whether shipments leave China via an export agent / trading company (买单出口或代理出口) — lack of direct US Bill of Lading records is common for genuine tier-2 factories without an I/E license.",
-    "Ask for live video walkthrough showing factory signage, production machinery, and utility bill/lease matching the registered plant address (avoid CBD office-only entities claiming direct manufacturing)."
+    "Match registry, contract, VAT invoice and bank beneficiary.",
+    "Trace shipper to factory via B/L and signed export agency agreement.",
+    "Verify plant signage, production line and lease by live walkthrough."
   ]
 }

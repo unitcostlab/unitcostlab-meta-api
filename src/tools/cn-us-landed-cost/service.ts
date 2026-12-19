@@ -17,6 +17,13 @@ import {
 import { evaluateDutyStack, type Chapter99Rules } from './duty-engine.js';
 import type { HtsRecord, HtsStore } from './hts-store.js';
 import { evaluateLogistics } from './logistics-engine.js';
+import {
+  compileTradeRemedyRules,
+  evaluateTradeRemedyRadar,
+  type CompiledTradeRemedyRules,
+  type TradeRemedyRules,
+} from './trade-remedy-engine.js';
+import type { SanctionsStore } from '../china-supplier-audit/sanctions-store.js';
 import type {
   ClassificationAlternative,
   ClassificationDisambiguation,
@@ -44,6 +51,8 @@ export interface LandedCostServiceDeps {
   chapter99Rules: Chapter99Rules;
   cbpRules: CbpFeesRules;
   pgaRules: PgaTriggerRules;
+  tradeRemedyRules?: TradeRemedyRules;
+  sanctionsStore?: SanctionsStore;
   classificationCache: BoundedTtlCache<ClassificationPick>;
   recallCache: BoundedTtlCache<CpscRecallSummary>;
   classifier?: LlmClassifierFn;
@@ -57,7 +66,7 @@ export interface LandedCostExecutionResult {
 }
 
 const DISCLAIMER =
-  'Deterministic estimate based on published USITC HTSUS and CBP FY2027 fee schedules; excludes individual AD/CVD orders and does not constitute a binding CBP ruling.';
+  'Deterministic estimate from USITC HTSUS, CBP FY2027 fees & ITA AD/CVD/UFLPA snapshot; confirm binding scope & ruling with CBP/ITA.';
 
 function round2(val: number): number {
   return Math.round((val + Number.EPSILON) * 100) / 100;
@@ -248,10 +257,12 @@ function buildClassificationCacheKey(params: {
 export class CnUsLandedCostService {
   private readonly deps: LandedCostServiceDeps;
   private readonly classifier: LlmClassifierFn;
+  private readonly compiledTradeRemedy: CompiledTradeRemedyRules | null;
 
   constructor(deps: LandedCostServiceDeps) {
     this.deps = deps;
     this.classifier = deps.classifier ?? createOpenAiCompatClassifier(deps.config);
+    this.compiledTradeRemedy = deps.tradeRemedyRules ? compileTradeRemedyRules(deps.tradeRemedyRules) : null;
   }
 
   async calculate(input: CnUsLandedCostInput): Promise<LandedCostExecutionResult> {
@@ -410,6 +421,19 @@ export class CnUsLandedCostService {
       forcedLaborEffectiveFrom: chapter99Rules.section_301_forced_labor.effective_from,
     });
 
+    const tradeRemedyRadar =
+      input.include_trade_remedy_radar && this.compiledTradeRemedy
+        ? evaluateTradeRemedyRadar({
+            htsRecord: primaryRecord,
+            productDescription: input.product_description,
+            materialFlags: input.material_flags,
+            transshipmentCountry: input.transshipment_country,
+            supplierName: input.supplier_name,
+            compiled: this.compiledTradeRemedy,
+            sanctionsStore: this.deps.sanctionsStore,
+          })
+        : undefined;
+
     const latencyMs = Math.max(1, Math.round(performance.now() - startMs));
 
     const output: CnUsLandedCostOutput = {
@@ -455,6 +479,7 @@ export class CnUsLandedCostService {
       },
       compliance_red_flags: compliance,
       ...(transitTariffRisk ? { transit_tariff_risk: transitTariffRisk } : {}),
+      ...(tradeRemedyRadar ? { trade_remedy_radar: tradeRemedyRadar } : {}),
       disclaimer: DISCLAIMER,
     };
 

@@ -2,6 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadConfig, type AppConfig } from '../config.js';
 import { webLimiter } from '../kit/workbench.js';
+import type { AppSdkPrivacyRules } from '../tools/app-sdk-privacy-diff/engine.js';
+import { AppSdkPrivacyDiffService } from '../tools/app-sdk-privacy-diff/service.js';
+import type { CpscLabSnapshot } from '../tools/cert-lab-verify/cpsc-labs.js';
+import type { CertLabRules } from '../tools/cert-lab-verify/engine.js';
+import type {
+  OpenFda510kFetcher,
+  OpenFdaCacheEntry,
+  OpenFdaRegistrationFetcher,
+} from '../tools/cert-lab-verify/live-fda.js';
+import { CertLabVerifyService } from '../tools/cert-lab-verify/service.js';
 import {
   SanctionsStore,
   type SanctionsSnapshotFile,
@@ -12,17 +22,23 @@ import {
   type ExternalTradeFetcher,
   type ExternalTradeLookupResult,
 } from '../tools/china-supplier-audit/service.js';
+import type { TradeSignalFetcher } from '../tools/china-supplier-audit/trade-signals.js';
 import type { CbpFeesRules } from '../tools/cn-us-landed-cost/cbp-engine.js';
 import type { ClassificationPick, LlmClassifierFn } from '../tools/cn-us-landed-cost/classifier.js';
 import type { CpscRecallFetcher, CpscRecallSummary, PgaTriggerRules } from '../tools/cn-us-landed-cost/compliance-engine.js';
 import type { Chapter99Rules } from '../tools/cn-us-landed-cost/duty-engine.js';
 import { HtsStore } from '../tools/cn-us-landed-cost/hts-store.js';
 import { CnUsLandedCostService } from '../tools/cn-us-landed-cost/service.js';
+import type { TradeRemedyRules } from '../tools/cn-us-landed-cost/trade-remedy-engine.js';
 import type { PackagingCliffRules } from '../tools/packaging-fee-cliff/engine.js';
 import { PackagingFeeCliffService } from '../tools/packaging-fee-cliff/service.js';
+import type { PromoPriceRules } from '../tools/promo-price-compliance/engine.js';
+import { PromoPriceComplianceService } from '../tools/promo-price-compliance/service.js';
 import type { ComplianceEfilingRules, PrecisionRecallFetcher } from '../tools/us-compliance-guard/engine.js';
 import type { ListingComplianceRules } from '../tools/us-compliance-guard/listing-linter.js';
 import { UsComplianceGuardService } from '../tools/us-compliance-guard/service.js';
+import type { UsPayTransparencyRules } from '../tools/us-job-posting-compliance/engine.js';
+import { UsJobPostingComplianceService } from '../tools/us-job-posting-compliance/service.js';
 import { BoundedTtlCache } from './cache.js';
 import { CreditLedger } from './credits.js';
 
@@ -46,11 +62,16 @@ export interface AppRuntime {
   classificationCache: BoundedTtlCache<ClassificationPick>;
   recallCache: BoundedTtlCache<CpscRecallSummary>;
   supplierAuditCache: BoundedTtlCache<ExternalTradeLookupResult>;
+  fdaCertCache: BoundedTtlCache<OpenFdaCacheEntry>;
   rateLimiter: ReturnType<typeof webLimiter.createBoundedRateLimiter>;
   landedCostService: CnUsLandedCostService;
   packagingCliffService: PackagingFeeCliffService;
   complianceGuardService: UsComplianceGuardService;
   supplierAuditService: ChinaSupplierAuditService;
+  certLabVerifyService: CertLabVerifyService;
+  jobPostingComplianceService: UsJobPostingComplianceService;
+  promoPriceComplianceService: PromoPriceComplianceService;
+  appSdkPrivacyDiffService: AppSdkPrivacyDiffService;
   metrics: RuntimeMetrics;
   recordMetric(params: {
     status: number;
@@ -67,6 +88,9 @@ export interface CreateRuntimeOptions {
   recallFetcher?: CpscRecallFetcher;
   precisionRecallFetcher?: PrecisionRecallFetcher;
   externalTradeFetcher?: ExternalTradeFetcher;
+  tradeSignalFetcher?: TradeSignalFetcher;
+  fdaRegFetcher?: OpenFdaRegistrationFetcher;
+  fda510kFetcher?: OpenFda510kFetcher;
 }
 
 function loadJsonRuleOnce<T>(rulesDir: string, filename: string): T {
@@ -89,6 +113,20 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
   );
   const supplierRules = loadJsonRuleOnce<ChinaSupplierRules>(config.rulesDir, 'cn_supplier_rules_2026.json');
   const sanctionsSnapshot = loadJsonRuleOnce<SanctionsSnapshotFile>(config.rulesDir, 'us_sanctions_snapshot.json');
+  const tradeRemedyRules = loadJsonRuleOnce<TradeRemedyRules>(config.rulesDir, 'us_trade_remedy_2026.json');
+  const certLabRules = loadJsonRuleOnce<CertLabRules>(config.rulesDir, 'us_cert_lab_rules_2026.json');
+  const payTransparencyRules = loadJsonRuleOnce<UsPayTransparencyRules>(
+    config.rulesDir,
+    'us_pay_transparency_2026.json',
+  );
+  const promoPriceRules = loadJsonRuleOnce<PromoPriceRules>(
+    config.rulesDir,
+    'promo_price_rules_2026.json',
+  );
+  const appSdkPrivacyRules = loadJsonRuleOnce<AppSdkPrivacyRules>(
+    config.rulesDir,
+    'app_sdk_privacy_2026.json',
+  );
 
   const htsStore = new HtsStore(config.htsDbPath);
   const sanctionsStore = new SanctionsStore(sanctionsSnapshot);
@@ -109,6 +147,11 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
     defaultTtlMs: 24 * 60 * 60 * 1000,
   });
 
+  const fdaCertCache = new BoundedTtlCache<OpenFdaCacheEntry>({
+    maxEntries: 2_000,
+    defaultTtlMs: 24 * 60 * 60 * 1000,
+  });
+
   // Real runtime wiring of workbench_kit @website/limiter
   const rateLimiter = webLimiter.createBoundedRateLimiter({
     windowMs: config.rateLimit.windowMs,
@@ -122,6 +165,8 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
     chapter99Rules,
     cbpRules,
     pgaRules,
+    tradeRemedyRules,
+    sanctionsStore,
     classificationCache,
     recallCache,
     classifier: options.classifier,
@@ -146,7 +191,22 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
     supplierRules,
     auditCache: supplierAuditCache,
     externalTradeFetcher: options.externalTradeFetcher,
+    tradeSignalFetcher: options.tradeSignalFetcher,
   });
+
+  const certLabVerifyService = new CertLabVerifyService({
+    config,
+    certLabRules,
+    cpscLabs: loadJsonRuleOnce<CpscLabSnapshot>(config.rulesDir, 'us_cpsc_labs.json'),
+    sanctionsStore,
+    fdaCache: fdaCertCache,
+    fdaRegFetcher: options.fdaRegFetcher,
+    fda510kFetcher: options.fda510kFetcher,
+  });
+
+  const jobPostingComplianceService = new UsJobPostingComplianceService(payTransparencyRules);
+  const promoPriceComplianceService = new PromoPriceComplianceService(promoPriceRules);
+  const appSdkPrivacyDiffService = new AppSdkPrivacyDiffService(appSdkPrivacyRules);
 
   const metrics: RuntimeMetrics = {
     startedAt: new Date().toISOString(),
@@ -170,11 +230,16 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
     classificationCache,
     recallCache,
     supplierAuditCache,
+    fdaCertCache,
     rateLimiter,
     landedCostService,
     packagingCliffService,
     complianceGuardService,
     supplierAuditService,
+    certLabVerifyService,
+    jobPostingComplianceService,
+    promoPriceComplianceService,
+    appSdkPrivacyDiffService,
     metrics,
     recordMetric({ status, channel, charged, upstreamCostUsd }) {
       metrics.requestsTotal += 1;
@@ -197,6 +262,7 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
       classificationCache.clear();
       recallCache.clear();
       supplierAuditCache.clear();
+      fdaCertCache.clear();
       rateLimiter.clear();
       htsStore.close();
       creditLedger.close();

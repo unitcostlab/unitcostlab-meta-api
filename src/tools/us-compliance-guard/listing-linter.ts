@@ -70,13 +70,27 @@ export function compileListingComplianceRules(raw: ListingComplianceRules): Comp
     raw,
     claimRules: raw.claim_rules.map((r) => ({
       ...r,
-      regex: new RegExp(r.pattern, 'i'),
+      regex: new RegExp(r.pattern, 'gi'),
     })),
     prop65Rules: raw.prop65_bounty_materials.map((m) => ({
       ...m,
-      regex: new RegExp(m.pattern, 'i'),
+      regex: new RegExp(m.pattern, 'gi'),
     })),
   };
+}
+
+// Only suppress a local denial. A subsequent affirmative claim must still be screened.
+export function affirmative(text: string, rule: RegExp, checkFreeSuffix = true): string | undefined {
+  const normalized = text.normalize('NFKC').replace(/[‐‑‒–—]/g, '-').replace(/[’]/g, "'");
+  for (const match of normalized.matchAll(rule)) {
+    const start = match.index;
+    const before = normalized.slice(Math.max(0, start - 60), start);
+    const after = normalized.slice(start + match[0].length, start + match[0].length + 10);
+    if (/\b(?:not|never|no|without|free (?:from|of)|doesn't|isn't|cannot|can't)\s+(?:(?:a|an|for|any|contain|include|intended to|intended for)\s+)?$/i.test(before)) continue;
+    if (checkFreeSuffix && /^[- ]free\b/i.test(after)) continue;
+    return match[0];
+  }
+  return undefined;
 }
 
 export function evaluateListingCopyCompliance(params: {
@@ -122,43 +136,40 @@ export function evaluateListingCopyCompliance(params: {
 
   const isNonUsOrigin = originCountry.toUpperCase() !== 'US';
   const violations: ListingCopyViolation[] = [];
-  const seenKeys = new Set<string>();
+  const seenCodes = new Set<string>();
 
   for (const seg of textSegments) {
     for (const rule of compiled.claimRules) {
       if (rule.require_non_us_origin && !isNonUsOrigin) continue;
       if (rule.require_adult_collectible && targetAudience !== 'adult_collectible_14plus') continue;
 
-      const match = rule.regex.exec(seg.text);
+      if (seenCodes.has(rule.code)) continue;
+      const match = affirmative(seg.text, rule.regex, false);
       if (!match) continue;
-
-      const dedupKey = `${rule.code}|${seg.field}`;
-      if (seenKeys.has(dedupKey)) continue;
-      seenKeys.add(dedupKey);
+      seenCodes.add(rule.code);
 
       violations.push({
         code: rule.code,
         category: rule.category,
         severity: rule.severity,
         field: seg.field,
-        matched_phrase: match[0].trim().slice(0, 60),
+        matched_phrase: match.trim().slice(0, 60),
         rule_citation: rule.rule_citation,
         safe_rewrite: rule.safe_rewrite,
       });
-
-      if (violations.length >= 10) break;
     }
-    if (violations.length >= 10) break;
   }
+  violations.sort((a, b) => Number(b.severity === 'HIGH') - Number(a.severity === 'HIGH'));
 
   // California Prop 65 bounty-litigation material check (CA OAG 60-Day Notice patterns + OEHHA 2025-2028 short-form rule)
   const caTargeted = targetStates.some((s) => s.toUpperCase() === 'CA');
   const materialCorpus = [
     productDescription,
     listingTitle ?? '',
+    aPlusText ?? '',
     ...(bulletPoints ?? []),
     ...(bomMaterials ?? []),
-  ].join(' ');
+  ].join(' | ');
 
   const matchedMaterials: string[] = [];
   const namedChemicals: string[] = [];
@@ -167,7 +178,7 @@ export function evaluateListingCopyCompliance(params: {
 
   if (caTargeted) {
     for (const mat of compiled.prop65Rules) {
-      if (mat.regex.test(materialCorpus)) {
+      if (affirmative(materialCorpus, mat.regex)) {
         matchedMaterials.push(mat.label);
         if (!namedChemicals.includes(mat.chemical_name)) {
           namedChemicals.push(mat.chemical_name);

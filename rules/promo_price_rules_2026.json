@@ -1,0 +1,161 @@
+{
+  "version": "promo-price-compliance-2026.1",
+  "effective_as_of": "2026-12-20",
+  "source_note": "EU Omnibus Directive (EU) 2019/2161 Art. 6a amending Directive 98/6/EC, CJEU Case C-330/23 (Aldi Süd, 2024-09-26), EC Guidance 2021/C 526/01, UK DMCC Act 2024 / CTSI Pricing Practices Guide, US FTC 16 CFR Part 233 & CA Bus. & Prof. Code § 17501.",
+  "temporal_alerts": [
+    {
+      "code": "FTC_2024_NEGATIVE_OPTION_VACATED",
+      "effective_from": "2024-11-15",
+      "effective_until": "2025-07-08",
+      "status_override": "vacated",
+      "superseded_by": "State ARLs (CA B&P § 17602, NY GBL § 527-a) & ROSCA (15 U.S.C. § 8401)",
+      "status_note": "The U.S. 8th Circuit vacated the FTC 2024 Click-to-Cancel / Negative Option Rule on 2025-07-08 (Custom Communications, Inc. v. FTC). Do not rely on the vacated federal rule; enforce ROSCA and applicable state Automatic Renewal Laws instead."
+    }
+  ],
+  "jurisdictions": {
+    "EU_GENERIC": {
+      "name": "European Union (Omnibus Baseline)",
+      "regime": "EU_OMNIBUS",
+      "effective_from": "2022-05-28",
+      "citation": "Directive 98/6/EC Art. 6a (as amended by Directive (EU) 2019/2161); CJEU C-330/23 (Aldi Süd); EC Guidance 2021/C 526/01",
+      "lookback_days": 30,
+      "enforces_aldi_sud_discount_base": true,
+      "allows_progressive_reduction_anchor": null,
+      "short_history_rule": "Member States may provide a shorter period for goods on the market < 30 days; verify national transposition.",
+      "perishable_exempt": true,
+      "applies_to_services_or_digital": false
+    },
+    "EU_DE": {
+      "name": "Germany (PAngV § 11)",
+      "regime": "EU_OMNIBUS",
+      "effective_from": "2022-05-28",
+      "citation": "Preisangabenverordnung (PAngV) § 11; CJEU C-330/23 (Aldi Süd)",
+      "lookback_days": 30,
+      "enforces_aldi_sud_discount_base": true,
+      "allows_progressive_reduction_anchor": true,
+      "short_history_rule": "PAngV § 11(2): if product offered < 30 days, use lowest price since initial offer.",
+      "perishable_exempt": true,
+      "applies_to_services_or_digital": false
+    },
+    "EU_FR": {
+      "name": "France (Code de la consommation L.112-1-1)",
+      "regime": "EU_OMNIBUS",
+      "effective_from": "2022-05-28",
+      "citation": "Code de la consommation art. L.112-1-1; CJEU C-330/23",
+      "lookback_days": 30,
+      "enforces_aldi_sud_discount_base": true,
+      "allows_progressive_reduction_anchor": false,
+      "short_history_rule": "France applies strict rolling 30-day prior lowest price; successive reductions only preserve the pre-campaign price during regulated seasonal sales (soldes) or specific statutory windows, not general progressive promos.",
+      "perishable_exempt": true,
+      "applies_to_services_or_digital": false
+    },
+    "EU_NL": {
+      "name": "Netherlands (Besluit prijsaanduiding producten)",
+      "regime": "EU_OMNIBUS",
+      "effective_from": "2023-01-01",
+      "citation": "Besluit prijsaanduiding producten art. 5a; ACM Leidraad; CJEU C-330/23",
+      "lookback_days": 30,
+      "enforces_aldi_sud_discount_base": true,
+      "allows_progressive_reduction_anchor": true,
+      "short_history_rule": "If offered < 30 days, use lowest price since launch; uninterrupted progressive reduction may anchor to pre-campaign price for up to 3 months under ACM guidance.",
+      "perishable_exempt": true,
+      "applies_to_services_or_digital": false
+    },
+    "EU_IT": {
+      "name": "Italy (Codice del consumo Art. 17-bis)",
+      "regime": "EU_OMNIBUS",
+      "effective_from": "2023-07-01",
+      "citation": "D.Lgs. 206/2005 Art. 17-bis (D.Lgs. 26/2023); CJEU C-330/23",
+      "lookback_days": 30,
+      "enforces_aldi_sud_discount_base": true,
+      "allows_progressive_reduction_anchor": true,
+      "short_history_rule": "Art. 17-bis(3): products on market < 30 days must indicate the time period to which the prior lowest price refers; uninterrupted progressive reductions may keep the initial pre-reduction price.",
+      "perishable_exempt": true,
+      "applies_to_services_or_digital": false
+    },
+    "EU_ES": {
+      "name": "Spain (Ley 7/1996 Art. 20)",
+      "regime": "EU_OMNIBUS",
+      "effective_from": "2022-05-28",
+      "citation": "Ley 7/1996 de Ordenación del Comercio Minorista Art. 20; CJEU C-330/23",
+      "lookback_days": 30,
+      "enforces_aldi_sud_discount_base": true,
+      "allows_progressive_reduction_anchor": true,
+      "short_history_rule": "Uses lowest price in preceding 30 days; uninterrupted progressive reductions may reference the price prior to the first reduction.",
+      "perishable_exempt": true,
+      "applies_to_services_or_digital": false
+    },
+    "EU_PL": {
+      "name": "Poland (Ustawa o informowaniu o cenach towarów i usług Art. 4)",
+      "regime": "EU_OMNIBUS",
+      "effective_from": "2023-01-01",
+      "citation": "Polish Act on Price Information Art. 4(2)-(4) & UOKiK Guidelines; CJEU C-330/23",
+      "lookback_days": 30,
+      "enforces_aldi_sud_discount_base": true,
+      "allows_progressive_reduction_anchor": false,
+      "short_history_rule": "Poland did NOT adopt the Art. 6a(4) progressive reduction derogation and requires strict rolling 30-day lowest price; Poland also extends Omnibus 30-day disclosure to services.",
+      "perishable_exempt": true,
+      "applies_to_services_or_digital": true
+    },
+    "EU_BE": {
+      "name": "Belgium (WER Art. VI.18)",
+      "regime": "EU_OMNIBUS",
+      "effective_from": "2022-05-28",
+      "citation": "Code of Economic Law (WER) Art. VI.18; CJEU C-330/23",
+      "lookback_days": 30,
+      "enforces_aldi_sud_discount_base": true,
+      "allows_progressive_reduction_anchor": true,
+      "short_history_rule": "Uses lowest price in preceding 30 days (or shorter period since market launch for goods < 30 days, min 7 days for specific seasonal sales); uninterrupted progressive reductions allowed.",
+      "perishable_exempt": true,
+      "applies_to_services_or_digital": false
+    },
+    "UK": {
+      "name": "United Kingdom (DMCC Act 2024 & CTSI Guidance)",
+      "regime": "UK_DMCC",
+      "effective_from": "2025-04-06",
+      "citation": "Digital Markets, Competition and Consumers Act 2024 Part 4 Ch. 1; CTSI Guidance for Traders on Pricing Practices",
+      "lookback_days": 28,
+      "enforces_aldi_sud_discount_base": false,
+      "allows_progressive_reduction_anchor": true,
+      "short_history_rule": "Reference ('was') price must be genuine and typically established for a reasonable period (commonly >= 28 days) not shorter than the promotional period.",
+      "perishable_exempt": false,
+      "applies_to_services_or_digital": true
+    },
+    "US_FEDERAL": {
+      "name": "United States Federal (FTC Guides Against Deceptive Pricing)",
+      "regime": "US_FTC",
+      "effective_from": "1967-11-01",
+      "citation": "16 CFR Part 233 (FTC Guides Against Deceptive Pricing); FTC Act § 5",
+      "lookback_days": 30,
+      "enforces_aldi_sud_discount_base": false,
+      "allows_progressive_reduction_anchor": true,
+      "short_history_rule": "Former reference price must be an actual, bona fide price openly and actively offered for a reasonably substantial period of time (never a fictitious anchor).",
+      "perishable_exempt": false,
+      "applies_to_services_or_digital": true
+    },
+    "US_CA": {
+      "name": "California (Bus. & Prof. Code § 17501)",
+      "regime": "US_CA_17501",
+      "effective_from": "1941-01-01",
+      "citation": "Cal. Bus. & Prof. Code § 17501; 16 CFR Part 233",
+      "lookback_days": 90,
+      "enforces_aldi_sud_discount_base": false,
+      "allows_progressive_reduction_anchor": true,
+      "short_history_rule": "Former price must be the prevailing market price within the immediately preceding 3 months (90 days), unless the exact date when the former price prevailed is clearly and conspicuously stated.",
+      "perishable_exempt": false,
+      "applies_to_services_or_digital": true
+    },
+    "US_NY": {
+      "name": "New York (GBL §§ 349-350)",
+      "regime": "US_FTC",
+      "effective_from": "1970-01-01",
+      "citation": "N.Y. Gen. Bus. Law §§ 349, 350; 16 CFR Part 233",
+      "lookback_days": 30,
+      "enforces_aldi_sud_discount_base": false,
+      "allows_progressive_reduction_anchor": true,
+      "short_history_rule": "Reference prices must reflect genuine recent offering prices; false strikethrough anchors are actionable under NY GBL §§ 349-350.",
+      "perishable_exempt": false,
+      "applies_to_services_or_digital": true
+    }
+  }
+}

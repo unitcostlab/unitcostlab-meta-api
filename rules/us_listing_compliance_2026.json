@@ -1,96 +1,96 @@
 {
-  "version": "2026-us-listing-compliance-v1",
+  "version": "2026-us-listing-compliance-v2",
   "effective_as_of": "2026-12-20",
-  "oehha_short_form_rule_note": "CA OEHHA amended short-form Prop 65 regulations (effective 2025-01-01, full transition 2028-01-01) require naming at least one specific chemical per toxicity endpoint.",
+  "oehha_short_form_rule_note": "Screen only. Verify exposure and endpoints before using any warning.",
   "claim_rules": [
     {
       "code": "EPA_FIFRA_ANTIMICROBIAL_TRIGGER",
       "category": "EPA_FIFRA",
       "severity": "HIGH",
       "pattern": "\\b(?:anti[- ]?microbial|anti[- ]?bacterial|anti[- ]?fungal|anti[- ]?viral|anti[- ]?mold|anti[- ]?mildew|mold[- ]?resistant|mildew[- ]?resistant|germ[- ]?free|bacteria[- ]?free)\\b",
-      "rule_citation": "FIFRA 7 U.S.C. 136 / 40 CFR 152.25 (Amazon US auto-suppresses listings as unregistered pesticides)",
-      "safe_rewrite": "Remove antimicrobial/mold/bacteria claims unless EPA-registered; use physical care wording such as 'easy-to-clean surface' or 'quick-dry material'."
+      "rule_citation": "40 CFR 152.25(a)",
+      "safe_rewrite": "Remove claim or verify EPA scope."
     },
     {
       "code": "EPA_FIFRA_KILL_SANITIZE_DISINFECT",
       "category": "EPA_FIFRA",
       "severity": "HIGH",
-      "pattern": "\\b(?:kills?\\s+(?:\\d+(?:\\.\\d+)?%\\s+of\\s+)?(?:germs|bacteria|viruses|mold|fungi|pests|insects|mosquitoes|mites)|sanitiz(?:e|es|ing|er)|disinfect(?:s|ing|ant)?|steriliz(?:e|es|ing|er)|uv[- ]?c\\s+(?:sanitizer|sterilizer|wand))\\b",
-      "rule_citation": "EPA FIFRA Pesticide / Pesticide Device Rule (requires EPA Est. No. & US-resident compliance)",
-      "safe_rewrite": "Replace kills/sanitizes/disinfects/sterilizes with non-pesticidal functional wording such as 'cleans surface dust and debris'."
+      "pattern": "\\b(?:kills?\\s+(?:\\d+(?:\\.\\d+)?\\s*%\\s*(?:of\\s+)?)?(?:germs|bacteria|viruses|mold|fungi|pests|insects|mosquitoes|mites)|sanitiz(?:e|es|ing|er)|disinfect(?:s|ing|ant)?|steriliz(?:e|es|ing|er)|uv[- ]?c\\s+(?:sanitizer|sterilizer|wand))\\b",
+      "rule_citation": "FIFRA",
+      "safe_rewrite": "Remove or document efficacy and EPA status."
     },
     {
       "code": "EPA_FIFRA_PEST_REPELLENT",
       "category": "EPA_FIFRA",
       "severity": "HIGH",
       "pattern": "\\b(?:repels?\\s+(?:mosquitoes|insects|bugs|pests|rodents|mice|rats|ticks|fleas)|mosquito[- ]?repellent|bug[- ]?repellent|insect[- ]?repellent|pest[- ]?control|ultrasonic\\s+pest|non[- ]?toxic\\s+pest)\\b",
-      "rule_citation": "EPA FIFRA Section 3 / 40 CFR 152.25(f) (Amazon gates pest/repellent claims to US residents with EPA registration)",
-      "safe_rewrite": "Describe only physical barrier or lighting function (e.g. 'outdoor patio lantern' or 'fine mesh net') without mentioning pests or repelling."
+      "rule_citation": "40 CFR 152.25(f)",
+      "safe_rewrite": "Verify registration or exemption."
     },
     {
       "code": "EPA_FIFRA_FILTER_MICROBE_CLAIM",
       "category": "EPA_FIFRA",
       "severity": "MEDIUM",
       "pattern": "\\b(?:removes?\\s+(?:bacteria|viruses|microbes|germs|cysts)|hepa\\s+kills|ionizer\\s+(?:kills|sanitiz))\\b",
-      "rule_citation": "EPA FIFRA Pesticide Device Enforcement (air/water filters claiming microbe removal)",
-      "safe_rewrite": "Limit air/water filter claims to physical particulate capture (e.g. 'captures dust, pollen, and particulate matter down to 0.3 microns')."
+      "rule_citation": "FIFRA",
+      "safe_rewrite": "Limit to verified particle filtration."
     },
     {
       "code": "FDA_UNAPPROVED_DISEASE_CLAIM",
       "category": "FDA_CLAIM",
       "severity": "HIGH",
-      "pattern": "\\b(?:cures?|heals?|treats?|prevents?|reverses?|diagnos(?:e|es|ing))\\s+(?:cancer|diabetes|arthritis|anxiety|depression|insomnia|eczema|psoriasis|acne|pain|inflammation|alzheimer|adhd|migraine|infection|disease|hypertension)\\b",
-      "rule_citation": "FD&C Act 21 U.S.C. 321(g)/(h) (unapproved drug or misbranded medical device claim)",
-      "safe_rewrite": "Remove all disease treatment/cure/prevention verbs; use non-medical lifestyle comfort phrasing (e.g. 'supports everyday relaxation')."
+      "pattern": "\\b(?:cur(?:e|es|ing)|heal(?:s|ing)?|treat(?:s|ing)?|prevent(?:s|ing)?|reverses?|diagnos(?:e|es|ing))\\s+(?:cancer|diabetes|arthritis|anxiety|depression|insomnia|eczema|psoriasis|acne|pain|inflammation|alzheimer|adhd|migraine|infection|disease|hypertension)\\b",
+      "rule_citation": "21 USC 321",
+      "safe_rewrite": "Remove unsupported disease claims."
     },
     {
       "code": "FDA_APPROVED_MISUSE",
       "category": "FDA_CLAIM",
       "severity": "HIGH",
       "pattern": "\\b(?:fda[- ]?approved|fda[- ]?certified)\\b",
-      "rule_citation": "FDA Labeling Policy & Amazon Prohibited Claims (FDA does not 'approve' food-contact goods, cosmetics, supplements, or 510(k) devices)",
-      "safe_rewrite": "Replace with 'food-contact compliant materials (21 CFR)' for kitchenware, or 'FDA 510(k)-cleared' ONLY if backed by a verified active K-number."
+      "rule_citation": "FDA labeling",
+      "safe_rewrite": "Remove unless approval covers this product."
     },
     {
       "code": "FDA_MEDICAL_PAIN_DEVICE_CLAIM",
       "category": "FDA_CLAIM",
       "severity": "MEDIUM",
       "pattern": "\\b(?:relieves?\\s+(?:chronic\\s+pain|joint\\s+pain|sciatica|neuropathy|plantar\\s+fasciitis|carpal\\s+tunnel)|medical[- ]?grade\\s+(?:silicone|therapy|device))\\b",
-      "rule_citation": "FDA 21 CFR Part 807 / Amazon Medical Device Gating",
-      "safe_rewrite": "Use non-clinical ergonomics wording such as 'cushioned arch support' or 'body-safe platinum-cured silicone'."
+      "rule_citation": "21 CFR 807",
+      "safe_rewrite": "Remove unsupported medical uses."
     },
     {
       "code": "UL_LISTED_CERTIFIED_MISUSE",
       "category": "FTC_CERT_CLAIM",
       "severity": "HIGH",
       "pattern": "\\b(?:ul[- ]?certified|ul[- ]?listed|ul[- ]?approved|etl[- ]?certified|etl[- ]?listed)\\b",
-      "rule_citation": "UL Certification Mark Policy & Amazon Electrical Safety Enforcement (citing a UL test report as 'UL Listed/Certified' triggers account suspension)",
-      "safe_rewrite": "Only write 'UL Listed' with an active UL File E-number covering the complete end product; otherwise state 'tested to UL [standard] by an ISO/IEC 17025 lab'."
+      "rule_citation": "UL/ETL",
+      "safe_rewrite": "Check finished-product listing and model."
     },
     {
       "code": "FCC_APPROVED_MISUSE",
       "category": "FTC_CERT_CLAIM",
       "severity": "MEDIUM",
       "pattern": "\\b(?:fcc[- ]?approved|fcc[- ]?certified)\\b",
-      "rule_citation": "47 CFR Part 2 / FCC Equipment Authorization Marketing Rules",
-      "safe_rewrite": "Replace with 'FCC compliant (47 CFR Part 15)' or publish the exact verified 'FCC ID: XXXXX'."
+      "rule_citation": "47 CFR 2",
+      "safe_rewrite": "Verify authorization for the exact device."
     },
     {
       "code": "FTC_MADE_IN_USA_ORIGIN_CONFLICT",
       "category": "FTC_CERT_CLAIM",
       "severity": "HIGH",
       "require_non_us_origin": true,
-      "pattern": "\\b(?:made\\s+in\\s+(?:the\\s+)?u\\.?s\\.?a\\.?|american[- ]?made|100%\\s+made\\s+in\\s+america|proudly\\s+made\\s+in\\s+(?:the\\s+)?us)\\b",
-      "rule_citation": "FTC Made in USA Labeling Rule (16 CFR Part 323; civil penalties >$51,744 per violation)",
-      "safe_rewrite": "Remove unqualified 'Made in USA' claim for imported goods; use qualified wording such as 'Designed in the USA; manufactured in China'."
+      "pattern": "\\b(?:made\\s+in\\s+(?:the\\s+)?(?:u\\.?s\\.?(?:a)?|america)|american[- ]?made)\\b",
+      "rule_citation": "16 CFR 323",
+      "safe_rewrite": "Use verified country of manufacture."
     },
     {
       "code": "FTC_GREEN_GUIDES_UNQUALIFIED",
       "category": "FTC_CERT_CLAIM",
       "severity": "MEDIUM",
       "pattern": "\\b(?:100%\\s+(?:eco[- ]?friendly|biodegradable|compostable|zero[- ]?waste|chemical[- ]?free)|completely\\s+non[- ]?toxic)\\b",
-      "rule_citation": "FTC Green Guides (16 CFR Part 260) prohibiting unqualified environmental benefit claims",
-      "safe_rewrite": "State specific verifiable material facts (e.g. 'BPA-free polypropylene' or 'ASTM D6400 commercially compostable')."
+      "rule_citation": "16 CFR 260",
+      "safe_rewrite": "State a specific proven attribute."
     },
     {
       "code": "AMAZON_ADULT_COLLECTIBLE_TOY_LEAK",
@@ -98,8 +98,8 @@
       "severity": "MEDIUM",
       "require_adult_collectible": true,
       "pattern": "\\b(?:kids?\\s+toy|children'?s\\s+toy|gift\\s+for\\s+kids|for\\s+boys\\s+and\\s+girls|toddler\\s+gift|baby\\s+toy)\\b",
-      "rule_citation": "Amazon US Children's Product Bot / CPSC 16 CFR Part 1200 Age-Grading Enforcement",
-      "safe_rewrite": "Remove 'kids/children/toy' keywords from adult collectible listings; state 'Collectible display item intended for ages 14+'."
+      "rule_citation": "16 CFR 1200",
+      "safe_rewrite": "Review intended age and actual marketing."
     }
   ],
   "prop65_bounty_materials": [
@@ -148,5 +148,11 @@
       "notice_frequency": "MEDIUM",
       "oehha_short_form": "WARNING: Risk of cancer from exposure to tris(1,3-dichloro-2-propyl) phosphate (TDCPP). See www.P65Warnings.ca.gov."
     }
+  ],
+  "evidence_sources": [
+    "https://www.epa.gov/safepestcontrol/consumer-products-treated-pesticides",
+    "https://www.fda.gov/consumers/consumer-updates/it-really-fda-approved",
+    "https://www.law.cornell.edu/cfr/text/16/part-323",
+    "https://oehha.ca.gov/proposition-65"
   ]
 }

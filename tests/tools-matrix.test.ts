@@ -8,6 +8,7 @@ import {
 } from '../src/core/cost-guard.js';
 import { createAppRuntime, type AppRuntime } from '../src/core/runtime.js';
 import { createHttpApp } from '../src/shells/http-server.js';
+import { CertLabVerifyInputSchema } from '../src/tools/cert-lab-verify/schema.js';
 import { ChinaSupplierAuditInputSchema } from '../src/tools/china-supplier-audit/schema.js';
 import { computeUsccCheckChar } from '../src/tools/china-supplier-audit/uscc.js';
 import { CnUsLandedCostInputSchema } from '../src/tools/cn-us-landed-cost/schema.js';
@@ -16,7 +17,7 @@ import { UsComplianceGuardInputSchema } from '../src/tools/us-compliance-guard/s
 
 process.env.LOG_SILENT = '1';
 
-describe('4-Flagship Meta-API Matrix (R44, #1 v1.1 R03/R04, #2 Packaging Cliff, #3 Compliance Guard, #4 Supplier Audit)', () => {
+describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Cliff, #3 v1.1 Compliance + T2, #4 Supplier Audit, #5 T3 Cert/Lab Verify)', () => {
   describe('R44 Worst-Case Upstream Cost Guard', () => {
     it('Computes exact worst-case bounds for FLAT, PER_RESULT, and TIERED models with routing variance', () => {
       assert.equal(
@@ -170,6 +171,56 @@ describe('4-Flagship Meta-API Matrix (R44, #1 v1.1 R03/R04, #2 Packaging Cliff, 
           (a) => a.code === 'YEAR_END_HTSUS_AND_EXCLUSION_CLIFF',
         ),
       );
+    });
+
+    it('T5 Trade Remedy Radar: flags China AD/CVD order, VN transshipment anti-circumvention, UFLPA sector & sanctioned supplier (<3KB)', async () => {
+      const aluVn = await runtime.landedCostService.calculate(
+        CnUsLandedCostInputSchema.parse({
+          hts_code: '7604.10.1000',
+          origin_country: 'CN',
+          unit_fob_usd: 14,
+          quantity: 1000,
+          shipping_mode: 'ocean_fcl',
+          material_flags: ['aluminum'],
+          transshipment_country: 'VN',
+          include_cpsc_recalls: false,
+        }),
+      );
+      const radar = aluVn.output.trade_remedy_radar;
+      assert.ok(radar);
+      assert.equal(radar.risk_level, 'HIGH');
+      assert.equal(radar.ad_cvd_status, 'ACTIVE_ORDER_SCOPE_MATCH');
+      assert.ok(radar.matched_cases.some((c) => c.case_id.includes('570-967')));
+      assert.equal(radar.transshipment_risk, 'HIGH');
+      assert.ok(radar.transshipment_note?.includes('VN'));
+      assert.equal(radar.uflpa_priority_sector, 'aluminum_supply_chain');
+      assert.ok(aluVn.responseBytes <= 3072, `Aluminum AD/CVD payload exceeded 3072B: ${aluVn.responseBytes}`);
+
+      const sanctionedRes = await runtime.landedCostService.calculate(
+        CnUsLandedCostInputSchema.parse({
+          hts_code: '9503.00.0073',
+          origin_country: 'CN',
+          unit_fob_usd: 2.4,
+          quantity: 500,
+          supplier_name: 'Baoding LYSZD Trade and Business Co., Ltd.',
+          include_cpsc_recalls: false,
+        }),
+      );
+      assert.equal(sanctionedRes.output.trade_remedy_radar?.risk_level, 'CRITICAL');
+      assert.equal(sanctionedRes.output.trade_remedy_radar?.supplier_sanctions_status, 'SANCTIONED_BLOCK');
+      assert.ok(sanctionedRes.responseBytes <= 3072, `Sanctioned radar payload exceeded 3072B: ${sanctionedRes.responseBytes}`);
+
+      const optOut = await runtime.landedCostService.calculate(
+        CnUsLandedCostInputSchema.parse({
+          hts_code: '7604.10.1000',
+          origin_country: 'CN',
+          unit_fob_usd: 14,
+          quantity: 100,
+          include_cpsc_recalls: false,
+          include_trade_remedy_radar: false,
+        }),
+      );
+      assert.equal(optOut.output.trade_remedy_radar, undefined);
     });
   });
 
@@ -371,6 +422,43 @@ describe('4-Flagship Meta-API Matrix (R44, #1 v1.1 R03/R04, #2 Packaging Cliff, 
       assert.equal(audit.prop65_exposure.ca_targeted, true);
       assert.equal(audit.prop65_exposure.risk_level, 'HIGH');
       assert.ok(audit.prop65_exposure.named_chemicals.some((c) => /DEHP/i.test(c)));
+      assert.ok(audit.prop65_exposure.oehha_short_form_warning?.includes('P65Warnings.ca.gov'));
+      assert.ok(res.output.pga_agencies.includes('EPA'));
+      assert.ok(res.output.pga_agencies.includes('FDA'));
+      assert.ok(res.output.pga_agencies.includes('FTC'));
+      assert.ok(res.output.mandatory_documents.some((d) => d.code === 'CA_PROP65_WARNING'));
+    });
+
+    it('Lints UL mark misuse without E-number, adult-collectible toy-keyword leak, brass Prop 65, and passes clean copy', async () => {
+      const badAdult = await runtime.complianceGuardService.check(
+        UsComplianceGuardInputSchema.parse({
+          product_description: '14+ collectible die-cast model statue with brass base',
+          target_audience: 'adult_collectible_14plus',
+          listing_title: 'UL Listed Collectible Brass Statue — Great Gift for Kids & Toddlers',
+          bom_materials: ['solid brass fittings'],
+          target_states: ['CA'],
+          include_cpsc_recalls: false,
+        }),
+      );
+      assert.ok(badAdult.output.listing_copy_audit.violations.some((v) => v.code === 'UL_LISTED_CERTIFIED_MISUSE'));
+      assert.ok(badAdult.output.listing_copy_audit.violations.some((v) => v.code === 'AMAZON_ADULT_COLLECTIBLE_TOY_LEAK'));
+      assert.ok(badAdult.output.listing_copy_audit.prop65_exposure.named_chemicals.some((c) => /lead/i.test(c)));
+
+      const clean = await runtime.complianceGuardService.check(
+        UsComplianceGuardInputSchema.parse({
+          product_description: 'Stainless steel desktop pen holder',
+          listing_title: '304 Stainless Steel Desk Organizer — Tested to UL 62368-1 File E482910',
+          bullet_points: ['Brushed 304 stainless steel construction', 'Non-slip silicone pad'],
+          bom_materials: ['304 stainless steel'],
+          origin_country: 'CN',
+          target_states: ['TX'],
+          include_cpsc_recalls: false,
+        }),
+      );
+      assert.equal(clean.output.listing_copy_audit.audited, true);
+      assert.equal(clean.output.listing_copy_audit.verdict, 'PASS');
+      assert.equal(clean.output.listing_copy_audit.violations.length, 0);
+      assert.equal(clean.output.listing_copy_audit.prop65_exposure.ca_targeted, false);
     });
   });
 
@@ -477,6 +565,207 @@ describe('4-Flagship Meta-API Matrix (R44, #1 v1.1 R03/R04, #2 Packaging Cliff, 
     });
   });
 
+  describe('#5 UL / FCC / FDA / CPSC Certificate & Testing Lab Fraud Verification (T3)', () => {
+    let runtime: AppRuntime;
+    let fdaRegCalls = 0;
+    let fda510kCalls = 0;
+    let fdaMode: 'active' | 'not_found' | 'timeout' = 'active';
+
+    before(() => {
+      runtime = createAppRuntime({
+        configOverrides: { ledgerDbPath: ':memory:' },
+        fdaRegFetcher: async (regNum) => {
+          fdaRegCalls += 1;
+          if (fdaMode === 'timeout') {
+            return {
+              found: false,
+              upstreamError: true,
+              registrationNumber: regNum,
+              firmName: null,
+              countryCode: null,
+              statusCode: null,
+              expiryYear: null,
+              establishmentTypes: [],
+              hasUsAgent: false,
+              listedProducts: [],
+            };
+          }
+          if (fdaMode === 'not_found') {
+            return {
+              found: false,
+              registrationNumber: regNum,
+              firmName: null,
+              countryCode: null,
+              statusCode: null,
+              expiryYear: null,
+              establishmentTypes: [],
+              hasUsAgent: false,
+              listedProducts: [],
+            };
+          }
+          return {
+            found: true,
+            registrationNumber: regNum,
+            firmName: 'SHENZHEN BALINDA TECHNOLOGY CO.,LTD',
+            countryCode: 'CN',
+            statusCode: '1',
+            expiryYear: '2027',
+            establishmentTypes: ['Manufacture Medical Device'],
+            hasUsAgent: true,
+            listedProducts: ['Massager, Therapeutic, Electric'],
+          };
+        },
+        fda510kFetcher: async (kNum) => {
+          fda510kCalls += 1;
+          if (fdaMode === 'timeout') {
+            return {
+              found: false,
+              upstreamError: true,
+              kNumber: kNum,
+              applicant: null,
+              deviceName: null,
+              decisionCode: null,
+              decisionDate: null,
+              productCode: null,
+            };
+          }
+          if (fdaMode === 'not_found') {
+            return {
+              found: false,
+              kNumber: kNum,
+              applicant: null,
+              deviceName: null,
+              decisionCode: null,
+              decisionDate: null,
+              productCode: null,
+            };
+          }
+          return {
+            found: true,
+            kNumber: kNum,
+            applicant: 'SHENZHEN BALINDA TECHNOLOGY CO.,LTD',
+            deviceName: 'Infrared LED Phototherapy Device',
+            decisionCode: 'SESE',
+            decisionDate: '2024-06-18',
+            productCode: 'ILY',
+          };
+        },
+      });
+    });
+
+    after(() => {
+      runtime.close();
+    });
+
+    it('Catches power-bank UL 1642 cell-vs-end-product scope fraud, FCC SDoC RF violation, CNAS risk & manufacturer mismatch', async () => {
+      const res = await runtime.certLabVerifyService.verify(
+        CertLabVerifyInputSchema.parse({
+          product_type: '10000mAh portable lithium power bank with Bluetooth tracker',
+          product_scope: 'end_product',
+          has_wireless_rf: true,
+          claim_type: 'certification_mark_listing',
+          fcc_authorization_type: 'fcc_sdoc',
+          ul_standard: 'UL 1642',
+          lab_name: 'Shenzhen Huatongwei Testing Lab',
+          lab_country: 'CN',
+          lab_accreditations: ['CNAS'],
+          certificate_holder_name: 'Dongguan Xinyuan Energy Co., Ltd.',
+          listing_manufacturer_name: 'ApexVolt USA Brand LLC',
+          target_marketplace: 'amazon_us',
+          include_live_fda_lookup: false,
+        }),
+      );
+      const out = res.output;
+      assert.equal(out.risk_level, 'CRITICAL');
+      assert.equal(out.verdict, 'CRITICAL_FRAUD_OR_RESTRICTED_ENTITY');
+      assert.equal(out.ul_verification.status, 'SCOPE_MISMATCH_DETECTED');
+      assert.equal(out.ul_verification.scope_mismatch_code, 'UL_POWER_BANK_CELL_VS_END_PRODUCT');
+      assert.ok(out.ul_verification.required_end_product_standards.includes('UL 2056'));
+      assert.equal(out.fcc_verification.status, 'SDOC_VS_FCC_ID_SCOPE_VIOLATION');
+      assert.equal(out.fcc_verification.china_lab_scrutiny_triggered, true);
+      assert.equal(out.lab_and_entity_audit.cnas_marketplace_rejection_risk, 'MEDIUM');
+      assert.equal(out.lab_and_entity_audit.manufacturer_mismatch.mismatch_detected, true);
+      assert.ok(out.manual_verification_links.ul_product_iq);
+      assert.ok(out.manual_verification_links.fcc_eas);
+      assert.equal(res.upstreamCostUsd, 0);
+    });
+
+    it('Runs live openFDA verification with bounded cache, detects NOT_FOUND fraud, and blocks FCC Covered List + UFLPA', async () => {
+      fdaMode = 'active';
+      fdaRegCalls = 0;
+      fda510kCalls = 0;
+
+      const fdaReq = CertLabVerifyInputSchema.parse({
+        product_type: 'Red light therapy medical massager',
+        fda_registration_number: '3012896103',
+        fda_510k_number: 'K240123',
+        certificate_holder_name: 'Shenzhen Balinda Technology Co., Ltd.',
+        listing_manufacturer_name: 'Shenzhen Balinda Technology',
+        include_live_fda_lookup: true,
+      });
+
+      const first = await runtime.certLabVerifyService.verify(fdaReq);
+      assert.equal(first.output.fda_verification.registration_status, 'VERIFIED_ACTIVE');
+      assert.equal(first.output.fda_verification.k510_status, 'VERIFIED_CLEARED');
+      assert.equal(first.output.fda_verification.has_us_agent, true);
+      assert.equal(first.output.lab_and_entity_audit.manufacturer_mismatch.mismatch_detected, false);
+      assert.equal(first.output.meta.live_fda_cache_hit, false);
+      assert.equal(first.output.risk_level, 'LOW');
+      assert.equal(first.output.verdict, 'VERIFIED_LOW_RISK');
+      assert.equal(fdaRegCalls, 1);
+      assert.equal(fda510kCalls, 1);
+
+      // Second call hits bounded cache -> zero repeat openFDA requests
+      const second = await runtime.certLabVerifyService.verify(fdaReq);
+      assert.equal(second.output.meta.live_fda_cache_hit, true);
+      assert.equal(fdaRegCalls, 1);
+      assert.equal(fda510kCalls, 1);
+
+      // Fake FDA number -> NOT_FOUND_IN_OPENFDA -> CRITICAL
+      fdaMode = 'not_found';
+      const fakeFda = await runtime.certLabVerifyService.verify(
+        CertLabVerifyInputSchema.parse({
+          product_type: 'Laser hair removal device',
+          fda_registration_number: '9999999999',
+          include_live_fda_lookup: true,
+        }),
+      );
+      assert.equal(fakeFda.output.fda_verification.registration_status, 'NOT_FOUND_IN_OPENFDA');
+      assert.equal(fakeFda.output.risk_level, 'CRITICAL');
+
+      // FCC Covered List lab + DHS UFLPA certificate holder
+      const blocked = await runtime.certLabVerifyService.verify(
+        CertLabVerifyInputSchema.parse({
+          product_type: 'Wi-Fi security camera',
+          has_wireless_rf: true,
+          fcc_id: '2ABCD-CAM1',
+          lab_name: 'CAICT Wireless Testing Lab Beijing',
+          lab_country: 'CN',
+          certificate_holder_name: 'Baoding LYSZD Trade and Business Co., Ltd.',
+          include_live_fda_lookup: false,
+        }),
+      );
+      assert.equal(blocked.output.fcc_verification.status, 'COVERED_LIST_OR_BAD_LAB_BLOCK');
+      assert.equal(blocked.output.fcc_verification.covered_list_hit, true);
+      assert.equal(blocked.output.lab_and_entity_audit.sanctions_cross_check.status, 'SANCTIONED_MATCH_FOUND');
+      assert.equal(blocked.output.risk_level, 'CRITICAL');
+
+      // FDA-only request timeout throws so HTTP layer returns 503 with ZERO charge
+      fdaMode = 'timeout';
+      await assert.rejects(
+        () =>
+          runtime.certLabVerifyService.verify(
+            CertLabVerifyInputSchema.parse({
+              product_type: 'Pulse oximeter',
+              fda_registration_number: '3099991111',
+              include_live_fda_lookup: true,
+            }),
+          ),
+        /openFDA API temporarily unavailable/i,
+      );
+    });
+  });
+
   describe('Multi-Tool HTTP, MCP & x402 Billing Matrix (1 credit vs 2 credits + Zero-Charge on 400/402)', () => {
     let runtime: AppRuntime;
 
@@ -500,81 +789,145 @@ describe('4-Flagship Meta-API Matrix (R44, #1 v1.1 R03/R04, #2 Packaging Cliff, 
       runtime.close();
     });
 
-    it('Debits 1 credit for #1/#2/#3 and 2 credits for #4; blocks 1-credit account on #4 with 402 & zero debit; never charges on 400', async () => {
+    it('Debits 12 credits for #1/#2/#3 and 24 credits for #4/#5; blocks 12-credit account on #4/#5 with 402 & zero debit; never charges on 400 or 503', async () => {
       const app = createHttpApp(runtime);
-      const acct = runtime.creditLedger.createAccount({ label: 'matrix-5', initialCredits: 5 });
+      const acct = runtime.creditLedger.createAccount({ label: 'matrix-84', initialCredits: 84 });
       const headers = {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${acct.rawKey}`,
       };
 
-      // #1 -> 1 credit (5 -> 4)
+      // #1 -> 12 credits (84 -> 72)
       const r1 = await app.request('/v1/cn-us-landed-cost', {
         method: 'POST',
         headers,
         body: JSON.stringify({ hts_code: '9503.00.0073', origin_country: 'CN', unit_fob_usd: 2.4, quantity: 500 }),
       });
       assert.equal(r1.status, 200);
-      assert.equal(r1.headers.get('x-credits-charged'), '1');
-      assert.equal(r1.headers.get('x-credits-remaining'), '4');
+      assert.equal(r1.headers.get('x-credits-charged'), '12');
+      assert.equal(r1.headers.get('x-credits-remaining'), '72');
 
-      // #2 -> 1 credit (4 -> 3)
+      // #2 -> 12 credits (72 -> 60)
       const r2 = await app.request('/v1/packaging-fee-cliff', {
         method: 'POST',
         headers,
         body: JSON.stringify({ length_cm: 44.5, width_cm: 34, height_cm: 20.8, unit_weight_kg: 1.4 }),
       });
       assert.equal(r2.status, 200);
-      assert.equal(r2.headers.get('x-credits-charged'), '1');
-      assert.equal(r2.headers.get('x-credits-remaining'), '3');
+      assert.equal(r2.headers.get('x-credits-charged'), '12');
+      assert.equal(r2.headers.get('x-credits-remaining'), '60');
 
-      // #3 -> 1 credit (3 -> 2)
+      // #3 -> 12 credits (60 -> 48)
       const r3 = await app.request('/v1/us-compliance-guard', {
         method: 'POST',
         headers,
         body: JSON.stringify({ product_description: '14+ collectible trading card booster box', upc: '019621412345' }),
       });
       assert.equal(r3.status, 200);
-      assert.equal(r3.headers.get('x-credits-charged'), '1');
-      assert.equal(r3.headers.get('x-credits-remaining'), '2');
+      assert.equal(r3.headers.get('x-credits-charged'), '12');
+      assert.equal(r3.headers.get('x-credits-remaining'), '48');
 
-      // Invalid #4 -> 400, 0 debit (remains 2)
+      // Invalid #4 -> 400, 0 debit (remains 48)
       const bad4 = await app.request('/v1/china-supplier-audit', {
         method: 'POST',
         headers,
         body: JSON.stringify({ supplier_name: 'A' }),
       });
       assert.equal(bad4.status, 400);
-      assert.equal(runtime.creditLedger.getBalanceByRawKey(acct.rawKey).creditsRemaining, 2);
+      assert.equal(runtime.creditLedger.getBalanceByRawKey(acct.rawKey).creditsRemaining, 48);
 
-      // Valid #4 -> 2 credits (2 -> 0)
+      // Valid #4 -> 24 credits (48 -> 24)
       const r4 = await app.request('/v1/china-supplier-audit', {
         method: 'POST',
         headers,
         body: JSON.stringify({ supplier_name: '东莞市华创精密模塑制造有限公司', uscc: '91441900MA51ABCD10' }),
       });
       assert.equal(r4.status, 200);
-      assert.equal(r4.headers.get('x-credits-charged'), '2');
-      assert.equal(r4.headers.get('x-credits-remaining'), '0');
+      assert.equal(r4.headers.get('x-credits-charged'), '24');
+      assert.equal(r4.headers.get('x-credits-remaining'), '24');
 
-      // Account with only 1 credit gets 402 on #4 (requires 2) with 0 debit
-      const oneCreditAcct = runtime.creditLedger.createAccount({ label: 'one-credit', initialCredits: 1 });
+      // Invalid #5 (no cert/lab evidence) -> 400, 0 debit (remains 24)
+      const bad5 = await app.request('/v1/cert-lab-verify', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ product_type: 'Bluetooth speaker' }),
+      });
+      assert.equal(bad5.status, 400);
+      assert.equal(runtime.creditLedger.getBalanceByRawKey(acct.rawKey).creditsRemaining, 24);
+
+      // Valid #5 -> 24 credits (24 -> 0)
+      const r5 = await app.request('/v1/cert-lab-verify', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          product_type: '10000mAh portable power bank',
+          ul_standard: 'UL 1642',
+          include_live_fda_lookup: false,
+        }),
+      });
+      assert.equal(r5.status, 200);
+      assert.equal(r5.headers.get('x-credits-charged'), '24');
+      assert.equal(r5.headers.get('x-credits-remaining'), '0');
+
+      // Account with only 12 credits gets 402 on #4 and #5 (requires 24) with 0 debit
+      const twelveCreditAcct = runtime.creditLedger.createAccount({ label: 'twelve-credits', initialCredits: 12 });
+      const oneHeaders = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${twelveCreditAcct.rawKey}`,
+      };
       const blocked4 = await app.request('/v1/china-supplier-audit', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${oneCreditAcct.rawKey}`,
-        },
+        headers: oneHeaders,
         body: JSON.stringify({ supplier_name: '东莞市华创精密模塑制造有限公司' }),
       });
       assert.equal(blocked4.status, 402);
       const blockedBody = (await blocked4.json()) as { credits_required: number; credits_remaining: number };
-      assert.equal(blockedBody.credits_required, 2);
-      assert.equal(blockedBody.credits_remaining, 1);
-      assert.equal(runtime.creditLedger.getBalanceByRawKey(oneCreditAcct.rawKey).creditsRemaining, 1);
+      assert.equal(blockedBody.credits_required, 24);
+      assert.equal(blockedBody.credits_remaining, 12);
+
+      const blocked5 = await app.request('/v1/cert-lab-verify', {
+        method: 'POST',
+        headers: oneHeaders,
+        body: JSON.stringify({ product_type: 'Portable power bank', ul_standard: 'UL 1642', include_live_fda_lookup: false }),
+      });
+      assert.equal(blocked5.status, 402);
+      assert.equal(runtime.creditLedger.getBalanceByRawKey(twelveCreditAcct.rawKey).creditsRemaining, 12);
+
+      // FDA-only upstream timeout on #5 -> 503 with ZERO debit
+      const timeoutRuntime = createAppRuntime({
+        configOverrides: {
+          ledgerDbPath: ':memory:',
+          auth: { required: true, stripeWebhookSecret: 'whsec_t', adminApiToken: 'adm_t' },
+        },
+        fdaRegFetcher: async (regNum) => ({
+          found: false,
+          upstreamError: true,
+          registrationNumber: regNum,
+          firmName: null,
+          countryCode: null,
+          statusCode: null,
+          expiryYear: null,
+          establishmentTypes: [],
+          hasUsAgent: false,
+          listedProducts: [],
+        }),
+      });
+      try {
+        const timeoutApp = createHttpApp(timeoutRuntime);
+        const tAcct = timeoutRuntime.creditLedger.createAccount({ label: 'fda-timeout', initialCredits: 48 });
+        const timeoutRes = await timeoutApp.request('/v1/cert-lab-verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tAcct.rawKey}` },
+          body: JSON.stringify({ product_type: 'Medical thermometer', fda_registration_number: '3012896103' }),
+        });
+        assert.equal(timeoutRes.status, 503);
+        assert.equal(timeoutRuntime.creditLedger.getBalanceByRawKey(tAcct.rawKey).creditsRemaining, 48);
+      } finally {
+        timeoutRuntime.close();
+      }
     });
 
-    it('MCP /mcp lists all 4 tools and charges Apify PPE count=1 for #2/#3 and count=2 for #4', async () => {
+    it('MCP /mcp lists all 8 tools and charges Apify PPE count=1 for #2/#3 and count=2 for #4/#5', async () => {
       const charged: Array<{ eventName: string; count: number }> = [];
       const openRuntime = createAppRuntime({
         configOverrides: { ledgerDbPath: ':memory:' },
@@ -602,8 +955,12 @@ describe('4-Flagship Meta-API Matrix (R44, #1 v1.1 R03/R04, #2 Packaging Cliff, 
         assert.deepEqual(names, [
           'audit_china_supplier',
           'calculate_cn_us_landed_cost',
+          'check_app_sdk_privacy_diff',
           'check_packaging_fee_cliff',
+          'check_promo_price_compliance',
+          'check_us_job_posting_compliance',
           'check_us_product_compliance',
+          'verify_product_cert_and_lab',
         ]);
 
         const pkgCall = await app.request('/mcp', {
@@ -636,16 +993,36 @@ describe('4-Flagship Meta-API Matrix (R44, #1 v1.1 R03/R04, #2 Packaging Cliff, 
         });
         assert.equal(supCall.status, 200);
 
+        const certCall = await app.request('/mcp', {
+          method: 'POST',
+          headers: mcpHeaders,
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 4,
+            method: 'tools/call',
+            params: {
+              name: 'verify_product_cert_and_lab',
+              arguments: {
+                product_type: '10000mAh portable power bank',
+                ul_standard: 'UL 1642',
+                include_live_fda_lookup: false,
+              },
+            },
+          }),
+        });
+        assert.equal(certCall.status, 200);
+
         assert.deepEqual(charged, [
-          { eventName: 'landed-cost-calc', count: 1 },
-          { eventName: 'landed-cost-calc', count: 2 },
+          { eventName: 'unitcost-credit', count: 12 },
+          { eventName: 'unitcost-credit', count: 24 },
+          { eventName: 'unitcost-credit', count: 24 },
         ]);
       } finally {
         openRuntime.close();
       }
     });
 
-    it('x402 middleware prices #2/#3 at $0.12 (120000) and #4 at $0.24 (240000) in Base USDC', async () => {
+    it('x402 middleware prices #2/#3 at $0.12 (120000) and #4/#5 at $0.24 (240000) in Base USDC', async () => {
       const mockFacilitator: FacilitatorClient = {
         async verify() {
           return { isValid: true, payer: '0x1111111111111111111111111111111111111111' };
@@ -705,6 +1082,21 @@ describe('4-Flagship Meta-API Matrix (R44, #1 v1.1 R03/R04, #2 Packaging Cliff, 
           Buffer.from(sup402.headers.get('payment-required')!, 'base64').toString('utf8'),
         ) as { accepts?: Array<{ amount?: string }> };
         assert.equal(supDecoded.accepts?.[0]?.amount, '240000');
+
+        const cert402 = await app.request('/v1/cert-lab-verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            product_type: 'Portable power bank',
+            ul_standard: 'UL 1642',
+            include_live_fda_lookup: false,
+          }),
+        });
+        assert.equal(cert402.status, 402);
+        const certDecoded = JSON.parse(
+          Buffer.from(cert402.headers.get('payment-required')!, 'base64').toString('utf8'),
+        ) as { accepts?: Array<{ amount?: string }> };
+        assert.equal(certDecoded.accepts?.[0]?.amount, '240000');
       } finally {
         xRuntime.close();
       }

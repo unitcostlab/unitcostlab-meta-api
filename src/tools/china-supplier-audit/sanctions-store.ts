@@ -5,6 +5,7 @@ export interface SanctionsSnapshotEntry {
   list: 'DHS_UFLPA' | 'OFAC_SDN';
   name: string;
   aliases: string[];
+  usccs?: string[];
   program: string;
   effective_date: string | null;
   remarks_short: string;
@@ -13,7 +14,7 @@ export interface SanctionsSnapshotEntry {
 export interface SanctionsSnapshotFile {
   version: string;
   synced_at: string;
-  sources: Array<{ name: string; url: string; count: number }>;
+  sources: Array<{ name: string; url: string; count: number; as_of?: string }>;
   entries: SanctionsSnapshotEntry[];
 }
 
@@ -116,14 +117,15 @@ const CORPORATE_STOPWORDS = new Set([
 
 export function normalizeEntityName(raw: string): string {
   return raw
+    .normalize('NFKC')
     .toLowerCase()
     .replace(/['’`]/g, '')
-    .replace(/[^a-z0-9\u4e00-\u9fff]+/g, ' ')
+    .replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-function extractDistinctiveTokens(normalized: string): string[] {
+export function extractDistinctiveTokens(normalized: string): string[] {
   const parts = normalized.split(' ').filter(Boolean);
   const out: string[] = [];
   const seen = new Set<string>();
@@ -142,13 +144,12 @@ interface IndexedNameRecord {
   entryIndex: number;
   rawName: string;
   isAlias: boolean;
-  normalized: string;
   distinctiveTokens: string[];
 }
 
 /**
  * In-memory inverted-index federal sanctions screener (DHS UFLPA + OFAC SDN).
- * Built ONCE at startup; <5ms per query, zero disk I/O on request path.
+ * Built at startup from a versioned snapshot. No disk I/O on the request path.
  */
 export class SanctionsStore {
   readonly version: string;
@@ -157,6 +158,7 @@ export class SanctionsStore {
   readonly sources: SanctionsSnapshotFile['sources'];
 
   private readonly entries: SanctionsSnapshotEntry[];
+  private readonly usccIndex = new Map<string, SanctionsSnapshotEntry[]>();
   private readonly exactMap = new Map<string, IndexedNameRecord[]>();
   private readonly tokenIndex = new Map<string, number[]>();
   private readonly nameRecords: IndexedNameRecord[] = [];
@@ -170,6 +172,11 @@ export class SanctionsStore {
 
     for (let entryIdx = 0; entryIdx < snapshot.entries.length; entryIdx += 1) {
       const entry = snapshot.entries[entryIdx]!;
+      for (const code of entry.usccs ?? []) {
+        const owners = this.usccIndex.get(code) ?? [];
+        owners.push(entry);
+        this.usccIndex.set(code, owners);
+      }
       const variants: Array<{ text: string; isAlias: boolean }> = [
         { text: entry.name, isAlias: false },
         ...entry.aliases.map((a) => ({ text: a, isAlias: true })),
@@ -177,14 +184,13 @@ export class SanctionsStore {
 
       for (const v of variants) {
         const norm = normalizeEntityName(v.text);
-        if (!norm || norm.length < 3) continue;
+        if (norm.length < 2) continue;
         const distinctive = extractDistinctiveTokens(norm);
         const recIdx = this.nameRecords.length;
         const rec: IndexedNameRecord = {
           entryIndex: entryIdx,
           rawName: v.text,
           isAlias: v.isAlias,
-          normalized: norm,
           distinctiveTokens: distinctive,
         };
         this.nameRecords.push(rec);
@@ -208,7 +214,7 @@ export class SanctionsStore {
     }
   }
 
-  screen(queries: string[]): SanctionsHit[] {
+  screen(queries: string[], uscc?: string): SanctionsHit[] {
     const bestByEntryId = new Map<string, SanctionsHit>();
 
     const recordHit = (entry: SanctionsSnapshotEntry, hit: Omit<SanctionsHit, 'id' | 'list' | 'program' | 'effective_date' | 'remarks_short'>) => {
@@ -222,13 +228,17 @@ export class SanctionsStore {
         effective_date: entry.effective_date,
         match_type: hit.match_type,
         match_score: hit.match_score,
-        remarks_short: entry.remarks_short,
+        remarks_short: entry.remarks_short ?? '',
       });
     };
 
+    // Index only the explicitly typed USCC documents in OFAC's organization feed.
+    for (const entry of uscc ? this.usccIndex.get(uscc) ?? [] : []) {
+      recordHit(entry, { matched_name: entry.name, match_type: 'EXACT_USCC', match_score: 1 });
+    }
     for (const rawQuery of queries) {
       const normQuery = normalizeEntityName(rawQuery);
-      if (!normQuery || normQuery.length < 3) continue;
+      if (normQuery.length < 2) continue;
 
       // 1. Exact normalized match against primary name or alias
       const exactMatches = this.exactMap.get(normQuery);
@@ -283,11 +293,12 @@ export class SanctionsStore {
       }
     }
 
-    return Array.from(bestByEntryId.values())
-      .sort((a, b) => {
-        if (a.list !== b.list) return a.list === 'DHS_UFLPA' ? -1 : 1;
-        return b.match_score - a.match_score;
-      })
-      .slice(0, 5);
+    // Never let weak token candidates displace exact hits on either list.
+    const ranked = Array.from(bestByEntryId.values()).sort((a, b) =>
+      b.match_score - a.match_score || Number(b.match_type === 'EXACT_USCC') - Number(a.match_type === 'EXACT_USCC'));
+    const top = ranked.slice(0, 5);
+    const other = ranked.find(h => h.list !== top[0]?.list && h.match_score === 1);
+    if (other && !top.includes(other)) top[top.length - 1] = other;
+    return top;
   }
 }
