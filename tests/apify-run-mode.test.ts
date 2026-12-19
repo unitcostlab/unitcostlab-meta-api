@@ -327,6 +327,59 @@ describe('Apify Standard Dataset Run mode, Public Tasks & Store Compliance', () 
     }
   });
 
+  it('classifies descriptions in the Apify web form and keeps inferred Chapter 49 choices', async () => {
+    const form = {
+      product_description: 'Trading card game decks', informational_material: false, compare_shipping: false,
+      unit_fob_usd: 2.40, quantity: 500, freight_usd: 640, include_cpsc_recalls: false,
+    };
+    const submit = async (inputRecord: unknown, origin: string, failure?: string) => {
+      const { calls, fetchImpl } = createMockApifyFetch({ inputRecord });
+      const env = {
+        APIFY_META_ORIGIN: origin, APIFY_TOKEN: 'test', APIFY_ACTOR_RUN_ID: 'descriptions',
+        ACTOR_DEFAULT_KEY_VALUE_STORE_ID: 'inputs', ACTOR_DEFAULT_DATASET_ID: 'outputs',
+        APIFY_API_BASE_URL: 'https://api.apify.test',
+      };
+      const pending = runApifyStandardTask({ runtime, env, fetchImpl });
+      if (failure) {
+        await assert.rejects(pending, { code: failure });
+        assert.deepEqual(calls.map(c => c.method), ['GET']);
+        return;
+      }
+      const item = await pending;
+      assert.equal(item.credits_charged, 12);
+      assert.deepEqual(calls.map(c => c.method), ['GET', 'POST', 'POST', 'PUT']);
+      return item.output as {
+        meta: { quote_status: string; warnings: string[] };
+        classification: { hts_code: string };
+        duty_stack: { exemption_heading?: string };
+        landed_cost_summary: { total_landed_cost_usd: number };
+      };
+    };
+    for (const origin of ['WEB', 'DEVELOPMENT']) {
+      for (const input of [form, { ...form, hts_code: '  ', product_description: '游戏卡牌' }]) {
+        const card = await submit(input, origin);
+        assert.equal(card?.classification.hts_code, '9504.40.00.00');
+        assert.equal(card.meta.quote_status, 'review');
+        assert.ok(card.meta.warnings.includes('CONFIRM_CLASSIFICATION'));
+        assert.equal(card.landed_cost_summary.total_landed_cost_usd, 2024.58);
+      }
+      const book = { ...form, product_description: '漫画书籍' };
+      const denied = await submit(book, origin);
+      assert.ok(denied);
+      assert.ok(denied.classification.hts_code.startsWith('49'));
+      assert.notEqual(denied.duty_stack.exemption_heading, '9903.05.92');
+      assert.equal((await submit({ ...book, informational_material: true }, origin))?.duty_stack.exemption_heading, '9903.05.92');
+      const known = await submit({ ...form, hts_code: '9504400000', product_description: '' }, origin);
+      assert.equal(known?.classification.hts_code, '9504.40.00.00');
+      await submit({ ...form, hts_code: '9504.' }, origin, 'VALIDATION_ERROR');
+      await submit({ ...form, product_description: ' ' }, origin, 'VALIDATION_ERROR');
+      await submit({ ...form, informational_material: true }, origin, 'INFORMATIONAL_SCOPE_REQUIRED');
+      await submit({ payload: form }, origin, 'INFORMATIONAL_SCOPE_REQUIRED');
+    }
+    await submit(form, 'API', 'INFORMATIONAL_SCOPE_REQUIRED');
+    await submit({ ...form, hts_code: '' }, 'API', 'VALIDATION_ERROR');
+  });
+
   it('supports legacy flat INPUT object defaulting to calculate_cn_us_landed_cost', async () => {
     const { fetchImpl, calls } = createMockApifyFetch({
       inputRecord: {

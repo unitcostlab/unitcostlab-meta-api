@@ -101,6 +101,10 @@ export interface LandedCostServiceDeps {
   recallFetcher?: CpscRecallFetcher;
 }
 
+// An unchecked form control is a default for Chapter 49, not a claim that
+// the merchandise is in that chapter. Never grant an exemption by default here.
+export type LandedFormDefaults = { informational_material: false };
+
 export interface LandedCostExecutionResult {
   output: CnUsLandedCostOutput;
   upstreamCostUsd: number;
@@ -341,7 +345,7 @@ export class CnUsLandedCostService {
     this.compiledTradeRemedy = deps.tradeRemedyRules ? compileTradeRemedyRules(deps.tradeRemedyRules) : null;
   }
 
-  async calculate(input: CnUsLandedCostInput): Promise<LandedCostExecutionResult> {
+  async calculate(input: CnUsLandedCostInput, defaults?: LandedFormDefaults): Promise<LandedCostExecutionResult> {
     const startMs = performance.now();
     const { config, htsStore, chapter99Rules, cbpRules, pgaRules, classificationCache, recallCache } = this.deps;
     // Only Mode B can incur variable provider spend. Keep its documented
@@ -359,7 +363,7 @@ export class CnUsLandedCostService {
     const dutyFor = (record: HtsRecord) => evaluateDutyStack({
       record, originCountry: origin, quantity: input.quantity, fobCents,
       netKg: input.net_weight_kg, metalWeightPct: input.metal_weight_pct, rules: chapter99Rules,
-      informationalMaterial: input.informational_material,
+      informationalMaterial: input.informational_material ?? (record.chapter === '49' ? defaults?.informational_material : undefined),
     });
     let primaryRecord: HtsRecord;
     let confidence = 1.0;

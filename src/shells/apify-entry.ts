@@ -23,6 +23,7 @@ import {
   CnUsLandedCostInputSchema,
   TOOL_SEO_METADATA,
 } from '../tools/cn-us-landed-cost/schema.js';
+import type { LandedFormDefaults } from '../tools/cn-us-landed-cost/service.js';
 import {
   ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA,
   EntityDomainConsistencyInputSchema,
@@ -121,7 +122,7 @@ interface StudioToolRunnerEntry<TInput = unknown> {
   priceUsd: number;
   schema: z.ZodType<TInput, z.ZodTypeDef, unknown>;
   outputSchema?: z.AnyZodObject;
-  execute: (runtime: AppRuntime, input: TInput) => Promise<McpToolExecutionSummary> | McpToolExecutionSummary;
+  execute: (runtime: AppRuntime, input: TInput, defaults?: LandedFormDefaults) => Promise<McpToolExecutionSummary> | McpToolExecutionSummary;
 }
 
 function buildToolRunners(): ReadonlyMap<string, StudioToolRunnerEntry<any>> {
@@ -132,7 +133,7 @@ function buildToolRunners(): ReadonlyMap<string, StudioToolRunnerEntry<any>> {
       creditsPerCall: TOOL_SEO_METADATA.creditsPerCall,
       priceUsd: TOOL_SEO_METADATA.priceUsd,
       schema: CnUsLandedCostInputSchema,
-      execute: (rt, data) => rt.landedCostService.calculate(data),
+      execute: (rt, data, defaults) => rt.landedCostService.calculate(data, defaults),
     },
     {
       mcpName: PACKAGING_CLIFF_SEO_METADATA.mcpName,
@@ -262,7 +263,7 @@ export async function executeStudioToolByName(
   runtime: AppRuntime,
   toolName: string,
   rawPayload: unknown,
-  options: { enabledTools?: ReadonlySet<string> } = {},
+  options: { enabledTools?: ReadonlySet<string>; formDefaults?: LandedFormDefaults } = {},
 ): Promise<StudioToolRunResult> {
   const runner = STUDIO_TOOL_RUNNERS.get(toolName);
   if (!runner) {
@@ -294,7 +295,7 @@ export async function executeStudioToolByName(
   }
 
   const startedAt = Date.now();
-  const result = await runner.execute(runtime, parsed.data);
+  const result = await runner.execute(runtime, parsed.data, options.formDefaults);
   // Validate before the caller publishes a Dataset item and charges the event.
   runner.outputSchema?.parse(result.output);
   const latencyMs = Math.max(0, Date.now() - startedAt);
@@ -373,7 +374,9 @@ export function isApifyStandardRunMode(env: NodeJS.ProcessEnv = process.env): bo
   return Boolean(datasetId && kvsId);
 }
 
-function resolveStandardTaskPayload(rawInput: unknown, origin?: string): { tool: string; payload: Record<string, unknown> } {
+function resolveStandardTaskPayload(rawInput: unknown, origin?: string): {
+  tool: string; payload: Record<string, unknown>; formDefaults?: LandedFormDefaults;
+} {
   if (rawInput === null || typeof rawInput !== 'object' || Array.isArray(rawInput)) {
     throw new ApifyInputError('INVALID_INPUT', 'Actor INPUT must be a JSON object.');
   }
@@ -402,9 +405,16 @@ function resolveStandardTaskPayload(rawInput: unknown, origin?: string): { tool:
   // flat web form. An explicit Chapter 49 denial can change the duty owed.
   // Apify labels runs from the Source tab DEVELOPMENT and other web forms WEB.
   const source = origin?.trim().toUpperCase();
+  let formDefaults: LandedFormDefaults | undefined;
   if (tool === TOOL_SEO_METADATA.mcpName && (source === 'WEB' || source === 'DEVELOPMENT')) {
-    const hts = flatPayload.hts_code;
-    if (flatPayload.informational_material === false && typeof hts === 'string' && !hts.trim().startsWith('49')) {
+    for (const field of ['hts_code', 'product_description']) {
+      const value = flatPayload[field];
+      if (typeof value === 'string' && !value.trim()) delete flatPayload[field];
+    }
+    // A description has no chapter until classification. Preserve an unchecked
+    // box for books without classifying twice or weakening explicit payloads.
+    if (flatPayload.informational_material === false) {
+      formDefaults = { informational_material: false };
       delete flatPayload.informational_material;
     }
     // The benchmark checkbox does not disable a separate set of carrier quotes.
@@ -412,7 +422,7 @@ function resolveStandardTaskPayload(rawInput: unknown, origin?: string): { tool:
       delete flatPayload.compare_shipping;
     }
   }
-  return { tool, payload: flatPayload };
+  return { tool, payload: flatPayload, formDefaults };
 }
 
 /**
@@ -473,8 +483,8 @@ export async function runApifyStandardTask(
     }
 
     // 2. Validate & execute tool BEFORE any Dataset push or PPE charge
-    const { tool, payload } = resolveStandardTaskPayload(rawInput, env.APIFY_META_ORIGIN);
-    const executed = await executeStudioToolByName(runtime, tool, payload, { enabledTools });
+    const { tool, payload, formDefaults } = resolveStandardTaskPayload(rawInput, env.APIFY_META_ORIGIN);
+    const executed = await executeStudioToolByName(runtime, tool, payload, { enabledTools, formDefaults });
 
     const datasetItem: ApifyDatasetItem = {
       tool: executed.tool,
