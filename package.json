@@ -15,7 +15,7 @@
     "mcp:stdio": "tsx src/shells/mcp-stdio.ts",
     "sync:hts": "tsx scripts/sync-usitc-hts.ts",
     "sync:hts:seed": "tsx scripts/sync-usitc-hts.ts --seed-only",
-    "test": "tsx --test tests/golden.test.ts tests/shells.test.ts",
+    "test": "tsx --test tests/golden.test.ts tests/shells.test.ts tests/portal.test.ts",
     "bench": "tsx tests/bench.ts"
   },
   "dependencies": {

@@ -12,16 +12,27 @@ Replaces **5 manual customs & sourcing steps** in **one deterministic `<1.5s` ca
 
 ---
 
-## Live Endpoints (`https://api.unitcostlab.com`)
+## Live Portal & Endpoints (`https://api.unitcostlab.com`)
+
+- **Official Meta-API Studio Portal**: [`https://api.unitcostlab.com`](https://api.unitcostlab.com) (browsers see the interactive portal; `Accept: text/markdown` returns Markdown; default/JSON clients receive the machine discovery JSON)
+- **Docs & Schema Reference**: [`https://api.unitcostlab.com/docs`](https://api.unitcostlab.com/docs)
+- **Pricing & Prepaid Credit Packs**: [`https://api.unitcostlab.com/pricing`](https://api.unitcostlab.com/pricing)
+- **AI Discovery**: [`/llms.txt`](https://api.unitcostlab.com/llms.txt) · [`/.well-known/webmcp.json`](https://api.unitcostlab.com/.well-known/webmcp.json) · [`/openapi.json`](https://api.unitcostlab.com/openapi.json) · [`/monid-connector.json`](https://api.unitcostlab.com/monid-connector.json)
 
 | Endpoint | Method | Auth / Billing | Purpose |
 | :--- | :---: | :--- | :--- |
-| `/v1/cn-us-landed-cost` | `POST` | Bearer Key / `x402` Base USDC (`$0.12`) | Core CN/HK → US landed cost & compliance engine |
+| `/v1/cn-us-landed-cost` | `POST` | Bearer Key / `x402` Base USDC (`$0.12`) | **#1 Live** CN/HK → US landed cost & compliance engine |
 | `/mcp` | `POST` | Bearer Key / Apify Standby PPE (`$0.12`) | Stateless Streamable HTTP MCP (`calculate_cn_us_landed_cost`) |
 | `/v1/account/balance` | `GET` | Bearer Key (Free) | Check remaining prepaid credits & consumption |
 | `/openapi.json` | `GET` | Public (Free) | Full OpenAPI 3.1 specification |
 | `/monid-connector.json` | `GET` | Public (Free) | Monid declarative connector manifest |
+| `/llms.txt` | `GET` | Public (Free) | Machine index for AI agents & crawlers |
+| `/.well-known/webmcp.json` | `GET` | Public (Free) | WebMCP tool manifest |
 | `/healthz` | `GET` | Public (Free) | Live status & active USITC HTSUS schedule version |
+
+**Roadmap Meta-APIs** (listed transparently as Planned on the portal):
+- `#2 POST /v1/china-supplier-audit` *(Planned · Next)* — Factory vs. trading-company verification, export-record gap detection, ITA/BIS screening & 1688 red flags
+- `#3 POST /v1/ip-merch-sourcing-guard` *(Planned · Roadmap)* — Combined tariff + factory risk guard for custom merchandise sourcing runs
 
 > **Zero-Charge Guarantee**: Invalid requests (`HTTP 400`, e.g., unsupported origin corridor or missing fields) and upstream failures (`HTTP 503`) **never charge** across all four billing rails (x402, Stripe Credits, Apify PPE, Monid).
 
@@ -103,7 +114,7 @@ npm install
 npm run sync:hts          # Sync live USITC 2026HTSRev24 (20 high-frequency chapters -> SQLite FTS5)
 npm run typecheck         # TypeScript strict check
 npm run build             # Compile to dist/
-npm test                  # 23 golden regression + four-shell integration tests
+npm test                  # 29 golden regression, portal & four-shell integration tests
 npm run bench             # Latency & payload size benchmark
 npm start                 # Run server (default http://localhost:8787)
 ```

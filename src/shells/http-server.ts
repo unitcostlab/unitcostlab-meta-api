@@ -11,6 +11,7 @@ import {
   type CnUsLandedCostInput,
 } from '../tools/cn-us-landed-cost/schema.js';
 import { DomainNotFoundError, type LandedCostExecutionResult } from '../tools/cn-us-landed-cost/service.js';
+import { registerPortalRoutes } from '../portal/routes.js';
 import { createStudioMcpServer } from './mcp-server.js';
 import { buildMonidConnectorManifest, buildOpenApiSpec } from './monid-connector.js';
 import { getStripeClaimSealSecret, handleStripeWebhook, STRIPE_CREDIT_PACKS } from './stripe-webhook.js';
@@ -84,7 +85,9 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     await next();
     c.header('X-Request-Id', requestId);
     c.header('X-Content-Type-Options', 'nosniff');
-    c.header('Cache-Control', 'no-store');
+    if (!c.res.headers.has('Cache-Control')) {
+      c.header('Cache-Control', 'no-store');
+    }
   });
 
   // Rate limiting middleware backed by workbench_kit @website/limiter
@@ -128,7 +131,7 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     started_at: runtime.metrics.startedAt,
   });
 
-  app.get('/', (c) => {
+  const buildRootDiscoveryJson = (): Record<string, unknown> => {
     const packs = Object.entries(STRIPE_CREDIT_PACKS).map(([packId, pack]) => ({
       pack_id: packId,
       credits: pack.credits,
@@ -137,7 +140,7 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
       checkout_url: config.stripeLinks[packId as keyof typeof config.stripeLinks] || null,
     }));
 
-    return c.json({
+    return {
       service: 'UnitCostLab Developer & Agent Meta-API Studio',
       version: '1.0.0',
       website: 'https://unitcostlab.com',
@@ -167,23 +170,11 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
           billing: ['x402_base_usdc', 'stripe_prepaid_credits', 'apify_ppe', 'monid'],
         },
       ],
-    });
-  });
+    };
+  };
 
-  app.get('/robots.txt', (c) => {
-    c.header('Content-Type', 'text/plain; charset=utf-8');
-    return c.body(
-      [
-        'User-agent: *',
-        'Allow: /',
-        'Allow: /openapi.json',
-        'Allow: /monid-connector.json',
-        'Disallow: /metrics',
-        'Disallow: /webhooks/',
-        '',
-      ].join('\n'),
-    );
-  });
+  // --- Portal Website, SEO/GEO/WebMCP Discovery, Markdown Negotiation & Checkout Receipt ---
+  registerPortalRoutes(app, runtime, buildRootDiscoveryJson);
 
   app.get('/health', (c) => c.json(healthPayload()));
   app.get('/healthz', (c) => c.json(healthPayload()));
@@ -290,116 +281,7 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     );
   });
 
-  // --- Stripe Checkout Success Self-Serve Receipt Page ---
-  app.get('/checkout/success', (c) => {
-    c.header(
-      'Content-Security-Policy',
-      "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
-    );
-    const baseUrlJson = JSON.stringify(config.publicBaseUrl);
-    return c.html(`<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>UnitCostLab API Key — Order Confirmed</title>
-<style>
-  :root { color-scheme: dark; }
-  body { margin:0; font:15px/1.6 ui-sans-serif,system-ui,-apple-system,sans-serif; background:#0f1115; color:#e7ebf0; padding:32px 16px; }
-  main { max-width:720px; margin:0 auto; background:#171b22; border:1px solid #2a3140; border-radius:12px; padding:28px; }
-  h1 { margin:0 0 8px; font-size:22px; color:#f7fafc; }
-  .sub { margin:0 0 20px; color:#9aa6b8; font-size:14px; }
-  .box { background:#0c0f14; border:1px solid #2e3748; border-radius:8px; padding:14px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px; overflow-x:auto; word-break:break-all; }
-  .key-row { display:flex; gap:10px; align-items:center; margin:14px 0; }
-  .key-row code { flex:1; background:#0c0f14; border:1px solid #3c4d6b; border-radius:8px; padding:12px; font-size:14px; color:#7ce8a5; word-break:break-all; }
-  button { background:#f2a33f; color:#14120e; border:0; border-radius:8px; padding:11px 16px; font-weight:700; cursor:pointer; }
-  button:hover { opacity:.92; }
-  .warn { margin:12px 0 20px; padding:12px 14px; background:#291f12; border:1px solid #6b4b1e; border-radius:8px; color:#f5cf8e; font-size:13px; }
-  .meta { display:flex; gap:16px; flex-wrap:wrap; margin:12px 0; font-size:13px; color:#b6c2d2; }
-  h2 { font-size:15px; margin:20px 0 8px; color:#d8e1ec; }
-  a { color:#f2a33f; }
-</style>
-</head>
-<body>
-<main>
-  <h1>UnitCostLab Meta-API Key</h1>
-  <p class="sub">CN/HK → US Landed Cost, 2026 HTSUS + Section 301 &amp; CPSC Compliance API / MCP</p>
-  <div id="status" class="box">Confirming your Stripe checkout session...</div>
-  <div id="result" style="display:none">
-    <div class="meta" id="meta"></div>
-    <div class="key-row">
-      <code id="apikey"></code>
-      <button id="copyBtn" type="button">Copy Key</button>
-    </div>
-    <div class="warn">Save this API key now. For security, it cannot be retrieved again after the 15-minute grace window closes.</div>
-    <h2>Quick Test (REST)</h2>
-    <pre class="box" id="curlSnippet"></pre>
-    <h2>Remote MCP Server (Claude / Cursor / Agents)</h2>
-    <pre class="box" id="mcpSnippet"></pre>
-  </div>
-  <p class="sub" style="margin-top:20px">Docs: <a href="/openapi.json">OpenAPI 3.1</a> · <a href="https://unitcostlab.com/support">Support</a></p>
-</main>
-<script>
-(async () => {
-  const BASE = ${baseUrlJson};
-  const params = new URLSearchParams(location.search);
-  const sessionId = (params.get('session_id') || '').trim();
-  const statusEl = document.getElementById('status');
-  if (!sessionId) {
-    statusEl.textContent = 'Missing session_id query parameter. Return to your Stripe receipt or contact support@unitcostlab.com.';
-    return;
-  }
-  for (let attempt = 1; attempt <= 6; attempt++) {
-    try {
-      const res = await fetch('/v1/checkout/claim', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: sessionId }),
-      });
-      const data = await res.json();
-      if (res.status === 202) {
-        statusEl.textContent = 'Waiting for Stripe payment confirmation (' + attempt + '/6)...';
-        await new Promise((r) => setTimeout(r, 2000));
-        continue;
-      }
-      if (!res.ok) {
-        statusEl.textContent = data.message || data.error || ('Unable to claim key (HTTP ' + res.status + ')');
-        return;
-      }
-      statusEl.style.display = 'none';
-      document.getElementById('result').style.display = 'block';
-      document.getElementById('meta').textContent =
-        'Order: ' + data.order_no + '  |  Pack: ' + data.pack_id + '  |  Credits: ' + data.credits;
-      document.getElementById('apikey').textContent = data.api_key;
-      document.getElementById('curlSnippet').textContent =
-        'curl -X POST ' + BASE + '/v1/cn-us-landed-cost \\\\\\n' +
-        '  -H "Authorization: Bearer ' + data.api_key + '" \\\\\\n' +
-        '  -H "Content-Type: application/json" \\\\\\n' +
-        '  -d \'{"origin_country":"CN","product_description":"plush keychain toy","unit_fob_usd":4.2,"quantity":1200}\'';
-      document.getElementById('mcpSnippet').textContent = JSON.stringify({
-        mcpServers: {
-          unitcostlab: {
-            url: BASE + '/mcp',
-            headers: { Authorization: 'Bearer ' + data.api_key },
-          },
-        },
-      }, null, 2);
-      document.getElementById('copyBtn').onclick = async () => {
-        await navigator.clipboard.writeText(data.api_key);
-        document.getElementById('copyBtn').textContent = 'Copied!';
-      };
-      return;
-    } catch (err) {
-      statusEl.textContent = 'Network error while claiming key. Please refresh this page.';
-      return;
-    }
-  }
-  statusEl.textContent = 'Stripe webhook confirmation is taking longer than expected. Refresh this page in 10 seconds.';
-})();
-</script>
-</body>
-</html>`);
-  });
+  // (GET /checkout/success is registered via registerPortalRoutes above with strict CSP + no-store)
 
   // --- Core #1 Meta-API: POST /v1/cn-us-landed-cost ---
   // Stage 1: Rate limit

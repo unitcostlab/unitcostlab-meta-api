@@ -10,6 +10,11 @@ data/*.sqlite-shm
 .env
 .env.local
 
+# Design QA artifacts (keep DESIGN.md and design/look.json tracked)
+design/shots/
+design/scans/
+design/review.md
+
 # Logs, Scratch & OS
 outputs/
 *.log
