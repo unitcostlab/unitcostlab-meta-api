@@ -400,7 +400,9 @@ function resolveStandardTaskPayload(rawInput: unknown, origin?: string): { tool:
   }
   // The Console writes false for untouched checkboxes. Only normalize the
   // flat web form. An explicit Chapter 49 denial can change the duty owed.
-  if (tool === TOOL_SEO_METADATA.mcpName && origin?.trim().toUpperCase() === 'WEB') {
+  // Apify labels runs from the Source tab DEVELOPMENT and other web forms WEB.
+  const source = origin?.trim().toUpperCase();
+  if (tool === TOOL_SEO_METADATA.mcpName && (source === 'WEB' || source === 'DEVELOPMENT')) {
     const hts = flatPayload.hts_code;
     if (flatPayload.informational_material === false && typeof hts === 'string' && !hts.trim().startsWith('49')) {
       delete flatPayload.informational_material;

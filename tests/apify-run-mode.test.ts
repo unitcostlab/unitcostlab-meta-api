@@ -289,9 +289,9 @@ describe('Apify Standard Dataset Run mode, Public Tasks & Store Compliance', () 
       ACTOR_DEFAULT_KEY_VALUE_STORE_ID: 'inputs', ACTOR_DEFAULT_DATASET_ID: 'outputs',
       APIFY_API_BASE_URL: 'https://api.apify.test',
     };
-    const priced = async (inputRecord: unknown) => {
+    const priced = async (inputRecord: unknown, origin = 'WEB') => {
       const { fetchImpl, calls } = createMockApifyFetch({ inputRecord });
-      const item = await runApifyStandardTask({ runtime, env, fetchImpl });
+      const item = await runApifyStandardTask({ runtime, env: { ...env, APIFY_META_ORIGIN: origin }, fetchImpl });
       assert.equal(item.tool, TOOL_SEO_METADATA.mcpName);
       assert.equal(item.credits_charged, 12);
       assert.deepEqual(calls.map(c => c.method), ['GET', 'POST', 'POST', 'PUT']);
@@ -301,10 +301,12 @@ describe('Apify Standard Dataset Run mode, Public Tasks & Store Compliance', () 
         shipping_comparison?: { lowest_mode: string; landed_usd: { air_freight: number } };
         landed_cost_summary: { total_landed_cost_usd: number } };
     };
-    assert.equal((await priced(form)).landed_cost_summary.total_landed_cost_usd, 1918.33);
-    const routes = (await priced(quote)).shipping_comparison!;
-    assert.equal(routes.lowest_mode, 'air_freight');
-    assert.equal(routes.landed_usd.air_freight, 2174.87);
+    for (const origin of ['WEB', 'DEVELOPMENT']) {
+      assert.equal((await priced(form, origin)).landed_cost_summary.total_landed_cost_usd, 1918.33);
+      const routes = (await priced(quote, origin)).shipping_comparison!;
+      assert.equal(routes.lowest_mode, 'air_freight');
+      assert.equal(routes.landed_usd.air_freight, 2174.87);
+    }
     const books = { ...form, hts_code: '4901.99.0093' };
     assert.notEqual((await priced(books)).duty_stack.exemption_heading, '9903.05.92');
     assert.equal((await priced({ ...books, informational_material: true })).duty_stack.exemption_heading, '9903.05.92');
@@ -313,6 +315,7 @@ describe('Apify Standard Dataset Run mode, Public Tasks & Store Compliance', () 
     for (const [origin, inputRecord, code] of [
       ['WEB', { ...form, informational_material: true }, 'INFORMATIONAL_SCOPE_REQUIRED'],
       ['WEB', { tool, payload: fields }, 'INFORMATIONAL_SCOPE_REQUIRED'],
+      ['DEVELOPMENT', { tool, payload: fields }, 'INFORMATIONAL_SCOPE_REQUIRED'],
       ['API', form, 'INFORMATIONAL_SCOPE_REQUIRED'],
       ['API', quote, 'VALIDATION_ERROR'],
       ['WEB', { ...quote, freight_usd: 400 }, 'VALIDATION_ERROR'],
