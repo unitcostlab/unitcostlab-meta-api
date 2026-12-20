@@ -2378,12 +2378,18 @@ function productPath({ catalog: tool, inputSchema, outputSchema, guide, scenario
 }
 
 export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
-  return {
+  const spec: Record<string, unknown> = {
     openapi: '3.1.0',
     info: {
       title: 'UnitCostLab Meta-API Studio',
       version: apiVersion,
       description: studioDescription,
+      contact: {
+        name: 'UnitCostLab Support',
+        url: `${config.publicBaseUrl}/docs`,
+        email: 'support@unitcostlab.com',
+      },
+      'x-guidance': 'UnitCostLab exposes 38 deterministic JSON Meta-APIs via POST /v1/<slug> and isolated Remote MCP endpoints via POST /mcp/<slug>. Pay autonomously per call with Base USDC (eip155:8453) via x402 PAYMENT-SIGNATURE, or supply a prepaid Stripe API key via Authorization: Bearer ama_live_.... Zero charge on 400/401/402/409/429/503 errors.',
     },
     servers: [{ url: config.publicBaseUrl }],
     paths: {
@@ -2990,6 +2996,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         get: {
           operationId: 'checkAccountBalance',
           summary: 'Check remaining prepaid API credits (always free)',
+          security: [],
           responses: {
             '200': { description: 'Prepaid account balance summary.' },
             '401': { description: 'Missing or invalid ama_live_ API key.' },
@@ -3016,6 +3023,20 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
       },
     },
   };
+  const pathsObj = spec.paths as Record<string, { post?: Record<string, unknown> }>;
+  for (const tool of getStudioToolCatalog(config)) {
+    const postOp = pathsObj[tool.routePath]?.post;
+    if (!postOp) continue;
+    postOp['x-payment-info'] = {
+      price: {
+        mode: 'fixed',
+        currency: 'USD',
+        amount: tool.priceUsd.toFixed(6),
+      },
+      protocols: [{ x402: {} }],
+    };
+  }
+  return spec;
 }
 
 export function buildSingleToolOpenApiSpec(

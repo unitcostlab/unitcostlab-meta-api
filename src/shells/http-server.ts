@@ -643,6 +643,22 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
             runtime.recordMetric({ status: 413, tool: params.toolKey, charged: false });
             return c.json({ error: 'PAYLOAD_TOO_LARGE', max_bytes: maxBodyBytes }, 413);
           }
+          const trimmedBody = body.text.trim();
+          const hasPaymentOrAuth = Boolean(
+            extractBearerKey(c) ||
+            c.req.header('payment-signature') ||
+            c.req.header('x-payment') ||
+            (!isApify && detectMarketplaceProxyChannel(c, config)),
+          );
+          if (x402Middleware && !hasPaymentOrAuth && trimmedBody.length === 0) {
+            c.set('billingChannel', 'x402');
+            const probeRes = await x402Middleware(c, async () => {});
+            const finalProbe = probeRes ?? c.res;
+            if (finalProbe.status === 402) {
+              runtime.recordMetric({ status: 402, channel: 'x402', tool: params.toolKey, charged: false });
+            }
+            return probeRes;
+          }
           rawJson = JSON.parse(body.text);
           // The payment adapter may read the validated request again.
           if (x402Middleware) c.req.raw = new Request(c.req.raw, { body: body.text });

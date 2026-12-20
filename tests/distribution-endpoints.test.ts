@@ -230,4 +230,65 @@ describe('38-tool distribution endpoints, marketplace proxy auth & OAuth 2.1', (
     });
     assert.equal(replayRes.status, 400);
   });
+
+  it('exposes x402scan OpenAPI discovery metadata and returns 402 for unauthenticated empty probes', async () => {
+    const specRes = await app.request('/openapi.json');
+    assert.equal(specRes.status, 200);
+    const spec = (await specRes.json()) as {
+      info: { contact?: { email?: string }; 'x-guidance'?: string };
+      paths: Record<string, { post?: { 'x-payment-info'?: { price?: { amount?: string } } }; get?: { security?: unknown[] } }>;
+    };
+    assert.equal(spec.info.contact?.email, 'support@unitcostlab.com');
+    assert.ok(spec.info['x-guidance'] && spec.info['x-guidance'].length > 20);
+    assert.deepEqual(spec.paths['/v1/account/balance']?.get?.security, []);
+    for (const tool of catalog) {
+      const pi = spec.paths[tool.routePath]?.post?.['x-payment-info'];
+      assert.equal(pi?.price?.amount, tool.priceUsd.toFixed(6), tool.slug);
+    }
+
+    const x402Runtime = createAppRuntime({
+      configOverrides: {
+        publicBaseUrl: 'https://api.unitcostlab.com',
+        htsDbPath: ':memory:',
+        ledgerDbPath: ':memory:',
+        x402: {
+          enabled: true,
+          payTo: '0x1111111111111111111111111111111111111111',
+          network: 'eip155:8453',
+          facilitatorUrl: 'https://facilitator.payai.network',
+          facilitatorApiKey: '',
+          cdpApiKeyName: '',
+          cdpApiKeyPrivateKey: '',
+        },
+      },
+    });
+    try {
+      const mockFacilitator = {
+        verify: async () => ({ isValid: false }),
+        settle: async () => ({ success: false }),
+        getSupported: async () => ({
+          kinds: [{ x402Version: 2, scheme: 'exact', network: 'eip155:8453' }],
+          extensions: ['bazaar'],
+          signers: {},
+        }),
+      };
+      const x402App = createHttpApp(x402Runtime, {
+        x402FacilitatorClient: mockFacilitator as never,
+        x402SyncOnStart: true,
+      });
+
+      const emptyProbe = await x402App.request('/v1/cn-us-landed-cost', { method: 'POST' });
+      assert.equal(emptyProbe.status, 402);
+      assert.ok(emptyProbe.headers.get('payment-required'));
+
+      const emptyObjReq = await x402App.request('/v1/packaging-fee-cliff', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      assert.equal(emptyObjReq.status, 400);
+    } finally {
+      x402Runtime.close();
+    }
+  });
 });
