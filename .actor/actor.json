@@ -1,12 +1,12 @@
 {
   "actorSpecification": 1,
-  "name": "unitcostlab-live-data-recipes",
-  "title": "UnitCostLab Live-Data Recipes | Market Intel $0.15–$0.99",
-  "description": "Run 40 live-data checks including ASIN Profit & Compliance. Also includes 16 data tools. Standby MCP (/mcp/recipes), REST and Dataset Runs. Recipes cost $0.15–$0.99 per result. No charge on validation or upstream failure.",
+  "name": "unitcostlab-devops-software-mcp",
+  "title": "UnitCostLab Software, Mobile & Research $0.04–$0.05",
+  "description": "Package security, App Store reviews, web citations, academic DOIs and AI crawler access Standby MCP (/mcp), REST and Dataset Runs. Pay $0.04–$0.05 per result. No charge on validation or upstream failure.",
   "version": "2.0",
   "buildTag": "latest",
   "usesStandbyMode": true,
-  "webServerMcpPath": "/mcp/recipes",
+  "webServerMcpPath": "/mcp",
   "webServerSchema": "./web_server_openapi.json",
   "input": "./input_schema.json",
   "output": "./output_schema.json",
@@ -14,5 +14,9 @@
     "dataset": "./dataset_schema.json"
   },
   "dockerfile": "../Dockerfile",
-  "readme": "./README.md"
+  "readme": "./README.md",
+  "environmentVariables": {
+    "UNITCOSTLAB_MATRIX_GROUP": "devops-software",
+    "UNITCOSTLAB_ENABLED_TOOLS": "audit_oss_package_health,check_citation_freshness,academic_citation_integrity,app_market_review_triage,ai_site_readiness_audit"
+  }
 }

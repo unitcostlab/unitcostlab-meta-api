@@ -21,6 +21,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8787
 ENV HOST=0.0.0.0
+ENV UNITCOSTLAB_MATRIX_GROUP=devops-software
+ENV UNITCOSTLAB_ENABLED_TOOLS=audit_oss_package_health,check_citation_freshness,academic_citation_integrity,app_market_review_triage,ai_site_readiness_audit
 
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
