@@ -45,7 +45,8 @@
                     "minLength": 6,
                     "maxLength": 16,
                     "pattern": "^\\d{4}(?:[.\\s-]?\\d{2}){1,3}$",
-                    "description": "Use an exact 10-digit HTSUS code when possible. Supply hts_code or product_description."
+                    "description": "Use an exact 10-digit HTSUS code when possible. Supply hts_code or product_description.",
+                    "example": "9504.40.0000"
                   },
                   "product_description": {
                     "type": "string",
@@ -60,7 +61,8 @@
                       "HK"
                     ],
                     "default": "CN",
-                    "description": "Export origin country code: CN (China) or HK (Hong Kong)."
+                    "description": "Export origin country code: CN (China) or HK (Hong Kong).",
+                    "example": "CN"
                   },
                   "destination_country": {
                     "type": "string",
@@ -68,7 +70,8 @@
                       "US"
                     ],
                     "default": "US",
-                    "description": "Import destination country code (US)."
+                    "description": "Import destination country code (US).",
+                    "example": "US"
                   },
                   "unit_fob_usd": {
                     "anyOf": [
@@ -83,13 +86,15 @@
                         "maxLength": 8192
                       }
                     ],
-                    "description": "USD per imported unit or factory CSV/TSV with freight bids."
+                    "description": "USD per imported unit or factory CSV/TSV with freight bids.",
+                    "example": 2.4
                   },
                   "quantity": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 10000000,
-                    "description": "Imported units. Use pairs for a rate per pair."
+                    "description": "Imported units. Use pairs for a rate per pair.",
+                    "example": 500
                   },
                   "shipping_mode": {
                     "type": "string",
@@ -100,7 +105,8 @@
                       "ocean_fcl"
                     ],
                     "default": "express_air",
-                    "description": "Primary shipping mode: express_air, air_freight, ocean_lcl, or ocean_fcl."
+                    "description": "Primary shipping mode: express_air, air_freight, ocean_lcl, or ocean_fcl.",
+                    "example": "express_air"
                   },
                   "freight_usd": {
                     "anyOf": [
@@ -197,7 +203,8 @@
                     "type": "number",
                     "exclusiveMinimum": 0,
                     "maximum": 10000,
-                    "description": "Packed gross kg per imported unit."
+                    "description": "Packed gross kg per imported unit.",
+                    "example": 0.08
                   },
                   "net_weight_kg": {
                     "type": "number",
@@ -219,11 +226,13 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 5000000,
-                    "description": "Shipment non-dutiable insurance, broker, inland delivery and other costs outside freight."
+                    "description": "Shipment non-dutiable insurance, broker, inland delivery and other costs outside freight.",
+                    "example": 150
                   },
                   "compare_shipping": {
                     "type": "boolean",
-                    "description": "Compare all four modes with weight and packing, or only the modes included in freight_quotes_usd. Ocean HMF is recalculated."
+                    "description": "Compare all four modes with weight and packing, or only the modes included in freight_quotes_usd. Ocean HMF is recalculated.",
+                    "example": true
                   },
                   "pricing": {
                     "type": "object",
@@ -263,7 +272,14 @@
                       }
                     },
                     "additionalProperties": false,
-                    "description": "Set target_margin_pct for required price. Add sale_price_usd for contribution and separate FOB and freight ceilings. Fees plus margin must be below 100%."
+                    "description": "Set target_margin_pct for required price. Add sale_price_usd for contribution and separate FOB and freight ceilings. Fees plus margin must be below 100%.",
+                    "example": {
+                      "sale_price_usd": 12.99,
+                      "selling_fee_pct": 15,
+                      "fulfillment_per_unit_usd": 2.5,
+                      "sellable_units": 480,
+                      "target_margin_pct": 30
+                    }
                   },
                   "carton_cm": {
                     "type": "object",
@@ -290,13 +306,19 @@
                       "height"
                     ],
                     "additionalProperties": false,
-                    "description": "Outer dimensions in cm of one packed carton."
+                    "description": "Outer dimensions in cm of one packed carton.",
+                    "example": {
+                      "length": 50,
+                      "width": 40,
+                      "height": 30
+                    }
                   },
                   "units_per_carton": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 100000,
-                    "description": "Units per carton. Omission with dimensions assumes a single carton."
+                    "description": "Units per carton. Omission with dimensions assumes a single carton.",
+                    "example": 100
                   },
                   "target_audience": {
                     "type": "string",
@@ -306,7 +328,8 @@
                       "adult_collectible_14plus"
                     ],
                     "default": "general",
-                    "description": "Buyer age group: general, children_under_12, or adult_collectible_14plus (controls CPSC flags)."
+                    "description": "Buyer age group: general, children_under_12, or adult_collectible_14plus (controls CPSC flags).",
+                    "example": "adult_collectible_14plus"
                   },
                   "material_flags": {
                     "type": "array",
@@ -330,7 +353,8 @@
                   "include_cpsc_recalls": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Set true to include live CPSC recall screening alongside tariff calculation."
+                    "description": "Set true to include live CPSC recall screening alongside tariff calculation.",
+                    "example": false
                   },
                   "etd_date": {
                     "type": "string",
@@ -741,16 +765,19 @@
                     "type": "string",
                     "minLength": 5,
                     "maxLength": 400,
-                    "description": "Product title, description, or US listing copy to screen for safety rules and restricted claims."
+                    "description": "Product title, description, or US listing copy to screen for safety rules and restricted claims.",
+                    "example": "14+ collectible trading card booster box with acrylic deck holder and magnetic clasp"
                   },
                   "hts_code": {
                     "type": "string",
-                    "description": "Optional 6/8/10-digit USITC HTSUS code."
+                    "description": "Optional 6/8/10-digit USITC HTSUS code.",
+                    "example": "9504.40.0000"
                   },
                   "upc": {
                     "type": "string",
                     "pattern": "^\\d{8,14}$",
-                    "description": "8-14 digit GTIN/UPC string preserving leading zeros."
+                    "description": "8-14 digit GTIN/UPC string preserving leading zeros.",
+                    "example": "019621412345"
                   },
                   "brand": {
                     "type": "string",
@@ -805,7 +832,8 @@
                       "adult_collectible_14plus"
                     ],
                     "default": "general",
-                    "description": "Intended buyer segment: general, children_under_12 (triggers CPSC CPC), or adult_collectible_14plus."
+                    "description": "Intended buyer segment: general, children_under_12 (triggers CPSC CPC), or adult_collectible_14plus.",
+                    "example": "adult_collectible_14plus"
                   },
                   "material_flags": {
                     "type": "array",
@@ -825,7 +853,10 @@
                     },
                     "maxItems": 9,
                     "default": [],
-                    "description": "Material/composition flags triggering extra duties, safety testing, or compliance rules (e.g., lithium_battery, textile, wood)."
+                    "description": "Material/composition flags triggering extra duties, safety testing, or compliance rules (e.g., lithium_battery, textile, wood).",
+                    "example": [
+                      "magnets"
+                    ]
                   },
                   "sales_channel": {
                     "type": "string",
@@ -836,12 +867,14 @@
                       "general_import"
                     ],
                     "default": "amazon_us",
-                    "description": "Target US channel: amazon_us, shopify_us, tiktok_shop_us, or general_import."
+                    "description": "Target US channel: amazon_us, shopify_us, tiktok_shop_us, or general_import.",
+                    "example": "amazon_us"
                   },
                   "include_cpsc_recalls": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Set true to query live CPSC SaferProducts recalls alongside deterministic rule screening."
+                    "description": "Set true to query live CPSC SaferProducts recalls alongside deterministic rule screening.",
+                    "example": true
                   },
                   "entry_date": {
                     "type": "string",
@@ -1074,7 +1107,8 @@
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 200,
-                    "description": "Primary Chinese or English legal name of the supplier/seller being audited."
+                    "description": "Primary Chinese or English legal name of the supplier/seller being audited.",
+                    "example": "东莞市华创精密模塑制造有限公司"
                   },
                   "payment_documents": {
                     "type": "object",
@@ -1123,7 +1157,8 @@
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 200,
-                    "description": "Optional English trade or legal name of the supplier for sanctions matching."
+                    "description": "Optional English trade or legal name of the supplier for sanctions matching.",
+                    "example": "Dongguan Huachuang Precision Molding Manufacturing Co., Ltd."
                   },
                   "beneficiary_name": {
                     "type": "string",
@@ -1203,25 +1238,29 @@
                   "uscc": {
                     "type": "string",
                     "pattern": "^[0-9A-Z]{18}$",
-                    "description": "18-character China Unified Social Credit Code (GB 32100-2015)."
+                    "description": "18-character China Unified Social Credit Code (GB 32100-2015).",
+                    "example": "91441900MA51ABCD10"
                   },
                   "city_or_address": {
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 240,
-                    "description": "Registered city, province, or factory address (screens high-risk regions)."
+                    "description": "Registered city, province, or factory address (screens high-risk regions).",
+                    "example": "Dongguan, Guangdong"
                   },
                   "business_scope": {
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 800,
-                    "description": "Registered Chinese/English business scope text to distinguish factory vs trading company."
+                    "description": "Registered Chinese/English business scope text to distinguish factory vs trading company.",
+                    "example": "塑料制品生产、注塑加工、开模、玩具及包装组装、ISO9001"
                   },
                   "product_category": {
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 80,
-                    "description": "Product category being sourced (flags high-scrutiny UFLPA/export-control sectors)."
+                    "description": "Product category being sourced (flags high-scrutiny UFLPA/export-control sectors).",
+                    "example": "molding"
                   },
                   "claimed_certifications": {
                     "type": "array",
@@ -1232,12 +1271,17 @@
                     },
                     "maxItems": 12,
                     "default": [],
-                    "description": "List of certifications claimed by the supplier (e.g., ISO 9001, BSCI, UL)."
+                    "description": "List of certifications claimed by the supplier (e.g., ISO 9001, BSCI, UL).",
+                    "example": [
+                      "ISO 9001",
+                      "BSCI"
+                    ]
                   },
                   "claimed_direct_us_exports": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Set true if the supplier claims direct US export history under its own license."
+                    "description": "Set true if the supplier claims direct US export history under its own license.",
+                    "example": false
                   },
                   "provided_bol_count": {
                     "type": [
@@ -1246,7 +1290,8 @@
                     ],
                     "minimum": 0,
                     "maximum": 100000,
-                    "description": "Caller assertion only. Never verifies direct exporting."
+                    "description": "Caller assertion only. Never verifies direct exporting.",
+                    "example": 0
                   }
                 },
                 "required": [
@@ -1481,17 +1526,40 @@
                 "anyOf": [
                   {
                     "required": [
+                      "ul_standard"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "lab_name"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "certificate_holder_name"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "fcc_authorization_type"
+                    ],
+                    "properties": {
+                      "fcc_authorization_type": {
+                        "enum": [
+                          "fcc_id",
+                          "fcc_sdoc"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "required": [
                       "fcc_id"
                     ]
                   },
                   {
                     "required": [
                       "ul_file_number"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "ul_standard"
                     ]
                   },
                   {
@@ -1511,31 +1579,8 @@
                   },
                   {
                     "required": [
-                      "lab_name"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "certificate_holder_name"
-                    ]
-                  },
-                  {
-                    "required": [
                       "mark_documents"
                     ]
-                  },
-                  {
-                    "required": [
-                      "fcc_authorization_type"
-                    ],
-                    "properties": {
-                      "fcc_authorization_type": {
-                        "enum": [
-                          "fcc_id",
-                          "fcc_sdoc"
-                        ]
-                      }
-                    }
                   }
                 ],
                 "properties": {
@@ -1622,7 +1667,8 @@
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 200,
-                    "description": "Product description/category (e.g. 10000mAh portable lithium power bank with Bluetooth tracker)."
+                    "description": "Product description/category (e.g. 10000mAh portable lithium power bank with Bluetooth tracker).",
+                    "example": "10000mAh portable lithium power bank with Bluetooth tracker"
                   },
                   "product_model": {
                     "type": "string",
@@ -1658,12 +1704,14 @@
                       "component_subassembly"
                     ],
                     "default": "end_product",
-                    "description": "What the certificate actually covers: end_product, battery_cell_only, power_adapter_only, or component_subassembly."
+                    "description": "What the certificate actually covers: end_product, battery_cell_only, power_adapter_only, or component_subassembly.",
+                    "example": "end_product"
                   },
                   "has_wireless_rf": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Set true if the product contains Bluetooth, Wi-Fi, cellular, or other intentional RF emitters."
+                    "description": "Set true if the product contains Bluetooth, Wi-Fi, cellular, or other intentional RF emitters.",
+                    "example": true
                   },
                   "claim_type": {
                     "type": "string",
@@ -1673,7 +1721,8 @@
                       "unknown"
                     ],
                     "default": "unknown",
-                    "description": "Evidence format presented: test_report_only, certification_mark_listing, or unknown."
+                    "description": "Evidence format presented: test_report_only, certification_mark_listing, or unknown.",
+                    "example": "certification_mark_listing"
                   },
                   "fcc_id": {
                     "type": "string",
@@ -1689,7 +1738,8 @@
                       "unknown"
                     ],
                     "default": "unknown",
-                    "description": "Claimed FCC authorization path: fcc_id, fcc_sdoc, or unknown."
+                    "description": "Claimed FCC authorization path: fcc_id, fcc_sdoc, or unknown.",
+                    "example": "fcc_sdoc"
                   },
                   "ul_file_number": {
                     "type": "string",
@@ -1701,7 +1751,8 @@
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 40,
-                    "description": "Claimed UL standard (e.g. UL 2056, UL 1642, UL 2849)."
+                    "description": "Claimed UL standard (e.g. UL 2056, UL 1642, UL 2849).",
+                    "example": "UL 1642"
                   },
                   "fda_registration_number": {
                     "type": "string",
@@ -1733,12 +1784,14 @@
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 160,
-                    "description": "Testing laboratory name to check against FCC Covered List and CPSC accreditation."
+                    "description": "Testing laboratory name to check against FCC Covered List and CPSC accreditation.",
+                    "example": "Shenzhen Huatongwei Testing Lab"
                   },
                   "lab_country": {
                     "type": "string",
                     "pattern": "^[A-Z]{2}$",
-                    "description": "Two-letter ISO country code where the test lab is located."
+                    "description": "Two-letter ISO country code where the test lab is located.",
+                    "example": "CN"
                   },
                   "lab_accreditations": {
                     "type": "array",
@@ -1749,19 +1802,24 @@
                     },
                     "maxItems": 8,
                     "default": [],
-                    "description": "Claimed lab accreditations (e.g., ISO/IEC 17025, NVLAP, A2LA, CNAS)."
+                    "description": "Claimed lab accreditations (e.g., ISO/IEC 17025, NVLAP, A2LA, CNAS).",
+                    "example": [
+                      "CNAS"
+                    ]
                   },
                   "certificate_holder_name": {
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 200,
-                    "description": "Entity named as holder on the certificate or test report."
+                    "description": "Entity named as holder on the certificate or test report.",
+                    "example": "Dongguan Xinyuan Energy Co., Ltd."
                   },
                   "listing_manufacturer_name": {
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 200,
-                    "description": "Manufacturer or brand entity listed on the product/marketplace."
+                    "description": "Manufacturer or brand entity listed on the product/marketplace.",
+                    "example": "ApexVolt USA Brand LLC"
                   },
                   "target_marketplace": {
                     "type": "string",
@@ -1772,12 +1830,14 @@
                       "us_customs_cbp"
                     ],
                     "default": "amazon_us",
-                    "description": "Target marketplace or authority: amazon_us, amazon_uk, tiktok_shop_us, or us_customs_cbp."
+                    "description": "Target marketplace or authority: amazon_us, amazon_uk, tiktok_shop_us, or us_customs_cbp.",
+                    "example": "amazon_us"
                   },
                   "include_live_fda_lookup": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Set true to query live openFDA registration, 510(k), UDI, and recall endpoints."
+                    "description": "Set true to query live openFDA registration, 510(k), UDI, and recall endpoints.",
+                    "example": false
                   }
                 },
                 "required": [
@@ -1965,19 +2025,22 @@
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 200,
-                    "description": "Legal or trading name of the vendor claiming payment or issuing the invoice."
+                    "description": "Legal or trading name of the vendor claiming payment or issuing the invoice.",
+                    "example": "Shenzhen BrightCore Precision Co., Ltd."
                   },
                   "website_domain": {
                     "type": "string",
                     "minLength": 3,
                     "maxLength": 253,
-                    "description": "Official vendor website domain (e.g., acme-industrial.com) for RDAP age and DNS checks."
+                    "description": "Official vendor website domain (e.g., acme-industrial.com) for RDAP age and DNS checks.",
+                    "example": "brightcore-precision.com"
                   },
                   "contact_email": {
                     "type": "string",
                     "format": "email",
                     "maxLength": 160,
-                    "description": "Sender or Reply-To email address from the invoice or wire-change email."
+                    "description": "Sender or Reply-To email address from the invoice or wire-change email.",
+                    "example": "sales.brightcore@gmail.com"
                   },
                   "reply_to_domain": {
                     "type": "string",
@@ -1990,7 +2053,8 @@
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 200,
-                    "description": "Beneficiary entity name on the wire instruction if different from claimed_entity_name."
+                    "description": "Beneficiary entity name on the wire instruction if different from claimed_entity_name.",
+                    "example": "Hong Kong Apex Universal Trading Limited"
                   },
                   "payee_name": {
                     "type": "string",
@@ -2254,13 +2318,15 @@
                   "claimed_country": {
                     "type": "string",
                     "pattern": "^[A-Z]{2}$",
-                    "description": "Two-letter ISO country code where the vendor claims to be incorporated."
+                    "description": "Two-letter ISO country code where the vendor claims to be incorporated.",
+                    "example": "CN"
                   },
                   "claimed_founded_year": {
                     "type": "integer",
                     "minimum": 1850,
                     "maximum": 2030,
-                    "description": "Four-digit founding year claimed by the vendor (cross-checked against RDAP registration age)."
+                    "description": "Four-digit founding year claimed by the vendor (cross-checked against RDAP registration age).",
+                    "example": 2009
                   },
                   "claimed_certifications": {
                     "type": "array",
@@ -2275,7 +2341,8 @@
                   },
                   "include_live_checks": {
                     "type": "boolean",
-                    "description": "Run public lookups if website_domain is provided. Defaults to true."
+                    "description": "Run public lookups if website_domain is provided. Defaults to true.",
+                    "example": false
                   },
                   "run_live_checks": {
                     "type": "boolean",
@@ -2284,7 +2351,8 @@
                   "include_website_probe": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Set true to fetch public website metadata under SSRF guard alongside RDAP/DNS checks."
+                    "description": "Set true to fetch public website metadata under SSRF guard alongside RDAP/DNS checks.",
+                    "example": false
                   }
                 },
                 "required": [
@@ -3097,7 +3165,43 @@
                     },
                     "minItems": 1,
                     "maxItems": 10,
-                    "description": "Up to ten exact releases. Omit for explicit live npm lock checks to screen registry defaults for blocked pins in remaining slots."
+                    "description": "Up to ten exact releases. Omit for explicit live npm lock checks to screen registry defaults for blocked pins in remaining slots.",
+                    "example": [
+                      {
+                        "ecosystem": "npm",
+                        "name": "synthetic-schema-demo",
+                        "version": "3.24.2",
+                        "provided_metadata": {
+                          "latest_version": "3.24.2",
+                          "license": "MIT",
+                          "last_published_date": "2026-02-10",
+                          "deprecated": false,
+                          "maintainer_count": 4,
+                          "openssf_score": 7.4,
+                          "known_vulns": []
+                        }
+                      },
+                      {
+                        "ecosystem": "npm",
+                        "name": "synthetic-legacy-pdf-demo",
+                        "version": "1.0.2",
+                        "provided_metadata": {
+                          "latest_version": "1.0.2",
+                          "license": "AGPL-3.0-only",
+                          "last_published_date": "2022-04-15",
+                          "deprecated": true,
+                          "maintainer_count": 1,
+                          "openssf_score": 3.1,
+                          "known_vulns": [
+                            {
+                              "id": "GHSA-demo-9912",
+                              "severity": "HIGH",
+                              "fixed_version": "2.0.0"
+                            }
+                          ]
+                        }
+                      }
+                    ]
                   },
                   "npm_lock": {
                     "type": "object",
@@ -3122,14 +3226,16 @@
                   "allow_copyleft": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Set false (default) to flag GPL/AGPL/LGPL copyleft SPDX licenses as policy violations."
+                    "description": "Set false (default) to flag GPL/AGPL/LGPL copyleft SPDX licenses as policy violations.",
+                    "example": false
                   },
                   "max_stale_days": {
                     "type": "integer",
                     "minimum": 30,
                     "maximum": 3650,
                     "default": 730,
-                    "description": "Maximum acceptable days since last release before flagging a package as stale/unmaintained."
+                    "description": "Maximum acceptable days since last release before flagging a package as stale/unmaintained.",
+                    "example": 730
                   },
                   "min_openssf_score": {
                     "type": "number",
@@ -3140,7 +3246,8 @@
                   },
                   "include_live_lookup": {
                     "type": "boolean",
-                    "description": "Defaults to true. Set false for caller snapshots only. Never submit private names for live checks."
+                    "description": "Defaults to true. Set false for caller snapshots only. Never submit private names for live checks.",
+                    "example": false
                   },
                   "extended_report": {
                     "type": "boolean",
@@ -3157,7 +3264,19 @@
                     "description": "Legacy alias for allow_copyleft=false."
                   }
                 },
-                "additionalProperties": false
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "packages"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "npm_lock"
+                    ]
+                  }
+                ]
               },
               "example": {
                 "allow_copyleft": false,
@@ -4880,7 +4999,46 @@
                         "description": "Own variant history CSV/TSV: store_domain,market,currency,product_id,variant_id,valid_from,valid_to,price. Set baseline_context.captured_at."
                       }
                     ],
-                    "description": "Prior Shopify products array (or Storefront API data.products / compact snapshot) used as the diff baseline."
+                    "description": "Prior Shopify products array (or Storefront API data.products / compact snapshot) used as the diff baseline.",
+                    "example": [
+                      {
+                        "id": "p-1",
+                        "handle": "merino-runner-black",
+                        "title": "Merino Runner — Obsidian Black",
+                        "vendor": "StrideLab",
+                        "variants": [
+                          {
+                            "id": "v-9",
+                            "title": "US 9",
+                            "price": "110.00",
+                            "compare_at_price": null,
+                            "available": true
+                          },
+                          {
+                            "id": "v-10",
+                            "title": "US 10",
+                            "price": "110.00",
+                            "compare_at_price": null,
+                            "available": true
+                          }
+                        ]
+                      },
+                      {
+                        "id": "p-2",
+                        "handle": "canvas-slip-sand",
+                        "title": "Canvas Slip-On — Sand",
+                        "vendor": "StrideLab",
+                        "variants": [
+                          {
+                            "id": "v-s9",
+                            "title": "US 9",
+                            "price": "88.00",
+                            "compare_at_price": null,
+                            "available": false
+                          }
+                        ]
+                      }
+                    ]
                   },
                   "baseline_context": {
                     "type": "object",
@@ -4920,7 +5078,12 @@
                       }
                     },
                     "additionalProperties": false,
-                    "description": "Copy current_context together with the previous compact_current_snapshot."
+                    "description": "Copy current_context together with the previous compact_current_snapshot.",
+                    "example": {
+                      "currency": "USD",
+                      "market": "US",
+                      "complete": true
+                    }
                   },
                   "current_products": {
                     "anyOf": [
@@ -5903,7 +6066,61 @@
                         "description": "Only with events. Current Admin data.shop{myshopifyDomain primaryDomain{host} currencyCode}, publication{id name} and products{pageInfo nodes{id title handle status updatedAt publishedAt publishedOnPublication resourcePublicationsV2{pageInfo nodes{publication{id} isPublished}} variants{pageInfo nodes{id title price}}}}. Use the same Online Store publication ID. Set current_context.captured_at."
                       }
                     ],
-                    "description": "Structured object input for current products."
+                    "description": "Structured object input for current products.",
+                    "example": [
+                      {
+                        "id": "p-1",
+                        "handle": "merino-runner-black",
+                        "title": "Merino Runner — Obsidian Black",
+                        "vendor": "StrideLab",
+                        "variants": [
+                          {
+                            "id": "v-9",
+                            "title": "US 9",
+                            "price": "95.00",
+                            "compare_at_price": "110.00",
+                            "available": true
+                          },
+                          {
+                            "id": "v-10",
+                            "title": "US 10",
+                            "price": "110.00",
+                            "compare_at_price": null,
+                            "available": false
+                          }
+                        ]
+                      },
+                      {
+                        "id": "p-2",
+                        "handle": "canvas-slip-sand",
+                        "title": "Canvas Slip-On — Sand",
+                        "vendor": "StrideLab",
+                        "variants": [
+                          {
+                            "id": "v-s9",
+                            "title": "US 9",
+                            "price": "92.00",
+                            "compare_at_price": null,
+                            "available": true
+                          }
+                        ]
+                      },
+                      {
+                        "id": "p-3",
+                        "handle": "trail-knit-olive",
+                        "title": "Trail Knit Waterproof — Olive",
+                        "vendor": "StrideLab",
+                        "variants": [
+                          {
+                            "id": "v-t10",
+                            "title": "US 10",
+                            "price": "138.00",
+                            "compare_at_price": null,
+                            "available": true
+                          }
+                        ]
+                      }
+                    ]
                   },
                   "current_context": {
                     "type": "object",
@@ -5943,7 +6160,12 @@
                       }
                     },
                     "additionalProperties": false,
-                    "description": "Caller-declared scope. For live reads, capture time and coverage are determined by the service."
+                    "description": "Caller-declared scope. For live reads, capture time and coverage are determined by the service.",
+                    "example": {
+                      "currency": "USD",
+                      "market": "US",
+                      "complete": true
+                    }
                   },
                   "limit": {
                     "type": "integer",
@@ -5957,7 +6179,8 @@
                     "minimum": 0,
                     "maximum": 100,
                     "default": 0.5,
-                    "description": "Minimum percentage price delta required before reporting a variant price change (default 0)."
+                    "description": "Minimum percentage price delta required before reporting a variant price change (default 0).",
+                    "example": 1
                   },
                   "include_compact_snapshot": {
                     "type": "boolean",
@@ -5969,6 +6192,12 @@
                 "anyOf": [
                   {
                     "required": [
+                      "baseline_products",
+                      "current_products"
+                    ]
+                  },
+                  {
+                    "required": [
                       "store_domain"
                     ],
                     "not": {
@@ -5976,12 +6205,6 @@
                         "current_products"
                       ]
                     }
-                  },
-                  {
-                    "required": [
-                      "baseline_products",
-                      "current_products"
-                    ]
                   },
                   {
                     "required": [
@@ -6804,7 +7027,8 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120,
-                    "description": "Optional SaaS vendor name for report clarity."
+                    "description": "Optional SaaS vendor name for report clarity.",
+                    "example": "CloudMetrics AI"
                   },
                   "baseline": {
                     "type": "object",
@@ -7132,7 +7356,36 @@
                       }
                     },
                     "additionalProperties": false,
-                    "description": "Earlier pricing snapshot. Supply the last compact_current_snapshot as baseline.plans. Omit for an initial page extraction."
+                    "description": "Earlier pricing snapshot. Supply the last compact_current_snapshot as baseline.plans. Omit for an initial page extraction.",
+                    "example": {
+                      "captured_at": "2026-09-01",
+                      "plans": [
+                        {
+                          "name": "Free",
+                          "monthly_price_usd": 0,
+                          "billing_unit": "free",
+                          "included_usage_limit": 5000,
+                          "usage_metric_label": "events/mo"
+                        },
+                        {
+                          "name": "Starter",
+                          "monthly_price_usd": 29,
+                          "annual_price_usd": 24,
+                          "billing_unit": "flat_workspace",
+                          "included_seats": 5,
+                          "included_usage_limit": 100000,
+                          "usage_metric_label": "events/mo"
+                        },
+                        {
+                          "name": "Pro",
+                          "monthly_price_usd": 99,
+                          "annual_price_usd": 82,
+                          "billing_unit": "flat_workspace",
+                          "included_usage_limit": 500000,
+                          "usage_metric_label": "events/mo"
+                        }
+                      ]
+                    }
                   },
                   "current": {
                     "type": "object",
@@ -7460,7 +7713,35 @@
                       }
                     },
                     "additionalProperties": false,
-                    "description": "Current pricing state: pass structured plans, page_text/page_html, or a public pricing_url for live SSRF-guarded extraction."
+                    "description": "Current pricing state: pass structured plans, page_text/page_html, or a public pricing_url for live SSRF-guarded extraction.",
+                    "example": {
+                      "captured_at": "2026-12-18",
+                      "plans": [
+                        {
+                          "name": "Starter",
+                          "monthly_price_usd": 25,
+                          "annual_price_usd": 21,
+                          "billing_unit": "per_seat",
+                          "included_seats": 1,
+                          "included_usage_limit": 50000,
+                          "usage_metric_label": "events/mo"
+                        },
+                        {
+                          "name": "Pro",
+                          "monthly_price_usd": 129,
+                          "annual_price_usd": 115,
+                          "billing_unit": "flat_workspace",
+                          "included_usage_limit": 400000,
+                          "usage_metric_label": "events/mo"
+                        },
+                        {
+                          "name": "Enterprise",
+                          "monthly_price_usd": null,
+                          "billing_unit": "custom_sales",
+                          "contact_sales_only": true
+                        }
+                      ]
+                    }
                   },
                   "workload_benchmark": {
                     "type": "object",
@@ -7545,18 +7826,57 @@
                       }
                     },
                     "additionalProperties": false,
-                    "description": "Benchmark the same seats, billing cycle and optional monthly usage. Without usage, costs cover the base subscription only."
+                    "description": "Benchmark the same seats, billing cycle and optional monthly usage. Without usage, costs cover the base subscription only.",
+                    "example": {
+                      "seats": 4,
+                      "billing_cycle": "monthly",
+                      "target_plan_name": "Starter"
+                    }
                   },
                   "include_compact_snapshot": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Return normalized current plans array so stateless callers can store and diff next period."
+                    "description": "Return normalized current plans array so stateless callers can store and diff next period.",
+                    "example": true
                   }
                 },
                 "required": [
                   "current"
                 ],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "baseline"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "current"
+                    ],
+                    "properties": {
+                      "current": {
+                        "anyOf": [
+                          {
+                            "required": [
+                              "pricing_url"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "page_html"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "page_text"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
               },
               "example": {
                 "vendor_name": "CloudMetrics AI",
@@ -8929,18 +9249,21 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 160,
-                    "description": "Employer. May be omitted for live Greenhouse placement."
+                    "description": "Employer. May be omitted for live Greenhouse placement.",
+                    "example": "Northstar Data Systems"
                   },
                   "claimed_title": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200,
-                    "description": "Listing title. May be omitted for live Greenhouse placement."
+                    "description": "Listing title. May be omitted for live Greenhouse placement.",
+                    "example": "Senior Backend Engineer"
                   },
                   "claimed_location": {
                     "type": "string",
                     "maxLength": 200,
-                    "description": "Location text shown on the third-party listing."
+                    "description": "Location text shown on the third-party listing.",
+                    "example": "Remote (Worldwide)"
                   },
                   "claimed_remote_scope": {
                     "type": "string",
@@ -8952,7 +9275,8 @@
                       "remote_worldwide"
                     ],
                     "default": "unknown",
-                    "description": "Remote eligibility claimed by the listing/board."
+                    "description": "Remote eligibility claimed by the listing/board.",
+                    "example": "remote_worldwide"
                   },
                   "claimed_apply_url": {
                     "type": "string",
@@ -8964,7 +9288,8 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120,
-                    "description": "Official posting ID. A different ID cannot be rescued by a similar title."
+                    "description": "Official posting ID. A different ID cannot be rescued by a similar title.",
+                    "example": "gh-78412"
                   },
                   "applicant_country": {
                     "type": "string",
@@ -8973,11 +9298,13 @@
                   },
                   "applicant_us_state": {
                     "type": "string",
-                    "description": "Two-letter US work state. Implies US when applicant_country is absent."
+                    "description": "Two-letter US work state. Implies US when applicant_country is absent.",
+                    "example": "CO"
                   },
                   "as_of_date": {
                     "type": "string",
-                    "description": "UTC assessment date for offline evidence only. Same-day timestamp deadlines need an exact time."
+                    "description": "UTC assessment date for offline evidence only. Same-day timestamp deadlines need an exact time.",
+                    "example": "2026-12-19"
                   },
                   "listing_excerpt": {
                     "type": "string",
@@ -9061,7 +9388,24 @@
                       "additionalProperties": false
                     },
                     "maxItems": 100,
-                    "description": "Optional offline snapshot of official company open roles (runs deterministically with zero network I/O)."
+                    "description": "Optional offline snapshot of official company open roles (runs deterministically with zero network I/O).",
+                    "example": [
+                      {
+                        "job_id": "gh-78412",
+                        "title": "Senior Backend Engineer",
+                        "location": "Remote - US Only (CA, WA, NY)",
+                        "apply_url": "https://boards.greenhouse.io/northstardata/jobs/78412",
+                        "description_text": "This role is remote within the United States only (eligible states: CA, WA, NY; excluding CO). Candidates must hold active US work authorization and overlap EST/PST core hours.",
+                        "updated_at": "2026-12-15"
+                      },
+                      {
+                        "job_id": "gh-78490",
+                        "title": "Product Designer",
+                        "location": "Hybrid - Austin, TX (3 days/week)",
+                        "apply_url": "https://boards.greenhouse.io/northstardata/jobs/78490",
+                        "updated_at": "2026-12-12"
+                      }
+                    ]
                   },
                   "previous_board": {
                     "type": "object",
@@ -9169,7 +9513,8 @@
                   "official_board_complete": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Set true only for a complete official_jobs_snapshot, including a confirmed empty board. A single HTML page never proves absence."
+                    "description": "Set true only for a complete official_jobs_snapshot, including a confirmed empty board. A single HTML page never proves absence.",
+                    "example": true
                   },
                   "include_live_lookup": {
                     "type": "boolean",
@@ -9177,7 +9522,51 @@
                     "description": "Allow live public ATS / careers page fetch when ats_board_token or company_careers_url is supplied."
                   }
                 },
-                "additionalProperties": false
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "company_name",
+                      "claimed_title",
+                      "official_jobs_snapshot"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "company_name",
+                      "claimed_title",
+                      "official_page_html"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "company_name",
+                      "claimed_title",
+                      "listing_excerpt"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "company_name",
+                      "claimed_title",
+                      "ats_board_token"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "company_name",
+                      "claimed_title",
+                      "company_careers_url"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "placement",
+                      "ats_board_token",
+                      "claimed_job_id"
+                    ]
+                  }
+                ]
               },
               "example": {
                 "as_of_date": "2026-12-19",
@@ -9854,7 +10243,8 @@
                   "include_live_fetch": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Fetch live public URLs (SSRF-guarded, bounded parallel) for items lacking offline current_html/current_text/current_http_status."
+                    "description": "Fetch live public URLs (SSRF-guarded, bounded parallel) for items lacking offline current_html/current_text/current_http_status.",
+                    "example": false
                   },
                   "citations": {
                     "type": "array",
@@ -9967,7 +10357,44 @@
                     },
                     "minItems": 1,
                     "maxItems": 10,
-                    "description": "Array of 1–10 citation objects (url or offline snapshot, optional expected_quote, expected_figures, or doi)."
+                    "description": "Array of 1–10 citation objects (url or offline snapshot, optional expected_quote, expected_figures, or doi).",
+                    "example": [
+                      {
+                        "id": "cit-cpsc-rule",
+                        "url": "https://docs.example.org/cpsc-efiling-2026",
+                        "claimed_title": "CPSC eFiling 2026 Timeline",
+                        "expected_quote": "mandatory eFiling starts July 8, 2026",
+                        "expected_numbers": [
+                          "2026",
+                          "July 8"
+                        ],
+                        "current_http_status": 200,
+                        "current_html": "<html><head><title>CPSC eFiling 2026 Timeline</title><link rel=\"canonical\" href=\"https://docs.example.org/cpsc-efiling-2026\"></head><body><p>Under the final rule, mandatory eFiling starts July 8, 2026 for standard imports.</p></body></html>"
+                      },
+                      {
+                        "id": "cit-vendor-price",
+                        "url": "https://vendor.example.com/pricing",
+                        "claimed_title": "Starter Plan Pricing",
+                        "expected_quote": "Starter plan is $29 per month",
+                        "expected_numbers": [
+                          "$29"
+                        ],
+                        "expected_figures": [
+                          {
+                            "context": "Starter plan",
+                            "value": "$29"
+                          }
+                        ],
+                        "current_http_status": 200,
+                        "current_html": "<html><head><title>Updated 2026 Enterprise Plans</title></head><body><p>Notice: Legacy Starter tier deprecated. Starter plan is now $49 per seat.</p></body></html>"
+                      },
+                      {
+                        "id": "cit-old-spec",
+                        "url": "https://spec.example.net/v1-archive",
+                        "claimed_title": "v1 Specification",
+                        "current_http_status": 404
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -10853,35 +11280,41 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 160,
-                    "description": "Store, clinic, or venue name."
+                    "description": "Store, clinic, or venue name.",
+                    "example": "Harbor Hardware & Supply"
                   },
                   "country_code": {
                     "type": "string",
                     "pattern": "^[A-Z]{2}$",
                     "default": "US",
-                    "description": "Two-letter ISO country code for built-in public holiday calendars (e.g., CN, GB, US)."
+                    "description": "Two-letter ISO country code for built-in public holiday calendars (e.g., CN, GB, US).",
+                    "example": "US"
                   },
                   "target_date": {
                     "type": "string",
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-                    "description": "Visit date at the venue, YYYY-MM-DD."
+                    "description": "Visit date at the venue, YYYY-MM-DD.",
+                    "example": "2026-12-25"
                   },
                   "target_time": {
                     "type": "string",
                     "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
-                    "description": "Local arrival time HH:mm at the venue. Opening is inclusive, closing exclusive."
+                    "description": "Local arrival time HH:mm at the venue. Opening is inclusive, closing exclusive.",
+                    "example": "17:45"
                   },
                   "time_zone": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64,
-                    "description": "Venue IANA zone for daylight-saving checks. Omit for local wall-clock comparisons only."
+                    "description": "Venue IANA zone for daylight-saving checks. Omit for local wall-clock comparisons only.",
+                    "example": "America/New_York"
                   },
                   "visit_minutes": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 1440,
-                    "description": "Minimum continuous minutes needed from target_time. Breaks do not count."
+                    "description": "Minimum continuous minutes needed from target_time. Breaks do not count.",
+                    "example": 30
                   },
                   "subdivision_code": {
                     "type": "string",
@@ -10934,7 +11367,16 @@
                       }
                     },
                     "additionalProperties": false,
-                    "description": "Weekly hours from the official source. Use closed, 24h, split or overnight ranges such as 09:00-12:00,13:00-18:00 or 20:00-02:00. Omit unknown days."
+                    "description": "Weekly hours from the official source. Use closed, 24h, split or overnight ranges such as 09:00-12:00,13:00-18:00 or 20:00-02:00. Omit unknown days.",
+                    "example": {
+                      "mon": "08:00-18:00",
+                      "tue": "08:00-18:00",
+                      "wed": "08:00-18:00",
+                      "thu": "08:00-18:00",
+                      "fri": "08:00-18:00",
+                      "sat": "09:00-16:00",
+                      "sun": "closed"
+                    }
                   },
                   "map_hours": {
                     "type": "object",
@@ -10976,7 +11418,16 @@
                       }
                     },
                     "additionalProperties": false,
-                    "description": "Weekly hours listed on Google Maps / Apple Maps / third-party directory."
+                    "description": "Weekly hours listed on Google Maps / Apple Maps / third-party directory.",
+                    "example": {
+                      "mon": "08:00-18:00",
+                      "tue": "08:00-18:00",
+                      "wed": "08:00-18:00",
+                      "thu": "08:00-18:00",
+                      "fri": "08:00-21:00",
+                      "sat": "09:00-16:00",
+                      "sun": "10:00-14:00"
+                    }
                   },
                   "official_page_html": {
                     "type": "string",
@@ -11028,14 +11479,47 @@
                   "use_live_holiday_api": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Check the official CN 2026/2027, UK or US federal calendar. Other countries need a sponsored Nager.Date adapter. A supplied nonempty known_holidays list takes priority."
+                    "description": "Check the official CN 2026/2027, UK or US federal calendar. Other countries need a sponsored Nager.Date adapter. A supplied nonempty known_holidays list takes priority.",
+                    "example": false
                   }
                 },
                 "required": [
                   "business_name",
                   "target_date"
                 ],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "official_hours"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "map_hours"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "official_special_hours"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "official_page_html"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "official_url"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "holiday_override_status"
+                    ]
+                  }
+                ]
               },
               "example": {
                 "business_name": "Harbor Hardware & Supply",
@@ -11991,7 +12475,23 @@
                         "description": "JATS article and optional prior version with matching timestamp. Use timezone-qualified proof_at, lock_at and registry observed_on. No raw text is sent to registries."
                       }
                     ],
-                    "description": "Array of academic DOI rows or JATS XML proof excerpts to audit for retractions and lineage overlap."
+                    "description": "Array of academic DOI rows or JATS XML proof excerpts to audit for retractions and lineage overlap.",
+                    "example": [
+                      {
+                        "doi": "10.1234/preprint",
+                        "version_of": "10.1234/article"
+                      },
+                      {
+                        "doi": "10.1234/article",
+                        "trial_id": "NCT00000001",
+                        "endpoint": "primary"
+                      },
+                      {
+                        "doi": "10.1234/followup",
+                        "trial_id": "NCT00000001",
+                        "endpoint": "follow-up"
+                      }
+                    ]
                   },
                   "registry_records": {
                     "type": "array",
@@ -12037,7 +12537,14 @@
                     },
                     "maxItems": 400,
                     "default": [],
-                    "description": "Optional offline Crossref, OpenAlex, Europe PMC, or clinical-trial registry records for deterministic checks."
+                    "description": "Optional offline Crossref, OpenAlex, Europe PMC, or clinical-trial registry records for deterministic checks.",
+                    "example": [
+                      {
+                        "doi": "10.1234/article",
+                        "source": "crossref",
+                        "signal": "NO_FLAG"
+                      }
+                    ]
                   },
                   "registry_snapshot": {
                     "type": "object",
@@ -13074,12 +13581,14 @@
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 200,
-                    "description": "Legal name of the corporate payee or invoice issuer."
+                    "description": "Legal name of the corporate payee or invoice issuer.",
+                    "example": "Harbor Paper GmbH"
                   },
                   "lei": {
                     "type": "string",
                     "pattern": "^[A-Z0-9]{18}[0-9]{2}$",
-                    "description": "20-character ISO 17442 Legal Entity Identifier (GLEIF LEI) for entity and parent lookup."
+                    "description": "20-character ISO 17442 Legal Entity Identifier (GLEIF LEI) for entity and parent lookup.",
+                    "example": "5493001KJTIIGC8Y1R12"
                   },
                   "vat_id": {
                     "type": "string",
@@ -13266,8 +13775,22 @@
                       "additionalProperties": false
                     },
                     "maxItems": 15,
-                    "default": [],
-                    "description": "Optional offline GLEIF LEI/parent relationship records for deterministic evaluation."
+                    "description": "Optional offline GLEIF LEI/parent relationship records for deterministic evaluation.",
+                    "example": [
+                      {
+                        "lei": "5493001KJTIIGC8Y1R12",
+                        "legal_name": "Harbor Paper GmbH",
+                        "status": "ACTIVE",
+                        "registration_status": "ISSUED",
+                        "former_names": [
+                          "Harbor Stationery GmbH"
+                        ],
+                        "parent": {
+                          "lei": "549300PARENT00000001",
+                          "legal_name": "Harbor Office Group AG"
+                        }
+                      }
+                    ]
                   },
                   "vies_record": {
                     "type": "object",
@@ -13682,6 +14205,80 @@
                         "website_domain"
                       ]
                     }
+                  }
+                ],
+                "anyOf": [
+                  {
+                    "required": [
+                      "payee_name",
+                      "gleif_records"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "invoice_xml",
+                      "gleif_records"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "payee_name",
+                      "registry_packet"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "invoice_xml",
+                      "registry_packet"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "payee_name",
+                      "companies_house_record"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "invoice_xml",
+                      "companies_house_record"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "payee_name",
+                      "companies_house_profile"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "invoice_xml",
+                      "companies_house_profile"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "payee_name",
+                      "vies_record"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "invoice_xml",
+                      "vies_record"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "payee_name",
+                      "live"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "invoice_xml",
+                      "live"
+                    ]
                   }
                 ]
               },
@@ -14718,7 +15315,8 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 128,
-                    "description": "App Store numeric/bundle ID or Google Play package name being triaged."
+                    "description": "App Store numeric/bundle ID or Google Play package name being triaged.",
+                    "example": "design-notes"
                   },
                   "stores": {
                     "type": "array",
@@ -14809,8 +15407,22 @@
                       "additionalProperties": false
                     },
                     "maxItems": 2,
-                    "default": [],
-                    "description": "Array of store review batches grouped by platform (ios/android), country/region, and app version."
+                    "description": "Array of store review batches grouped by platform (ios/android), country/region, and app version.",
+                    "example": [
+                      {
+                        "platform": "ios",
+                        "country": "US",
+                        "version": "3.2",
+                        "reviews": [
+                          {
+                            "id": "us-0",
+                            "version": "3.2",
+                            "rating": 5,
+                            "body": "Works"
+                          }
+                        ]
+                      }
+                    ]
                   },
                   "min_reviews": {
                     "type": "integer",
@@ -15592,6 +16204,23 @@
                       }
                     }
                   }
+                ],
+                "anyOf": [
+                  {
+                    "required": [
+                      "stores"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "rollout"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "live_ios_reviews"
+                    ]
+                  }
                 ]
               },
               "example": {
@@ -16293,7 +16922,8 @@
                   "domain": {
                     "type": "string",
                     "maxLength": 253,
-                    "description": "Public HTTPS domain or host to audit (e.g., docs.example.com)."
+                    "description": "Public HTTPS domain or host to audit (e.g., docs.example.com).",
+                    "example": "example.com"
                   },
                   "live": {
                     "type": "boolean",
@@ -16634,7 +17264,27 @@
                       "sitemap"
                     ],
                     "additionalProperties": false,
-                    "description": "Caller-supplied offline snapshot object to audit deterministically without live network requests."
+                    "description": "Caller-supplied offline snapshot object to audit deterministically without live network requests.",
+                    "example": {
+                      "dns_public": true,
+                      "rdap": "OK",
+                      "robots": {
+                        "status": 200,
+                        "body": "User-agent: GPTBot\nDisallow: /\nUser-agent: *\nAllow: /"
+                      },
+                      "llms": {
+                        "status": 200,
+                        "body": "# Example\n## Docs\n- [Help](https://example.com/help)"
+                      },
+                      "home": {
+                        "status": 200,
+                        "body": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Organization\"}</script>"
+                      },
+                      "sitemap": {
+                        "status": 404,
+                        "body": ""
+                      }
+                    }
                   },
                   "publish": {
                     "type": "object",
@@ -16748,6 +17398,18 @@
                           "snapshot"
                         ]
                       }
+                    ]
+                  }
+                ],
+                "anyOf": [
+                  {
+                    "required": [
+                      "snapshot"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "live"
                     ]
                   }
                 ]
@@ -17333,12 +17995,17 @@
                         "minimum": -90,
                         "maximum": 90
                       }
+                    ],
+                    "example": [
+                      -97.75,
+                      30.25
                     ]
                   },
                   "country": {
                     "type": "string",
                     "pattern": "^[A-Z]{2}$",
-                    "description": "Two-letter ISO country code for jurisdictional rules or weather feeds (e.g., US)."
+                    "description": "Two-letter ISO country code for jurisdictional rules or weather feeds (e.g., US).",
+                    "example": "US"
                   },
                   "ugc": {
                     "type": "array",
@@ -17355,25 +18022,29 @@
                     "type": "string",
                     "maxLength": 48,
                     "format": "date-time",
-                    "description": "Event start timestamp in ISO-8601 format (with offset or evaluated under time_zone)."
+                    "description": "Event start timestamp in ISO-8601 format (with offset or evaluated under time_zone).",
+                    "example": "2026-06-01T18:00:00-05:00"
                   },
                   "ends": {
                     "type": "string",
                     "maxLength": 48,
                     "format": "date-time",
-                    "description": "Event end timestamp in ISO-8601 format."
+                    "description": "Event end timestamp in ISO-8601 format.",
+                    "example": "2026-06-01T20:00:00-05:00"
                   },
                   "observed_at": {
                     "type": "string",
                     "maxLength": 48,
                     "format": "date-time",
-                    "description": "ISO-8601 timestamp when the observation or alert snapshot was captured."
+                    "description": "ISO-8601 timestamp when the observation or alert snapshot was captured.",
+                    "example": "2026-06-01T17:40:00-05:00"
                   },
                   "time_zone": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 128,
-                    "description": "IANA time zone identifier for local schedule and DST evaluation (e.g., America/Chicago)."
+                    "description": "IANA time zone identifier for local schedule and DST evaluation (e.g., America/Chicago).",
+                    "example": "America/Chicago"
                   },
                   "operations": {
                     "type": "object",
@@ -17886,7 +18557,43 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Optional offline US NWS active alerts GeoJSON/array snapshot for deterministic evaluation."
+                    "description": "Optional offline US NWS active alerts GeoJSON/array snapshot for deterministic evaluation.",
+                    "example": [
+                      {
+                        "id": "demo",
+                        "event": "Severe Thunderstorm Warning",
+                        "severity": "Severe",
+                        "onset": "2026-06-01T23:30:00Z",
+                        "expires": "2026-06-02T00:30:00Z",
+                        "geometry": {
+                          "type": "Polygon",
+                          "coordinates": [
+                            [
+                              [
+                                -98,
+                                30
+                              ],
+                              [
+                                -97,
+                                30
+                              ],
+                              [
+                                -97,
+                                31
+                              ],
+                              [
+                                -98,
+                                31
+                              ],
+                              [
+                                -98,
+                                30
+                              ]
+                            ]
+                          ]
+                        }
+                      }
+                    ]
                   },
                   "live_nws": {
                     "type": "boolean",
@@ -17944,6 +18651,19 @@
                         "nws_alerts"
                       ]
                     }
+                  }
+                ],
+                "anyOf": [
+                  {
+                    "required": [
+                      "observed_at",
+                      "nws_alerts"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "live_nws"
+                    ]
                   }
                 ]
               },

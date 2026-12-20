@@ -64,6 +64,67 @@ import {
   SALES_CHANNELS,
 } from '../tools/us-compliance-guard/schema.js';
 
+// Discovery clients sample required properties and the first alternative.
+// Surface evidence choices already enforced by Zod, preferring offline examples.
+const exampleBySlug = new Map(getStudioToolCatalog().map(tool => [tool.slug, tool.inputExample]));
+function discoveryInput<T extends Record<string, unknown>>(slug: string, input: T): T {
+  type Branch = { required?: string[]; properties?: Record<string, unknown> };
+  const exampleFields = exampleBySlug.get(slug)!;
+  const schema = enrichInputJsonSchema(slug, input) as T & {
+    properties: Record<string, Record<string, unknown>>; anyOf?: Branch[];
+  };
+  const has = (...required: string[]) => ({ required });
+  switch (slug) {
+    case 'oss-package-health-audit':
+      schema.anyOf = [has('packages'), has('npm_lock')];
+      break;
+    case 'saas-pricing-diff':
+      schema.anyOf = [has('baseline'), {
+        ...has('current'), properties: { current: { anyOf: [has('pricing_url'), has('page_html'), has('page_text')] } },
+      }];
+      break;
+    case 'job-board-verify':
+      schema.anyOf = [
+        ...['official_jobs_snapshot', 'official_page_html', 'listing_excerpt', 'ats_board_token', 'company_careers_url']
+          .map(field => has('company_name', 'claimed_title', field)),
+        has('placement', 'ats_board_token', 'claimed_job_id'),
+      ];
+      break;
+    case 'local-hours-holiday-check':
+      schema.anyOf = ['official_hours', 'map_hours', 'official_special_hours', 'official_page_html', 'official_url',
+        'holiday_override_status'].map(key => has(key));
+      break;
+    case 'eu-global-entity-kyb-graph':
+      schema.anyOf = ['gleif_records', 'registry_packet', 'companies_house_record', 'companies_house_profile',
+        'vies_record', 'live'].flatMap(field => [has('payee_name', field), has('invoice_xml', field)]);
+      break;
+    case 'app-market-review-triage':
+      schema.anyOf = [has('stores'), has('rollout'), has('live_ios_reviews')];
+      break;
+    case 'ai-site-readiness-audit':
+      schema.anyOf = [has('snapshot'), has('live')];
+      break;
+    case 'outdoor-event-weather-guard':
+      schema.anyOf = [has('observed_at', 'nws_alerts'), has('live_nws')];
+      break;
+  }
+  const matches = (branch: Branch) => branch.required?.every(key => Object.hasOwn(exampleFields, key)) ?? false;
+  if (schema.anyOf) {
+    schema.anyOf = [...schema.anyOf].sort((a, b) => Number(matches(b)) - Number(matches(a)));
+  }
+  for (const [key, example] of Object.entries(exampleFields)) {
+    const field = schema.properties[key];
+    if (!field) continue;
+    const annotated = { ...field, example };
+    // An empty default is invalid when this branch needs nonempty evidence.
+    if (Array.isArray(field.default) && !field.default.length && schema.anyOf?.[0]?.required?.includes(key)) {
+      Reflect.deleteProperty(annotated, 'default');
+    }
+    schema.properties[key] = annotated;
+  }
+  return schema;
+}
+
 // One request definition for REST, WebMCP, x402 discovery and the Monid manifest.
 // Cross-field checks still run before the payment gate.
 const { $schema: _dialect, ...request } = zodToJsonSchema(CnUsLandedCostInputBaseSchema, {
@@ -71,7 +132,7 @@ const { $schema: _dialect, ...request } = zodToJsonSchema(CnUsLandedCostInputBas
   target: 'jsonSchema7',
 });
 if (!('properties' in request)) throw new Error('Expected landed cost object schema');
-export const CN_US_LANDED_COST_INPUT_JSON_SCHEMA = enrichInputJsonSchema('cn-us-landed-cost', {
+export const CN_US_LANDED_COST_INPUT_JSON_SCHEMA = discoveryInput('cn-us-landed-cost', {
   ...request,
   properties: {
     ...request.properties,
@@ -96,7 +157,7 @@ function evidenceFields(schema: ZodTypeAny) {
   return json.properties;
 }
 
-export const US_COMPLIANCE_GUARD_INPUT_JSON_SCHEMA = enrichInputJsonSchema('us-compliance-guard', {
+export const US_COMPLIANCE_GUARD_INPUT_JSON_SCHEMA = discoveryInput('us-compliance-guard', {
   type: 'object',
   additionalProperties: false,
   properties: {
@@ -167,7 +228,7 @@ export const US_COMPLIANCE_GUARD_INPUT_JSON_SCHEMA = enrichInputJsonSchema('us-c
   required: ['product_description'],
 });
 
-export const CHINA_SUPPLIER_AUDIT_INPUT_JSON_SCHEMA = enrichInputJsonSchema('china-supplier-audit', {
+export const CHINA_SUPPLIER_AUDIT_INPUT_JSON_SCHEMA = discoveryInput('china-supplier-audit', {
   type: 'object',
   additionalProperties: false,
   dependentRequired: { beneficiary_uscc: ['beneficiary_name'], exporter_uscc: ['exporter_name'], manufacturer_uscc: ['manufacturer_name'] },
@@ -204,7 +265,7 @@ export const CHINA_SUPPLIER_AUDIT_INPUT_JSON_SCHEMA = enrichInputJsonSchema('chi
   required: ['supplier_name'],
 });
 
-export const CERT_LAB_VERIFY_INPUT_JSON_SCHEMA = enrichInputJsonSchema('cert-lab-verify', {
+export const CERT_LAB_VERIFY_INPUT_JSON_SCHEMA = discoveryInput('cert-lab-verify', {
   type: 'object',
   additionalProperties: false,
   dependentRequired: {
@@ -477,16 +538,16 @@ export const productContracts = products.map(({ catalog, inputSchema, outputSche
   scenarios: productPresets.get(catalog.slug)!.map(({ id, taskSlug, title, summary, payload, inputOverride }) => ({
     ...(id && { id }), task_slug: taskSlug, title, summary, input: payload ?? { ...catalog.inputExample, ...inputOverride },
   })),
-  inputSchema: enrichInputJsonSchema(catalog.slug, productInput(catalog.index, inputSchema)),
+  inputSchema: discoveryInput(catalog.slug, productInput(catalog.index, inputSchema)),
   outputSchema: matrixSchema(outputSchema, 'output', catalog.index),
 }));
 export const PRODUCT_INPUT_SCHEMAS: Record<string, Record<string, unknown>> = Object.fromEntries(
   productContracts.map(({ catalog, inputSchema }) => [catalog.slug, inputSchema]),
 );
 
-export const ENTITY_DOMAIN_CONSISTENCY_INPUT_JSON_SCHEMA = enrichInputJsonSchema('entity-domain-consistency', matrixSchema(EntityDomainConsistencyInputBaseSchema));
-export const OSS_PACKAGE_HEALTH_INPUT_JSON_SCHEMA = enrichInputJsonSchema('oss-package-health-audit', matrixSchema(OssPackageHealthInputBaseSchema));
-export const SHOPIFY_CATALOG_DIFF_INPUT_JSON_SCHEMA = enrichInputJsonSchema('shopify-catalog-diff', {
+export const ENTITY_DOMAIN_CONSISTENCY_INPUT_JSON_SCHEMA = discoveryInput('entity-domain-consistency', matrixSchema(EntityDomainConsistencyInputBaseSchema));
+export const OSS_PACKAGE_HEALTH_INPUT_JSON_SCHEMA = discoveryInput('oss-package-health-audit', matrixSchema(OssPackageHealthInputBaseSchema));
+export const SHOPIFY_CATALOG_DIFF_INPUT_JSON_SCHEMA = discoveryInput('shopify-catalog-diff', {
   ...matrixSchema(ShopifyCatalogDiffInputBaseSchema),
   anyOf: [
     { required: ['store_domain'], not: { required: ['current_products'] } },
@@ -499,10 +560,10 @@ const ENTITY_DOMAIN_CONSISTENCY_OUTPUT_SCHEMA = matrixSchema(EntityDomainDecisio
 const OSS_PACKAGE_HEALTH_OUTPUT_SCHEMA = matrixSchema(OssPackageDecisionSchema);
 const SHOPIFY_CATALOG_DIFF_OUTPUT_SCHEMA = matrixSchema(ShopifyDecisionSchema);
 
-export const SAAS_PRICING_DIFF_INPUT_JSON_SCHEMA = enrichInputJsonSchema('saas-pricing-diff', matrixSchema(SaasPricingDiffInputBaseSchema));
-export const JOB_BOARD_VERIFY_INPUT_JSON_SCHEMA = enrichInputJsonSchema('job-board-verify', matrixSchema(JobBoardVerifyInputBaseSchema));
-export const CITATION_FRESHNESS_INPUT_JSON_SCHEMA = enrichInputJsonSchema('citation-freshness-check', matrixSchema(CitationFreshnessInputBaseSchema));
-export const LOCAL_HOURS_HOLIDAY_INPUT_JSON_SCHEMA = enrichInputJsonSchema('local-hours-holiday-check', matrixSchema(LocalHoursHolidayInputBaseSchema));
+export const SAAS_PRICING_DIFF_INPUT_JSON_SCHEMA = discoveryInput('saas-pricing-diff', matrixSchema(SaasPricingDiffInputBaseSchema));
+export const JOB_BOARD_VERIFY_INPUT_JSON_SCHEMA = discoveryInput('job-board-verify', matrixSchema(JobBoardVerifyInputBaseSchema));
+export const CITATION_FRESHNESS_INPUT_JSON_SCHEMA = discoveryInput('citation-freshness-check', matrixSchema(CitationFreshnessInputBaseSchema));
+export const LOCAL_HOURS_HOLIDAY_INPUT_JSON_SCHEMA = discoveryInput('local-hours-holiday-check', matrixSchema(LocalHoursHolidayInputBaseSchema));
 
 const SAAS_PRICING_DIFF_OUTPUT_SCHEMA = matrixSchema(SaasPricingDiffDecisionSchema);
 const JOB_BOARD_VERIFY_OUTPUT_SCHEMA = matrixSchema(JobBoardVerifyDecisionSchema);
@@ -1858,6 +1919,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
       '/v1/account/balance': {
         get: {
           operationId: 'checkAccountBalance',
+          ...(config.x402.enabled ? { security: [{ apiKey: [] }] } : {}),
           summary: 'Check remaining prepaid API credits (always free)',
           responses: {
             '200': { description: 'Prepaid account balance summary.' },
@@ -1878,6 +1940,10 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
     },
     components: {
       securitySchemes: {
+        ...(config.x402.enabled ? { apiKey: {
+          type: 'apiKey', in: 'header', name: 'Authorization',
+          description: 'Use Bearer followed by the prepaid API key. The balance lookup is free.',
+        } } : {}),
         bearerCreditKey: {
           type: 'http',
           scheme: 'bearer',
