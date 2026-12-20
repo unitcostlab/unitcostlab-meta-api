@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/shopify-catalog-diff`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/shopify-catalog-diff` (`diff_shopify_catalog`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/shopify-catalog-diff` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/shopify-catalog-diff` (`v1.6.1`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** E-Commerce Competitive Intelligence & Catalog Monitoring  
 > **Target Audience:** DTC brands, pricing agents, merchandising analysts & automated store trackers  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Diff authorized Shopify snapshots by product and variant ID within one market and currency. Send arrays, Storefront API data.products or a permitted store_domain for one /products.json page. Compare matched prices with items in stock both times. Track price cuts, compare_at_price promotions, stockouts, restocks and renames. Partial pages suppress unconfirmed additions and removals. Set include_compact_snapshot=true to save the snapshot and context. Use diff_saas_pricing for subscriptions or check_promo_price_compliance for discount rules.
+Use when comparing baseline vs current Shopify product JSON snapshots (or permitted /products.json) to detect variant price cuts, compare_at_price promos, stockouts, restocks, and new SKUs. Supply baseline_products and current_products arrays (or authorized store_domain). Returns variant price/stock diffs, confirmed launches, and reusable compact_snapshot. $0.05/call ($0 on errors). Single market/currency; partial pages suppress unconfirmed removals.
 
 **Tags:** `shopify-diff` `shopify-products-json` `competitor-monitoring` `price-tracking` `price-drop-detector` `variant-tracking` `stockout-alerts` `restock-monitor` `ecommerce-intelligence` `catalog-snapshot` `dtc-analytics`
 
@@ -26,14 +26,14 @@ Diff authorized Shopify snapshots by product and variant ID within one market an
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
 | `verify_missing` | const (`true`) | No | — | Authorize one direct GET for the first missing numeric variant in two supplied snapshots. Supply store_domain, market, currency and captured_at on both. Never establishes permanent removal. |
-| `merchant_check` | object | No | — | Own store only. {captured_at,market,fee_bps,minimum_margin_bps,fixed_cost_minor,data:{shop:{primaryDomain:{host},currencyCode},nodes:[{id,price,inventoryQuantity,inventoryItem:{unitCost:{amount,currencyCode}},product:{id,status,publishedOnPublication}}]}}. Up to six Admin ProductVariants from the same publication, within one hour of the latest capture (24h maximum age). |
-| `store_domain` | string | No | minLen: `3`, maxLen: `253` | For a store you may check. Fetch one public /products.json page only when current_products is omitted. |
-| `baseline_products` | array<object ({ id, handle, title, vendor, product_type, ... })> \| object ({ __typename, pageInfo, nodes, edges }) \| object ({ pages }) | No | — | Array, Storefront data.products, or {pages:[{captured_at,after,data:{shop:{primaryDomain:{host}},localization:{country:{isoCode}},products}}]}. Use the same query, pass the actual after cursor, and request pageInfo on both levels. |
+| `merchant_check` | object | No | — | Own store only. {captured_at,market,fee_bps,minimum_margin_bps,fixed_cost_minor,data:{shop:{primaryDomain:{host},currencyCode},nodes:[{id,price,inventoryQuantity,inventoryItem:{unitCost:{amount,currencyCode}},product:{id,status,publishedOnPublication}}]}}. Up to six Admin variants, 24h max age. For a single Admin capture supply store_domain, omit both catalogs, request availableForSale or sellableOnlineQuantity and contextualPricing(context:{country:market}){price{amount currencyCode}}. Optional single offer {store_domain,market,captured_at,product_id,variant_id,price,currency} with matching GIDs within 1h. |
+| `store_domain` | string | No | minLen: `3`, maxLen: `253` | For a store you may check. Without current_products or merchant_check, fetch one public /products.json page. |
+| `baseline_products` | array<object ({ id, handle, title, vendor, product_type, ... })> \| object ({ __typename, pageInfo, nodes, edges }) \| object ({ pages }) \| string | No | — | Prior Shopify products array (or Storefront API data.products / compact snapshot) used as the diff baseline. |
 | `baseline_context` | object ({ store_domain, market, currency, captured_at, complete, ... }) | No | — | Copy current_context together with the previous compact_current_snapshot. |
 | `current_products` | array<object ({ id, handle, title, vendor, product_type, ... })> \| object ({ __typename, pageInfo, nodes, edges }) \| object ({ pages }) | No | — | Array, Storefront data.products, or {pages:[{captured_at,after,data:{shop:{primaryDomain:{host}},localization:{country:{isoCode}},products}}]}. Use the same query, pass the actual after cursor, and request pageInfo on both levels. |
 | `current_context` | object ({ store_domain, market, currency, captured_at, complete, ... }) | No | — | Caller-declared scope. For live reads, capture time and coverage are determined by the service. |
 | `limit` | integer | No | default: `50`, min: `1`, max: `100` | Live product limit, a single bounded page. |
-| `price_change_threshold_pct` | number | No | default: `0.5`, min: `0`, max: `100` | — |
+| `price_change_threshold_pct` | number | No | default: `0.5`, min: `0`, max: `100` | Minimum percentage price delta required before reporting a variant price change (default 0). |
 | `include_compact_snapshot` | boolean | No | default: `false` | Return whole products with their coverage context. Use true for the first caller-provided capture. |
 
 ## Usage Examples

@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/outdoor-event-weather-guard`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/outdoor-event-weather-guard` (`outdoor_event_weather_guard`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/outdoor-event-weather-guard` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/outdoor-event-weather-guard` (`v1.6.1`, `status: active`)  
 > **Price:** `4 credits` (`$0.04` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Compliance, HR & Ad QA · **Domain:** Outdoor event planning  
 > **Target Audience:** US event operators and venue coordinators  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Check current US NWS notices against admission, clearance, event and departure times. Find a delay within venue hours for review only. No safety clearance.
+Use before opening gates or delaying a US outdoor concert, festival, or sports event to match NWS alert polygons and UGC county codes against admission, showtime, and curfew hours. Supply country (US), starts/ends ISO timestamps, time_zone, and UGC codes or NWS alerts. Returns alert overlaps per event phase and candidate delay windows within venue curfew. $0.04/call ($0 on errors). US NWS operational review aid only; not a life-safety clearance.
 
 **Tags:** `weather` `nws` `events`
 
@@ -27,14 +27,14 @@ Check current US NWS notices against admission, clearance, event and departure t
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
 | `venue` | array<any> | **Yes** | minItems: `2`, maxItems: `2` | [longitude, latitude] |
-| `country` | string | **Yes** | — | — |
-| `ugc` | array<string> | No | default: `[]`, maxItems: `15` | — |
-| `starts` | string | **Yes** | format: `date-time` | — |
-| `ends` | string | **Yes** | format: `date-time` | — |
-| `observed_at` | string | No | format: `date-time` | — |
-| `time_zone` | string | **Yes** | minLen: `1`, maxLen: `128` | — |
+| `country` | string | **Yes** | — | Two-letter ISO country code for jurisdictional rules or weather feeds (e.g., US). |
+| `ugc` | array<string> | No | default: `[]`, maxItems: `15` | Array of US National Weather Service UGC county/zone codes (e.g., TXC453, TXZ192) covering the venue. |
+| `starts` | string | **Yes** | maxLen: `48`, format: `date-time` | Event start timestamp in ISO-8601 format (with offset or evaluated under time_zone). |
+| `ends` | string | **Yes** | maxLen: `48`, format: `date-time` | Event end timestamp in ISO-8601 format. |
+| `observed_at` | string | No | maxLen: `48`, format: `date-time` | ISO-8601 timestamp when the observation or alert snapshot was captured. |
+| `time_zone` | string | **Yes** | minLen: `1`, maxLen: `128` | IANA time zone identifier for local schedule and DST evaluation (e.g., America/Chicago). |
 | `operations` | object ({ ingress_minutes, clearance_minutes, egress_minutes, post_alert_minutes, site_closes }) | No | — | Venue plan. Public start minus ingress through end plus egress must avoid every alert including clearance lead and post-alert hold. site_closes is the last departure deadline. |
-| `nws_alerts` | array<object ({ id, event, severity, onset, expires, ... })> \| object ({ request_url, response }) \| null | No | — | — |
+| `nws_alerts` | array<object ({ id, event, severity, onset, expires, ... })> \| object ({ request_url, response }) \| null | No | — | Optional offline US NWS active alerts GeoJSON/array snapshot for deterministic evaluation. |
 | `live_nws` | boolean | No | default: `false` | Send the public US venue point to NWS once. Omit observed_at and nws_alerts. Only current alerts, not a forecast. |
 
 ## Usage Examples

@@ -22,6 +22,9 @@
     "sync:adcvd": "tsx scripts/sync-us-adcvd.ts",
     "matrix:export-apify": "tsx scripts/matrix/export-apify.ts",
     "matrix:scaffold": "tsx scripts/matrix/scaffold-tool.ts",
+    "docs:tools": "tsx scripts/generate-tool-docs.ts",
+    "eval:selection": "tsx scripts/eval-tool-selection.ts",
+    "discoverability:check": "tsx --test tests/discoverability-gate.test.ts",
     "test": "tsx --test tests/*.test.ts",
     "bench": "tsx tests/bench.ts"
   },

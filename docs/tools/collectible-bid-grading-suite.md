@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/collectible-bid-grading-suite`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/collectible-bid-grading-suite` (`collectible_bid_grading_suite`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/collectible-bid-grading-suite` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/collectible-bid-grading-suite` (`v1.6.1`, `status: active`)  
 > **Price:** `8 credits` (`$0.08` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Trade, Tariffs & Sourcing · **Domain:** Collectibles and resale  
 > **Target Audience:** Card dealers, blind-box retailers and used merchandise buyers  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Cap a dealer offer from matched sales and active listings after fees, returns and shipping. Check the lowest listing, grading outcomes, box recovery, alternate printings and reissues.
+Use before bidding on trading cards (Pokemon/TCG/sports), blind boxes, or collectibles to cap dealer offers after fees, PSA/BGS grading hurdles, returns, and reprint risk. Supply analysis object with realized sales comps, active listings, fees, and optional grading odds. Returns max dealer bid cap, PSA grading EV hurdle, blind-box recovery, and reissue flags. $0.08/call ($0 on errors). Deterministic math on supplied comps; no live eBay/TCG scraping.
 
 **Tags:** `trading-cards` `grading` `blind-box` `resale`
 
@@ -31,7 +31,7 @@ Cap a dealer offer from matched sales and active listings after fees, returns an
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `analysis` | any \| object ({ type, selling_fee_pct, return_loss_pct, shipping_cost_usd, box_cost_usd, ... }) \| object ({ type, selling_fee_pct, return_loss_pct, shipping_cost_usd, comparison, ... }) \| object ({ type, announcement_day, variant, control, sales, ... }) | **Yes** | — | — |
+| `analysis` | any \| object ({ type, selling_fee_pct, return_loss_pct, shipping_cost_usd, box_cost_usd, ... }) \| object ({ type, selling_fee_pct, return_loss_pct, shipping_cost_usd, comparison, ... }) \| object ({ type, announcement_day, variant, control, sales, ... }) | **Yes** | — | Structured analysis payload selecting mode (bid cap, grading hurdle, blind-box recovery, or refurb) with matched sales comps and active listings. |
 
 ## Usage Examples
 

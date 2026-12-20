@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-place-dedupe-increment
-description: "Incremental place enrichment and duplicate review — Check up to 2,000 places by source and ID. Gross estimates assume every row would incur a detail fee. Use procurement for up to 1,000 incoming rows to compare actual field coverage, existing skips, free quota and cash before buying. ($0.04/call, $0 on errors)."
+description: "Incremental place enrichment and duplicate review — Use before paying for Google Places, Foursquare, or POI detail enrichment when comparing existing database records against up to 2,000 incoming store/place IDs. Supply baseline and incoming place lists plus detail_cost_usd (and optional procurement budget/quota). Returns duplicate IDs, moved branches, avoided API spend, net savings, and break-even skips. $0.04/call ($0 on errors). No live place lookup or scraping; caller-supplied records only."
 homepage: https://api.unitcostlab.com/tools/place-dedupe-increment
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: ecommerce-intel
   pricing_usd: "0.04"
   mcp_url: https://api.unitcostlab.com/mcp/place-dedupe-increment
@@ -13,7 +13,7 @@ metadata:
 
 # Incremental place enrichment and duplicate review
 
-Check up to 2,000 places by source and ID. Gross estimates assume every row would incur a detail fee. Use procurement for up to 1,000 incoming rows to compare actual field coverage, existing skips, free quota and cash before buying.
+Use before paying for Google Places, Foursquare, or POI detail enrichment when comparing existing database records against up to 2,000 incoming store/place IDs. Supply baseline and incoming place lists plus detail_cost_usd (and optional procurement budget/quota). Returns duplicate IDs, moved branches, avoided API spend, net savings, and break-even skips. $0.04/call ($0 on errors). No live place lookup or scraping; caller-supplied records only.
 
 - **Audience**: Map data teams and lead researchers
 - **Domain**: Local business data

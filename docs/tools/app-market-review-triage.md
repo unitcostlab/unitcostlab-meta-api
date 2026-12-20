@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/app-market-review-triage`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/app-market-review-triage` (`app_market_review_triage`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/app-market-review-triage` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/app-market-review-triage` (`v1.6.1`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** DevSecOps, Mobile & RAG · **Domain:** Mobile releases  
 > **Target Audience:** Mobile QA and app store teams  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Triage release-specific reviews, optionally verify iOS versions with Apple, or check a rollout with App Store Connect exports and concurrent crashed-session counts. Reviews alone never authorize expansion.
+Use before expanding a phased iOS App Store or Google Play rollout to triage version/region 1-star complaints with App Store Connect exports and crashed-session counts. Supply app_id and store review batches (plus optional rollout/crash exports and keywords). Returns release-specific regression buckets and rollout hold signals before bad builds hit 100%. $0.05/call ($0 on errors). Reviews alone never authorize rollout expansion without telemetry.
 
 **Tags:** `app-store` `android` `reviews`
 
@@ -29,11 +29,11 @@ Triage release-specific reviews, optionally verify iOS versions with Apple, or c
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `app_id` | string | **Yes** | minLen: `1`, maxLen: `128` | — |
-| `stores` | array<object ({ platform, country, version, release_id, features, ... })> | No | default: `[]`, maxItems: `2` | List of items containing: `platform`, `country`, `version`, `release_id`, `features`, `reviews`. |
-| `min_reviews` | integer | No | default: `15`, min: `5`, max: `250` | — |
+| `app_id` | string | **Yes** | minLen: `1`, maxLen: `128` | App Store numeric/bundle ID or Google Play package name being triaged. |
+| `stores` | array<object ({ platform, country, version, release_id, features, ... })> | No | default: `[]`, maxItems: `2` | Array of store review batches grouped by platform (ios/android), country/region, and app version. |
+| `min_reviews` | integer | No | default: `15`, min: `5`, max: `250` | Minimum review volume per version/region bucket before triggering a triage alert. |
 | `rollout` | object ({ captured_at, territories, max_excess_bps, advance, versions, ... }) | No | — | Instead of stores, check two territories on one iOS release. Use exports and window end within 24h. |
-| `keywords` | array<string> | No | default: `[]`, maxItems: `25` | — |
+| `keywords` | array<string> | No | default: `[]`, maxItems: `25` | Optional symptom or feature keywords (e.g., crash, login, payment) to bucket complaints. |
 | `verify_ios_versions` | boolean | No | default: `false` | Send only numeric Apple app ID and country to Apple Lookup for each iOS storefront. |
 
 ## Usage Examples

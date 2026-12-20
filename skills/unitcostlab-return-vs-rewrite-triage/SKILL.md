@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-return-vs-rewrite-triage
-description: "Return Ticket, Listing Copy & Batch Inspection Triage — Route de-identified returns to inspection, listing edits or review. Match the version at purchase, count one defect per linked order and keep verified evidence ahead of reposts. Read decision.action and tickets. ($0.06/call, $0 on errors)."
+description: "Return Ticket, Listing Copy & Batch Inspection Triage — Use when e-commerce returns spike to separate misleading listing copy/sizing from defective factory batches by matching tickets to the listing version live at purchase. Supply de-identified return reports and dated listing version snapshots. Returns decision.action and ticket routing (batch QA inspection vs copy rewrite) to avoid costly wrong fixes. $0.06/call ($0 on errors). De-identified records only; counts one defect per order; no live scraping."
 homepage: https://api.unitcostlab.com/tools/return-vs-rewrite-triage
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: ecommerce-intel
   pricing_usd: "0.06"
   mcp_url: https://api.unitcostlab.com/mcp/return-vs-rewrite-triage
@@ -13,7 +13,7 @@ metadata:
 
 # Return Ticket, Listing Copy & Batch Inspection Triage
 
-Route de-identified returns to inspection, listing edits or review. Match the version at purchase, count one defect per linked order and keep verified evidence ahead of reposts. Read decision.action and tickets.
+Use when e-commerce returns spike to separate misleading listing copy/sizing from defective factory batches by matching tickets to the listing version live at purchase. Supply de-identified return reports and dated listing version snapshots. Returns decision.action and ticket routing (batch QA inspection vs copy rewrite) to avoid costly wrong fixes. $0.06/call ($0 on errors). De-identified records only; counts one defect per order; no live scraping.
 
 - **Audience**: After-sales managers and quality teams
 - **Domain**: Retail operations

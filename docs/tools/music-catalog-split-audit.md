@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/music-catalog-split-audit`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/music-catalog-split-audit` (`music_catalog_split_audit`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/music-catalog-split-audit` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/music-catalog-split-audit` (`v1.6.1`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** Music distribution  
 > **Target Audience:** Record labels and digital distributors  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Reconcile one master, distributor receipts, Spotify JSON or platform listings before artist remapping or redelivery. No audio or live platform verification.
+Use before redelivering a track or Spotify/Apple Music artist remapping to reconcile ISRCs, track versions, DDEX receipts, and artist IDs. Supply release master metadata (ISRC, title, artist IDs) and platform listings or Spotify JSON. Returns artist-page mix-ups, split releases, and duplicate-delivery flags to protect streams and royalties. $0.05/call ($0 on errors). No audio fingerprinting or live DSP writes; metadata reconciliation only.
 
 **Tags:** `isrc` `artist` `metadata`
 
@@ -26,9 +26,10 @@ Reconcile one master, distributor receipts, Spotify JSON or platform listings be
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `release` | object ({ isrc, title, version, master_sha256, duration_ms, ... }) \| string | **Yes** | — | — |
-| `listings` | array<object ({ platform, track_id, title, version, artist_id, ... })> \| object ({ observed_at, spotify }) \| string | **Yes** | — | — |
-| `delivery` | object ({ exported_at, receipts_csv }) | No | — | Object with fields: `exported_at`, `receipts_csv`. |
+| `release` | object ({ isrc, title, version, master_sha256, duration_ms, ... }) \| string | **Yes** | — | Canonical master release metadata object (UPC, artist IDs, tracks with ISRCs and version tags). |
+| `listings` | array<object ({ platform, track_id, title, version, artist_id, ... })> \| object ({ observed_at, spotify }) \| string | **Yes** | — | Platform storefront listings (e.g., Spotify JSON or Apple Music rows) observed live across DSPs. |
+| `delivery` | object ({ exported_at, master_manifest_csv, receipts_csv }) \| object ({ exported_at, master_manifest_csv, receipts_json }) | No | — | Optional distributor DDEX/delivery receipt records showing submitted ISRCs and target artist mappings. |
+| `submission` | object ({ release_id, submit_by, lead_minutes, receipt_rows, listing_rows }) | No | — | Distributor cutoff and processing lead. Use the source export counts, excluding headers. Requires an approved release ID and the same album or UPC in all three sources. |
 
 ## Usage Examples
 

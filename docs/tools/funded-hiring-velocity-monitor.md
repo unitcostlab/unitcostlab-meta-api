@@ -31,7 +31,7 @@ Unlike synchronous single-shot endpoints (`#1–#38`), asynchronous monitors eva
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
 | `event` | object ({ kind, funding_id, occurred_at, occurred_on, time_zone, ... }) \| object ({ kind, contract_id, uei, occurred_at, occurred_on, ... }) \| object ({ kind, company_id, employer_domain, time_zone, usaspending }) \| object ({ kind, company_id, employer_domain, region, aviato }) | **Yes** | — | — |
-| `qualification` | object ({ min_sustained_net, department, decision_at, max_gap_hours }) | No | — | Minimum sustained new roles after subtracting removed roles, before allocating sales effort. |
+| `qualification` | object ({ min_sustained_net, department, board_id, lead_order, decision_at, ... }) | No | — | Minimum sustained new roles after subtracting removed roles, before allocating sales effort. |
 | `samples` | array<object ({ observed_at, company_id, employer_domain, region, uei, ... })> | **Yes** | minItems: `1`, maxItems: `64` | List of items containing: `observed_at`, `company_id`, `employer_domain`, `region`, `uei`, `complete`, `job_ids`, `board`. |
 
 ## Workflow & Usage Examples

@@ -3,7 +3,12 @@
   "info": {
     "title": "UnitCostLab Meta-API Studio",
     "version": "1.6.0",
-    "description": "UnitCostLab offers 38 synchronous REST and Streamable HTTP MCP (/mcp) tools on Apify. Pay-Per-Event (unitcost-credit, $0.01/unit) applies only after a valid result."
+    "description": "UnitCostLab offers 38 synchronous REST and Streamable HTTP MCP (/mcp) tools on Apify. Pay-Per-Event (unitcost-credit, $0.01/unit) applies only after a valid result.",
+    "contact": {
+      "name": "UnitCostLab Support",
+      "url": "https://api.unitcostlab.com/docs",
+      "email": "support@unitcostlab.com"
+    }
   },
   "servers": [
     {
@@ -15,7 +20,7 @@
       "post": {
         "operationId": "calculate_cn_us_landed_cost",
         "summary": "China to US Landed Cost, Tariff, Freight & Margin Calculator",
-        "description": "Calculate exact China/HK-to-US import landed cost, stacked tariffs, freight, and profit margin from unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Use when quoting US import duties (HTSUS MFN, Section 301 including 9903.05.31, Section 232, exclusions), CBP MPF/HMF fees, express/air/ocean shipping comparisons, or AD/CVD and UFLPA warnings. Returns itemized per-unit landed cost, duty stack, freight_quotes_usd comparison, margin/max-FOB math, and meta.quote_status. For target-margin reverse FOB negotiation across MOQ tiers use calculate_max_fob_reverse; for FBA/UPS/FedEx carton resize cliffs use check_packaging_fee_cliff. Dated USITC estimate; confirm with a licensed customs broker.",
+        "description": "Use when quoting China/HK-to-US landed cost, 2026 HTSUS MFN + Sec. 301 (9903.05.31)/232 duties, CBP MPF/HMF, or air/ocean freight. Supply unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Returns itemized landed cost, duty stack, freight quotes, margin math, and AD/CVD/UFLPA flags. $0.12/call ($0 on errors). Dated USITC estimate; confirm final entry with a licensed broker. For reverse FOB ceilings use calculate_max_fob_reverse.",
         "tags": [
           "customs",
           "tariff",
@@ -71,14 +76,16 @@
                       "CN",
                       "HK"
                     ],
-                    "default": "CN"
+                    "default": "CN",
+                    "description": "Export origin country code: CN (China) or HK (Hong Kong)."
                   },
                   "destination_country": {
                     "type": "string",
                     "enum": [
                       "US"
                     ],
-                    "default": "US"
+                    "default": "US",
+                    "description": "Import destination country code (US)."
                   },
                   "unit_fob_usd": {
                     "type": "number",
@@ -100,7 +107,8 @@
                       "ocean_lcl",
                       "ocean_fcl"
                     ],
-                    "default": "express_air"
+                    "default": "express_air",
+                    "description": "Primary shipping mode: express_air, air_freight, ocean_lcl, or ocean_fcl."
                   },
                   "freight_usd": {
                     "anyOf": [
@@ -258,7 +266,8 @@
                       "children_under_12",
                       "adult_collectible_14plus"
                     ],
-                    "default": "general"
+                    "default": "general",
+                    "description": "Buyer age group: general, children_under_12, or adult_collectible_14plus (controls CPSC flags)."
                   },
                   "material_flags": {
                     "type": "array",
@@ -276,11 +285,13 @@
                       ]
                     },
                     "maxItems": 8,
-                    "default": []
+                    "default": [],
+                    "description": "Optional material flags affecting Section 232/301 or safety rules (e.g., steel, aluminum, lithium_battery)."
                   },
                   "include_cpsc_recalls": {
                     "type": "boolean",
-                    "default": true
+                    "default": true,
+                    "description": "Set true to include live CPSC recall screening alongside tariff calculation."
                   },
                   "etd_date": {
                     "type": "string",
@@ -566,7 +577,7 @@
       "post": {
         "operationId": "check_packaging_fee_cliff",
         "summary": "Amazon FBA, UPS & FedEx Packaging Fee-Cliff Optimizer",
-        "description": "Optimize box dimensions to escape 2026 US Amazon FBA size-tier jumps and UPS/FedEx Ground AHS, LPS, and DIM-weight surcharge cliffs. Use when checking whether trimming millimeters off length, width, or height cuts fulfillment fees, calculating bulge tolerance and carton fit, or comparing merchant contract quotes. Returns exact factory_outer_mm targets, acceptance limits, annual net savings, and tooling payback. For China-to-US customs duties and ocean/air freight use calculate_cn_us_landed_cost; for reverse FOB bidding use calculate_max_fob_reverse. Covers non-apparel US FBA and contiguous-US Ground.",
+        "description": "Use when sizing boxes to escape 2026 US Amazon FBA size-tier jumps or UPS/FedEx Ground AHS, LPS, and DIM-weight cliffs. Supply outer box dimensions (cm or in) and unit weight (kg or lb). Returns factory_outer_mm trim targets, bulge tolerance, annual net savings, and tooling payback. $0.12/call ($0 on errors). Non-apparel US FBA & contiguous-US Ground only; no customs math. For US import duties use calculate_cn_us_landed_cost.",
         "tags": [
           "amazon-fba",
           "fba-fee-calculator",
@@ -678,42 +689,50 @@
                   "length_cm": {
                     "type": "number",
                     "exclusiveMinimum": 0,
-                    "maximum": 350
+                    "maximum": 350,
+                    "description": "Outer carton length in centimeters (provide cm or in dimensions)."
                   },
                   "width_cm": {
                     "type": "number",
                     "exclusiveMinimum": 0,
-                    "maximum": 350
+                    "maximum": 350,
+                    "description": "Outer carton width in centimeters (provide cm or in dimensions)."
                   },
                   "height_cm": {
                     "type": "number",
                     "exclusiveMinimum": 0,
-                    "maximum": 350
+                    "maximum": 350,
+                    "description": "Outer carton height in centimeters (provide cm or in dimensions)."
                   },
                   "length_in": {
                     "type": "number",
                     "exclusiveMinimum": 0,
-                    "maximum": 140
+                    "maximum": 140,
+                    "description": "Outer carton length in inches (alternative to length_cm)."
                   },
                   "width_in": {
                     "type": "number",
                     "exclusiveMinimum": 0,
-                    "maximum": 140
+                    "maximum": 140,
+                    "description": "Outer carton width in inches (alternative to width_cm)."
                   },
                   "height_in": {
                     "type": "number",
                     "exclusiveMinimum": 0,
-                    "maximum": 140
+                    "maximum": 140,
+                    "description": "Outer carton height in inches (alternative to height_cm)."
                   },
                   "unit_weight_kg": {
                     "type": "number",
                     "exclusiveMinimum": 0,
-                    "maximum": 100
+                    "maximum": 100,
+                    "description": "Packaged unit weight in kilograms (alternative to unit_weight_lb)."
                   },
                   "unit_weight_lb": {
                     "type": "number",
                     "exclusiveMinimum": 0,
-                    "maximum": 220
+                    "maximum": 220,
+                    "description": "Packaged unit weight in pounds (alternative to unit_weight_kg)."
                   },
                   "channels": {
                     "type": "array",
@@ -731,13 +750,15 @@
                       "amazon_fba_us",
                       "ups_ground",
                       "fedex_ground"
-                    ]
+                    ],
+                    "description": "Fulfillment channels to evaluate (e.g., amazon_fba, ups_ground, fedex_ground)."
                   },
                   "unit_price_usd": {
                     "type": "number",
                     "exclusiveMinimum": 0,
                     "maximum": 50000,
-                    "default": 25
+                    "default": 25,
+                    "description": "US retail price in USD (used for Amazon FBA low-price tier eligibility)."
                   },
                   "zone": {
                     "type": "string",
@@ -747,7 +768,8 @@
                       "5_6",
                       "7_8"
                     ],
-                    "default": "5_6"
+                    "default": "5_6",
+                    "description": "Contiguous-US ground shipping zone band: 2, 3_4, 5_6, or 7_8."
                   },
                   "ground_zone": {
                     "type": "integer",
@@ -836,7 +858,8 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 50000000,
-                    "default": 10000
+                    "default": 10000,
+                    "description": "Expected annual unit volume for total savings and tooling payback calculation."
                   },
                   "wall_thickness_mm": {
                     "type": "number",
@@ -848,19 +871,22 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 50000,
-                    "default": 0
+                    "default": 0,
+                    "description": "Incremental per-unit carton material cost delta in USD after resizing."
                   },
                   "tooling_cost_usd": {
                     "type": "number",
                     "minimum": 0,
                     "maximum": 100000000,
-                    "default": 0
+                    "default": 0,
+                    "description": "One-time die-cut or mold tooling cost in USD for payback-months calculation."
                   },
                   "tolerance_mm": {
                     "type": "number",
                     "minimum": 0,
                     "maximum": 25,
-                    "default": 2
+                    "default": 2,
+                    "description": "Manufacturing/bulge tolerance margin in millimeters to protect against tier drift."
                   },
                   "min_inner_mm": {
                     "type": "object",
@@ -886,11 +912,13 @@
                       "length",
                       "width",
                       "height"
-                    ]
+                    ],
+                    "description": "Minimum required inner cavity dimensions { length, width, height } in millimeters."
                   },
                   "include_fba_fuel_surcharge": {
                     "type": "boolean",
-                    "default": true
+                    "default": true,
+                    "description": "Set true to include FBA fuel/inflation surcharge adjustments where applicable."
                   }
                 }
               },
@@ -979,7 +1007,7 @@
       "post": {
         "operationId": "check_us_product_compliance",
         "summary": "US Product Compliance, CPSC eFiling & Listing Copy Linter",
-        "description": "Screen US consumer product imports and Amazon/DTC listing copy for CPSC, EPA FIFRA, FDA, FTC, UL/FCC, and California Prop 65 compliance gaps before shipping or publishing. Use when checking CPC/GCC triggers, CPSC eFiling/ACE PGA readiness (July 8, 2026 standard; Jan 8, 2027 FTZ), material-change retesting, live CPSC recalls by GTIN/brand/model/lot, or risky listing claims (\"FDA approved\", \"kills germs\", \"Made in USA\"). Returns prioritized release actions and evidence gaps. To authenticate a supplier UL/FCC/FDA 510(k)/CPSC lab certificate document, use verify_product_cert_and_lab. Screening only; not legal clearance.",
+        "description": "Use before launching US consumer goods on Amazon, Shopify, or TikTok Shop to screen CPSC eFiling 2026, CPC/GCC, EPA/FDA/FTC/Prop 65 claims, and recalls. Supply product_description (plus optional brand, model, UPC, or listing copy). Returns release actions, mandatory certificate triggers, risky claim flags, and live CPSC recall matches. $0.12/call ($0 on errors). Screening only; not legal clearance or certificate authentication. To verify UL/FCC/FDA/CPSC lab certificates use verify_product_cert_and_lab.",
         "tags": [
           "us-compliance",
           "cpsc-efiling",
@@ -1016,7 +1044,8 @@
                   "product_description": {
                     "type": "string",
                     "minLength": 5,
-                    "maxLength": 400
+                    "maxLength": 400,
+                    "description": "Product title, description, or US listing copy to screen for safety rules and restricted claims."
                   },
                   "hts_code": {
                     "type": "string",
@@ -1030,12 +1059,14 @@
                   "brand": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 80
+                    "maxLength": 80,
+                    "description": "Brand name used for CPSC SaferProducts recall matching."
                   },
                   "model": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 80
+                    "maxLength": 80,
+                    "description": "Product model or SKU identifier for targeted recall matching."
                   },
                   "lot_code": {
                     "type": "string",
@@ -1131,7 +1162,8 @@
                       "children_under_12",
                       "adult_collectible_14plus"
                     ],
-                    "default": "general"
+                    "default": "general",
+                    "description": "Intended buyer segment: general, children_under_12 (triggers CPSC CPC), or adult_collectible_14plus."
                   },
                   "material_flags": {
                     "type": "array",
@@ -1150,7 +1182,8 @@
                       ]
                     },
                     "maxItems": 9,
-                    "default": []
+                    "default": [],
+                    "description": "Material/composition flags triggering extra duties, safety testing, or compliance rules (e.g., lithium_battery, textile, wood)."
                   },
                   "sales_channel": {
                     "type": "string",
@@ -1160,7 +1193,8 @@
                       "tiktok_shop_us",
                       "general_import"
                     ],
-                    "default": "amazon_us"
+                    "default": "amazon_us",
+                    "description": "Target US channel: amazon_us, shopify_us, tiktok_shop_us, or general_import."
                   },
                   "entry_date": {
                     "type": "string",
@@ -1174,7 +1208,8 @@
                       "ftz_withdrawal",
                       "international_mail",
                       "domestic"
-                    ]
+                    ],
+                    "description": "US customs entry pathway controlling CPSC eFiling effective dates: standard, ftz_withdrawal, international_mail, or domestic."
                   },
                   "pga_mode": {
                     "type": "string",
@@ -1182,7 +1217,8 @@
                       "full",
                       "reference"
                     ],
-                    "default": "full"
+                    "default": "full",
+                    "description": "CPSC ACE PGA message set mode: full or reference."
                   },
                   "pga_fields": {
                     "type": "array",
@@ -1206,7 +1242,8 @@
                   },
                   "include_cpsc_recalls": {
                     "type": "boolean",
-                    "default": true
+                    "default": true,
+                    "description": "Set true to query live CPSC SaferProducts recalls alongside deterministic rule screening."
                   },
                   "listing_title": {
                     "type": "string",
@@ -1342,7 +1379,7 @@
       "post": {
         "operationId": "audit_china_supplier",
         "summary": "China & HK Supplier Due Diligence, USCC, UFLPA & OFAC Screener",
-        "description": "Screen China and Hong Kong factories or trading companies before paying a deposit or issuing a PO. Use when validating an 18-digit GB 32100 USCC checksum, checking factory vs. trading-company scope, screening seller/payee/exporter/factory/owners against DHS UFLPA, OFAC SDN, BIS Entity List, and non-SDN CMIC, checking 50% ownership risk, detecting R13 proxy-export gaps, or verifying GLEIF legal names. Returns risk verdict, sanctions breakdown, and verification gaps. For global non-China vendor email/domain RDAP age or changed wire-payee checks, use check_entity_domain_consistency. Screening only; not legal clearance.",
+        "description": "Use before wiring a deposit to a China/HK factory or trader to check 18-digit GB 32100 USCC, proxy-export risk, and DHS UFLPA/OFAC/BIS/CMIC sanctions. Supply supplier_name (plus optional USCC, exporter/beneficiary names, or business_scope). Returns risk verdict, sanctions/50%-rule hits, factory-vs-trader check, and evidence gaps. $0.24/call ($0 on errors). Screening only; not legal clearance or on-site audit. For non-China BEC wire checks use check_entity_domain_consistency.",
         "tags": [
           "china-sourcing",
           "hong-kong-supplier",
@@ -1404,12 +1441,14 @@
                   "supplier_name": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 200
+                    "maxLength": 200,
+                    "description": "Primary Chinese or English legal name of the supplier/seller being audited."
                   },
                   "supplier_name_en": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 200
+                    "maxLength": 200,
+                    "description": "Optional English trade or legal name of the supplier for sanctions matching."
                   },
                   "beneficiary_name": {
                     "type": "string",
@@ -1420,12 +1459,14 @@
                   "exporter_name": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 200
+                    "maxLength": 200,
+                    "description": "Named exporter of record if different from the seller (screens R13 proxy-export gaps)."
                   },
                   "manufacturer_name": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 200
+                    "maxLength": 200,
+                    "description": "Actual manufacturing factory name if different from the trading company."
                   },
                   "verify_registration": {
                     "type": "boolean",
@@ -1434,15 +1475,18 @@
                   },
                   "beneficiary_uscc": {
                     "type": "string",
-                    "pattern": "^[0-9A-Z]{18}$"
+                    "pattern": "^[0-9A-Z]{18}$",
+                    "description": "18-digit China Unified Social Credit Code (GB 32100) of the payment beneficiary."
                   },
                   "exporter_uscc": {
                     "type": "string",
-                    "pattern": "^[0-9A-Z]{18}$"
+                    "pattern": "^[0-9A-Z]{18}$",
+                    "description": "18-digit China USCC of the exporter of record."
                   },
                   "manufacturer_uscc": {
                     "type": "string",
-                    "pattern": "^[0-9A-Z]{18}$"
+                    "pattern": "^[0-9A-Z]{18}$",
+                    "description": "18-digit China USCC of the manufacturing factory."
                   },
                   "owners": {
                     "type": "array",
@@ -1489,17 +1533,20 @@
                   "city_or_address": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 240
+                    "maxLength": 240,
+                    "description": "Registered city, province, or factory address (screens high-risk regions)."
                   },
                   "business_scope": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 800
+                    "maxLength": 800,
+                    "description": "Registered Chinese/English business scope text to distinguish factory vs trading company."
                   },
                   "product_category": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 80
+                    "maxLength": 80,
+                    "description": "Product category being sourced (flags high-scrutiny UFLPA/export-control sectors)."
                   },
                   "claimed_certifications": {
                     "type": "array",
@@ -1509,11 +1556,13 @@
                       "maxLength": 60
                     },
                     "maxItems": 12,
-                    "default": []
+                    "default": [],
+                    "description": "List of certifications claimed by the supplier (e.g., ISO 9001, BSCI, UL)."
                   },
                   "claimed_direct_us_exports": {
                     "type": "boolean",
-                    "default": false
+                    "default": false,
+                    "description": "Set true if the supplier claims direct US export history under its own license."
                   },
                   "provided_bol_count": {
                     "type": [
@@ -1619,7 +1668,7 @@
       "post": {
         "operationId": "verify_product_cert_and_lab",
         "summary": "UL, FCC, FDA 510(k)/UDI & CPSC Lab Certificate Verifier",
-        "description": "Verify supplier safety certificates and test lab credentials before purchasing electronics, medical devices, batteries, or children’s products. Use when auditing UL component-vs-end-product scope (e.g., UL 1642 cell vs. UL 2056 power bank), FCC grants/SDoC and FCC Covered List labs, live openFDA registration/510(k)/De Novo/PMA/UDI/recalls, CPSC accredited lab clauses, or holder-vs-manufacturer mismatches. Returns risk level, scope conflicts, and official verification checklists. For pre-publish product/listing rules and CPSC eFiling dates, use check_us_product_compliance. UL/FCC/BK require manual portal confirmation; records alone do not authenticate PDFs.",
+        "description": "Use before buying electronics, batteries, medical devices, or kids goods to audit UL cell-vs-product scope, FCC Covered List labs, live openFDA 510(k)/recalls, and CPSC labs. Supply certificate/lab fields (product_scope, lab_name, FCC/FDA/UL IDs, holder vs manufacturer). Returns risk level, scope/holder conflicts, lab restrictions, and verification checklists. $0.24/call ($0 on errors). Records alone do not authenticate PDFs; confirm marks on official portals. For listing copy rules use check_us_product_compliance.",
         "tags": [
           "certificate-verification",
           "fake-certificate",
@@ -1850,7 +1899,8 @@
                   },
                   "fda_product_code": {
                     "type": "string",
-                    "pattern": "^[A-Z]{3}$"
+                    "pattern": "^[A-Z]{3}$",
+                    "description": "Three-letter FDA medical device product code (e.g., QKO) for live openFDA lookup."
                   },
                   "cpsc_scopes": {
                     "type": "array",
@@ -1877,11 +1927,13 @@
                       "power_adapter_only",
                       "component_subassembly"
                     ],
-                    "default": "end_product"
+                    "default": "end_product",
+                    "description": "What the certificate actually covers: end_product, battery_cell_only, power_adapter_only, or component_subassembly."
                   },
                   "has_wireless_rf": {
                     "type": "boolean",
-                    "default": false
+                    "default": false,
+                    "description": "Set true if the product contains Bluetooth, Wi-Fi, cellular, or other intentional RF emitters."
                   },
                   "claim_type": {
                     "type": "string",
@@ -1890,7 +1942,8 @@
                       "certification_mark_listing",
                       "unknown"
                     ],
-                    "default": "unknown"
+                    "default": "unknown",
+                    "description": "Evidence format presented: test_report_only, certification_mark_listing, or unknown."
                   },
                   "fcc_id": {
                     "type": "string",
@@ -1905,7 +1958,8 @@
                       "fcc_sdoc",
                       "unknown"
                     ],
-                    "default": "unknown"
+                    "default": "unknown",
+                    "description": "Claimed FCC authorization path: fcc_id, fcc_sdoc, or unknown."
                   },
                   "ul_file_number": {
                     "type": "string",
@@ -1937,11 +1991,13 @@
                   "lab_name": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 160
+                    "maxLength": 160,
+                    "description": "Testing laboratory name to check against FCC Covered List and CPSC accreditation."
                   },
                   "lab_country": {
                     "type": "string",
-                    "pattern": "^[A-Z]{2}$"
+                    "pattern": "^[A-Z]{2}$",
+                    "description": "Two-letter ISO country code where the test lab is located."
                   },
                   "lab_accreditations": {
                     "type": "array",
@@ -1951,17 +2007,20 @@
                       "maxLength": 40
                     },
                     "maxItems": 8,
-                    "default": []
+                    "default": [],
+                    "description": "Claimed lab accreditations (e.g., ISO/IEC 17025, NVLAP, A2LA, CNAS)."
                   },
                   "certificate_holder_name": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 200
+                    "maxLength": 200,
+                    "description": "Entity named as holder on the certificate or test report."
                   },
                   "listing_manufacturer_name": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 200
+                    "maxLength": 200,
+                    "description": "Manufacturer or brand entity listed on the product/marketplace."
                   },
                   "target_marketplace": {
                     "type": "string",
@@ -1971,11 +2030,13 @@
                       "tiktok_shop_us",
                       "us_customs_cbp"
                     ],
-                    "default": "amazon_us"
+                    "default": "amazon_us",
+                    "description": "Target marketplace or authority: amazon_us, amazon_uk, tiktok_shop_us, or us_customs_cbp."
                   },
                   "include_live_fda_lookup": {
                     "type": "boolean",
-                    "default": true
+                    "default": true,
+                    "description": "Set true to query live openFDA registration, 510(k), UDI, and recall endpoints."
                   }
                 },
                 "required": [
@@ -2069,7 +2130,7 @@
       "post": {
         "operationId": "check_us_job_posting_compliance",
         "summary": "US Pay Transparency & ATS-to-Job-Board Salary Compliance Gate",
-        "description": "Audit US job postings against 18 state/local pay-transparency laws (CA, CO, NY, WA, IL, MA, MD, NJ, MN, VT, DE eff. 2027-09-26, CT/NV/RI stages) and detect salary-range drift between your ATS and syndicated boards. Use when employers or HR/ATS agents validate Greenhouse pay_input_ranges, Ashby salary components, benefits/deadline disclosures, or board copy before publishing. Returns BLOCK/REVIEW/PASS release gate, exact field paths, and statutory citations. To verify whether a third-party job listing is live on a company’s official ATS or hides remote geo limits, use verify_job_board_listing. No URL fetching or legal certification.",
+        "description": "Use before publishing US ATS/Greenhouse/Ashby job posts to audit 18 state/local pay-transparency laws (CA, CO, NY, WA, IL, MA, MD, NJ, MN, VT, DE) and board salary drift. Supply job_title and source_job payload (locations, pay range, benefits, remote scope). Returns BLOCK/REVIEW/PASS gate, exact field diffs, and statutory citations to avoid fines. $0.12/call ($0 on errors). No live URL fetching or legal certification. To verify if an external job ad is active on an ATS use verify_job_board_listing.",
         "tags": [
           "hr-compliance",
           "pay-transparency",
@@ -2103,12 +2164,14 @@
                   "as_of_date": {
                     "type": "string",
                     "format": "date",
-                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Reference valuation or legal effective date in YYYY-MM-DD format (defaults to current UTC date)."
                   },
                   "job_title": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 200
+                    "maxLength": 200,
+                    "description": "Role title being published (e.g., Senior Backend Engineer)."
                   },
                   "target_jurisdictions": {
                     "type": "array",
@@ -2122,7 +2185,8 @@
                   },
                   "is_remote": {
                     "type": "boolean",
-                    "default": false
+                    "default": false,
+                    "description": "Set true if the role can be performed remotely from US jurisdictions."
                   },
                   "remote_eligible_states": {
                     "type": "array",
@@ -2136,7 +2200,8 @@
                   "employer_headcount_total": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 10000000
+                    "maximum": 10000000,
+                    "description": "Total employer headcount used to check state employee-threshold applicability."
                   },
                   "employer_headcount_by_state": {
                     "type": "object",
@@ -2178,7 +2243,8 @@
                   },
                   "ny_presence_is_incidental_only": {
                     "type": "boolean",
-                    "default": false
+                    "default": false,
+                    "description": "Set true if NY work contact is purely incidental (affects NY state/NYC thresholds)."
                   },
                   "ny_job_description_exists": {
                     "type": "boolean",
@@ -2249,7 +2315,8 @@
                   },
                   "is_authorized_posting": {
                     "type": "boolean",
-                    "default": true
+                    "default": true,
+                    "description": "Set true to confirm the posting is employer-authorized rather than a third-party scrape."
                   },
                   "hiring_stage": {
                     "type": "string",
@@ -2513,7 +2580,8 @@
                         "description": "For local path checks only. Never fetched."
                       }
                     },
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "description": "Canonical ATS job object (locations, pay range, benefits, deadline, and optional syndicated board copies)."
                   },
                   "published_variants": {
                     "type": "array",
@@ -2752,7 +2820,8 @@
                       "additionalProperties": false
                     },
                     "maxItems": 20,
-                    "default": []
+                    "default": [],
+                    "description": "Structured array input for published variants."
                   }
                 },
                 "required": [
@@ -3396,7 +3465,7 @@
       "post": {
         "operationId": "check_promo_price_compliance",
         "summary": "EU Omnibus Art. 6a, UK DMCC & US FTC Promo Price Auditor",
-        "description": "Check strikethrough discounts, reference prices and progressive markdowns for one seller, SKU and channel. Audit the ad and optional landing_snapshot in one call. Apply EU Omnibus Art. 6a (30-day low, CJEU Aldi Süd C-330/23) or screen former-price evidence under UK DMCC, US FTC Guides and California B&P Code § 17501. Returns release_gate, display or price patches and conditional recheck dates. Use check_ad_landing_drift for stock, shipping and expiry, or diff_shopify_catalog for Shopify competitor changes. Verify legal applicability separately.",
+        "description": "Use before launching strikethrough discounts or progressive markdowns to check EU Omnibus Art. 6a (30-day low, C-330/23), UK DMCC, US FTC, and CA § 17501. Supply 30-day price history, promo price, jurisdiction, and optional ad/landing snapshot. Returns BLOCK/REVIEW/PASS gate, legal reference price, max compliant discount, and display patches. $0.12/call ($0 on errors). Deterministic legal screening; confirm local exemptions separately. For live ad-vs-landing stock/coupon drift use check_ad_landing_drift.",
         "tags": [
           "eu-omnibus",
           "omnibus-directive",
@@ -3444,7 +3513,8 @@
                       "US_CA",
                       "US_NY"
                     ],
-                    "default": "EU_GENERIC"
+                    "default": "EU_GENERIC",
+                    "description": "Target market statute: EU_GENERIC, EU_DE, EU_FR, EU_NL, EU_IT, EU_ES, EU_PL, EU_BE, UK, US_FEDERAL, US_CA, or US_NY."
                   },
                   "seller_id": {
                     "type": "string",
@@ -3476,7 +3546,8 @@
                       "digital_content_or_service",
                       "service"
                     ],
-                    "default": "tangible_goods"
+                    "default": "tangible_goods",
+                    "description": "Product category affecting Omnibus exemptions: tangible_goods, perishable_goods, digital_content_or_service, or service."
                   },
                   "offer_type": {
                     "type": "string",
@@ -3486,7 +3557,8 @@
                       "rrp_comparison",
                       "subscription_intro"
                     ],
-                    "default": "standard_discount"
+                    "default": "standard_discount",
+                    "description": "Promotion mechanic: standard_discount, sitewide_promo_code, rrp_comparison, or subscription_intro."
                   },
                   "currency": {
                     "type": "string",
@@ -3708,7 +3780,8 @@
                   },
                   "is_progressive_reduction": {
                     "type": "boolean",
-                    "default": false
+                    "default": false,
+                    "description": "Set true if this markdown is part of an uninterrupted progressive price reduction series."
                   },
                   "progressive_campaign_start_date": {
                     "type": "string",
@@ -3734,7 +3807,8 @@
                   },
                   "is_personalized_or_loyalty_only": {
                     "type": "boolean",
-                    "default": false
+                    "default": false,
+                    "description": "Set true if the discount is strictly personalized or restricted to loyalty-program members."
                   }
                 },
                 "required": [
@@ -4296,7 +4370,7 @@
       "post": {
         "operationId": "check_app_sdk_privacy_diff",
         "summary": "iOS & Android App SDK Privacy Manifest & Store Label Diff",
-        "description": "Gate mobile app releases in CI/CD by diffing Podfile.lock, Package.resolved, Gradle, pubspec.lock, or package.json SDK changes against Apple PrivacyInfo.xcprivacy XML/JSON and Google Play Data Safety declarations. Use when preparing App Store or Play Store submissions for iOS, Android, Flutter, or React Native to catch missing Apple Required Reason API codes, unsigned mandatory SDKs, ATT conflicts, or undeclared data types. Returns BLOCK/REVIEW/PASS gate, missing reason codes, and store declaration deltas. To audit npm/PyPI server packages for CVEs and licenses, use audit_oss_package_health. Deterministic local diff; no binary upload.",
+        "description": "Use before App Store or Play Store releases to diff Podfile.lock, Package.resolved, Gradle, pubspec.lock, or package.json against Apple PrivacyInfo.xcprivacy and Play Data Safety. Supply lockfile text and optional PrivacyInfo.xcprivacy or Play Data Safety declarations. Returns BLOCK/REVIEW/PASS gate, missing Apple Required Reason API codes, ATT conflicts, and declaration deltas. $0.12/call ($0 on errors). Deterministic local manifest diff; no binary upload. For npm/PyPI CVEs and licenses use audit_oss_package_health.",
         "tags": [
           "ios-privacy-manifest",
           "ios-app-store",
@@ -4335,12 +4409,14 @@
                       "android",
                       "cross_platform"
                     ],
-                    "default": "cross_platform"
+                    "default": "cross_platform",
+                    "description": "Target mobile platform: ios, android, or cross_platform."
                   },
                   "as_of_date": {
                     "type": "string",
                     "format": "date",
-                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Reference valuation or legal effective date in YYYY-MM-DD format (defaults to current UTC date)."
                   },
                   "include_source_links": {
                     "type": "boolean",
@@ -4357,7 +4433,8 @@
                       "pubspec_lock",
                       "package_json"
                     ],
-                    "default": "auto"
+                    "default": "auto",
+                    "description": "Dependency lockfile format: auto, podfile_lock, package_resolved, gradle, pubspec_lock, or package_json."
                   },
                   "old_sdks": {
                     "type": "array",
@@ -5114,7 +5191,7 @@
       "post": {
         "operationId": "calculate_max_fob_reverse",
         "summary": "Reverse Max FOB Ceiling & Supplier MOQ Counteroffer Solver",
-        "description": "Find the highest whole-cent China/HK FOB bid that meets a US retail margin after fees, ads, freight, duties and losses. Compare up to six MOQ quotes, minimum sales, required shelf price, carrier alternatives and FBA resize costs. Read decision.action, max_fob_result.max_unit_fob_usd and meta.status before bidding. Use calculate_cn_us_landed_cost for a forward landed cost breakdown or check_packaging_fee_cliff for standalone FBA/UPS/FedEx optimization.",
+        "description": "Use before negotiating CN/HK factory bids when working backward from US retail price and target margin to solve max whole-cent FOB across MOQ tiers. Supply US retail price, target margin %, product/HTS info, and optional supplier MOQ quotes. Returns max_unit_fob_usd ceiling, ranked supplier bids, and break-even units so quotes protect margin. $0.03/call ($0 on errors). Dated USITC/carrier estimate; confirm final duties with broker. For fixed-quote landed cost use calculate_cn_us_landed_cost; for CNY 1688 cash caps use wholesale_1688_moq_margin_room.",
         "tags": [
           "max-fob-calculator",
           "reverse-landed-cost",
@@ -5182,7 +5259,8 @@
                       "CN",
                       "HK"
                     ],
-                    "default": "CN"
+                    "default": "CN",
+                    "description": "Two-letter ISO origin country code for export tariff treatment (e.g., CN or HK)."
                   },
                   "material_flags": {
                     "type": "array",
@@ -5200,7 +5278,8 @@
                       ]
                     },
                     "maxItems": 8,
-                    "default": []
+                    "default": [],
+                    "description": "Material/composition flags triggering extra duties, safety testing, or compliance rules (e.g., lithium_battery, textile, wood)."
                   },
                   "metal_weight_pct": {
                     "type": "number",
@@ -5239,7 +5318,8 @@
                       "ocean_lcl",
                       "ocean_fcl"
                     ],
-                    "default": "ocean_lcl"
+                    "default": "ocean_lcl",
+                    "description": "Freight mode for cost modeling: express_air, air_freight, ocean_lcl, or ocean_fcl."
                   },
                   "freight_per_unit_usd": {
                     "type": "number",
@@ -5337,7 +5417,8 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 50,
-                    "default": 15
+                    "default": 15,
+                    "description": "Marketplace referral/commission fee percentage (e.g., 15 for standard Amazon referral fee)."
                   },
                   "fulfillment_fee_usd": {
                     "type": "number",
@@ -5448,7 +5529,8 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 30,
-                    "default": 3
+                    "default": 3,
+                    "description": "Expected customer return/refund rate percentage deducted from net margin."
                   },
                   "other_variable_cost_usd": {
                     "type": "number",
@@ -5499,7 +5581,8 @@
                       "additionalProperties": false
                     },
                     "maxItems": 6,
-                    "default": []
+                    "default": [],
+                    "description": "Optional array of up to 6 supplier MOQ quotes (unit_fob_usd, moq_units, lead_time_days) to rank against the ceiling."
                   }
                 },
                 "required": [
@@ -5998,7 +6081,7 @@
       "post": {
         "operationId": "check_entity_domain_consistency",
         "summary": "B2B Vendor Payee, Email Domain, RDAP Age & Sanctions Check",
-        "description": "Screen B2B vendor claims and changed payment instructions before a wire. Compare the company, payee, sender, Reply-To domain and website to verified records. Check for business email compromise (BEC), lookalikes, RDAP age, MX/SPF/DMARC issues and possible DHS UFLPA or OFAC SDN matches. Read payment_review.action and evidence gaps. Set require_live_evidence=true to reject incomplete public checks. Use audit_china_supplier for USCC and BIS screening. Never send account numbers. No payment authorization.",
+        "description": "Use before wiring B2B funds or accepting changed payee details to spot BEC spoofing, lookalike Reply-To domains, webmail, new RDAP domains, MX/SPF/DMARC gaps, and sanctions. Supply claimed_entity_name plus website_domain, contact_email, or payee_or_beneficiary_name. Returns payment_review.action, BEC risk flags, RDAP/DNS findings, and evidence gaps. $0.08/call ($0 on errors). Never send bank numbers; screening only, no payment authorization. For China USCC/BIS checks use audit_china_supplier; for EU VAT/LEI use eu_global_entity_kyb_graph.",
         "tags": [
           "vendor-verification",
           "counterparty-due-diligence",
@@ -6101,17 +6184,20 @@
                   "claimed_entity_name": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 200
+                    "maxLength": 200,
+                    "description": "Legal or trading name of the vendor claiming payment or issuing the invoice."
                   },
                   "website_domain": {
                     "type": "string",
                     "minLength": 3,
-                    "maxLength": 253
+                    "maxLength": 253,
+                    "description": "Official vendor website domain (e.g., acme-industrial.com) for RDAP age and DNS checks."
                   },
                   "contact_email": {
                     "type": "string",
                     "format": "email",
-                    "maxLength": 160
+                    "maxLength": 160,
+                    "description": "Sender or Reply-To email address from the invoice or wire-change email."
                   },
                   "reply_to_domain": {
                     "type": "string",
@@ -6123,7 +6209,8 @@
                   "payee_or_beneficiary_name": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 200
+                    "maxLength": 200,
+                    "description": "Beneficiary entity name on the wire instruction if different from claimed_entity_name."
                   },
                   "payee_name": {
                     "type": "string",
@@ -6154,12 +6241,14 @@
                   },
                   "claimed_country": {
                     "type": "string",
-                    "pattern": "^[A-Z]{2}$"
+                    "pattern": "^[A-Z]{2}$",
+                    "description": "Two-letter ISO country code where the vendor claims to be incorporated."
                   },
                   "claimed_founded_year": {
                     "type": "integer",
                     "minimum": 1850,
-                    "maximum": 2030
+                    "maximum": 2030,
+                    "description": "Four-digit founding year claimed by the vendor (cross-checked against RDAP registration age)."
                   },
                   "claimed_certifications": {
                     "type": "array",
@@ -6169,7 +6258,8 @@
                       "maxLength": 60
                     },
                     "maxItems": 10,
-                    "default": []
+                    "default": [],
+                    "description": "Optional vendor certifications or registrations claimed on the invoice/website."
                   },
                   "include_live_checks": {
                     "type": "boolean",
@@ -6181,7 +6271,8 @@
                   },
                   "include_website_probe": {
                     "type": "boolean",
-                    "default": true
+                    "default": true,
+                    "description": "Set true to fetch public website metadata under SSRF guard alongside RDAP/DNS checks."
                   }
                 },
                 "required": [
@@ -6601,7 +6692,7 @@
       "post": {
         "operationId": "audit_oss_package_health",
         "summary": "npm & PyPI Package Security (OSV), License & Health Gate",
-        "description": "Audit 1–10 direct npm or PyPI releases before installation. Check exact versions against OSV, SPDX license policy, deprecation, withdrawals, maintenance and OpenSSF Scorecard via deps.dev. Include candidate versions to find the nearest approved stable upgrade in this batch. Read resolved_version and next_action. Test compatibility before pinning. Set include_live_lookup=false for offline metadata. Excludes transitive dependencies. Use check_app_sdk_privacy_diff for mobile SDK privacy manifests.",
+        "description": "Use before installing 1–10 direct npm or PyPI packages to screen OSV CVEs, SPDX copyleft licenses, deprecation/slopsquatting, and OpenSSF Scorecard via deps.dev. Supply packages array (ecosystem npm/pypi, name, exact version or candidate upgrades). Returns next_action, CVE/license blocks, and nearest approved stable upgrade. $0.04/call ($0 on errors). Direct packages only; excludes transitive dependency trees. For major-version CI failure triage use oss_major_upgrade_risk.",
         "tags": [
           "oss-security",
           "osv-vulnerabilities",
@@ -6977,23 +7068,27 @@
                       "additionalProperties": false
                     },
                     "minItems": 1,
-                    "maxItems": 10
+                    "maxItems": 10,
+                    "description": "Structured array input for packages."
                   },
                   "allow_copyleft": {
                     "type": "boolean",
-                    "default": false
+                    "default": false,
+                    "description": "Set false (default) to flag GPL/AGPL/LGPL copyleft SPDX licenses as policy violations."
                   },
                   "max_stale_days": {
                     "type": "integer",
                     "minimum": 30,
                     "maximum": 3650,
-                    "default": 730
+                    "default": 730,
+                    "description": "Maximum acceptable days since last release before flagging a package as stale/unmaintained."
                   },
                   "min_openssf_score": {
                     "type": "number",
                     "minimum": 0,
                     "maximum": 10,
-                    "default": 4.5
+                    "default": 4.5,
+                    "description": "Minimum acceptable OpenSSF Scorecard score (0–10) from deps.dev."
                   },
                   "include_live_lookup": {
                     "type": "boolean",
@@ -7696,7 +7791,7 @@
       "post": {
         "operationId": "diff_shopify_catalog",
         "summary": "Shopify Store Catalog Price, Promo & Stockout Diff API",
-        "description": "Diff authorized Shopify snapshots by product and variant ID within one market and currency. Send arrays, Storefront API data.products or a permitted store_domain for one /products.json page. Compare matched prices with items in stock both times. Track price cuts, compare_at_price promotions, stockouts, restocks and renames. Partial pages suppress unconfirmed additions and removals. Set include_compact_snapshot=true to save the snapshot and context. Use diff_saas_pricing for subscriptions or check_promo_price_compliance for discount rules.",
+        "description": "Use when comparing baseline vs current Shopify product JSON snapshots (or permitted /products.json) to detect variant price cuts, compare_at_price promos, stockouts, restocks, and new SKUs. Supply baseline_products and current_products arrays (or authorized store_domain). Returns variant price/stock diffs, confirmed launches, and reusable compact_snapshot. $0.05/call ($0 on errors). Single market/currency; partial pages suppress unconfirmed removals. For DTC-vs-retail checkout totals use brand_channel_price_gap; for SaaS plans use diff_saas_pricing.",
         "tags": [
           "shopify-diff",
           "shopify-products-json",
@@ -9687,7 +9782,8 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 100,
-                    "default": 0.5
+                    "default": 0.5,
+                    "description": "Minimum percentage price delta required before reporting a variant price change (default 0)."
                   },
                   "include_compact_snapshot": {
                     "type": "boolean",
@@ -10410,7 +10506,7 @@
       "post": {
         "operationId": "diff_saas_pricing",
         "summary": "SaaS Pricing Hike, Per-Seat Shift & Shrinkflation Detector",
-        "description": "Check SaaS renewals at the same seats, cycle and monthly usage. Compare USD plans, HTML/text or pricing pages for rate changes, flat-to-seat shifts, quota cuts, paywalls and removed tiers. Confirm graduated, per-block or prorated overages to reconcile an invoice. Get the annual delta, discount or seat and usage limits to keep the budget. Reuse compact_current_snapshot as baseline.plans. For Shopify catalogs use diff_shopify_catalog. For physical packs use normalize_unit_prices.",
+        "description": "Use before renewing a B2B SaaS contract or checking vendor pricing changes to quantify annual renewal delta, flat-to-seat shifts, quota cuts, paywalls, and overages. Supply baseline and current USD plans/HTML plus your seats, billing cycle, and monthly usage. Returns annual renewal cost delta, discount % needed to stay on budget, and tier alerts. $0.05/call ($0 on errors). Models USD plans from supplied snapshots or public pages; confirm custom MSAs separately. For Shopify catalogs use diff_shopify_catalog.",
         "tags": [
           "saas-pricing",
           "pricing-diff",
@@ -12370,7 +12466,7 @@
       "post": {
         "operationId": "verify_job_board_listing",
         "summary": "Job Listing Official ATS & Remote Geo-Limit Verifier",
-        "description": "Check a job against Greenhouse, Lever, Ashby, SmartRecruiters, JobPosting JSON-LD or an official snapshot. Resolve posting IDs, competing titles and deadlines. Compare applicant work country or US state with official remote, hybrid, authorization and timezone limits. Returns decision.action, match basis, geographic fit and a public application link when available. Verify employer ownership of the supplied board separately. Partial sources cannot prove absence. For US pay-disclosure rules use check_us_job_posting_compliance.",
+        "description": "Use when verifying if a job listing is live on an employer’s official Greenhouse, Lever, Ashby, SmartRecruiters, or JSON-LD feed and matches remote country/US state limits. Supply official ATS board/company details, claimed title/ID, and optional applicant location. Returns decision.action (active/stale/mismatch), geo/timezone fit, and direct apply link. $0.06/call ($0 on errors). Partial sources cannot prove absence; verify board ownership separately. For employer US pay-transparency rules use check_us_job_posting_compliance.",
         "tags": [
           "job-verification",
           "ghost-jobs",
@@ -12435,7 +12531,8 @@
                   "claimed_apply_url": {
                     "type": "string",
                     "format": "uri",
-                    "maxLength": 600
+                    "maxLength": 600,
+                    "description": "Third-party or claimed application URL to cross-check against the official ATS posting link."
                   },
                   "claimed_job_id": {
                     "type": "string",
@@ -13160,7 +13257,7 @@
       "post": {
         "operationId": "check_ad_landing_drift",
         "summary": "Paid Ad Copy vs. Landing Page Price, Stock & Promo Auditor",
-        "description": "Decide whether to pause a paid ad, fix a claim, or verify missing evidence. Compare price and currency, discount conditions, coupon visibility, free-shipping minimums, expiry and stock against a public landing page or snapshot. Set target_sku for variants. Distinguishes JSON-LD vs visible copy conflicts and missing evidence from confirmed ad drift. Returns decision.action, priority_code and ranked fixes. A visible coupon is not a checkout test. For historical reference prices use check_promo_price_compliance.",
+        "description": "Use before scaling or pausing Meta, Google, TikTok, or LinkedIn paid ads to verify ad copy price, discount, coupon, free-shipping minimum, expiry, and stock against the landing page. Supply ad claims plus landing page URL or landing_snapshot (and optional target_sku). Returns decision.action (pause/fix/verify), priority_code, and ranked discrepancies to stop wasted spend. $0.06/call ($0 on errors). Visible coupon check is not a live checkout test. For 30-day EU Omnibus/DMCC price legality use check_promo_price_compliance.",
         "tags": [
           "ad-compliance",
           "ad-policy",
@@ -13276,7 +13373,8 @@
                       "linkedin",
                       "generic"
                     ],
-                    "default": "generic"
+                    "default": "generic",
+                    "description": "Ad network source: meta, google, tiktok, linkedin, or generic."
                   },
                   "ad_headline": {
                     "type": "string",
@@ -14117,7 +14215,7 @@
       "post": {
         "operationId": "normalize_unit_prices",
         "summary": "Multi-Pack, Weight, Volume & FX Unit-Price Comparator",
-        "description": "Compare 2–30 offers by landed unit cost. Set purchase_target for the cheapest whole-pack order from one listing, considering order minimums, limits, surplus and free shipping. See excess quantity and savings vs the runner-up. Flags incompatible measures and ties. Missing tax and shipping default to zero. Use your FX or opt in to ECB rates. European Central Bank reference rates are free at https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml. UnitCostLab calculates conversions for comparison only.",
+        "description": "Use when comparing 2–30 multi-pack or bulk offers across mixed weights, volumes, counts, currencies, and shipping to find the lowest landed unit price. Supply items (2–30 offers with price, pack size/unit, currency, optional purchase_target). Returns unit-price rankings and cheapest whole-pack order mix. $0.03/call ($0 on errors). Missing freight gives provisional lower bounds; uses European Central Bank FX (free at ecb.europa.eu). For same-SKU DTC-vs-retail totals use brand_channel_price_gap.",
         "tags": [
           "unit-price",
           "price-per-unit",
@@ -14278,7 +14376,8 @@
                   "target_currency": {
                     "type": "string",
                     "pattern": "^[A-Z]{3}$",
-                    "default": "USD"
+                    "default": "USD",
+                    "description": "Three-letter ISO currency code for normalized output comparisons (e.g., USD, EUR, GBP)."
                   },
                   "target_unit": {
                     "type": "string",
@@ -14295,7 +14394,8 @@
                       "m",
                       "ft"
                     ],
-                    "default": "auto"
+                    "default": "auto",
+                    "description": "Target comparison unit: auto, 100g, kg, oz, lb, 100ml, l, fl_oz, count, m, or ft."
                   },
                   "purchase_target": {
                     "type": "object",
@@ -14513,7 +14613,8 @@
                       "additionalProperties": false
                     },
                     "minItems": 2,
-                    "maxItems": 30
+                    "maxItems": 30,
+                    "description": "Array of 2–30 offer objects containing label, price, currency, pack quantity/unit, and optional shipping/tax/stock."
                   }
                 },
                 "required": [
@@ -15209,7 +15310,7 @@
       "post": {
         "operationId": "check_citation_freshness",
         "summary": "RAG & Web Citation Link-Rot, Quote & Number Drift Verifier",
-        "description": "Prioritize repairs for 1–10 RAG, report or documentation citations. Check public URLs or snapshots for broken destinations, blocked access, changed titles, quotes, exact figures and deprecation notices. Use expected_figures to bind amounts or rates to a nearby label. Optional include_doi_checks compares Crossref and Europe PMC signals for the exact DOI. Returns decision.priority_order and a per-item action. Matching a page does not establish that a claim is true. Set include_live_fetch=false for offline checks.",
+        "description": "Use before publishing RAG answers, reports, or docs to audit 1–10 web citation URLs for 404 link rot, paywalls, redirects, changed quotes, and drifted statistics. Supply citations array (1–10 URLs or offline snapshots with optional expected quotes or figures). Returns prioritized repair order and per-link status so broken citations never ship. $0.05/call ($0 on errors). Matches text presence only, not factual truth; supports offline mode. For academic DOI retractions and JATS proofs use academic_citation_integrity.",
         "tags": [
           "citations",
           "citation-verification",
@@ -15356,7 +15457,8 @@
                       "additionalProperties": false
                     },
                     "minItems": 1,
-                    "maxItems": 10
+                    "maxItems": 10,
+                    "description": "Array of 1–10 citation objects (url or offline snapshot, optional expected_quote, expected_figures, or doi)."
                   }
                 },
                 "required": [
@@ -15810,7 +15912,7 @@
       "post": {
         "operationId": "check_local_hours_holiday",
         "summary": "Local Business Hours vs. Map Conflict & Holiday Risk Checker",
-        "description": "Plan a visit or dispatch using official hours, LocalBusiness JSON-LD, supplied map hours and optional official calendars for mainland China, UK bank holidays or US federal holidays. Distinguish Chinese holiday periods and makeup workdays. Check split shifts, overnight carry, dated exceptions and local arrival duration. Returns decision.action, remaining minutes, next window, source conflicts and coverage. Supply the venue time zone for DST checks. No live entry guarantee.",
+        "description": "Use before dispatching a visit or delivery to reconcile official LocalBusiness JSON-LD hours, map conflicts, split shifts, DST, and CN/UK/US public holidays or makeup workdays. Supply venue hours/map snapshot, planned arrival time, and venue time_zone. Returns decision.action, remaining open minutes, next valid window, and source conflict flags. $0.03/call ($0 on errors). No live entry guarantee; uses supplied hours and official holiday calendars. For US outdoor NWS weather alerts use outdoor_event_weather_guard.",
         "tags": [
           "local-business",
           "store-hours",
@@ -16037,7 +16139,8 @@
                   "country_code": {
                     "type": "string",
                     "pattern": "^[A-Z]{2}$",
-                    "default": "US"
+                    "default": "US",
+                    "description": "Two-letter ISO country code for built-in public holiday calendars (e.g., CN, GB, US)."
                   },
                   "target_date": {
                     "type": "string",
@@ -16804,7 +16907,7 @@
       "post": {
         "operationId": "analyze_serp_intent_overlap",
         "summary": "SERP Intent Overlap & Keyword Merge vs. Split Clustering API",
-        "description": "Plan pages for 2–15 SEO queries. Compare exact URL and host overlap, top results, matched ranking depth and a second sample. Every pair must agree to share a page. Add site_domain and optional search_performance page clicks to flag conflicting targets before consolidating. Inspect decision.action and held_keywords. Offline unless web_check requests a second source for 2–4 queries.",
+        "description": "Use when planning SEO pages for 2–15 keywords by comparing SERP URL/host overlap to decide merge-vs-split architecture and avoid cannibalization. Supply 2–15 keyword SERP result lists (plus optional site_domain and page clicks). Returns decision.action, validated page clusters, and held_keywords flagging conflicting rankings. $0.04/call ($0 on errors). Offline deterministic clustering unless web_check requests 2–4 queries. For social topic echo use analyze_cross_platform_topics; for robots.txt/llms.txt use ai_site_readiness_audit.",
         "tags": [
           "seo",
           "serp-clustering",
@@ -17748,7 +17851,7 @@
       "post": {
         "operationId": "analyze_cross_platform_topics",
         "summary": "Cross-Platform Topic Echo & Independent Signal Check",
-        "description": "Prioritize topics for research across platforms. Excludes reposts and confirmed cross-posting authors. Check independent repetition across UTC dates, require known authors or see how many additional observations are needed. Offline by default. Optional live_social_query for Monid Reddit, YouTube and TikTok or host-authorized sources, live_reddit_query for authorized Reddit. Mentions do not establish sentiment, sales or purchase intent.",
+        "description": "Use when checking if a trend is genuinely echoing across Reddit, YouTube, TikTok, or X instead of duplicate reposts by the same author/affiliate. Supply multi-platform post items (platform, author, timestamp, text) or optional live query. Returns deduplicated topic groups, independent UTC-day echo counts, and needed observations. $0.04/call ($0 on errors). Mentions do not prove sentiment or sales; offline by default. For SEO SERP keyword clustering use analyze_serp_intent_overlap.",
         "tags": [
           "content-research",
           "social-listening",
@@ -17843,7 +17946,8 @@
                     "type": "integer",
                     "minimum": 2,
                     "maximum": 5,
-                    "default": 2
+                    "default": 2,
+                    "description": "Minimum number of distinct platforms required to classify a topic as a confirmed cross-platform echo."
                   },
                   "min_items_per_platform": {
                     "type": "integer",
@@ -18679,7 +18783,7 @@
       "post": {
         "operationId": "wholesale_1688_moq_margin_room",
         "summary": "1688 MOQ, Purchase Ceiling & Break-Even Sell-Through",
-        "description": "Choose a same-SKU order under a landed cash budget and sales cap. Read decision.action, target units and break-even sales after freight, losses, commissions and returns. US quotes use the reverse FOB engine. Supply import costs for other markets.",
+        "description": "Use before ordering from 1688 or AliExpress under a fixed cash budget to pick the safest CNY/USD MOQ tier after TikTok Shop/Shopee/Amazon fees, creator cuts, freight, and returns. Supply MOQ tiers, retail price, channel fees, FX rate, and cash budget cap. Returns decision.action, optimal MOQ tier, purchase ceiling, and break-even sell-through units. $0.08/call ($0 on errors). Offline quote math only; supply import duties for non-US markets. For USD reverse FOB ceiling without cash caps use calculate_max_fob_reverse.",
         "tags": [
           "1688",
           "moq",
@@ -18979,14 +19083,16 @@
                   "sku": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 64
+                    "maxLength": 64,
+                    "description": "Optional internal SKU or product identifier for tracking this wholesale quote batch."
                   },
                   "source": {
                     "type": "string",
                     "enum": [
                       "1688",
                       "aliexpress"
-                    ]
+                    ],
+                    "description": "Wholesale sourcing platform: 1688 or aliexpress."
                   },
                   "channel": {
                     "type": "string",
@@ -18995,11 +19101,13 @@
                       "tiktok_shop",
                       "shopee",
                       "amazon"
-                    ]
+                    ],
+                    "description": "Downstream sales channel: direct, tiktok_shop, shopee, or amazon."
                   },
                   "market": {
                     "type": "string",
-                    "pattern": "^[A-Z]{2}$"
+                    "pattern": "^[A-Z]{2}$",
+                    "description": "Destination retail market country code (e.g., US, UK, SG)."
                   },
                   "shipping_mode": {
                     "type": "string",
@@ -19008,19 +19116,22 @@
                       "air_freight",
                       "ocean_lcl",
                       "ocean_fcl"
-                    ]
+                    ],
+                    "description": "Freight mode for cost modeling: express_air, air_freight, ocean_lcl, or ocean_fcl."
                   },
                   "quote_currency": {
                     "type": "string",
                     "enum": [
                       "CNY",
                       "USD"
-                    ]
+                    ],
+                    "description": "Supplier quote currency: CNY or USD."
                   },
                   "usd_per_quote_currency": {
                     "type": "number",
                     "minimum": 0.000001,
-                    "maximum": 100
+                    "maximum": 100,
+                    "description": "FX conversion rate expressed as USD per 1 unit of quote_currency (e.g., 0.138 for CNY)."
                   },
                   "settlement_currency": {
                     "type": "string",
@@ -19187,12 +19298,14 @@
                       "ZMW",
                       "ZWG",
                       "ZWL"
-                    ]
+                    ],
+                    "description": "Three-letter ISO currency code in which the sales channel settles payouts (e.g., USD, GBP, EUR)."
                   },
                   "usd_per_settlement_currency": {
                     "type": "number",
                     "minimum": 0.000001,
-                    "maximum": 100
+                    "maximum": 100,
+                    "description": "FX conversion rate expressed as USD per 1 unit of settlement_currency."
                   },
                   "sale_price": {
                     "type": "number",
@@ -19203,37 +19316,44 @@
                   "platform_pct": {
                     "type": "number",
                     "minimum": 0,
-                    "maximum": 50
+                    "maximum": 50,
+                    "description": "Sales channel commission percentage of retail price."
                   },
                   "creator_pct": {
                     "type": "number",
                     "minimum": 0,
-                    "maximum": 50
+                    "maximum": 50,
+                    "description": "Affiliate or TikTok creator commission percentage of retail price."
                   },
                   "royalty_pct": {
                     "type": "number",
                     "minimum": 0,
-                    "maximum": 50
+                    "maximum": 50,
+                    "description": "IP licensing or royalty fee percentage of retail price."
                   },
                   "returns_allowance_pct": {
                     "type": "number",
                     "minimum": 0,
-                    "maximum": 30
+                    "maximum": 30,
+                    "description": "Expected return/refund loss allowance percentage."
                   },
                   "ads_pct": {
                     "type": "number",
                     "minimum": 0,
-                    "maximum": 70
+                    "maximum": 70,
+                    "description": "Paid advertising / TACoS spend percentage of retail price."
                   },
                   "fulfillment_usd": {
                     "type": "number",
                     "minimum": 0,
-                    "maximum": 5000
+                    "maximum": 5000,
+                    "description": "Per-unit pick/pack/last-mile fulfillment cost in USD."
                   },
                   "target_margin_pct": {
                     "type": "number",
                     "minimum": 1,
-                    "maximum": 85
+                    "maximum": 85,
+                    "description": "Target net contribution margin percentage required to approve an MOQ tier."
                   },
                   "sales_cap_units": {
                     "type": "integer",
@@ -19250,10 +19370,12 @@
                   "us_duty_pct": {
                     "type": "number",
                     "minimum": 0,
-                    "maximum": 200
+                    "maximum": 200,
+                    "description": "Override US customs duty rate percentage when not using default HTS lookup."
                   },
                   "us_chapter99": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Set true if US Chapter 99 Section 301/additional tariffs apply to the SKU."
                   },
                   "tiers": {
                     "type": "array",
@@ -19312,7 +19434,8 @@
                       "additionalProperties": false
                     },
                     "minItems": 1,
-                    "maxItems": 6
+                    "maxItems": 6,
+                    "description": "Array of supplier MOQ quote tiers (min_units, unit_price, optional freight/packaging overrides)."
                   }
                 },
                 "required": [
@@ -19964,7 +20087,7 @@
       "post": {
         "operationId": "return_vs_rewrite_triage",
         "summary": "Return Ticket, Listing Copy & Batch Inspection Triage",
-        "description": "Route de-identified returns to inspection, listing edits or review. Match the version at purchase, count one defect per linked order and keep verified evidence ahead of reposts. Read decision.action and tickets.",
+        "description": "Use when e-commerce returns spike to separate misleading listing copy/sizing from defective factory batches by matching tickets to the listing version live at purchase. Supply de-identified return reports and dated listing version snapshots. Returns decision.action and ticket routing (batch QA inspection vs copy rewrite) to avoid costly wrong fixes. $0.06/call ($0 on errors). De-identified records only; counts one defect per order; no live scraping. For app reviews use app_market_review_triage.",
         "tags": [
           "returns",
           "Etsy",
@@ -20342,7 +20465,8 @@
                       ],
                       "additionalProperties": false
                     },
-                    "maxItems": 50
+                    "maxItems": 50,
+                    "description": "Array of dated listing snapshots (version ID, effective date, sizing/spec copy) used to match each order."
                   },
                   "reports": {
                     "type": "array",
@@ -20443,7 +20567,8 @@
                       "additionalProperties": false
                     },
                     "minItems": 1,
-                    "maxItems": 200
+                    "maxItems": 200,
+                    "description": "Array of de-identified return tickets or defect reports (order ID, purchase date, reason, evidence)."
                   }
                 },
                 "required": [
@@ -20988,7 +21113,7 @@
       "post": {
         "operationId": "academic_citation_integrity",
         "summary": "Academic DOI Retraction & Study Lineage Audit",
-        "description": "Prioritize retraction, update and duplicate-study checks. Keep each DOI and trial endpoint separate. Use snapshots or check up to ten distinct DOIs in one live batch. Read decision.action and citation_index first.",
+        "description": "Use before journal submission or press handoff to audit academic DOIs or JATS proofs against Crossref/OpenAlex/Europe PMC for retractions, errata, and preprint/trial overlap. Supply works (up to 10 live DOIs or JATS proof rows) and optional registry_records. Returns press_gate holds and per-DOI retraction/lineage alerts to prevent citing retracted papers. $0.05/call ($0 on errors). Live lookup accepts up to 10 DOIs; citation audit only, not peer review. For web/RAG URL link rot and quote drift use check_citation_freshness.",
         "tags": [
           "doi",
           "retraction",
@@ -21210,7 +21335,8 @@
                       "additionalProperties": false
                     },
                     "minItems": 1,
-                    "maxItems": 100
+                    "maxItems": 100,
+                    "description": "Array of academic DOI rows or JATS XML proof excerpts to audit for retractions and lineage overlap."
                   },
                   "registry_records": {
                     "type": "array",
@@ -21251,7 +21377,8 @@
                       "additionalProperties": false
                     },
                     "maxItems": 400,
-                    "default": []
+                    "default": [],
+                    "description": "Optional offline Crossref, OpenAlex, Europe PMC, or clinical-trial registry records for deterministic checks."
                   },
                   "live": {
                     "type": "boolean",
@@ -21807,7 +21934,7 @@
       "post": {
         "operationId": "local_review_inflection",
         "summary": "Branch Review Drop & Menu Price Check",
-        "description": "Prioritize branch visits and chain issues using time-stamped reviews against lifetime and prior-window ratings. Check dated receipts against the applicable menu. Read decision.action and affected branch indexes.",
+        "description": "Use when tracking multi-branch restaurants or retail stores to spot sudden rating drop inflections vs lifetime scores and reconcile dated receipts against menu price changes. Supply brand, as_of date, and branches with time-stamped reviews (plus optional menus/receipts). Returns decision.action and ranked branch indexes so managers visit deteriorating locations first. $0.04/call ($0 on errors). Offline evaluation of supplied reviews/receipts; no live map scraping. For app reviews use app_market_review_triage.",
         "tags": [
           "ratings",
           "branches",
@@ -22309,7 +22436,8 @@
                   "brand": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 80
+                    "maxLength": 80,
+                    "description": "Multi-location brand or chain name being audited."
                   },
                   "format": {
                     "type": "string",
@@ -22319,25 +22447,29 @@
                   },
                   "as_of": {
                     "type": "string",
-                    "format": "date-time"
+                    "format": "date-time",
+                    "description": "Evaluation cutoff date in YYYY-MM-DD or ISO-8601 format used to gate time-sensitive rules and records."
                   },
                   "window_days": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 365,
-                    "default": 30
+                    "default": 30,
+                    "description": "Recent rolling window length in days compared against lifetime/prior baselines (e.g., 30)."
                   },
                   "min_reviews": {
                     "type": "integer",
                     "minimum": 5,
                     "maximum": 50,
-                    "default": 8
+                    "default": 8,
+                    "description": "Minimum recent review count required per branch before flagging a statistical drop."
                   },
                   "drop_threshold": {
                     "type": "number",
                     "minimum": 0.3,
                     "maximum": 3,
-                    "default": 0.7
+                    "default": 0.7,
+                    "description": "Rating point drop threshold (e.g., 0.4 stars) that triggers a branch inflection alert."
                   },
                   "branches": {
                     "type": "array",
@@ -22837,7 +22969,8 @@
                       "additionalProperties": false
                     },
                     "minItems": 1,
-                    "maxItems": 12
+                    "maxItems": 12,
+                    "description": "Array of store branch records with lifetime rating, time-stamped recent reviews, and optional menu/receipt data."
                   }
                 },
                 "required": [
@@ -23426,7 +23559,7 @@
       "post": {
         "operationId": "eu_global_entity_kyb_graph",
         "summary": "LEI, EU VAT & Corporate Lineage Screening",
-        "description": "Check a payee and claimed direct parent against LEIs, VAT holder, UK history, domain and local sanctions data. Read decision.action for the next verification. A name alone cannot confirm identity. Stale or incomplete sanctions data stops the check.",
+        "description": "Use before paying an EU/UK corporate invoice (or redacted UBL XML) to verify GLEIF LEI, direct parent lineage, EU VIES VAT ID, UK Companies House status, RDAP, and sanctions. Supply payee_name plus lei, vat_id, uk_company_number, website_domain, or UBL invoice. Returns payment_review holds, entity-graph conflicts, and missing KYB evidence. $0.08/call ($0 on errors). Stale sanctions stop checks; never authorizes payment. For China USCC/UFLPA use audit_china_supplier; for wire email BEC use check_entity_domain_consistency.",
         "tags": [
           "kyb",
           "gleif",
@@ -23639,19 +23772,23 @@
                   "payee_name": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 200
+                    "maxLength": 200,
+                    "description": "Legal name of the corporate payee or invoice issuer."
                   },
                   "lei": {
                     "type": "string",
-                    "pattern": "^[A-Z0-9]{18}[0-9]{2}$"
+                    "pattern": "^[A-Z0-9]{18}[0-9]{2}$",
+                    "description": "20-character ISO 17442 Legal Entity Identifier (GLEIF LEI) for entity and parent lookup."
                   },
                   "vat_id": {
                     "type": "string",
-                    "pattern": "^(AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|FR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK|XI)[A-Z0-9]{2,14}$"
+                    "pattern": "^(AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|FR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK|XI)[A-Z0-9]{2,14}$",
+                    "description": "EU VAT registration number with country prefix (e.g., DE123456789) for VIES validation."
                   },
                   "uk_company_number": {
                     "type": "string",
-                    "pattern": "^[A-Z0-9]{8}$"
+                    "pattern": "^[A-Z0-9]{8}$",
+                    "description": "8-character UK Companies House registration number."
                   },
                   "expected_parent_lei": {
                     "type": "string",
@@ -23661,12 +23798,14 @@
                   "website_domain": {
                     "type": "string",
                     "minLength": 3,
-                    "maxLength": 253
+                    "maxLength": 253,
+                    "description": "Official corporate domain name for RDAP age and identity consistency check."
                   },
                   "contact_email": {
                     "type": "string",
                     "format": "email",
-                    "maxLength": 160
+                    "maxLength": 160,
+                    "description": "Billing or contact email address associated with the invoice."
                   },
                   "gleif_records": {
                     "type": "array",
@@ -23742,7 +23881,8 @@
                       "additionalProperties": false
                     },
                     "maxItems": 15,
-                    "default": []
+                    "default": [],
+                    "description": "Optional offline GLEIF LEI/parent relationship records for deterministic evaluation."
                   },
                   "vies_record": {
                     "type": "object",
@@ -23783,7 +23923,8 @@
                       "vat_id",
                       "valid"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "description": "Optional offline EU VIES VAT validation response snapshot."
                   },
                   "companies_house_record": {
                     "type": "object",
@@ -23827,7 +23968,8 @@
                       "current_name",
                       "previous_names"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "description": "Optional offline UK Companies House company profile snapshot."
                   },
                   "rdap_record": {
                     "type": "object",
@@ -23846,7 +23988,8 @@
                       "domain",
                       "registration_date"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "description": "Optional offline RDAP domain registration snapshot."
                   },
                   "live": {
                     "type": "boolean",
@@ -24519,7 +24662,7 @@
       "post": {
         "operationId": "app_market_review_triage",
         "summary": "App release review triage by region and platform",
-        "description": "Triage release-specific reviews, device complaints and missing features. Optionally verify iOS storefront versions with Apple. Read decision.action to separate observed differences from regions worth investigating.",
+        "description": "Use before expanding a phased iOS App Store or Google Play rollout to triage version/region 1-star complaints with App Store Connect exports and crashed-session counts. Supply app_id and store review batches (plus optional rollout/crash exports and keywords). Returns release-specific regression buckets and rollout hold signals before bad builds hit 100%. $0.05/call ($0 on errors). Reviews alone never authorize rollout expansion without telemetry. For SDK privacy manifests use check_app_sdk_privacy_diff; for physical stores use local_review_inflection.",
         "tags": [
           "app-store",
           "android",
@@ -25079,7 +25222,8 @@
                   "app_id": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 128
+                    "maxLength": 128,
+                    "description": "App Store numeric/bundle ID or Google Play package name being triaged."
                   },
                   "stores": {
                     "type": "array",
@@ -25170,13 +25314,15 @@
                       "additionalProperties": false
                     },
                     "minItems": 1,
-                    "maxItems": 2
+                    "maxItems": 2,
+                    "description": "Array of store review batches grouped by platform (ios/android), country/region, and app version."
                   },
                   "min_reviews": {
                     "type": "integer",
                     "minimum": 5,
                     "maximum": 250,
-                    "default": 15
+                    "default": 15,
+                    "description": "Minimum review volume per version/region bucket before triggering a triage alert."
                   },
                   "keywords": {
                     "type": "array",
@@ -25186,7 +25332,8 @@
                       "maxLength": 128
                     },
                     "maxItems": 25,
-                    "default": []
+                    "default": [],
+                    "description": "Optional symptom or feature keywords (e.g., crash, login, payment) to bucket complaints."
                   },
                   "verify_ios_versions": {
                     "type": "boolean",
@@ -25790,7 +25937,7 @@
       "post": {
         "operationId": "tutorial_faq_gap_falsifier",
         "summary": "Challenge tutorial, FAQ and spare part gaps",
-        "description": "Choose whether to reuse, update, translate or investigate a tutorial, FAQ or replacement part. Check language, aliases, model and version. Optional Monid web discovery finds leads for manual verification.",
+        "description": "Use before paying to write a new tutorial, FAQ, or spare-part guide to test whether existing help-center docs under aliases already cover it (reuse, repair, translate, or commission). Supply request topic, target language, and first_pass/second_pass doc candidates or help-center HTML. Returns reuse/repair/translate/commission verdict and verified coverage gaps to save content spend. $0.05/call ($0 on errors). Web discovery finds leads only; does not auto-publish docs. For outbound URL link rot use check_citation_freshness.",
         "tags": [
           "faq",
           "support",
@@ -26074,7 +26221,8 @@
                   "request": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 128
+                    "maxLength": 128,
+                    "description": "User question, support ticket topic, or suspected missing tutorial/FAQ subject."
                   },
                   "aliases": {
                     "type": "array",
@@ -26083,22 +26231,26 @@
                       "minLength": 1,
                       "maxLength": 128
                     },
-                    "maxItems": 20
+                    "maxItems": 20,
+                    "description": "Alternate names, synonyms, SKUs, or regional spellings to check during matching."
                   },
                   "language": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 128
+                    "maxLength": 128,
+                    "description": "Target BCP-47 language code for the requested guide (e.g., en, fr, de, ja)."
                   },
                   "version": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 128
+                    "maxLength": 128,
+                    "description": "Optional software or firmware version scope for the procedure."
                   },
                   "model": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 128
+                    "maxLength": 128,
+                    "description": "Optional hardware product model or spare-part number."
                   },
                   "author_ids": {
                     "type": "array",
@@ -26108,7 +26260,8 @@
                       "maxLength": 128
                     },
                     "minItems": 1,
-                    "maxItems": 300
+                    "maxItems": 300,
+                    "description": "Optional list of internal/verified author IDs used to filter authoritative documentation."
                   },
                   "first_pass": {
                     "type": "array",
@@ -26161,7 +26314,8 @@
                       ],
                       "additionalProperties": false
                     },
-                    "maxItems": 100
+                    "maxItems": 100,
+                    "description": "Initial search results or existing help-center articles found under the primary query."
                   },
                   "second_pass": {
                     "type": "array",
@@ -26214,7 +26368,8 @@
                       ],
                       "additionalProperties": false
                     },
-                    "maxItems": 100
+                    "maxItems": 100,
+                    "description": "Alias/synonym second-pass search results used to falsify an apparent documentation gap."
                   },
                   "web_check": {
                     "type": "object",
@@ -26764,7 +26919,7 @@
       "post": {
         "operationId": "brand_channel_price_gap",
         "summary": "Brand vs channel checkout price and availability",
-        "description": "Choose a public, deliverable offer by total cost for the exact variant and pack. Check both delivery dates before claiming savings. Read decision.action and channel_index. Substitutions require manual review.",
+        "description": "Use when comparing delivered checkout totals (price, shipping, tax, stock, delivery date) for the same SKU across a brand DTC site and retail channels for single or split orders. Supply brand offer and channels offers (or dated draft order with needed_by date). Returns decision.action and execution.quote_rows showing the cheapest compliant single or split checkout. $0.05/call ($0 on errors). Undated offers are estimates only; no live checkout. For mixed pack-size unit costs use normalize_unit_prices; for one Shopify store use diff_shopify_catalog.",
         "tags": [
           "shopify",
           "pricing",
@@ -27232,7 +27387,8 @@
                       "shipping",
                       "status"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "description": "Brand DTC storefront offer object (SKU, unit price, shipping, tax, stock, delivery date)."
                   },
                   "channels": {
                     "type": "array",
@@ -27472,11 +27628,13 @@
                       "additionalProperties": false
                     },
                     "minItems": 1,
-                    "maxItems": 200
+                    "maxItems": 200,
+                    "description": "Array of competing retail channel offers for the same SKU and pack size."
                   },
                   "needed_by": {
                     "type": "string",
-                    "format": "date"
+                    "format": "date",
+                    "description": "Target delivery deadline in YYYY-MM-DD format used to disqualify slow shipping options."
                   }
                 },
                 "required": [
@@ -27959,7 +28117,7 @@
       "post": {
         "operationId": "oss_major_upgrade_risk",
         "summary": "Major version upgrade and release evidence",
-        "description": "Isolate new migration blockers and find the first published patch worth retesting. Supply registry versions or opt in to official npm verification.",
+        "description": "Use before or during a major npm/JS upgrade (e.g., React 18->19, Next 14->15) to isolate new breaking CI failures from paired Jest/Node JUnit artifacts, lockfiles, and issue reports. Supply package, from version, target version, and CI artifacts or issue reports. Returns new breaking failures and safest compatible patch to pilot, cutting rollback risk. $0.04/call ($0 on errors). Analyzes supplied CI/release evidence; does not execute tests. For OSV CVEs and SPDX licenses use audit_oss_package_health.",
         "tags": [
           "semver",
           "migration",
@@ -28116,17 +28274,20 @@
                   "package": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 128
+                    "maxLength": 128,
+                    "description": "npm package name being upgraded (e.g., react, next, vite)."
                   },
                   "from": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 128
+                    "maxLength": 128,
+                    "description": "Current installed semver version before upgrade (e.g., 18.3.1)."
                   },
                   "target": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 128
+                    "maxLength": 128,
+                    "description": "Proposed target major semver version (e.g., 19.0.0)."
                   },
                   "registry": {
                     "type": "array",
@@ -28135,11 +28296,13 @@
                       "minLength": 1,
                       "maxLength": 128
                     },
-                    "maxItems": 250
+                    "maxItems": 250,
+                    "description": "Optional offline npm registry version/release metadata entries."
                   },
                   "cloud_only": {
                     "type": "boolean",
-                    "default": false
+                    "default": false,
+                    "description": "Set true to restrict analysis to supplied/public cloud registry data without local artifacts."
                   },
                   "verify_npm": {
                     "type": "boolean",
@@ -28154,7 +28317,8 @@
                       "maxLength": 128
                     },
                     "maxItems": 100,
-                    "default": []
+                    "default": [],
+                    "description": "Known breaking-change error signatures from migration guides to match against failures."
                   },
                   "reports": {
                     "type": "array",
@@ -28201,7 +28365,8 @@
                       ],
                       "additionalProperties": false
                     },
-                    "maxItems": 250
+                    "maxItems": 250,
+                    "description": "Array of paired issue reports or reproduced migration blocker records."
                   }
                 },
                 "required": [
@@ -28676,7 +28841,7 @@
       "post": {
         "operationId": "place_dedupe_increment",
         "summary": "Incremental place enrichment and duplicate review",
-        "description": "Compare up to 2,000 places by source and ID, isolate conflicting branches and calculate how many skips recover the lookup cost. Large results pack two statuses per character.",
+        "description": "Use before paying for Google Places, Foursquare, or POI detail enrichment when comparing existing database records against up to 2,000 incoming store/place IDs. Supply baseline and incoming place lists plus detail_cost_usd (and optional procurement budget/quota). Returns duplicate IDs, moved branches, avoided API spend, net savings, and break-even skips. $0.04/call ($0 on errors). No live place lookup or scraping; caller-supplied records only. For store opening hours use check_local_hours_holiday.",
         "tags": [
           "places",
           "dedupe",
@@ -28871,7 +29036,8 @@
                       ],
                       "additionalProperties": false
                     },
-                    "maxItems": 2000
+                    "maxItems": 2000,
+                    "description": "Existing place records array (or compact pack) already stored in your database with source and place ID."
                   },
                   "incoming": {
                     "type": "array",
@@ -28924,12 +29090,14 @@
                       "additionalProperties": false
                     },
                     "minItems": 1,
-                    "maxItems": 2000
+                    "maxItems": 2000,
+                    "description": "Incoming candidate place records array (up to 2,000 rows) to deduplicate before paying for detail lookups."
                   },
                   "detail_cost_usd": {
                     "type": "number",
                     "minimum": 0,
-                    "maximum": 100
+                    "maximum": 100,
+                    "description": "Downstream per-place detail/enrichment API lookup cost in USD (e.g., 0.017 for Google Places)."
                   },
                   "refresh_before": {
                     "type": "string",
@@ -29435,7 +29603,7 @@
       "post": {
         "operationId": "customs_bol_budget_probe",
         "summary": "Bill of lading search scope and cost preview",
-        "description": "Use local HTS candidates, result counts and flat or source-tier quotes to size a shipment search, including worst-case record costs. No purchase is made.",
+        "description": "Use before spending paid credits on Tendata or bill-of-lading (BOL) trade databases to match local HTS filters and size a fixed-page export budget. Supply product description plus saved count requests or broad/narrow totals and fee schedule. Returns candidate HTS filters, subset vs peak page credit holds, and safe query budget. $0.04/call ($0 on errors). Never buys or fetches live BOL rows; manual totals are estimates only. For US import duty and freight landed cost use calculate_cn_us_landed_cost.",
         "tags": [
           "hts",
           "usitc",
@@ -29519,22 +29687,26 @@
                   "description": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 500
+                    "maxLength": 500,
+                    "description": "Product description used to resolve candidate USITC HTS codes and narrow BOL query scope."
                   },
                   "broad_total": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 100000000
+                    "maximum": 100000000,
+                    "description": "Estimated total row count returned by the broad unfiltered BOL search query."
                   },
                   "narrow_total": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 100000000
+                    "maximum": 100000000,
+                    "description": "Estimated total row count returned after applying HTS or counterparty filters."
                   },
                   "budget_usd": {
                     "type": "number",
                     "minimum": 0,
-                    "maximum": 10000000
+                    "maximum": 10000000,
+                    "description": "Structured number input for budget usd."
                   },
                   "fee": {
                     "type": "object",
@@ -29554,7 +29726,8 @@
                       "unit_usd",
                       "rows_per_unit"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "description": "Optional trade-data provider pricing schedule (credits/USD per page, rows per page, budget cap)."
                   },
                   "tendata": {
                     "type": "object",
@@ -30095,7 +30268,7 @@
       "post": {
         "operationId": "ai_site_readiness_audit",
         "summary": "AI crawler and structured data readiness",
-        "description": "Separate root crawl rules from homepage noindex, sitemap XML and JSON-LD issues using snapshots or public HTTPS files. These checks cannot establish indexing.",
+        "description": "Use when diagnosing why ChatGPT, Claude, or Perplexity cannot crawl a site by auditing HTTPS redirects, robots.txt (GPTBot/ClaudeBot), llms.txt, canonicals, sitemaps, and JSON-LD. Supply domain (plus live=true for public probes or an offline snapshot object). Returns prioritized crawler blockers, header/canonical conflicts, and structured-data fixes. $0.05/call ($0 on errors). Crawlability audit only; no indexing or ranking guarantee. For SEO keyword clustering use analyze_serp_intent_overlap.",
         "tags": [
           "robots",
           "llms.txt",
@@ -30254,11 +30427,13 @@
                 "properties": {
                   "domain": {
                     "type": "string",
-                    "maxLength": 253
+                    "maxLength": 253,
+                    "description": "Public HTTPS domain or host to audit (e.g., docs.example.com)."
                   },
                   "live": {
                     "type": "boolean",
-                    "default": false
+                    "default": false,
+                    "description": "Set true to perform live public HTTP/DNS checks; false evaluates supplied offline snapshots only."
                   },
                   "snapshot": {
                     "type": "object",
@@ -30406,7 +30581,8 @@
                       "home",
                       "sitemap"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "description": "Caller-supplied offline snapshot object to audit deterministically without live network requests."
                   },
                   "bots": {
                     "type": "array",
@@ -30420,7 +30596,8 @@
                       "GPTBot",
                       "OAI-SearchBot",
                       "Google-Extended"
-                    ]
+                    ],
+                    "description": "Optional list of AI crawler user-agents to evaluate against robots.txt (e.g., GPTBot, ClaudeBot, PerplexityBot)."
                   }
                 },
                 "required": [
@@ -30899,7 +31076,7 @@
       "post": {
         "operationId": "collectible_bid_grading_suite",
         "summary": "Collectible net bids, grading hurdles and box recovery",
-        "description": "Use matched realized sales to cap a dealer offer after fees, returns and shipping. Model grading hurdles, sell-through, reissue exposure and verified alternative printings.",
+        "description": "Use before bidding on trading cards (Pokemon/TCG/sports), blind boxes, or collectibles to cap dealer offers after fees, PSA/BGS grading hurdles, returns, and reprint risk. Supply analysis object with realized sales comps, active listings, fees, and optional grading odds. Returns max dealer bid cap, PSA grading EV hurdle, blind-box recovery, and reissue flags. $0.08/call ($0 on errors). Deterministic math on supplied comps; no live eBay/TCG scraping. For multi-pack unit costs use normalize_unit_prices.",
         "tags": [
           "trading-cards",
           "grading",
@@ -31823,7 +32000,8 @@
                         ],
                         "additionalProperties": false
                       }
-                    ]
+                    ],
+                    "description": "Structured analysis payload selecting mode (bid cap, grading hurdle, blind-box recovery, or refurb) with matched sales comps and active listings."
                   }
                 },
                 "required": [
@@ -32528,7 +32706,7 @@
       "post": {
         "operationId": "overseas_pain_to_sourcing_brief",
         "summary": "Overseas buyer feedback to sample requirement",
-        "description": "Check measurable sample tolerances against independent local requests. Flag conflicting feedback, licensing restrictions and scheduled restocks before commissioning a run.",
+        "description": "Use before paying a factory sample fee to turn overseas buyer complaints into measurable QC specs, pocket/sleeve fit checks, order-vs-quote reconciliation, and IP/artwork screens. Supply product, target_market, requirement, title, and detail (plus optional sample_check/artwork). Returns factory sample check brief, dimensional tolerances, and IP/restock holds before funding samples. $0.06/call ($0 on errors). Preliminary brief & rights screen; not trademark legal clearance. For post-launch e-commerce return spikes use return_vs_rewrite_triage.",
         "tags": [
           "sourcing",
           "sampling",
@@ -32857,17 +33035,20 @@
                   "product": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 128
+                    "maxLength": 128,
+                    "description": "Product category or SKU concept being developed for factory sampling."
                   },
                   "target_market": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 128
+                    "maxLength": 128,
+                    "description": "Destination retail country/market code (e.g., US, DE, JP)."
                   },
                   "requirement": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 128
+                    "maxLength": 128,
+                    "description": "Core functional or dimensional buyer requirement extracted from feedback."
                   },
                   "aliases": {
                     "type": "array",
@@ -32877,7 +33058,8 @@
                       "maxLength": 128
                     },
                     "maxItems": 12,
-                    "default": []
+                    "default": [],
+                    "description": "Alternate names, synonyms, SKUs, or regional spellings to check during matching."
                   },
                   "evidence": {
                     "type": "array",
@@ -32932,16 +33114,19 @@
                       ],
                       "additionalProperties": false
                     },
-                    "maxItems": 300
+                    "maxItems": 300,
+                    "description": "Structured array input for evidence."
                   },
                   "title": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 500
+                    "maxLength": 500,
+                    "description": "Short title summarizing the buyer complaint cluster or sample change request."
                   },
                   "detail": {
                     "type": "string",
-                    "maxLength": 4000
+                    "maxLength": 4000,
+                    "description": "Detailed buyer feedback notes, failure symptoms, or usage context."
                   },
                   "sample_check": {
                     "type": "object",
@@ -32977,7 +33162,8 @@
                       "minimum",
                       "procedure"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "description": "Optional dimensional fit and quote-verification parameters (e.g., pocket vs sleeve widths, paid order comparison)."
                   },
                   "artwork": {
                     "type": "object",
@@ -33026,7 +33212,8 @@
                       "matched_sku_ids",
                       "examined_skus"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "description": "Optional artwork, brand, or character-reference metadata for IP/trademark risk screening."
                   },
                   "release": {
                     "type": "object",
@@ -33066,7 +33253,8 @@
                       "licensed_market",
                       "stock"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "description": "Optional restock or release-schedule constraints governing sample approval timing."
                   }
                 },
                 "required": [
@@ -33650,7 +33838,7 @@
       "post": {
         "operationId": "vehicle_recall_complaint_roi",
         "summary": "Vehicle campaigns, complaint timing and EV payback",
-        "description": "Prioritize model-year recalls for VIN checks, time pre-campaign complaints, compare source medians and find the charging mix that recovers an EV premium within ownership_years.",
+        "description": "Use before bidding on a used car or EV/hybrid to audit dealer CSV/TSV sheets, vPIC VIN repair evidence, NHTSA safety recalls, pre-recall complaints, and fuel-savings payback. Supply as_of date plus vehicle/VIN data, NHTSA exports, or dealer comparable quotes. Returns open-recall/repair holds, conditional dealer bid cap, and EV energy payback period. $0.06/call ($0 on errors). Evaluates supplied exports only; not a physical mechanical inspection. For US consumer goods recalls use check_us_product_compliance.",
         "tags": [
           "nhtsa",
           "recalls",
@@ -33948,11 +34136,13 @@
                       "model",
                       "year"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "description": "Target vehicle specs (VIN, year, make, model, trim, mileage, asking price)."
                   },
                   "as_of": {
                     "type": "string",
-                    "format": "date"
+                    "format": "date",
+                    "description": "Evaluation cutoff date in YYYY-MM-DD or ISO-8601 format used to gate time-sensitive rules and records."
                   },
                   "nhtsa_campaigns": {
                     "anyOf": [
@@ -34028,7 +34218,8 @@
                       {
                         "type": "null"
                       }
-                    ]
+                    ],
+                    "description": "NHTSA recall campaign records or CSV/TSV export rows for the vehicle model year."
                   },
                   "complaints": {
                     "type": "array",
@@ -34085,7 +34276,8 @@
                       "additionalProperties": false
                     },
                     "maxItems": 500,
-                    "default": []
+                    "default": [],
+                    "description": "NHTSA owner safety complaint records used to measure pre-recall defect trends."
                   },
                   "energy": {
                     "type": "array",
@@ -34158,7 +34350,8 @@
                       "additionalProperties": false
                     },
                     "maxItems": 25,
-                    "default": []
+                    "default": [],
+                    "description": "Fuel/electricity price and annual mileage assumptions for ICE vs EV/hybrid payback calculation."
                   },
                   "offer": {
                     "type": "object",
@@ -34224,7 +34417,8 @@
                       "miles",
                       "price_usd"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "description": "Target dealer bid structure, fees, and repair-deduction assumptions."
                   },
                   "comparables": {
                     "type": "array",
@@ -34295,7 +34489,8 @@
                       "additionalProperties": false
                     },
                     "maxItems": 100,
-                    "default": []
+                    "default": [],
+                    "description": "Independent market comparable vehicle listings used to anchor a conditional bid cap."
                   }
                 },
                 "required": [
@@ -34918,7 +35113,7 @@
       "post": {
         "operationId": "food_allergen_recall_qa",
         "summary": "Food listing allergens and recall lot QA",
-        "description": "Separate allergen declarations, trace warnings and contradictory claims. Check the GTIN and lot against supplied openFDA notices before reviewing the package.",
+        "description": "Use before shipping or listing packaged foods to catch missing allergen declarations (milk, soy, sesame, nuts), generate GTIN/lot queries, and reconcile openFDA food recalls. Supply listing/label text, allergens, or barcode/lot plus optional up to 5 openFDA pages. Returns missing allergen flags and separates matched recalled lots from uncertain warehouse stock. $0.05/call ($0 on errors). Reconciles supplied label/openFDA records; not FDA clearance or lab testing. For non-food consumer products and CPSC recalls use check_us_product_compliance.",
         "tags": [
           "gtin",
           "allergens",
@@ -35031,17 +35226,20 @@
                 "properties": {
                   "barcode": {
                     "type": "string",
-                    "pattern": "^(?!0+$)(?:[0-9]{8}|[0-9]{12,14})$"
+                    "pattern": "^(?!0+$)(?:[0-9]{8}|[0-9]{12,14})$",
+                    "description": "Packaged food GTIN / UPC / EAN barcode string for recall matching."
                   },
                   "lot": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 128
+                    "maxLength": 128,
+                    "description": "Warehouse batch or lot code printed on the food package."
                   },
                   "label_revision": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 128
+                    "maxLength": 128,
+                    "description": "Packaging label revision identifier used to reconcile formula/allergen updates."
                   },
                   "allergens": {
                     "type": "array",
@@ -35051,11 +35249,13 @@
                       "maxLength": 128,
                       "pattern": "^(?!(?:\\s*[A-Za-z]{2}:)?[\\s-]*$)"
                     },
-                    "maxItems": 40
+                    "maxItems": 40,
+                    "description": "Declared allergens present on the physical package label (e.g., milk, sesame, soy, peanuts)."
                   },
                   "listing": {
                     "type": "string",
-                    "maxLength": 4000
+                    "maxLength": 4000,
+                    "description": "Online product listing copy or ingredient text audited against physical package allergens."
                   },
                   "openfda": {
                     "anyOf": [
@@ -35105,7 +35305,8 @@
                       {
                         "type": "null"
                       }
-                    ]
+                    ],
+                    "description": "Optional openFDA food enforcement recall JSON/pages (up to 5 pages) for deterministic lot reconciliation."
                   }
                 },
                 "required": [
@@ -35547,7 +35748,7 @@
       "post": {
         "operationId": "music_catalog_split_audit",
         "summary": "Music recording identity and artist page audit",
-        "description": "Check release delivery by ISRC, track version and platform artist ID. Separate a possible second recording code from a remix, title-only candidate or duplicate delivery.",
+        "description": "Use before redelivering a track or Spotify/Apple Music artist remapping to reconcile ISRCs, track versions, DDEX receipts, and artist IDs. Supply release master metadata (ISRC, title, artist IDs) and platform listings or Spotify JSON. Returns artist-page mix-ups, split releases, and duplicate-delivery flags to protect streams and royalties. $0.05/call ($0 on errors). No audio fingerprinting or live DSP writes; metadata reconciliation only. For local store/POI deduplication use place_dedupe_increment.",
         "tags": [
           "isrc",
           "artist",
@@ -35765,7 +35966,8 @@
                       "version",
                       "artists"
                     ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "description": "Canonical master release metadata object (UPC, artist IDs, tracks with ISRCs and version tags)."
                   },
                   "listings": {
                     "type": "array",
@@ -35811,7 +36013,8 @@
                       "additionalProperties": false
                     },
                     "minItems": 1,
-                    "maxItems": 400
+                    "maxItems": 400,
+                    "description": "Platform storefront listings (e.g., Spotify JSON or Apple Music rows) observed live across DSPs."
                   }
                 },
                 "required": [
@@ -36294,7 +36497,7 @@
       "post": {
         "operationId": "outdoor_event_weather_guard",
         "summary": "Venue weather alert overlap",
-        "description": "Find the highest-priority overlap between an event and NWS alerts. Use a supplied snapshot or opt in to an official US point lookup. Missing coverage stays unknown.",
+        "description": "Use before opening gates or delaying a US outdoor concert, festival, or sports event to match NWS alert polygons and UGC county codes against admission, showtime, and curfew hours. Supply country (US), starts/ends ISO timestamps, time_zone, and UGC codes or NWS alerts. Returns alert overlaps per event phase and candidate delay windows within venue curfew. $0.04/call ($0 on errors). US NWS operational review aid only; not a life-safety clearance. For store opening hours and holidays use check_local_hours_holiday.",
         "tags": [
           "weather",
           "nws",
@@ -36489,7 +36692,8 @@
                   },
                   "country": {
                     "type": "string",
-                    "pattern": "^[A-Z]{2}$"
+                    "pattern": "^[A-Z]{2}$",
+                    "description": "Two-letter ISO country code for jurisdictional rules or weather feeds (e.g., US)."
                   },
                   "ugc": {
                     "type": "array",
@@ -36499,24 +36703,29 @@
                       "maxLength": 128
                     },
                     "maxItems": 15,
-                    "default": []
+                    "default": [],
+                    "description": "Array of US National Weather Service UGC county/zone codes (e.g., TXC453, TXZ192) covering the venue."
                   },
                   "starts": {
                     "type": "string",
-                    "format": "date-time"
+                    "format": "date-time",
+                    "description": "Event start timestamp in ISO-8601 format (with offset or evaluated under time_zone)."
                   },
                   "ends": {
                     "type": "string",
-                    "format": "date-time"
+                    "format": "date-time",
+                    "description": "Event end timestamp in ISO-8601 format."
                   },
                   "observed_at": {
                     "type": "string",
-                    "format": "date-time"
+                    "format": "date-time",
+                    "description": "ISO-8601 timestamp when the observation or alert snapshot was captured."
                   },
                   "time_zone": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 128
+                    "maxLength": 128,
+                    "description": "IANA time zone identifier for local schedule and DST evaluation (e.g., America/Chicago)."
                   },
                   "nws_alerts": {
                     "anyOf": [
@@ -36679,7 +36888,8 @@
                       {
                         "type": "null"
                       }
-                    ]
+                    ],
+                    "description": "Optional offline US NWS active alerts GeoJSON/array snapshot for deterministic evaluation."
                   },
                   "live_nws": {
                     "type": "boolean",

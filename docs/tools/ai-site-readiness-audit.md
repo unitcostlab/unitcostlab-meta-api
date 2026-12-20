@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/ai-site-readiness-audit`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/ai-site-readiness-audit` (`ai_site_readiness_audit`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/ai-site-readiness-audit` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/ai-site-readiness-audit` (`v1.6.1`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** DevSecOps, Mobile & RAG · **Domain:** Public website publishing  
 > **Target Audience:** Web publishers and SEO teams  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Audit root access and gate one HTTPS publication path across redirects, robots, headers, canonical, sitemap and optional rendered HTML. No indexing guarantee.
+Use when diagnosing why ChatGPT, Claude, or Perplexity cannot crawl a site by auditing HTTPS redirects, robots.txt (GPTBot/ClaudeBot), llms.txt, canonicals, sitemaps, and JSON-LD. Supply domain (plus live=true for public probes or an offline snapshot object). Returns prioritized crawler blockers, header/canonical conflicts, and structured-data fixes. $0.05/call ($0 on errors). Crawlability audit only; no indexing or ranking guarantee.
 
 **Tags:** `robots` `llms.txt` `json-ld` `rdap`
 
@@ -26,11 +26,11 @@ Audit root access and gate one HTTPS publication path across redirects, robots, 
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `domain` | string | **Yes** | maxLen: `253` | — |
-| `live` | boolean | No | default: `false` | — |
-| `snapshot` | object ({ dns_public, rdap, robots, llms, home, ... }) | No | — | Object with fields: `dns_public`, `rdap`, `robots`, `llms`, `home`, `sitemap`, `pages`. |
-| `publish` | object ({ bot, path, keep_blocked, require_rendered }) | No | — | One public HTTPS path. Check the access bot and any bots that must remain excluded at every hop. Attach same-host responses in snapshot.pages. |
-| `bots` | array<string> | No | default: `["GPTBot","OAI-SearchBot","Google-Extended"]`, minItems: `1`, maxItems: `10` | — |
+| `domain` | string | **Yes** | maxLen: `253` | Public HTTPS domain or host to audit (e.g., docs.example.com). |
+| `live` | boolean | No | default: `false` | Set true to perform live public HTTP/DNS checks; false evaluates supplied offline snapshots only. |
+| `snapshot` | object ({ dns_public, rdap, robots, llms, home, ... }) | No | — | Caller-supplied offline snapshot object to audit deterministically without live network requests. |
+| `publish` | object ({ bot, path, keep_blocked, require_rendered, commitment }) | No | — | One public HTTPS path. Check the access bot and any bots that must remain excluded at every hop. Attach same-host responses in snapshot.pages. |
+| `bots` | array<string> | No | default: `["GPTBot","OAI-SearchBot","Google-Extended"]`, minItems: `1`, maxItems: `10` | Optional list of AI crawler user-agents to evaluate against robots.txt (e.g., GPTBot, ClaudeBot, PerplexityBot). |
 
 ## Usage Examples
 

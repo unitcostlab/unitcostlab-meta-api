@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-oss-package-health-audit
-description: "npm & PyPI Package Security (OSV), License & Health Gate — Audit 1–10 direct npm or PyPI releases before installation. Check exact versions against OSV, SPDX license policy, deprecation, withdrawals, maintenance and OpenSSF Scorecard via deps.dev. Include candidate versions to find the nearest approved stable upgrade in this batch. Read resolved_version and next_action. Test compatibility before pinning. Set include_live_lookup=false for offline metadata. Excludes transitive dependencies. Use check_app_sdk_privacy_diff for mobile SDK privacy manifests. ($0.04/call, $0 on errors)."
+description: "npm & PyPI Package Security (OSV), License & Health Gate — Use before installing 1–10 direct npm or PyPI packages to screen OSV CVEs, SPDX copyleft licenses, deprecation/slopsquatting, and OpenSSF Scorecard via deps.dev. Supply packages array (ecosystem npm/pypi, name, exact version or candidate upgrades). Returns next_action, CVE/license blocks, and nearest approved stable upgrade. $0.04/call ($0 on errors). Direct packages only; excludes transitive dependency trees."
 homepage: https://api.unitcostlab.com/tools/oss-package-health-audit
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: devops-software
   pricing_usd: "0.04"
   mcp_url: https://api.unitcostlab.com/mcp/oss-package-health-audit
@@ -13,7 +13,7 @@ metadata:
 
 # npm & PyPI Package Security (OSV), License & Health Gate
 
-Audit 1–10 direct npm or PyPI releases before installation. Check exact versions against OSV, SPDX license policy, deprecation, withdrawals, maintenance and OpenSSF Scorecard via deps.dev. Include candidate versions to find the nearest approved stable upgrade in this batch. Read resolved_version and next_action. Test compatibility before pinning. Set include_live_lookup=false for offline metadata. Excludes transitive dependencies. Use check_app_sdk_privacy_diff for mobile SDK privacy manifests.
+Use before installing 1–10 direct npm or PyPI packages to screen OSV CVEs, SPDX copyleft licenses, deprecation/slopsquatting, and OpenSSF Scorecard via deps.dev. Supply packages array (ecosystem npm/pypi, name, exact version or candidate upgrades). Returns next_action, CVE/license blocks, and nearest approved stable upgrade. $0.04/call ($0 on errors). Direct packages only; excludes transitive dependency trees.
 
 - **Audience**: Coding agents, DevSecOps CI gates, engineering leads & legal reviewers
 - **Domain**: Software Supply Chain & Dependency Due Diligence

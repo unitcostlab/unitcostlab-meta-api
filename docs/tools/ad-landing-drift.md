@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/ad-landing-drift`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/ad-landing-drift` (`check_ad_landing_drift`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/ad-landing-drift` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/ad-landing-drift` (`v1.6.1`, `status: active`)  
 > **Price:** `6 credits` (`$0.06` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Compliance, HR & Ad QA · **Domain:** Paid Media QA & Ad-Policy Compliance  
 > **Target Audience:** Performance marketing agencies, DTC growth teams & ad-monitoring agents  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Decide whether to pause a paid ad, fix a claim, or verify missing evidence. Compare price and currency, discount conditions, coupon visibility, free-shipping minimums, expiry and stock against a public landing page or snapshot. Set target_sku for variants. Distinguishes JSON-LD vs visible copy conflicts and missing evidence from confirmed ad drift. Returns decision.action, priority_code and ranked fixes. A visible coupon is not a checkout test. For historical reference prices use check_promo_price_compliance.
+Use before scaling or pausing Meta, Google, TikTok, or LinkedIn paid ads to verify ad copy price, discount, coupon, free-shipping minimum, expiry, and stock against the landing page. Supply ad claims plus landing page URL or landing_snapshot (and optional target_sku). Returns decision.action (pause/fix/verify), priority_code, and ranked discrepancies to stop wasted spend. $0.06/call ($0 on errors). Visible coupon check is not a live checkout test.
 
 **Tags:** `ad-compliance` `ad-policy` `landing-page` `landing-page-qa` `meta-ads` `google-ads` `tiktok-ads` `wasted-ad-spend` `out-of-stock-check` `cro` `paid-media` `promo-audit`
 
@@ -31,7 +31,7 @@ Decide whether to pause a paid ad, fix a claim, or verify missing evidence. Comp
 | `target_market` | string | No | — | Advertised market, e.g. US or US-CA. Supply landing_market from the same capture to compare a local offer. |
 | `landing_market` | string | No | — | Market observed at the final URL. Never inferred from currency. |
 | `spoken_promos` | object ({ mentions, campaigns }) | No | — | Timestamped transcript codes and the authoritative campaign windows for this market and SKU. Dates are inclusive. |
-| `ad_platform` | enum (`meta`, `google`, `tiktok`, `linkedin`, `generic`) | No | default: `"generic"` | — |
+| `ad_platform` | enum (`meta`, `google`, `tiktok`, `linkedin`, `generic`) | No | default: `"generic"` | Ad network source: meta, google, tiktok, linkedin, or generic. |
 | `ad_headline` | string | **Yes** | minLen: `2`, maxLen: `300` | Ad headline or primary hook text. |
 | `ad_body` | string | No | maxLen: `2000` | Ad body copy / CTA text containing offer claims. |
 | `as_of_date` | string | No | format: `date` | Reference ISO date (YYYY-MM-DD) for checking expired promo dates. |
@@ -40,7 +40,7 @@ Decide whether to pause a paid ad, fix a claim, or verify missing evidence. Comp
 | `landing_url` | string | No | maxLen: `600`, format: `uri` | Public landing page URL (SSRF-guarded live fetch when landing_html/landing_text/landing_snapshot omitted). |
 | `landing_html` | string | No | minLen: `10`, maxLen: `120000` | Optional offline landing page HTML (extracts Product/Offer JSON-LD + visible text). |
 | `landing_text` | string | No | minLen: `10`, maxLen: `60000` | Optional offline landing page visible text. |
-| `landing_snapshot` | object ({ sku, variant_id, shop_id, shop_host, market, ... }) \| string | No | — | — |
+| `landing_snapshot` | object ({ sku, variant_id, shop_id, shop_host, market, ... }) \| string | No | — | Offline HTML, JSON-LD, or structured landing-page snapshot to compare without live fetching. |
 
 ## Usage Examples
 

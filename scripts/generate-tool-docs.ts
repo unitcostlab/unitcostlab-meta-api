@@ -8,9 +8,10 @@ import {
   type MatrixGroupId,
   type StudioToolCatalogEntry,
 } from '../src/core/catalog.js';
+import { compileMcpDescription } from '../src/core/discoverability.js';
 import { monitors } from '../src/monitors/registry.js';
 import { buildOpenApiSpec } from '../src/shells/monid-connector.js';
-import type { AppConfig } from '../src/config.js';
+import { loadConfig } from '../src/config.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -242,7 +243,7 @@ function renderSyncToolPage(
     '',
     `> **REST:** \`POST https://api.unitcostlab.com${tool.routePath}\`  `,
     `> **Dedicated Single-Tool MCP:** \`${singleMcpUrl}\` (\`${tool.mcpName}\`) · **Full 38-Tool Studio MCP:** \`https://api.unitcostlab.com/mcp\`  `,
-    `> **Official MCP Registry:** \`${registryName}\` (\`v1.6.0\`, \`status: active\`)  `,
+    `> **Official MCP Registry:** \`${registryName}\` (\`v1.6.1\`, \`status: active\`)  `,
     `> **Price:** \`${tool.creditsPerCall} credits\` (\`${formatPrice(tool.priceUsd)}\` per valid result; \`$0.00\` on \`400/401/402/413/429/503\` errors)  `,
     `> **Vertical:** ${groupLabel} · **Domain:** ${tool.domain}  `,
     `> **Target Audience:** ${tool.audience}  `,
@@ -250,7 +251,7 @@ function renderSyncToolPage(
     '',
     '## Overview',
     '',
-    tool.description,
+    compileMcpDescription(tool, 'single'),
     '',
     ...(tool.tags.length > 0 ? [`**Tags:** ${tool.tags.map((t: string) => `\`${t}\``).join(' ')}`, ''] : []),
     `## Supported Scenarios (${tool.scenarios.length} Built-In Presets)`,
@@ -439,7 +440,7 @@ function renderIndexPage(
   ];
 
   const sections: string[] = [
-    '# UnitCostLab Tool Catalog — All 44 Standalone Tool Pages (v1.6.0)',
+    '# UnitCostLab Tool Catalog — All 44 Standalone Tool Pages (v1.6.1)',
     '',
     '[← Back to Main README](../../README.md) · [Live Interactive Portal](https://api.unitcostlab.com/tools) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json) · [Glama MCP](https://glama.ai/mcp/connectors?query=namespace%3Acom.unitcostlab.api) · [Official MCP Registry (38 Servers)](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.unitcostlab.api)',
     '',
@@ -496,12 +497,7 @@ function main() {
   );
 
   // Build OpenAPI spec directly from source without starting HTTP server
-  const fakeConfig = {
-    publicBaseUrl: 'https://api.unitcostlab.com',
-    appVersion: '1.6.0',
-    x402Enabled: true,
-    x402Network: 'eip155:8453',
-  } as unknown as AppConfig;
+  const fakeConfig = loadConfig({ publicBaseUrl: 'https://api.unitcostlab.com' });
   const openApi = buildOpenApiSpec(fakeConfig) as {
     paths?: Record<
       string,

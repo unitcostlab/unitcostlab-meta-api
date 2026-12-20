@@ -13,7 +13,10 @@ import {
   UnitPriceNormalizeDecisionSchema,
 } from '../core/decision-schemas.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { ListToolsRequestSchema, type CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { getStudioToolCatalog } from '../core/catalog.js';
+import { compileMcpDescription, compileMcpInstructions } from '../core/discoverability.js';
+import { buildMonidConnectorManifest } from './monid-connector.js';
 import type { z } from 'zod';
 import { BudgetGuardError } from '../core/cost-guard.js';
 import { logEvent } from '../core/logger.js';
@@ -196,13 +199,27 @@ export function createStudioMcpServer(
   runtime: AppRuntime,
   options: CreateMcpServerOptions = {},
 ): McpServer {
-  const server = new McpServer({
-    name: options.serverName ?? 'agent-meta-api-studio',
-    version: '1.6.0',
-  });
-
   const channel = options.channel ?? 'open_dev';
   const enabledTools = options.enabledTools ?? parseEnabledToolsEnv(process.env.UNITCOSTLAB_ENABLED_TOOLS);
+  const catalog = getStudioToolCatalog(runtime.config);
+  const catalogByMcpName = new Map(catalog.map((entry) => [entry.mcpName, entry]));
+  const isSingleToolMode = enabledTools?.size === 1;
+  const singleToolName = isSingleToolMode ? [...enabledTools][0] : undefined;
+  const singleToolEntry = singleToolName ? catalogByMcpName.get(singleToolName) : undefined;
+  const descriptionMode: 'single' | 'studio' = isSingleToolMode ? 'single' : 'studio';
+
+  const server = new McpServer(
+    {
+      name: options.serverName ?? 'agent-meta-api-studio',
+      version: '1.6.0',
+    },
+    {
+      instructions: compileMcpInstructions(catalog, singleToolEntry),
+    },
+  );
+  const registered = new Map<string, {
+    title: string; description: string; openWorldHint: boolean;
+  }>();
 
   function registerStudioTool<TInput>(params: {
     name: string;
@@ -218,11 +235,18 @@ export function createStudioMcpServer(
     if (enabledTools && !enabledTools.has(params.name)) {
       return;
     }
+    const catalogEntry = catalogByMcpName.get(params.name);
+    const compiledDescription = catalogEntry
+      ? compileMcpDescription(catalogEntry, descriptionMode)
+      : params.description;
+    registered.set(params.name, {
+      title: params.title, description: compiledDescription, openWorldHint: params.openWorldHint,
+    });
     server.registerTool(
       params.name,
       {
         title: params.title,
-        description: params.description,
+        description: compiledDescription,
         inputSchema: params.shape,
         outputSchema: params.outputSchema,
         annotations: {
@@ -626,6 +650,27 @@ export function createStudioMcpServer(
       execute: input => product.execute(runtime, input),
     });
   }
+
+  // Publish the same enriched JSON Schema wire contracts as REST/OpenAPI
+  // while preserving full Zod validation on tools/call.
+  server.server.setRequestHandler(ListToolsRequestSchema, () => {
+    const manifest = buildMonidConnectorManifest(runtime.config) as {
+      endpoints: { id: string; input_schema: object; output_schema?: object }[];
+    };
+    const tools = manifest.endpoints.flatMap(({ id, input_schema, output_schema }) => {
+      const metadata = registered.get(id);
+      if (!metadata) return [];
+      return [{
+        name: id, title: metadata.title, description: metadata.description,
+        inputSchema: input_schema, ...(output_schema && { outputSchema: output_schema }),
+        annotations: {
+          readOnlyHint: true, destructiveHint: false, idempotentHint: true,
+          openWorldHint: metadata.openWorldHint,
+        },
+      }];
+    });
+    return { tools };
+  });
 
   return server;
 }

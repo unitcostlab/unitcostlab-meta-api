@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/app-sdk-privacy-diff`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/app-sdk-privacy-diff` (`check_app_sdk_privacy_diff`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/app-sdk-privacy-diff` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/app-sdk-privacy-diff` (`v1.6.1`, `status: active`)  
 > **Price:** `12 credits` (`$0.12` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** DevSecOps, Mobile & RAG · **Domain:** Mobile Release & App Store Privacy Compliance  
 > **Target Audience:** iOS/Android/Flutter/React Native CI pipelines & release managers  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Gate mobile app releases in CI/CD by diffing Podfile.lock, Package.resolved, Gradle, pubspec.lock, or package.json SDK changes against Apple PrivacyInfo.xcprivacy XML/JSON and Google Play Data Safety declarations. Use when preparing App Store or Play Store submissions for iOS, Android, Flutter, or React Native to catch missing Apple Required Reason API codes, unsigned mandatory SDKs, ATT conflicts, or undeclared data types. Returns BLOCK/REVIEW/PASS gate, missing reason codes, and store declaration deltas. To audit npm/PyPI server packages for CVEs and licenses, use audit_oss_package_health. Deterministic local diff; no binary upload.
+Use before App Store or Play Store releases to diff Podfile.lock, Package.resolved, Gradle, pubspec.lock, or package.json against Apple PrivacyInfo.xcprivacy and Play Data Safety. Supply lockfile text and optional PrivacyInfo.xcprivacy or Play Data Safety declarations. Returns BLOCK/REVIEW/PASS gate, missing Apple Required Reason API codes, ATT conflicts, and declaration deltas. $0.12/call ($0 on errors). Deterministic local manifest diff; no binary upload.
 
 **Tags:** `ios-privacy-manifest` `ios-app-store` `google-play-data-safety` `app-store-compliance` `mobile-cicd` `sdk-audit` `privacyinfo-xcprivacy` `podfile-lock` `gradle` `flutter` `react-native`
 
@@ -25,22 +25,23 @@ Gate mobile app releases in CI/CD by diffing Podfile.lock, Package.resolved, Gra
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `platform` | enum (`ios`, `android`, `cross_platform`) | No | default: `"cross_platform"` | — |
-| `as_of_date` | string | No | format: `date` | — |
+| `platform` | enum (`ios`, `android`, `cross_platform`) | No | default: `"cross_platform"` | Target mobile platform: ios, android, or cross_platform. |
+| `as_of_date` | string | No | format: `date` | Reference valuation or legal effective date in YYYY-MM-DD format (defaults to current UTC date). |
 | `include_source_links` | boolean | No | default: `false` | Include official Apple and Google policy links for the selected platforms. |
-| `lockfile_format` | enum (`auto`, `podfile_lock`, `package_resolved`, `gradle`, `pubspec_lock`, `package_json`) | No | default: `"auto"` | — |
+| `lockfile_format` | enum (`auto`, `podfile_lock`, `package_resolved`, `gradle`, `pubspec_lock`, `package_json`) | No | default: `"auto"` | Dependency lockfile format: auto, podfile_lock, package_resolved, gradle, pubspec_lock, or package_json. |
 | `old_sdks` | array<object ({ name, version, platform })> | No | maxItems: `500` | Previous shipped inventory. Use [] for a known empty baseline. |
 | `new_sdks` | array<object ({ name, version, platform })> | No | maxItems: `500` | Current release inventory. Supply this or new_lockfile_text. [] alone requires a nonempty baseline. |
 | `old_lockfile_text` | string | No | maxLen: `48000` | Previous complete release lockfile. Up to 500 distinct release identities per side. |
 | `new_lockfile_text` | string | No | maxLen: `48000` | Release lockfile, literal Gradle coordinates or package.json. Exclude secrets and private URLs. |
 | `ios_submission` | enum (`new_app`, `update`) | No | — | Apple submission scope. An update needs an old inventory to identify additions. |
+| `ios_release_files` | array<object ({ path, text })> | No | minItems: `1`, maxItems: `96` | One redacted release file map. Include *.xcarchive plist JSON and original PrivacyInfo.xcprivacy, Build/<target>.SwiftFileList and Swift files, Signing/<name>.xcframework.log, Previous/ and Session/{att.jsonl,trace.har}. No binaries. |
 | `ios_archive` | object ({ observed_on, info_plist, entitlements, user_defaults_source }) | No | — | Plutil JSON for the current archive. Bind runtime bundle_id and build, and each SDK version and build, to the same archive. |
 | `ios_sdk_evidence` | array<object ({ name, version, old_version, build, signature_log, ... })> | No | maxItems: `80` | Bundle-specific facts. Never use the app manifest to satisfy a dependency’s obligations. |
 | `ios_privacy_manifest` | object ({ declared_required_reason_apis, declared_tracking, declared_collected_data_types }) | No | — | App-only summary. Do not combine with ios_privacy_manifest_text. |
 | `ios_privacy_manifest_text` | string | No | minLen: `1`, maxLen: `16000` | App-only PrivacyInfo.xcprivacy, Apple XML plist or plutil -convert json output. |
 | `old_ios_privacy_manifest_text` | string | No | minLen: `1`, maxLen: `16000` | Previous app plist to detect changes to purposes, linking, tracking and API reasons. |
 | `ios_required_reason_apis_used` | array<string> | No | maxItems: `40` | Observed NSPrivacyAccessedAPICategory… values from the app executable, excluding SDKs. [] means checked, none found. |
-| `ios_tracking` | object ({ bundle_id, build, har_text, att_authorized_at, tracks_users, ... }) | No | — | Release behavior on iOS 14.5+. SDK presence alone is never evidence of tracking. |
+| `ios_tracking` | object ({ bundle_id, build, har_text, att_authorized_at, att_events_jsonl, ... }) | No | — | Release behavior on iOS 14.5+. SDK presence alone is never evidence of tracking. |
 | `current_apple_app_privacy` | array<string> | No | maxItems: `80` | Current App Store Connect labels. [] means reviewed and none declared. |
 | `current_google_play_data_safety` | array<string> | No | maxItems: `80` | Current Play labels. [] means reviewed and none declared. |
 | `verified_apple_data_types` | array<string> | No | maxItems: `80` | Reviewed reportable Apple data labels including third parties, after exceptions. [] means verified none. |

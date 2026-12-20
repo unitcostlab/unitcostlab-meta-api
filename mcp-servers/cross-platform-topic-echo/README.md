@@ -1,6 +1,6 @@
 # UnitCostLab — Cross-Platform Topic Echo & Independent Signal Check (Remote MCP Server)
 
-Prioritize topics for research across platforms. Excludes reposts and confirmed cross-posting authors. Check independent repetition across UTC dates, require known authors or see how many additional observations are needed. Offline by default. Optional live_social_query for Monid Reddit, YouTube and TikTok or host-authorized sources, live_reddit_query for authorized Reddit. Mentions do not establish sentiment, sales or purchase intent.
+Use when checking if a trend is genuinely echoing across Reddit, YouTube, TikTok, or X instead of duplicate reposts by the same author/affiliate. Supply multi-platform post items (platform, author, timestamp, text) or optional live query. Returns deduplicated topic groups, independent UTC-day echo counts, and needed observations. $0.04/call ($0 on errors). Mentions do not prove sentiment or sales; offline by default.
 
 - **MCP Tool Name**: `analyze_cross_platform_topics`
 - **Remote Streamable HTTP MCP Endpoint**: `https://api.unitcostlab.com/mcp/cross-platform-topic-echo`
@@ -8,7 +8,7 @@ Prioritize topics for research across platforms. Excludes reposts and confirmed 
 - **OpenAPI 3.1 Spec**: `https://api.unitcostlab.com/openapi/cross-platform-topic-echo.json`
 - **OAuth 2.1 Discovery (RFC 9728)**: `https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/cross-platform-topic-echo`
 - **Category**: Market, Pricing & Content Intel (`Content Research & Social Listening`)
-- **Pricing**: $0.04 / call (4 credits) — prepaid API key or pay-per-call Base USDC via x402 (`eip155:8453`).
+- **Pricing**: $0.04 / call (4 credits) — prepaid API key or pay-per-call Base USDC via x402 (`eip155:8453`); strictly `$0.00` on `400/401/402/409/413/429/503` errors.
 
 ## Quick Connect (Claude Desktop / Cursor / Cline / Windsurf)
 
@@ -27,9 +27,24 @@ Prioritize topics for research across platforms. Excludes reposts and confirmed 
 
 Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE S256) directly from Claude Connectors / ChatGPT Apps.
 
+## Input Parameters
+
+- `research_plan` — Offline allocation for a next research batch. Requires an authorized 2–31 day UTC window, opaque author and source identifiers. Rates and budget in the same currency minor units.
+- `response_detail` — Auto keeps large batches under 12 KiB using sample indexes and, if needed, compact_topics. Full retains the expanded topics array.
+- `anchor_terms` — Optional product/category anchor terms; when provided, only items mentioning at least one anchor count.
+- `topics` — Candidate topics with alias/synonym arrays. If omitted, recurring multi-platform keywords are auto-discovered.
+- `min_platforms_for_echo` — Minimum number of distinct platforms required to classify a topic as a confirmed cross-platform echo.
+- `min_items_per_platform` — Required independent matches on each qualifying platform. Set to 2 or more to require repetition.
+- `require_known_authors` — Count only records with an author key after deduplication. Use anonymous keys, never personal details.
+- `min_distinct_days_per_platform` — Distinct UTC dates per platform. One vote per author. Research plans match authors to shared days. Other checks use first matching dates.
+- `window` — Inclusive UTC publication dates. Missing or ambiguous timestamps are excluded and counted separately.
+- `items` — Post array or authorized de-identified CSV/TSV. Author ID is platform-local. Author Key links sources across platforms. Supports Network, Post ID, Date or created_utc, Country, Title or Text, Original ID or Media SHA256. Indexes start at the first data record.
+- `live_social_query` — Opt in to the configured sample, e.g. Monid SFT Reddit, YouTube and TikTok or up to three host-authorized sources. Only this query is sent. Up to 10 posts per source.
+- `live_reddit_query` — Reddit-only search. Requires host-authorized access. No automatic fallback to other sources.
+
 ## Get an API Key
 
-- Instant prepaid keys (Starter $9 / Growth $29 / Scale $99, zero monthly fee): https://api.unitcostlab.com/docs
+- Instant prepaid keys (Starter $10 / Growth $49 / Scale $199, zero monthly fee): https://api.unitcostlab.com/pricing
 - Autonomous pay-per-call with Base USDC via x402 (`402 Payment Required` -> `PAYMENT-SIGNATURE`).
 
 ## Sample Request (REST)
@@ -45,5 +60,6 @@ curl -X POST https://api.unitcostlab.com/v1/cross-platform-topic-echo \
 
 - Documentation & Playground: https://api.unitcostlab.com/docs
 - Tool Overview: https://api.unitcostlab.com/tools/cross-platform-topic-echo
+- Standalone Doc Page: https://github.com/unitcostlab/unitcostlab-meta-api/blob/main/docs/tools/cross-platform-topic-echo.md
 - Main Repository: https://github.com/unitcostlab/unitcostlab-meta-api
 - Agent Skill (`SKILL.md`): https://github.com/unitcostlab/unitcostlab-meta-api/tree/main/skills/unitcostlab-cross-platform-topic-echo

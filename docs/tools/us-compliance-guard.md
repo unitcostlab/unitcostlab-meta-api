@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/us-compliance-guard`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/us-compliance-guard` (`check_us_product_compliance`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/us-compliance-guard` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/us-compliance-guard` (`v1.6.1`, `status: active`)  
 > **Price:** `12 credits` (`$0.12` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Compliance, HR & Ad QA · **Domain:** Product Safety & Marketplace Compliance  
 > **Target Audience:** Catalog QA pipelines, compliance teams & listing agents  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Screen US consumer product imports and Amazon/DTC listing copy for CPSC, EPA FIFRA, FDA, FTC, UL/FCC, and California Prop 65 compliance gaps before shipping or publishing. Use when checking CPC/GCC triggers, CPSC eFiling/ACE PGA readiness (July 8, 2026 standard; Jan 8, 2027 FTZ), material-change retesting, live CPSC recalls by GTIN/brand/model/lot, or risky listing claims ("FDA approved", "kills germs", "Made in USA"). Returns prioritized release actions and evidence gaps. To authenticate a supplier UL/FCC/FDA 510(k)/CPSC lab certificate document, use verify_product_cert_and_lab. Screening only; not legal clearance.
+Use before launching US consumer goods on Amazon, Shopify, or TikTok Shop to screen CPSC eFiling 2026, CPC/GCC, EPA/FDA/FTC/Prop 65 claims, and recalls. Supply product_description (plus optional brand, model, UPC, or listing copy). Returns release actions, mandatory certificate triggers, risky claim flags, and live CPSC recall matches. $0.12/call ($0 on errors). Screening only; not legal clearance or certificate authentication.
 
 **Tags:** `us-compliance` `cpsc-efiling` `amazon-compliance` `marketplace-compliance` `listing-linter` `epa-fifra` `fda-claims` `ftc-made-in-usa` `prop-65` `cpc-certificate` `cpsc-recalls` `ecommerce-sourcing`
 
@@ -26,23 +26,23 @@ Screen US consumer product imports and Amazon/DTC listing copy for CPSC, EPA FIF
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `change_documents` | object ({ previous_cpc, order, report, cpc, registry }) | No | — | Compare a children’s product factory change using one redacted Label: value per line. Dates YYYY-MM-DD, clauses separated by semicolons. Include Product ID and Certifier ID on the new CPC for reference filing. No personal data. |
+| `change_documents` | object ({ previous_cpc, order, report, lab_accreditation, cpc, ... }) | No | — | Compare a children’s product factory change from redacted fields, CSV/TSV or one table. Dates YYYY-MM-DD, clauses separated by semicolons. Include Product ID and Certifier ID on the new CPC for reference filing. Directory scope is dated, not historical approval. No personal data. |
 | `recall_watch` | object ({ notice_ref, listings }) | No | — | Compare seller listings to the caller-provided recall brand, model and lot_code on this request. Does not verify the notice. |
-| `product_description` | string | **Yes** | minLen: `5`, maxLen: `400` | — |
+| `product_description` | string | **Yes** | minLen: `5`, maxLen: `400` | Product title, description, or US listing copy to screen for safety rules and restricted claims. |
 | `hts_code` | string | No | — | Optional 6/8/10-digit USITC HTSUS code. |
 | `upc` | string | No | — | 8-14 digit GTIN/UPC string preserving leading zeros. |
-| `brand` | string | No | minLen: `1`, maxLen: `80` | — |
-| `model` | string | No | minLen: `1`, maxLen: `80` | — |
+| `brand` | string | No | minLen: `1`, maxLen: `80` | Brand name used for CPSC SaferProducts recall matching. |
+| `model` | string | No | minLen: `1`, maxLen: `80` | Product model or SKU identifier for targeted recall matching. |
 | `lot_code` | string | No | minLen: `2`, maxLen: `60` | Product lot or batch. Compared locally only. Never supply customer or contact data. |
 | `material_change` | enum (`component_only`, `component_scope_unknown`, `product_design`, `production_process`, `manufacturer`) | No | — | Change after certification that may affect compliance. component_only requires evidence that the effect is isolated. |
 | `change_evidence` | array<enum (`scope_review`, `prior_reports`, `accepted_lab_retest`, `replacement_cpc`, `current_registry_version`)> | No | default: `[]`, maxItems: `5` | Names of evidence held for the current revision. No files or personal details. |
-| `target_audience` | enum (`general`, `children_under_12`, `adult_collectible_14plus`) | No | default: `"general"` | — |
-| `material_flags` | array<enum (`steel`, `aluminum`, `lithium_battery`, `button_battery`, `wireless_rf`, `food_contact`, ...)> | No | default: `[]`, maxItems: `9` | — |
-| `sales_channel` | enum (`amazon_us`, `shopify_us`, `tiktok_shop_us`, `general_import`) | No | default: `"amazon_us"` | — |
-| `include_cpsc_recalls` | boolean | No | default: `true` | — |
+| `target_audience` | enum (`general`, `children_under_12`, `adult_collectible_14plus`) | No | default: `"general"` | Intended buyer segment: general, children_under_12 (triggers CPSC CPC), or adult_collectible_14plus. |
+| `material_flags` | array<enum (`steel`, `aluminum`, `lithium_battery`, `button_battery`, `wireless_rf`, `food_contact`, ...)> | No | default: `[]`, maxItems: `9` | Material/composition flags triggering extra duties, safety testing, or compliance rules (e.g., lithium_battery, textile, wood). |
+| `sales_channel` | enum (`amazon_us`, `shopify_us`, `tiktok_shop_us`, `general_import`) | No | default: `"amazon_us"` | Target US channel: amazon_us, shopify_us, tiktok_shop_us, or general_import. |
+| `include_cpsc_recalls` | boolean | No | default: `true` | Set true to query live CPSC SaferProducts recalls alongside deterministic rule screening. |
 | `entry_date` | string | No | format: `date` | US consumption entry or withdrawal date. Defaults to current UTC date. |
-| `entry_route` | enum (`standard`, `ftz_withdrawal`, `international_mail`, `domestic`) | No | — | — |
-| `pga_mode` | enum (`full`, `reference`) | No | default: `"full"` | — |
+| `entry_route` | enum (`standard`, `ftz_withdrawal`, `international_mail`, `domestic`) | No | — | US customs entry pathway controlling CPSC eFiling effective dates: standard, ftz_withdrawal, international_mail, or domestic. |
+| `pga_mode` | enum (`full`, `reference`) | No | default: `"full"` | CPSC ACE PGA message set mode: full or reference. |
 | `pga_fields` | array<enum (`product_id`, `citation_codes`, `manufacture_date`, `manufacture_place`, `test_date`, `testing_lab`, ...)> | No | default: `[]`, maxItems: `7` | Field names already prepared. Do not submit actual contact information. |
 | `listing_title` | string | No | minLen: `1`, maxLen: `300` | Optional Amazon/TikTok/Shopify listing title to lint for EPA FIFRA, FDA disease/approved, UL/FCC/Made-in-USA claim violations. |
 | `bullet_points` | array<string> | No | maxItems: `10` | Optional listing bullet points to scan for prohibited claims & adult-collectible toy-keyword leaks. |

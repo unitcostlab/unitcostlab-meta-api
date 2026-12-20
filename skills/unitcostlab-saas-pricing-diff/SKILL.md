@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-saas-pricing-diff
-description: "SaaS Pricing Hike, Per-Seat Shift & Shrinkflation Detector — Check SaaS renewals at the same seats, cycle and monthly usage. Compare USD plans, HTML/text or pricing pages for rate changes, flat-to-seat shifts, quota cuts, paywalls and removed tiers. Confirm graduated, per-block or prorated overages to reconcile an invoice. Get the annual delta, discount or seat and usage limits to keep the budget. Reuse compact_current_snapshot as baseline.plans. For Shopify catalogs use diff_shopify_catalog. For physical packs use normalize_unit_prices. ($0.05/call, $0 on errors)."
+description: "SaaS Pricing Hike, Per-Seat Shift & Shrinkflation Detector — Use before renewing a B2B SaaS contract or checking vendor pricing changes to quantify annual renewal delta, flat-to-seat shifts, quota cuts, paywalls, and overages. Supply baseline and current USD plans/HTML plus your seats, billing cycle, and monthly usage. Returns annual renewal cost delta, discount % needed to stay on budget, and tier alerts. $0.05/call ($0 on errors). Models USD plans from supplied snapshots or public pages; confirm custom MSAs separately."
 homepage: https://api.unitcostlab.com/tools/saas-pricing-diff
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: ecommerce-intel
   pricing_usd: "0.05"
   mcp_url: https://api.unitcostlab.com/mcp/saas-pricing-diff
@@ -13,7 +13,7 @@ metadata:
 
 # SaaS Pricing Hike, Per-Seat Shift & Shrinkflation Detector
 
-Check SaaS renewals at the same seats, cycle and monthly usage. Compare USD plans, HTML/text or pricing pages for rate changes, flat-to-seat shifts, quota cuts, paywalls and removed tiers. Confirm graduated, per-block or prorated overages to reconcile an invoice. Get the annual delta, discount or seat and usage limits to keep the budget. Reuse compact_current_snapshot as baseline.plans. For Shopify catalogs use diff_shopify_catalog. For physical packs use normalize_unit_prices.
+Use before renewing a B2B SaaS contract or checking vendor pricing changes to quantify annual renewal delta, flat-to-seat shifts, quota cuts, paywalls, and overages. Supply baseline and current USD plans/HTML plus your seats, billing cycle, and monthly usage. Returns annual renewal cost delta, discount % needed to stay on budget, and tier alerts. $0.05/call ($0 on errors). Models USD plans from supplied snapshots or public pages; confirm custom MSAs separately.
 
 - **Audience**: FinOps monitors, B2B buyers, SaaS analysts & competitive tracking agents
 - **Domain**: SaaS FinOps & Competitive Pricing Intelligence

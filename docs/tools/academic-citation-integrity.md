@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/academic-citation-integrity`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/academic-citation-integrity` (`academic_citation_integrity`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/academic-citation-integrity` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/academic-citation-integrity` (`v1.6.1`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** DevSecOps, Mobile & RAG · **Domain:** Research integrity  
 > **Target Audience:** Review authors, editors and reference managers  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Audit DOI withdrawals, notices and study overlap. Submit works as DOI rows or JATS proof files. Read press_gate for the exact print handoff deadline and publication for individual holds. Live checks accept up to ten DOIs.
+Use before journal submission or press handoff to audit academic DOIs or JATS proofs against Crossref/OpenAlex/Europe PMC for retractions, errata, and preprint/trial overlap. Supply works (up to 10 live DOIs or JATS proof rows) and optional registry_records. Returns press_gate holds and per-DOI retraction/lineage alerts to prevent citing retracted papers. $0.05/call ($0 on errors). Live lookup accepts up to 10 DOIs; citation audit only, not peer review.
 
 **Tags:** `doi` `retraction` `NCT` `preprint` `citation`
 
@@ -27,10 +27,10 @@ Audit DOI withdrawals, notices and study overlap. Submit works as DOI rows or JA
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `works` | array<object ({ doi, version_of, trial_id, endpoint })> \| object ({ jats_xml, proof_at, lock_at, previous_jats_xml, previous_proof_at }) | **Yes** | — | — |
-| `registry_records` | array<object ({ doi, source, signal, observed_on })> | No | default: `[]`, maxItems: `400` | List of items containing: `doi`, `source`, `signal`, `observed_on`. |
+| `works` | array<object ({ doi, version_of, trial_id, endpoint })> \| object ({ jats_xml, proof_at, lock_at, previous_jats_xml, previous_proof_at }) | **Yes** | — | Array of academic DOI rows or JATS XML proof excerpts to audit for retractions and lineage overlap. |
+| `registry_records` | array<object ({ doi, source, signal, observed_on })> | No | default: `[]`, maxItems: `400` | Optional offline Crossref, OpenAlex, Europe PMC, or clinical-trial registry records for deterministic checks. |
 | `registry_snapshot` | object ({ observed_on, crossref, openalex, europepmc }) | No | — | Replay registry response bodies captured on one UTC day. Seven-day editorial recheck window. |
-| `live` | boolean | No | default: `false` | Send up to ten distinct DOIs to Crossref and Europe PMC. A single DOI also checks OpenAlex and up to two linked Crossref records. |
+| `live` | boolean | No | default: `false` | Send up to ten distinct DOIs to Crossref and Europe PMC. A single DOI also checks OpenAlex and up to two linked records. A quoted JATS replacement may request one full Crossref record. |
 
 ## Usage Examples
 

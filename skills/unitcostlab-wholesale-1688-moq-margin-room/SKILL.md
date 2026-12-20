@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-wholesale-1688-moq-margin-room
-description: "1688 MOQ, Purchase Ceiling & Break-Even Sell-Through — Choose a same-SKU order under a landed cash budget and sales cap. Read decision.action, target units and break-even sales after freight, losses, commissions and returns. US quotes use the reverse FOB engine. Supply import costs for other markets. ($0.08/call, $0 on errors)."
+description: "1688 MOQ, Purchase Ceiling & Break-Even Sell-Through — Use before ordering from 1688 or AliExpress under a fixed cash budget to pick the safest CNY/USD MOQ tier after TikTok Shop/Shopee/Amazon fees, creator cuts, freight, and returns. Supply MOQ tiers, retail price, channel fees, FX rate, and cash budget cap. Returns decision.action, optimal MOQ tier, purchase ceiling, and break-even sell-through units. $0.08/call ($0 on errors). Offline quote math only; supply import duties for non-US markets."
 homepage: https://api.unitcostlab.com/tools/wholesale-1688-moq-margin-room
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: trade-sourcing
   pricing_usd: "0.08"
   mcp_url: https://api.unitcostlab.com/mcp/wholesale-1688-moq-margin-room
@@ -13,7 +13,7 @@ metadata:
 
 # 1688 MOQ, Purchase Ceiling & Break-Even Sell-Through
 
-Choose a same-SKU order under a landed cash budget and sales cap. Read decision.action, target units and break-even sales after freight, losses, commissions and returns. US quotes use the reverse FOB engine. Supply import costs for other markets.
+Use before ordering from 1688 or AliExpress under a fixed cash budget to pick the safest CNY/USD MOQ tier after TikTok Shop/Shopee/Amazon fees, creator cuts, freight, and returns. Supply MOQ tiers, retail price, channel fees, FX rate, and cash budget cap. Returns decision.action, optimal MOQ tier, purchase ceiling, and break-even sell-through units. $0.08/call ($0 on errors). Offline quote math only; supply import duties for non-US markets.
 
 - **Audience**: Wholesale buyers and marketplace operators
 - **Domain**: Cross-border sourcing

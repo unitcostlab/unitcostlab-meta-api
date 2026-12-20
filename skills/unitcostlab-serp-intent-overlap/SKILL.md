@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-serp-intent-overlap
-description: "SERP Intent Overlap & Keyword Merge vs. Split Clustering API — Plan pages for 2–15 SEO queries. Compare exact URL and host overlap, top results, matched ranking depth and a second sample. Every pair must agree to share a page. Add site_domain and optional search_performance page clicks to flag conflicting targets before consolidating. Inspect decision.action and held_keywords. Offline unless web_check requests a second source for 2–4 queries. ($0.04/call, $0 on errors)."
+description: "SERP Intent Overlap & Keyword Merge vs. Split Clustering API — Use when planning SEO pages for 2–15 keywords by comparing SERP URL/host overlap to decide merge-vs-split architecture and avoid cannibalization. Supply 2–15 keyword SERP result lists (plus optional site_domain and page clicks). Returns decision.action, validated page clusters, and held_keywords flagging conflicting rankings. $0.04/call ($0 on errors). Offline deterministic clustering unless web_check requests 2–4 queries."
 homepage: https://api.unitcostlab.com/tools/serp-intent-overlap
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: ecommerce-intel
   pricing_usd: "0.04"
   mcp_url: https://api.unitcostlab.com/mcp/serp-intent-overlap
@@ -13,7 +13,7 @@ metadata:
 
 # SERP Intent Overlap & Keyword Merge vs. Split Clustering API
 
-Plan pages for 2–15 SEO queries. Compare exact URL and host overlap, top results, matched ranking depth and a second sample. Every pair must agree to share a page. Add site_domain and optional search_performance page clicks to flag conflicting targets before consolidating. Inspect decision.action and held_keywords. Offline unless web_check requests a second source for 2–4 queries.
+Use when planning SEO pages for 2–15 keywords by comparing SERP URL/host overlap to decide merge-vs-split architecture and avoid cannibalization. Supply 2–15 keyword SERP result lists (plus optional site_domain and page clicks). Returns decision.action, validated page clusters, and held_keywords flagging conflicting rankings. $0.04/call ($0 on errors). Offline deterministic clustering unless web_check requests 2–4 queries.
 
 - **Audience**: SEO platforms, programmatic content pipelines & growth marketing agents
 - **Domain**: SEO Architecture & Content Operations

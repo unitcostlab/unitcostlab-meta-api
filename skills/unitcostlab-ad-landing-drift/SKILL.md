@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-ad-landing-drift
-description: "Paid Ad Copy vs. Landing Page Price, Stock & Promo Auditor — Decide whether to pause a paid ad, fix a claim, or verify missing evidence. Compare price and currency, discount conditions, coupon visibility, free-shipping minimums, expiry and stock against a public landing page or snapshot. Set target_sku for variants. Distinguishes JSON-LD vs visible copy conflicts and missing evidence from confirmed ad drift. Returns decision.action, priority_code and ranked fixes. A visible coupon is not a checkout test. For historical reference prices use check_promo_price_compliance. ($0.06/call, $0 on errors)."
+description: "Paid Ad Copy vs. Landing Page Price, Stock & Promo Auditor — Use before scaling or pausing Meta, Google, TikTok, or LinkedIn paid ads to verify ad copy price, discount, coupon, free-shipping minimum, expiry, and stock against the landing page. Supply ad claims plus landing page URL or landing_snapshot (and optional target_sku). Returns decision.action (pause/fix/verify), priority_code, and ranked discrepancies to stop wasted spend. $0.06/call ($0 on errors). Visible coupon check is not a live checkout test."
 homepage: https://api.unitcostlab.com/tools/ad-landing-drift
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: compliance-legal
   pricing_usd: "0.06"
   mcp_url: https://api.unitcostlab.com/mcp/ad-landing-drift
@@ -13,7 +13,7 @@ metadata:
 
 # Paid Ad Copy vs. Landing Page Price, Stock & Promo Auditor
 
-Decide whether to pause a paid ad, fix a claim, or verify missing evidence. Compare price and currency, discount conditions, coupon visibility, free-shipping minimums, expiry and stock against a public landing page or snapshot. Set target_sku for variants. Distinguishes JSON-LD vs visible copy conflicts and missing evidence from confirmed ad drift. Returns decision.action, priority_code and ranked fixes. A visible coupon is not a checkout test. For historical reference prices use check_promo_price_compliance.
+Use before scaling or pausing Meta, Google, TikTok, or LinkedIn paid ads to verify ad copy price, discount, coupon, free-shipping minimum, expiry, and stock against the landing page. Supply ad claims plus landing page URL or landing_snapshot (and optional target_sku). Returns decision.action (pause/fix/verify), priority_code, and ranked discrepancies to stop wasted spend. $0.06/call ($0 on errors). Visible coupon check is not a live checkout test.
 
 - **Audience**: Performance marketing agencies, DTC growth teams & ad-monitoring agents
 - **Domain**: Paid Media QA & Ad-Policy Compliance

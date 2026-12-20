@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-us-job-posting-compliance
-description: "US Pay Transparency & ATS-to-Job-Board Salary Compliance Gate — Audit US job postings against 18 state/local pay-transparency laws (CA, CO, NY, WA, IL, MA, MD, NJ, MN, VT, DE eff. 2027-09-26, CT/NV/RI stages) and detect salary-range drift between your ATS and syndicated boards. Use when employers or HR/ATS agents validate Greenhouse pay_input_ranges, Ashby salary components, benefits/deadline disclosures, or board copy before publishing. Returns BLOCK/REVIEW/PASS release gate, exact field paths, and statutory citations. To verify whether a third-party job listing is live on a company’s official ATS or hides remote geo limits, use verify_job_board_listing. No URL fetching or legal certification. ($0.12/call, $0 on errors)."
+description: "US Pay Transparency & ATS-to-Job-Board Salary Compliance Gate — Use before publishing US ATS/Greenhouse/Ashby job posts to audit 18 state/local pay-transparency laws (CA, CO, NY, WA, IL, MA, MD, NJ, MN, VT, DE) and board salary drift. Supply job_title and source_job payload (locations, pay range, benefits, remote scope). Returns BLOCK/REVIEW/PASS gate, exact field diffs, and statutory citations to avoid fines. $0.12/call ($0 on errors). No live URL fetching or legal certification."
 homepage: https://api.unitcostlab.com/tools/us-job-posting-compliance
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: compliance-legal
   pricing_usd: "0.12"
   mcp_url: https://api.unitcostlab.com/mcp/us-job-posting-compliance
@@ -13,7 +13,7 @@ metadata:
 
 # US Pay Transparency & ATS-to-Job-Board Salary Compliance Gate
 
-Audit US job postings against 18 state/local pay-transparency laws (CA, CO, NY, WA, IL, MA, MD, NJ, MN, VT, DE eff. 2027-09-26, CT/NV/RI stages) and detect salary-range drift between your ATS and syndicated boards. Use when employers or HR/ATS agents validate Greenhouse pay_input_ranges, Ashby salary components, benefits/deadline disclosures, or board copy before publishing. Returns BLOCK/REVIEW/PASS release gate, exact field paths, and statutory citations. To verify whether a third-party job listing is live on a company’s official ATS or hides remote geo limits, use verify_job_board_listing. No URL fetching or legal certification.
+Use before publishing US ATS/Greenhouse/Ashby job posts to audit 18 state/local pay-transparency laws (CA, CO, NY, WA, IL, MA, MD, NJ, MN, VT, DE) and board salary drift. Supply job_title and source_job payload (locations, pay range, benefits, remote scope). Returns BLOCK/REVIEW/PASS gate, exact field diffs, and statutory citations to avoid fines. $0.12/call ($0 on errors). No live URL fetching or legal certification.
 
 - **Audience**: ATS workflows, HR ops teams & multi-state job-board syndication agents
 - **Domain**: HR & Recruiting Compliance

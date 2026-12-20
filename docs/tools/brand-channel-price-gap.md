@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/brand-channel-price-gap`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/brand-channel-price-gap` (`brand_channel_price_gap`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/brand-channel-price-gap` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/brand-channel-price-gap` (`v1.6.1`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** Channel pricing  
 > **Target Audience:** Brand managers and fulfillment operators  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Compare public checkout totals for a matching SKU and pack. Undated offers are estimates. Use order and needed_by for whole-cart or split purchases from dated draft orders and delivery promises. Read decision.action and execution.quote_rows.
+Use when comparing delivered checkout totals (price, shipping, tax, stock, delivery date) for the same SKU across a brand DTC site and retail channels for single or split orders. Supply brand offer and channels offers (or dated draft order with needed_by date). Returns decision.action and execution.quote_rows showing the cheapest compliant single or split checkout. $0.05/call ($0 on errors). Undated offers are estimates only; no live checkout.
 
 **Tags:** `shopify` `pricing` `availability`
 
@@ -28,10 +28,11 @@ Compare public checkout totals for a matching SKU and pack. Undated offers are e
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `brand` | object ({ seller, variant, pack, postcode, currency, ... }) | No | — | Object with fields: `seller`, `variant`, `pack`, `postcode`, `currency`, `checkout`, `shipping`, `member_only`, `status`, `delivery_day`, `compatible`, `captured_at`, `expires_at`, `quote_id`. |
-| `channels` | array<object ({ seller, variant, pack, postcode, currency, ... })> | No | minItems: `1`, maxItems: `200` | List of items containing: `seller`, `variant`, `pack`, `postcode`, `currency`, `checkout`, `shipping`, `member_only`. |
-| `needed_by` | string | No | format: `date` | — |
-| `as_of` | string | No | format: `date-time` | UTC instant for replay. Defaults to now. Dated comparisons require capture and expiry on every eligible quote. |
+| `brand` | object ({ seller, variant, pack, postcode, currency, ... }) | No | — | Brand DTC storefront offer object (SKU, unit price, shipping, tax, stock, delivery date). |
+| `channels` | array<object ({ seller, variant, pack, postcode, currency, ... })> | No | minItems: `1`, maxItems: `200` | Array of competing retail channel offers for the same SKU and pack size. |
+| `needed_by` | string | No | format: `date` | Target delivery deadline in YYYY-MM-DD format used to disqualify slow shipping options. |
+| `as_of` | string | No | format: `date-time` | Replay instant, default now. Dated quotes require capture and expiry. The offset does not set the destination zone. |
+| `delivery_time_zone` | string | No | minLen: `1`, maxLen: `64` | IANA destination zone for calendar days. JP defaults to Asia/Tokyo. Omit elsewhere only for unambiguous dates. |
 | `order` | object ({ sku, pack, quantity, country_code, postcode, ... }) | No | — | Instead of brand and channels, send redacted draft orders with needed_by. Quantity is packs. Budget excludes the API fee. |
 
 ## Usage Examples

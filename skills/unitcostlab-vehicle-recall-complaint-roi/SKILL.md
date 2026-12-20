@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-vehicle-recall-complaint-roi
-description: "Vehicle campaigns, complaint timing and EV payback — Check model-year recalls and complaint timing. Reconcile supplied VIN and repair documents before estimating a conditional bid from independent quotes and ownership energy savings. ($0.06/call, $0 on errors)."
+description: "Vehicle campaigns, complaint timing and EV payback — Use before bidding on a used car or EV/hybrid to audit dealer CSV/TSV sheets, vPIC VIN repair evidence, NHTSA safety recalls, pre-recall complaints, and fuel-savings payback. Supply as_of date plus vehicle/VIN data, NHTSA exports, or dealer comparable quotes. Returns open-recall/repair holds, conditional dealer bid cap, and EV energy payback period. $0.06/call ($0 on errors). Evaluates supplied exports only; not a physical mechanical inspection."
 homepage: https://api.unitcostlab.com/tools/vehicle-recall-complaint-roi
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: compliance-legal
   pricing_usd: "0.06"
   mcp_url: https://api.unitcostlab.com/mcp/vehicle-recall-complaint-roi
@@ -13,7 +13,7 @@ metadata:
 
 # Vehicle campaigns, complaint timing and EV payback
 
-Check model-year recalls and complaint timing. Reconcile supplied VIN and repair documents before estimating a conditional bid from independent quotes and ownership energy savings.
+Use before bidding on a used car or EV/hybrid to audit dealer CSV/TSV sheets, vPIC VIN repair evidence, NHTSA safety recalls, pre-recall complaints, and fuel-savings payback. Supply as_of date plus vehicle/VIN data, NHTSA exports, or dealer comparable quotes. Returns open-recall/repair holds, conditional dealer bid cap, and EV energy payback period. $0.06/call ($0 on errors). Evaluates supplied exports only; not a physical mechanical inspection.
 
 - **Audience**: Fleet safety managers and used car buyers
 - **Domain**: Fleet and used vehicle decisions

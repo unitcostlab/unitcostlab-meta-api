@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-local-review-inflection
-description: "Branch Review Drop & Menu Price Check — Prioritize branch visits and chain issues using time-stamped reviews against lifetime and prior-window ratings. Check dated receipts against the applicable menu. Read decision.action and affected branch indexes. ($0.04/call, $0 on errors)."
+description: "Branch Review Drop & Menu Price Check — Use when tracking multi-branch restaurants or retail stores to spot sudden rating drop inflections vs lifetime scores and reconcile dated receipts against menu price changes. Supply brand, as_of date, and branches with time-stamped reviews (plus optional menus/receipts). Returns decision.action and ranked branch indexes so managers visit deteriorating locations first. $0.04/call ($0 on errors). Offline evaluation of supplied reviews/receipts; no live map scraping."
 homepage: https://api.unitcostlab.com/tools/local-review-inflection
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: ecommerce-intel
   pricing_usd: "0.04"
   mcp_url: https://api.unitcostlab.com/mcp/local-review-inflection
@@ -13,7 +13,7 @@ metadata:
 
 # Branch Review Drop & Menu Price Check
 
-Prioritize branch visits and chain issues using time-stamped reviews against lifetime and prior-window ratings. Check dated receipts against the applicable menu. Read decision.action and affected branch indexes.
+Use when tracking multi-branch restaurants or retail stores to spot sudden rating drop inflections vs lifetime scores and reconcile dated receipts against menu price changes. Supply brand, as_of date, and branches with time-stamped reviews (plus optional menus/receipts). Returns decision.action and ranked branch indexes so managers visit deteriorating locations first. $0.04/call ($0 on errors). Offline evaluation of supplied reviews/receipts; no live map scraping.
 
 - **Audience**: Franchise operators and review managers
 - **Domain**: Local operations

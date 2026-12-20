@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-app-sdk-privacy-diff
-description: "iOS & Android App SDK Privacy Manifest & Store Label Diff — Gate mobile app releases in CI/CD by diffing Podfile.lock, Package.resolved, Gradle, pubspec.lock, or package.json SDK changes against Apple PrivacyInfo.xcprivacy XML/JSON and Google Play Data Safety declarations. Use when preparing App Store or Play Store submissions for iOS, Android, Flutter, or React Native to catch missing Apple Required Reason API codes, unsigned mandatory SDKs, ATT conflicts, or undeclared data types. Returns BLOCK/REVIEW/PASS gate, missing reason codes, and store declaration deltas. To audit npm/PyPI server packages for CVEs and licenses, use audit_oss_package_health. Deterministic local diff; no binary upload. ($0.12/call, $0 on errors)."
+description: "iOS & Android App SDK Privacy Manifest & Store Label Diff — Use before App Store or Play Store releases to diff Podfile.lock, Package.resolved, Gradle, pubspec.lock, or package.json against Apple PrivacyInfo.xcprivacy and Play Data Safety. Supply lockfile text and optional PrivacyInfo.xcprivacy or Play Data Safety declarations. Returns BLOCK/REVIEW/PASS gate, missing Apple Required Reason API codes, ATT conflicts, and declaration deltas. $0.12/call ($0 on errors). Deterministic local manifest diff; no binary upload."
 homepage: https://api.unitcostlab.com/tools/app-sdk-privacy-diff
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: devops-software
   pricing_usd: "0.12"
   mcp_url: https://api.unitcostlab.com/mcp/app-sdk-privacy-diff
@@ -13,7 +13,7 @@ metadata:
 
 # iOS & Android App SDK Privacy Manifest & Store Label Diff
 
-Gate mobile app releases in CI/CD by diffing Podfile.lock, Package.resolved, Gradle, pubspec.lock, or package.json SDK changes against Apple PrivacyInfo.xcprivacy XML/JSON and Google Play Data Safety declarations. Use when preparing App Store or Play Store submissions for iOS, Android, Flutter, or React Native to catch missing Apple Required Reason API codes, unsigned mandatory SDKs, ATT conflicts, or undeclared data types. Returns BLOCK/REVIEW/PASS gate, missing reason codes, and store declaration deltas. To audit npm/PyPI server packages for CVEs and licenses, use audit_oss_package_health. Deterministic local diff; no binary upload.
+Use before App Store or Play Store releases to diff Podfile.lock, Package.resolved, Gradle, pubspec.lock, or package.json against Apple PrivacyInfo.xcprivacy and Play Data Safety. Supply lockfile text and optional PrivacyInfo.xcprivacy or Play Data Safety declarations. Returns BLOCK/REVIEW/PASS gate, missing Apple Required Reason API codes, ATT conflicts, and declaration deltas. $0.12/call ($0 on errors). Deterministic local manifest diff; no binary upload.
 
 - **Audience**: iOS/Android/Flutter/React Native CI pipelines & release managers
 - **Domain**: Mobile Release & App Store Privacy Compliance

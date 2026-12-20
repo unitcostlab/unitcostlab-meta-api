@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/wholesale-1688-moq-margin-room`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/wholesale-1688-moq-margin-room` (`wholesale_1688_moq_margin_room`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/wholesale-1688-moq-margin-room` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/wholesale-1688-moq-margin-room` (`v1.6.1`, `status: active`)  
 > **Price:** `8 credits` (`$0.08` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Trade, Tariffs & Sourcing · **Domain:** Cross-border sourcing  
 > **Target Audience:** Wholesale buyers and marketplace operators  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Choose a same-SKU order under a landed cash budget and sales cap. Read decision.action, target units and break-even sales after freight, losses, commissions and returns. US quotes use the reverse FOB engine. Supply import costs for other markets.
+Use before ordering from 1688 or AliExpress under a fixed cash budget to pick the safest CNY/USD MOQ tier after TikTok Shop/Shopee/Amazon fees, creator cuts, freight, and returns. Supply MOQ tiers, retail price, channel fees, FX rate, and cash budget cap. Returns decision.action, optimal MOQ tier, purchase ceiling, and break-even sell-through units. $0.08/call ($0 on errors). Offline quote math only; supply import duties for non-US markets.
 
 **Tags:** `1688` `moq` `margin` `tiktok` `shopee` `amazon`
 
@@ -29,28 +29,28 @@ Choose a same-SKU order under a landed cash budget and sales cap. Read decision.
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `sku` | string | No | minLen: `1`, maxLen: `64` | — |
-| `source` | enum (`1688`, `aliexpress`) | No | — | — |
-| `channel` | enum (`direct`, `tiktok_shop`, `shopee`, `amazon`) | No | — | — |
-| `market` | string | No | — | — |
-| `shipping_mode` | enum (`express_air`, `air_freight`, `ocean_lcl`, `ocean_fcl`) | No | — | — |
-| `quote_currency` | enum (`CNY`, `USD`) | No | — | — |
-| `usd_per_quote_currency` | number | No | min: `0.000001`, max: `100` | — |
-| `settlement_currency` | enum (`AED`, `AFN`, `ALL`, `AMD`, `ANG`, `AOA`, ...) | No | — | — |
-| `usd_per_settlement_currency` | number | No | min: `0.000001`, max: `100` | — |
+| `sku` | string | No | minLen: `1`, maxLen: `64` | Optional internal SKU or product identifier for tracking this wholesale quote batch. |
+| `source` | enum (`1688`, `aliexpress`) | No | — | Wholesale sourcing platform: 1688 or aliexpress. |
+| `channel` | enum (`direct`, `tiktok_shop`, `shopee`, `amazon`) | No | — | Downstream sales channel: direct, tiktok_shop, shopee, or amazon. |
+| `market` | string | No | — | Destination retail market country code (e.g., US, UK, SG). |
+| `shipping_mode` | enum (`express_air`, `air_freight`, `ocean_lcl`, `ocean_fcl`) | No | — | Freight mode for cost modeling: express_air, air_freight, ocean_lcl, or ocean_fcl. |
+| `quote_currency` | enum (`CNY`, `USD`) | No | — | Supplier quote currency: CNY or USD. |
+| `usd_per_quote_currency` | number | No | min: `0.000001`, max: `100` | FX conversion rate expressed as USD per 1 unit of quote_currency (e.g., 0.138 for CNY). |
+| `settlement_currency` | enum (`AED`, `AFN`, `ALL`, `AMD`, `ANG`, `AOA`, ...) | No | — | Three-letter ISO currency code in which the sales channel settles payouts (e.g., USD, GBP, EUR). |
+| `usd_per_settlement_currency` | number | No | min: `0.000001`, max: `100` | FX conversion rate expressed as USD per 1 unit of settlement_currency. |
 | `sale_price` | number | No | min: `0.01`, max: `1000000` | Realized price in settlement currency before the itemized fees. |
-| `platform_pct` | number | No | min: `0`, max: `50` | — |
-| `creator_pct` | number | No | min: `0`, max: `50` | — |
-| `royalty_pct` | number | No | min: `0`, max: `50` | — |
-| `returns_allowance_pct` | number | No | min: `0`, max: `30` | — |
-| `ads_pct` | number | No | min: `0`, max: `70` | — |
-| `fulfillment_usd` | number | No | min: `0`, max: `5000` | — |
-| `target_margin_pct` | number | No | min: `1`, max: `85` | — |
+| `platform_pct` | number | No | min: `0`, max: `50` | Sales channel commission percentage of retail price. |
+| `creator_pct` | number | No | min: `0`, max: `50` | Affiliate or TikTok creator commission percentage of retail price. |
+| `royalty_pct` | number | No | min: `0`, max: `50` | IP licensing or royalty fee percentage of retail price. |
+| `returns_allowance_pct` | number | No | min: `0`, max: `30` | Expected return/refund loss allowance percentage. |
+| `ads_pct` | number | No | min: `0`, max: `70` | Paid advertising / TACoS spend percentage of retail price. |
+| `fulfillment_usd` | number | No | min: `0`, max: `5000` | Per-unit pick/pack/last-mile fulfillment cost in USD. |
+| `target_margin_pct` | number | No | min: `1`, max: `85` | Target net contribution margin percentage required to approve an MOQ tier. |
 | `sales_cap_units` | integer | No | min: `0`, max: `1000000` | Conservative units you expect to sell in the planning window. Unsold inventory has zero recovery value. |
 | `landed_budget_usd` | number | No | min: `0`, max: `1000000000` | Cash available for the entire landed order, before proceeds from sales. |
-| `us_duty_pct` | number | No | min: `0`, max: `200` | — |
-| `us_chapter99` | boolean | No | — | — |
-| `tiers` | array<object ({ sku, moq, sellable_units, unit_quote, origin_to_port_usd, ... })> | No | minItems: `1`, maxItems: `6` | List of items containing: `sku`, `moq`, `sellable_units`, `unit_quote`, `origin_to_port_usd`, `first_leg_usd`, `other_landed_usd`. |
+| `us_duty_pct` | number | No | min: `0`, max: `200` | Override US customs duty rate percentage when not using default HTS lookup. |
+| `us_chapter99` | boolean | No | — | Set true if US Chapter 99 Section 301/additional tariffs apply to the SKU. |
+| `tiers` | array<object ({ sku, moq, sellable_units, unit_quote, origin_to_port_usd, ... })> | No | minItems: `1`, maxItems: `6` | Array of supplier MOQ quote tiers (min_units, unit_price, optional freight/packaging overrides). |
 | `purchase_files` | object ({ as_of, pack, offers_csv, freight_csv, settlements_csv, ... }) | No | — | Use instead of manual tiers, rates and fees. Supply SKU, source, market, shipping_mode, channel, target margin and landed budget. |
 
 ## Usage Examples

@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-unit-price-normalize
-description: "Multi-Pack, Weight, Volume & FX Unit-Price Comparator — Compare 2–30 offers. Set purchase_target for whole packs with quantity breaks, order multiples, stock, surplus and free shipping. Missing freight produces provisional lower bounds only. Tax defaults to zero. Use your FX or opt in to ECB rates. European Central Bank reference rates are free at https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml. UnitCostLab calculates conversions for comparison only. ($0.03/call, $0 on errors)."
+description: "Multi-Pack, Weight, Volume & FX Unit-Price Comparator — Use when comparing 2–30 multi-pack or bulk offers across mixed weights, volumes, counts, currencies, and shipping to find the lowest landed unit price. Supply items (2–30 offers with price, pack size/unit, currency, optional purchase_target). Returns unit-price rankings and cheapest whole-pack order mix. $0.03/call ($0 on errors). Missing freight gives provisional lower bounds; uses European Central Bank FX (free at ecb.europa.eu)."
 homepage: https://api.unitcostlab.com/tools/unit-price-normalize
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: trade-sourcing
   pricing_usd: "0.03"
   mcp_url: https://api.unitcostlab.com/mcp/unit-price-normalize
@@ -13,7 +13,7 @@ metadata:
 
 # Multi-Pack, Weight, Volume & FX Unit-Price Comparator
 
-Compare 2–30 offers. Set purchase_target for whole packs with quantity breaks, order multiples, stock, surplus and free shipping. Missing freight produces provisional lower bounds only. Tax defaults to zero. Use your FX or opt in to ECB rates. European Central Bank reference rates are free at https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml. UnitCostLab calculates conversions for comparison only.
+Use when comparing 2–30 multi-pack or bulk offers across mixed weights, volumes, counts, currencies, and shipping to find the lowest landed unit price. Supply items (2–30 offers with price, pack size/unit, currency, optional purchase_target). Returns unit-price rankings and cheapest whole-pack order mix. $0.03/call ($0 on errors). Missing freight gives provisional lower bounds; uses European Central Bank FX (free at ecb.europa.eu).
 
 - **Audience**: Shopping agents, grocery/CPG price trackers & B2B procurement workflows
 - **Domain**: E-Commerce Comparison & Procurement Math

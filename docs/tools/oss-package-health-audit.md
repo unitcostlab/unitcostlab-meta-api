@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/oss-package-health-audit`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/oss-package-health-audit` (`audit_oss_package_health`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/oss-package-health-audit` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/oss-package-health-audit` (`v1.6.1`, `status: active`)  
 > **Price:** `4 credits` (`$0.04` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** DevSecOps, Mobile & RAG · **Domain:** Software Supply Chain & Dependency Due Diligence  
 > **Target Audience:** Coding agents, DevSecOps CI gates, engineering leads & legal reviewers  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Audit 1–10 direct npm or PyPI releases before installation. Check exact versions against OSV, SPDX license policy, deprecation, withdrawals, maintenance and OpenSSF Scorecard via deps.dev. Include candidate versions to find the nearest approved stable upgrade in this batch. Read resolved_version and next_action. Test compatibility before pinning. Set include_live_lookup=false for offline metadata. Excludes transitive dependencies. Use check_app_sdk_privacy_diff for mobile SDK privacy manifests.
+Use before installing 1–10 direct npm or PyPI packages to screen OSV CVEs, SPDX copyleft licenses, deprecation/slopsquatting, and OpenSSF Scorecard via deps.dev. Supply packages array (ecosystem npm/pypi, name, exact version or candidate upgrades). Returns next_action, CVE/license blocks, and nearest approved stable upgrade. $0.04/call ($0 on errors). Direct packages only; excludes transitive dependency trees.
 
 **Tags:** `oss-security` `osv-vulnerabilities` `cve-check` `license-compliance` `spdx-license` `slopsquatting` `npm-audit` `pypi-audit` `openssf-scorecard` `software-supply-chain` `coding-agent-guardrail`
 
@@ -32,13 +32,14 @@ Audit 1–10 direct npm or PyPI releases before installation. Check exact versio
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
 | `release_checks` | object ({ as_of, runtimes, cargo_locks, repositories, sdk_feature, ... }) | No | — | Supplement the package gate with caller-provided release evidence. Package indexes are zero-based. |
-| `packages` | array<object ({ ecosystem, name, version, provided_metadata })> | No | minItems: `1`, maxItems: `10` | Up to ten exact releases. Omit only for an explicit live check of the direct npm lock entries. |
+| `packages` | array<object ({ ecosystem, name, version, provided_metadata })> | No | minItems: `1`, maxItems: `10` | Up to ten exact releases. Omit for explicit live npm lock checks to screen registry defaults for blocked pins in remaining slots. |
 | `npm_lock` | object | No | — | Raw package-lock.json v2 or v3, up to 128 paths. Supply node_version and explicitly opt in or out of live lookup. Public npm only, omit all secrets. Test one direct replacement at a time. |
-| `node_version` | string | No | maxLen: `64` | — |
-| `python_version` | string | No | maxLen: `64` | — |
-| `allow_copyleft` | boolean | No | default: `false` | — |
-| `max_stale_days` | integer | No | default: `730`, min: `30`, max: `3650` | — |
-| `min_openssf_score` | number | No | default: `4.5`, min: `0`, max: `10` | — |
+| `npm_evidence` | object | No | — | Offline with npm_lock, omit packages. One small public npm packument (registry, registry_at), paired OSV querybatch (osv_request, osv_response, osv_at), optional deps_dev {checked_at,versionbatch,projectbatch}. Include the locked version. Times use ISO offsets. No tokens. |
+| `node_version` | string | No | maxLen: `64` | Target Node.js runtime version (e.g., 22.12.0) to check engine compatibility for npm packages. |
+| `python_version` | string | No | maxLen: `64` | Target Python runtime version (e.g., 3.12) to check Requires-Python compatibility for PyPI packages. |
+| `allow_copyleft` | boolean | No | default: `false` | Set false (default) to flag GPL/AGPL/LGPL copyleft SPDX licenses as policy violations. |
+| `max_stale_days` | integer | No | default: `730`, min: `30`, max: `3650` | Maximum acceptable days since last release before flagging a package as stale/unmaintained. |
+| `min_openssf_score` | number | No | default: `4.5`, min: `0`, max: `10` | Minimum acceptable OpenSSF Scorecard score (0–10) from deps.dev. |
 | `include_live_lookup` | boolean | No | — | Defaults to true. Set false for caller snapshots only. Never submit private names for live checks. |
 | `extended_report` | boolean | No | default: `false` | Allow up to 16 KiB for a large batch. The default is 6 KiB. Unrepresentable reports return 413 without a charge. |
 | `live_lookup` | boolean | No | — | Legacy alias for include_live_lookup. |

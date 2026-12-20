@@ -31,8 +31,9 @@ Unlike synchronous single-shot endpoints (`#1–#38`), asynchronous monitors eva
 | :--- | :--- | :---: | :--- | :--- |
 | `topic` | string | **Yes** | minLen: `1`, maxLen: `100` | — |
 | `cutoff_on` | string | No | format: `date` | Exclusive research cutoff. Same-day publications require time evidence. |
+| `cutoff_source` | object ({ publication_id, basis }) | No | — | Use the specified EP original as a date reference only. Select B220 filing or publication explicitly. No priority inference. |
 | `required_features` | array<string> | No | minItems: `1`, maxItems: `8` | Short IDs to compare within each document. |
-| `samples` | array<object ({ observed_at, records })> | **Yes** | minItems: `1`, maxItems: `64` | List of items containing: `observed_at`, `records`. |
+| `samples` | array<object ({ observed_at, leads, records })> | **Yes** | minItems: `1`, maxItems: `64` | List of items containing: `observed_at`, `leads`, `records`. |
 
 ## Workflow & Usage Examples
 

@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/serp-intent-overlap`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/serp-intent-overlap` (`analyze_serp_intent_overlap`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/serp-intent-overlap` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/serp-intent-overlap` (`v1.6.1`, `status: active`)  
 > **Price:** `4 credits` (`$0.04` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** SEO Architecture & Content Operations  
 > **Target Audience:** SEO platforms, programmatic content pipelines & growth marketing agents  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Plan pages for 2–15 SEO queries. Compare exact URL and host overlap, top results, matched ranking depth and a second sample. Every pair must agree to share a page. Add site_domain and optional search_performance page clicks to flag conflicting targets before consolidating. Inspect decision.action and held_keywords. Offline unless web_check requests a second source for 2–4 queries.
+Use when planning SEO pages for 2–15 keywords by comparing SERP URL/host overlap to decide merge-vs-split architecture and avoid cannibalization. Supply 2–15 keyword SERP result lists (plus optional site_domain and page clicks). Returns decision.action, validated page clusters, and held_keywords flagging conflicting rankings. $0.04/call ($0 on errors). Offline deterministic clustering unless web_check requests 2–4 queries.
 
 **Tags:** `seo` `serp-clustering` `keyword-clustering` `keyword-intent` `search-intent` `seo-architecture` `programmatic-seo` `url-overlap` `content-ops` `cannibalization`
 
@@ -27,7 +27,7 @@ Plan pages for 2–15 SEO queries. Compare exact URL and host overlap, top resul
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
 | `as_of` | string | No | format: `date-time` | Evaluation instant for exports, defaults to now. |
-| `migration` | object ({ retire_pages, max_exposed_clicks, search_console }) | No | — | Screen redirects using Search Console web rows keyed by query, page, country, device. Cap historical clicks exposed, not predicted traffic loss. |
+| `migration` | object ({ retire_pages, max_exposed_clicks, capture_quote, search_console }) | No | — | Search Console web keys in order: query, page, country, device, optionally date. With one ranking use 14–31 complete daily records per query and page for a historical traffic screen. This does not establish repeated ranking agreement. |
 | `response_detail` | enum (`auto`, `full`) | No | default: `"auto"` | Auto returns all pair scores in compact_pairs for large batches. Full keeps the expanded pairwise_matrix and URL samples. |
 | `web_check` | object ({ country_code, language_code }) | No | — | Optional live second sample via TinyFish web search, 2–4 keywords. Sends only the keywords and locale through Monid. Requires a configured host. Does not replace the primary engine ranking. |
 | `site_domain` | string | No | maxLen: `253` | Optional domain you control. Identify which existing page ranks for most terms in each cluster, including subdomains. No request is made. |

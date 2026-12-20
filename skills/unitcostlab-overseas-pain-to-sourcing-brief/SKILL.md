@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-overseas-pain-to-sourcing-brief
-description: "Overseas buyer feedback to sample requirement — Check measurable sample tolerances against independent local requests. Flag conflicting feedback, licensing restrictions and scheduled restocks before commissioning a run. ($0.06/call, $0 on errors)."
+description: "Overseas buyer feedback to sample requirement — Use before paying a factory sample fee to turn overseas buyer complaints into measurable QC specs, pocket/sleeve fit checks, order-vs-quote reconciliation, and IP/artwork screens. Supply product, target_market, requirement, title, and detail (plus optional sample_check/artwork). Returns factory sample check brief, dimensional tolerances, and IP/restock holds before funding samples. $0.06/call ($0 on errors). Preliminary brief & rights screen; not trademark legal clearance."
 homepage: https://api.unitcostlab.com/tools/overseas-pain-to-sourcing-brief
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: trade-sourcing
   pricing_usd: "0.06"
   mcp_url: https://api.unitcostlab.com/mcp/overseas-pain-to-sourcing-brief
@@ -13,7 +13,7 @@ metadata:
 
 # Overseas buyer feedback to sample requirement
 
-Check measurable sample tolerances against independent local requests. Flag conflicting feedback, licensing restrictions and scheduled restocks before commissioning a run.
+Use before paying a factory sample fee to turn overseas buyer complaints into measurable QC specs, pocket/sleeve fit checks, order-vs-quote reconciliation, and IP/artwork screens. Supply product, target_market, requirement, title, and detail (plus optional sample_check/artwork). Returns factory sample check brief, dimensional tolerances, and IP/restock holds before funding samples. $0.06/call ($0 on errors). Preliminary brief & rights screen; not trademark legal clearance.
 
 - **Audience**: Sourcing agents, product designers and licensed merchandise teams
 - **Domain**: Product sourcing

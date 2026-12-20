@@ -1,0 +1,50 @@
+{
+  "timestamp": "2026-12-20T08:48:13.132Z",
+  "contract": {
+    "tool_count": 38,
+    "studio_tools_list_kib": 510.7,
+    "avg_single_tool_kib": 13.4,
+    "studio_has_instructions": true,
+    "studio_instructions_chars": 1336,
+    "single_tools_with_instructions": 38,
+    "tools_with_use_when": 38,
+    "tools_with_explicit_price": 38,
+    "tools_with_scope_boundary": 38,
+    "studio_tools_in_target_length_200_560": 38,
+    "single_tools_in_target_length_180_480": 38,
+    "single_tool_dangling_sibling_refs": 0,
+    "required_params_described": 52,
+    "required_params_total": 52,
+    "top_level_params_described": 530,
+    "top_level_params_total": 530
+  },
+  "retrieval": {
+    "mode": "offline_bm25",
+    "total_cases": 152,
+    "positive_cases": 114,
+    "negative_cases": 38,
+    "recall_at_1": 0.9825,
+    "recall_at_3": 1,
+    "by_category_recall_at_1": {
+      "direct": 1,
+      "colloquial": 0.9737,
+      "confusable": 0.9737
+    },
+    "confusable_pair_win_rate": 0.9861,
+    "negative_rejection_rate": 1,
+    "missed_top1_examples": [
+      {
+        "id": "t09-colloquial",
+        "expected": "calculate_max_fob_reverse",
+        "top1": "wholesale_1688_moq_margin_room",
+        "category": "colloquial"
+      },
+      {
+        "id": "t17-confusable",
+        "expected": "check_citation_freshness",
+        "top1": "academic_citation_integrity",
+        "category": "confusable"
+      }
+    ]
+  }
+}

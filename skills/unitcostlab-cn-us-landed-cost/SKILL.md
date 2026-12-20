@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-cn-us-landed-cost
-description: "China to US Landed Cost, Tariff, Freight & Margin Calculator — Calculate exact China/HK-to-US import landed cost, stacked tariffs, freight, and profit margin from unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Use when quoting US import duties (HTSUS MFN, Section 301 including 9903.05.31, Section 232, exclusions), CBP MPF/HMF fees, express/air/ocean shipping comparisons, or AD/CVD and UFLPA warnings. Returns itemized per-unit landed cost, duty stack, freight_quotes_usd comparison, margin/max-FOB math, and meta.quote_status. For target-margin reverse FOB negotiation across MOQ tiers use calculate_max_fob_reverse; for FBA/UPS/FedEx carton resize cliffs use check_packaging_fee_cliff. Dated USITC estimate; confirm with a licensed customs broker. ($0.12/call, $0 on errors)."
+description: "China to US Landed Cost, Tariff, Freight & Margin Calculator — Use when quoting China/HK-to-US landed cost, 2026 HTSUS MFN + Sec. 301 (9903.05.31)/232 duties, CBP MPF/HMF, or air/ocean freight. Supply unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Returns itemized landed cost, duty stack, freight quotes, margin math, and AD/CVD/UFLPA flags. $0.12/call ($0 on errors). Dated USITC estimate; confirm final entry with a licensed broker."
 homepage: https://api.unitcostlab.com/tools/cn-us-landed-cost
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: trade-sourcing
   pricing_usd: "0.12"
   mcp_url: https://api.unitcostlab.com/mcp/cn-us-landed-cost
@@ -13,7 +13,7 @@ metadata:
 
 # China to US Landed Cost, Tariff, Freight & Margin Calculator
 
-Calculate exact China/HK-to-US import landed cost, stacked tariffs, freight, and profit margin from unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Use when quoting US import duties (HTSUS MFN, Section 301 including 9903.05.31, Section 232, exclusions), CBP MPF/HMF fees, express/air/ocean shipping comparisons, or AD/CVD and UFLPA warnings. Returns itemized per-unit landed cost, duty stack, freight_quotes_usd comparison, margin/max-FOB math, and meta.quote_status. For target-margin reverse FOB negotiation across MOQ tiers use calculate_max_fob_reverse; for FBA/UPS/FedEx carton resize cliffs use check_packaging_fee_cliff. Dated USITC estimate; confirm with a licensed customs broker.
+Use when quoting China/HK-to-US landed cost, 2026 HTSUS MFN + Sec. 301 (9903.05.31)/232 duties, CBP MPF/HMF, or air/ocean freight. Supply unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Returns itemized landed cost, duty stack, freight quotes, margin math, and AD/CVD/UFLPA flags. $0.12/call ($0 on errors). Dated USITC estimate; confirm final entry with a licensed broker.
 
 - **Audience**: Sourcing agents, ERP pricing engines & US importers
 - **Domain**: Cross-Border Trade & Customs

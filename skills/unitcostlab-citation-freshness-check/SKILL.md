@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-citation-freshness-check
-description: "RAG & Web Citation Link-Rot, Quote & Number Drift Verifier — Prioritize repairs for 1–10 RAG, report or documentation citations. Check public URLs or snapshots for broken destinations, blocked access, changed titles, quotes, exact figures and deprecation notices. Use expected_figures to bind amounts or rates to a nearby label. Optional include_doi_checks compares Crossref and Europe PMC signals for the exact DOI. Returns decision.priority_order and a per-item action. Matching a page does not establish that a claim is true. Set include_live_fetch=false for offline checks. ($0.05/call, $0 on errors)."
+description: "RAG & Web Citation Link-Rot, Quote & Number Drift Verifier — Use before publishing RAG answers, reports, or docs to audit 1–10 web citation URLs for 404 link rot, paywalls, redirects, changed quotes, and drifted statistics. Supply citations array (1–10 URLs or offline snapshots with optional expected quotes or figures). Returns prioritized repair order and per-link status so broken citations never ship. $0.05/call ($0 on errors). Matches text presence only, not factual truth; supports offline mode."
 homepage: https://api.unitcostlab.com/tools/citation-freshness-check
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: devops-software
   pricing_usd: "0.05"
   mcp_url: https://api.unitcostlab.com/mcp/citation-freshness-check
@@ -13,7 +13,7 @@ metadata:
 
 # RAG & Web Citation Link-Rot, Quote & Number Drift Verifier
 
-Prioritize repairs for 1–10 RAG, report or documentation citations. Check public URLs or snapshots for broken destinations, blocked access, changed titles, quotes, exact figures and deprecation notices. Use expected_figures to bind amounts or rates to a nearby label. Optional include_doi_checks compares Crossref and Europe PMC signals for the exact DOI. Returns decision.priority_order and a per-item action. Matching a page does not establish that a claim is true. Set include_live_fetch=false for offline checks.
+Use before publishing RAG answers, reports, or docs to audit 1–10 web citation URLs for 404 link rot, paywalls, redirects, changed quotes, and drifted statistics. Supply citations array (1–10 URLs or offline snapshots with optional expected quotes or figures). Returns prioritized repair order and per-link status so broken citations never ship. $0.05/call ($0 on errors). Matches text presence only, not factual truth; supports offline mode.
 
 - **Audience**: AI research agents, RAG knowledge-base maintainers, editorial & compliance teams
 - **Domain**: RAG Knowledge Ops & Fact Verification

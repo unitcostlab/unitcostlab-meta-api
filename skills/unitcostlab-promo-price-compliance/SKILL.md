@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-promo-price-compliance
-description: "EU Omnibus Art. 6a, UK DMCC & US FTC Promo Price Auditor — Check strikethrough discounts, reference prices and progressive markdowns for one seller, SKU and channel. Audit the ad and optional landing_snapshot in one call. Apply EU Omnibus Art. 6a (30-day low, CJEU Aldi Süd C-330/23) or screen former-price evidence under UK DMCC, US FTC Guides and California B&P Code § 17501. Returns release_gate, display or price patches and conditional recheck dates. Use check_ad_landing_drift for stock, shipping and expiry, or diff_shopify_catalog for Shopify competitor changes. Verify legal applicability separately. ($0.12/call, $0 on errors)."
+description: "EU Omnibus Art. 6a, UK DMCC & US FTC Promo Price Auditor — Use before launching strikethrough discounts or progressive markdowns to check EU Omnibus Art. 6a (30-day low, C-330/23), UK DMCC, US FTC, and CA § 17501. Supply 30-day price history, promo price, jurisdiction, and optional ad/landing snapshot. Returns BLOCK/REVIEW/PASS gate, legal reference price, max compliant discount, and display patches. $0.12/call ($0 on errors). Deterministic legal screening; confirm local exemptions separately."
 homepage: https://api.unitcostlab.com/tools/promo-price-compliance
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: compliance-legal
   pricing_usd: "0.12"
   mcp_url: https://api.unitcostlab.com/mcp/promo-price-compliance
@@ -13,7 +13,7 @@ metadata:
 
 # EU Omnibus Art. 6a, UK DMCC & US FTC Promo Price Auditor
 
-Check strikethrough discounts, reference prices and progressive markdowns for one seller, SKU and channel. Audit the ad and optional landing_snapshot in one call. Apply EU Omnibus Art. 6a (30-day low, CJEU Aldi Süd C-330/23) or screen former-price evidence under UK DMCC, US FTC Guides and California B&P Code § 17501. Returns release_gate, display or price patches and conditional recheck dates. Use check_ad_landing_drift for stock, shipping and expiry, or diff_shopify_catalog for Shopify competitor changes. Verify legal applicability separately.
+Use before launching strikethrough discounts or progressive markdowns to check EU Omnibus Art. 6a (30-day low, C-330/23), UK DMCC, US FTC, and CA § 17501. Supply 30-day price history, promo price, jurisdiction, and optional ad/landing snapshot. Returns BLOCK/REVIEW/PASS gate, legal reference price, max compliant discount, and display patches. $0.12/call ($0 on errors). Deterministic legal screening; confirm local exemptions separately.
 
 - **Audience**: DTC storefronts, Shopify/ERP campaign schedulers & EU/UK/US merchandising agents
 - **Domain**: E-Commerce Pricing & Consumer Law

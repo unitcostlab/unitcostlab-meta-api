@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-max-fob-reverse-calc
-description: "Reverse Max FOB Ceiling & Supplier MOQ Counteroffer Solver — Find the highest whole-cent China/HK FOB bid that meets a US retail margin after fees, ads, freight, duties and losses. Compare up to six MOQ quotes, minimum sales, required shelf price, carrier alternatives and FBA resize costs. Read decision.action, max_fob_result.max_unit_fob_usd and meta.status before bidding. Use calculate_cn_us_landed_cost for a forward landed cost breakdown or check_packaging_fee_cliff for standalone FBA/UPS/FedEx optimization. ($0.03/call, $0 on errors)."
+description: "Reverse Max FOB Ceiling & Supplier MOQ Counteroffer Solver — Use before negotiating CN/HK factory bids when working backward from US retail price and target margin to solve max whole-cent FOB across MOQ tiers. Supply US retail price, target margin %, product/HTS info, and optional supplier MOQ quotes. Returns max_unit_fob_usd ceiling, ranked supplier bids, and break-even units so quotes protect margin. $0.03/call ($0 on errors). Dated USITC/carrier estimate; confirm final duties with broker."
 homepage: https://api.unitcostlab.com/tools/max-fob-reverse-calc
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: trade-sourcing
   pricing_usd: "0.03"
   mcp_url: https://api.unitcostlab.com/mcp/max-fob-reverse-calc
@@ -13,7 +13,7 @@ metadata:
 
 # Reverse Max FOB Ceiling & Supplier MOQ Counteroffer Solver
 
-Find the highest whole-cent China/HK FOB bid that meets a US retail margin after fees, ads, freight, duties and losses. Compare up to six MOQ quotes, minimum sales, required shelf price, carrier alternatives and FBA resize costs. Read decision.action, max_fob_result.max_unit_fob_usd and meta.status before bidding. Use calculate_cn_us_landed_cost for a forward landed cost breakdown or check_packaging_fee_cliff for standalone FBA/UPS/FedEx optimization.
+Use before negotiating CN/HK factory bids when working backward from US retail price and target margin to solve max whole-cent FOB across MOQ tiers. Supply US retail price, target margin %, product/HTS info, and optional supplier MOQ quotes. Returns max_unit_fob_usd ceiling, ranked supplier bids, and break-even units so quotes protect margin. $0.03/call ($0 on errors). Dated USITC/carrier estimate; confirm final duties with broker.
 
 - **Audience**: Amazon/Shopify sellers, sourcing agents & ERP margin calculators
 - **Domain**: Cross-Border Pricing & Sourcing Economics

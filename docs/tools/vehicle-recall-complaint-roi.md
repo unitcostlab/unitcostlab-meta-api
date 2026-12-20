@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/vehicle-recall-complaint-roi`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/vehicle-recall-complaint-roi` (`vehicle_recall_complaint_roi`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/vehicle-recall-complaint-roi` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/vehicle-recall-complaint-roi` (`v1.6.1`, `status: active`)  
 > **Price:** `6 credits` (`$0.06` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Compliance, HR & Ad QA · **Domain:** Fleet and used vehicle decisions  
 > **Target Audience:** Fleet safety managers and used car buyers  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Check model-year recalls and complaint timing. Reconcile supplied VIN and repair documents before estimating a conditional bid from independent quotes and ownership energy savings.
+Use before bidding on a used car or EV/hybrid to audit dealer CSV/TSV sheets, vPIC VIN repair evidence, NHTSA safety recalls, pre-recall complaints, and fuel-savings payback. Supply as_of date plus vehicle/VIN data, NHTSA exports, or dealer comparable quotes. Returns open-recall/repair holds, conditional dealer bid cap, and EV energy payback period. $0.06/call ($0 on errors). Evaluates supplied exports only; not a physical mechanical inspection.
 
 **Tags:** `nhtsa` `recalls` `ev` `payback`
 
@@ -28,16 +28,20 @@ Check model-year recalls and complaint timing. Reconcile supplied VIN and repair
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `vehicle` | object ({ make, model, year }) | **Yes** | — | Object with fields: `make`, `model`, `year`. |
-| `as_of` | string | **Yes** | format: `date` | — |
-| `nhtsa_campaigns` | array<object ({ vehicle, campaign_id, component, date, park_it, ... })> \| null | No | — | — |
+| `vehicle` | object ({ make, model, year }) | No | — | Target vehicle specs (VIN, year, make, model, trim, mileage, asking price). |
+| `as_of` | string | **Yes** | format: `date` | Evaluation cutoff date in YYYY-MM-DD or ISO-8601 format used to gate time-sensitive rules and records. |
+| `nhtsa_campaigns` | array<object ({ vehicle, campaign_id, component, date, park_it, ... })> \| null | No | — | NHTSA recall campaign records or CSV/TSV export rows for the vehicle model year. |
+| `lookup_only` | boolean | No | — | Generate the official model query offline from a model, vPIC or offer. No campaign decision or bid. |
 | `campaigns_as_of` | string | No | format: `date` | Model snapshot date. Same-day evidence required for individual review. |
 | `nhtsa_response` | object ({ request_url, retrieved_on, response }) | No | — | Original recallsByVehicle response, request_url and retrieved_on. Use instead of nhtsa_campaigns. |
-| `vin_evidence` | object ({ vin, manufacturer_report, repair_orders }) | No | — | Object with fields: `vin`, `manufacturer_report`, `repair_orders`. |
-| `complaints` | array<object ({ id, vehicle, component, date })> | No | default: `[]`, maxItems: `500` | List of items containing: `id`, `vehicle`, `component`, `date`. |
-| `energy` | array<object ({ city, annual_miles, premium_usd, gas_usd_per_gallon, baseline_mpg, ... })> | No | default: `[]`, maxItems: `25` | List of items containing: `city`, `annual_miles`, `premium_usd`, `gas_usd_per_gallon`, `baseline_mpg`, `kwh_per_mile`, `home_usd_kwh`, `fast_usd_kwh`. |
-| `offer` | object ({ source, vehicle, trim, condition, miles, ... }) | No | — | Object with fields: `source`, `vehicle`, `trim`, `condition`, `miles`, `price_usd`, `vin`, `quoted_on`, `valid_through`. |
-| `comparables` | array<object ({ source, vehicle, trim, condition, miles, ... })> | No | default: `[]`, maxItems: `100` | List of items containing: `source`, `vehicle`, `trim`, `condition`, `miles`, `price_usd`, `vin`, `quoted_on`. |
+| `nhtsa_export` | object ({ Count, Message, results }) | No | — | Unedited recallsByVehicle JSON. Without request_url supply campaigns_as_of and complete make/model/year on every record. |
+| `vin_evidence` | object ({ vin, manufacturer_report, repair_orders }) | No | — | VIN-specific vPIC decode and dealer/OEM recall repair completion evidence. |
+| `quote_export` | object ({ files, offer_vin, gas_vin, ev_setup_usd }) | No | — | Authorized exports only. Choose target and gas alternative by VIN. All remaining listings are screened as comparables. Maximum 100 comparables. |
+| `vpic_response` | object ({ Count, Message, SearchCriteria, Results }) | No | — | Authorized DecodeVinValuesExtended JSON for one cleanly decoded US VIN. Identifies a model, never repair status. |
+| `complaints` | array<object ({ id, vehicle, component, date })> | No | default: `[]`, maxItems: `500` | NHTSA owner safety complaint records used to measure pre-recall defect trends. |
+| `energy` | array<object ({ city, annual_miles, premium_usd, gas_usd_per_gallon, baseline_mpg, ... })> | No | default: `[]`, maxItems: `25` | Fuel/electricity price and annual mileage assumptions for ICE vs EV/hybrid payback calculation. |
+| `offer` | object ({ source, vehicle, trim, condition, miles, ... }) | No | — | Target dealer bid structure, fees, and repair-deduction assumptions. |
+| `comparables` | array<object ({ source, vehicle, trim, condition, miles, ... })> | No | default: `[]`, maxItems: `100` | Independent market comparable vehicle listings used to anchor a conditional bid cap. |
 | `gas_alternative` | object ({ price_usd, quoted_on, valid_through, ev_setup_usd }) | No | — | With offer, derive the premium directly and intersect all ownership scenarios with the independent EV market ceiling. |
 
 ## Usage Examples

@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-customs-bol-budget-probe
-description: "Bill of lading search scope and cost preview — Check saved Tendata count requests against the local HTS candidate, compare subset settlement with peak page holds, and size a fixed-page plan. Manual totals are estimates only. Never buys trade rows. ($0.04/call, $0 on errors)."
+description: "Bill of lading search scope and cost preview — Use before spending paid credits on Tendata or bill-of-lading (BOL) trade databases to match local HTS filters and size a fixed-page export budget. Supply product description plus saved count requests or broad/narrow totals and fee schedule. Returns candidate HTS filters, subset vs peak page credit holds, and safe query budget. $0.04/call ($0 on errors). Never buys or fetches live BOL rows; manual totals are estimates only."
 homepage: https://api.unitcostlab.com/tools/customs-bol-budget-probe
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: trade-sourcing
   pricing_usd: "0.04"
   mcp_url: https://api.unitcostlab.com/mcp/customs-bol-budget-probe
@@ -13,7 +13,7 @@ metadata:
 
 # Bill of lading search scope and cost preview
 
-Check saved Tendata count requests against the local HTS candidate, compare subset settlement with peak page holds, and size a fixed-page plan. Manual totals are estimates only. Never buys trade rows.
+Use before spending paid credits on Tendata or bill-of-lading (BOL) trade databases to match local HTS filters and size a fixed-page export budget. Supply product description plus saved count requests or broad/narrow totals and fee schedule. Returns candidate HTS filters, subset vs peak page credit holds, and safe query budget. $0.04/call ($0 on errors). Never buys or fetches live BOL rows; manual totals are estimates only.
 
 - **Audience**: Import researchers purchasing shipment data
 - **Domain**: Trade data procurement

@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/us-job-posting-compliance`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/us-job-posting-compliance` (`check_us_job_posting_compliance`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/us-job-posting-compliance` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/us-job-posting-compliance` (`v1.6.1`, `status: active`)  
 > **Price:** `12 credits` (`$0.12` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Compliance, HR & Ad QA · **Domain:** HR & Recruiting Compliance  
 > **Target Audience:** ATS workflows, HR ops teams & multi-state job-board syndication agents  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Audit US job postings against 18 state/local pay-transparency laws (CA, CO, NY, WA, IL, MA, MD, NJ, MN, VT, DE eff. 2027-09-26, CT/NV/RI stages) and detect salary-range drift between your ATS and syndicated boards. Use when employers or HR/ATS agents validate Greenhouse pay_input_ranges, Ashby salary components, benefits/deadline disclosures, or board copy before publishing. Returns BLOCK/REVIEW/PASS release gate, exact field paths, and statutory citations. To verify whether a third-party job listing is live on a company’s official ATS or hides remote geo limits, use verify_job_board_listing. No URL fetching or legal certification.
+Use before publishing US ATS/Greenhouse/Ashby job posts to audit 18 state/local pay-transparency laws (CA, CO, NY, WA, IL, MA, MD, NJ, MN, VT, DE) and board salary drift. Supply job_title and source_job payload (locations, pay range, benefits, remote scope). Returns BLOCK/REVIEW/PASS gate, exact field diffs, and statutory citations to avoid fines. $0.12/call ($0 on errors). No live URL fetching or legal certification.
 
 **Tags:** `hr-compliance` `pay-transparency` `salary-transparency` `us-employment-law` `ats-audit` `greenhouse-api` `ashby` `job-board-diff` `remote-hiring-compliance` `recruiting-automation`
 
@@ -25,17 +25,17 @@ Audit US job postings against 18 state/local pay-transparency laws (CA, CO, NY, 
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `as_of_date` | string | No | format: `date` | — |
-| `job_title` | string | **Yes** | minLen: `2`, maxLen: `200` | — |
+| `as_of_date` | string | No | format: `date` | Reference valuation or legal effective date in YYYY-MM-DD format (defaults to current UTC date). |
+| `job_title` | string | **Yes** | minLen: `2`, maxLen: `200` | Role title being published (e.g., Senior Backend Engineer). |
 | `target_jurisdictions` | array<string> | **Yes** | minItems: `1`, maxItems: `25` | Work locations, not ad audiences. NYC and NJ_JERSEY_CITY include the parent state. US_ALL screens tracked states only. |
-| `is_remote` | boolean | No | default: `false` | — |
+| `is_remote` | boolean | No | default: `false` | Set true if the role can be performed remotely from US jurisdictions. |
 | `remote_eligible_states` | array<string> | No | maxItems: `55` | Additional eligible work locations. ALL or US_ALL expands to tracked states, not every municipality. |
-| `employer_headcount_total` | integer | No | min: `1`, max: `10000000` | — |
+| `employer_headcount_total` | integer | No | min: `1`, max: `10000000` | Total employer headcount used to check state employee-threshold applicability. |
 | `employer_headcount_by_state` | object | No | — | Local counts use distinct city keys, e.g. NYC. MA uses prior calendar year average payroll headcount at a MA primary worksite. |
 | `reports_to_office_state` | string \| null | No | — | Actual reporting worksite/supervisor state. Null confirms no US reporting nexus. |
 | `recruiting_context` | enum (`direct_hire`, `employment_agency`, `temp_client_assignment`) | No | default: `"direct_hire"` | NY/NYC: a temporary assignment with a client differs from hiring staff for the agency itself. |
 | `nyc_domestic_worker` | boolean | No | — | NYC employer has at least one domestic worker in the city. |
-| `ny_presence_is_incidental_only` | boolean | No | default: `false` | — |
+| `ny_presence_is_incidental_only` | boolean | No | default: `false` | Set true if NY work contact is purely incidental (affects NY state/NYC thresholds). |
 | `ny_job_description_exists` | boolean | No | — | Whether a job description exists independently of whether the ad included it. |
 | `wa_does_business` | boolean | No | — | Employer engages in business in WA. Zero local employees alone does not settle this. |
 | `ma_prior_year_average` | number | No | min: `0`, max: `10000000` | Average prior-year MA primary-workplace headcount across all pay periods, without rounding. Overrides the MA dictionary value. |
@@ -50,7 +50,7 @@ Audit US job postings against 18 state/local pay-transparency laws (CA, CO, NY, 
 | `de_remote_qualifies` | boolean | No | — | Noninternational remote job offered by a Delaware-based employer under §709C(h). |
 | `is_internal_promotion` | boolean | No | default: `false` | Internal-only promotion or transfer. Excludes externally published jobs. |
 | `internal_application_submitted` | boolean | No | — | NV: employee applied for the internal transfer or promotion. |
-| `is_authorized_posting` | boolean | No | default: `true` | — |
+| `is_authorized_posting` | boolean | No | default: `true` | Set true to confirm the posting is employer-authorized rather than a third-party scrape. |
 | `hiring_stage` | enum (`posting`, `before_first_interview`, `interview_completed`, `offer`, `hired`) | No | default: `"posting"` | Measure disclosure obligations at this recruiting milestone. Never include candidate details. |
 | `wage_range_requested` | boolean | No | — | The applicant or employee requested the wage range. |
 | `wage_range_disclosed` | boolean | No | — | Wage range or rate was provided directly by the relevant statutory trigger. |
@@ -58,7 +58,7 @@ Audit US job postings against 18 state/local pay-transparency laws (CA, CO, NY, 
 | `external_posting_date` | string | No | format: `date` | IL: first external publication date, YYYY-MM-DD. Used for the 14-calendar-day clock. |
 | `internal_notice_date` | string | No | format: `date` | IL: date the opportunity was communicated to employees. |
 | `include_source_links` | boolean | No | default: `false` | Expand each tracked jurisdiction with an official source URL. |
-| `source_job` | object ({ job_id, revision, observed_on, posting_text, pay_min, ... }) \| object ({ as_of_at, greenhouse_json, orders_json, receipts_json }) | **Yes** | — | — |
+| `source_job` | object ({ job_id, revision, observed_on, posting_text, pay_min, ... }) \| object ({ as_of_at, greenhouse_json, orders_json, receipts_json }) | **Yes** | — | Canonical ATS job object (locations, pay range, benefits, deadline, and optional syndicated board copies). |
 | `expected_channels` | array<string> | No | minItems: `1`, maxItems: `20` | Destination list from one ATS publish job. Match one authorized copy per channel, job_id, revision and observed_on. |
 | `published_variants` | array<object ({ job_id, revision, observed_on, posting_text, pay_min, ... })> | No | maxItems: `20` | Omit for a source-only screen. [] means no channel copies received and needs review. |
 

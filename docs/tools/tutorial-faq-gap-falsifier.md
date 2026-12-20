@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/tutorial-faq-gap-falsifier`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/tutorial-faq-gap-falsifier` (`tutorial_faq_gap_falsifier`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/tutorial-faq-gap-falsifier` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/tutorial-faq-gap-falsifier` (`v1.6.1`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** Content and catalog research  
 > **Target Audience:** Support editors and product teams  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Choose whether to reuse, repair, translate or commission a guide. Compare tickets and help center HTML to an independent procedure, or review FAQ and part candidates. Web discovery only finds leads.
+Use before paying to write a new tutorial, FAQ, or spare-part guide to test whether existing help-center docs under aliases already cover it (reuse, repair, translate, or commission). Supply request topic, target language, and first_pass/second_pass doc candidates or help-center HTML. Returns reuse/repair/translate/commission verdict and verified coverage gaps to save content spend. $0.05/call ($0 on errors). Web discovery finds leads only; does not auto-publish docs.
 
 **Tags:** `faq` `support` `parts`
 
@@ -30,15 +30,15 @@ Choose whether to reuse, repair, translate or commission a guide. Compare ticket
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `request` | string | **Yes** | minLen: `1`, maxLen: `128` | — |
-| `aliases` | array<string> | No | maxItems: `20` | — |
-| `language` | string | **Yes** | minLen: `1`, maxLen: `128` | — |
-| `version` | string | No | minLen: `1`, maxLen: `128` | — |
-| `model` | string | No | minLen: `1`, maxLen: `128` | — |
-| `author_ids` | array<string> | No | default: `[]`, maxItems: `300` | — |
-| `first_pass` | array<object ({ id, title, version, language, compatible_with, ... })> | No | maxItems: `100` | List of items containing: `id`, `title`, `version`, `language`, `compatible_with`, `covers_request`, `original_id`. |
-| `second_pass` | array<object ({ id, title, version, language, compatible_with, ... })> | No | maxItems: `100` | List of items containing: `id`, `title`, `version`, `language`, `compatible_with`, `covers_request`, `original_id`. |
-| `helpdesk` | object ({ captured_at, reference, tickets, catalog, min_requesters, ... }) | No | — | Alternative to pre-reviewed results. Uses the supplied private corpus only, with exports up to seven days old. |
+| `request` | string | **Yes** | minLen: `1`, maxLen: `128` | User question, support ticket topic, or suspected missing tutorial/FAQ subject. |
+| `aliases` | array<string> | No | maxItems: `20` | Alternate names, synonyms, SKUs, or regional spellings to check during matching. |
+| `language` | string | **Yes** | minLen: `1`, maxLen: `128` | Target BCP-47 language code for the requested guide (e.g., en, fr, de, ja). |
+| `version` | string | No | minLen: `1`, maxLen: `128` | Optional software or firmware version scope for the procedure. |
+| `model` | string | No | minLen: `1`, maxLen: `128` | Optional hardware product model or spare-part number. |
+| `author_ids` | array<string> | No | default: `[]`, maxItems: `300` | Optional list of internal/verified author IDs used to filter authoritative documentation. |
+| `first_pass` | array<object ({ id, title, version, language, compatible_with, ... })> | No | maxItems: `100` | Initial search results or existing help-center articles found under the primary query. |
+| `second_pass` | array<object ({ id, title, version, language, compatible_with, ... })> | No | maxItems: `100` | Alias/synonym second-pass search results used to falsify an apparent documentation gap. |
+| `helpdesk` | object ({ captured_at, reference, tickets, forms, catalog, ... }) | No | — | Alternative to pre-reviewed results. Uses the supplied private corpus only, with exports up to seven days old. |
 | `web_check` | object ({ country_code }) | No | — | Only for unresolved requests. Send public request, first alias, model, version and locale to the configured TinyFish search. Never include private data. |
 
 ## Usage Examples

@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/cn-us-landed-cost`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/cn-us-landed-cost` (`calculate_cn_us_landed_cost`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/cn-us-landed-cost` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/cn-us-landed-cost` (`v1.6.1`, `status: active`)  
 > **Price:** `12 credits` (`$0.12` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Trade, Tariffs & Sourcing · **Domain:** Cross-Border Trade & Customs  
 > **Target Audience:** Sourcing agents, ERP pricing engines & US importers  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Calculate exact China/HK-to-US import landed cost, stacked tariffs, freight, and profit margin from unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Use when quoting US import duties (HTSUS MFN, Section 301 including 9903.05.31, Section 232, exclusions), CBP MPF/HMF fees, express/air/ocean shipping comparisons, or AD/CVD and UFLPA warnings. Returns itemized per-unit landed cost, duty stack, freight_quotes_usd comparison, margin/max-FOB math, and meta.quote_status. For target-margin reverse FOB negotiation across MOQ tiers use calculate_max_fob_reverse; for FBA/UPS/FedEx carton resize cliffs use check_packaging_fee_cliff. Dated USITC estimate; confirm with a licensed customs broker.
+Use when quoting China/HK-to-US landed cost, 2026 HTSUS MFN + Sec. 301 (9903.05.31)/232 duties, CBP MPF/HMF, or air/ocean freight. Supply unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Returns itemized landed cost, duty stack, freight quotes, margin math, and AD/CVD/UFLPA flags. $0.12/call ($0 on errors). Dated USITC estimate; confirm final entry with a licensed broker.
 
 **Tags:** `customs` `tariff` `us-china-trade` `hts-code` `landed-cost` `import-duty` `section-301` `ad-cvd` `anti-circumvention` `uflpa` `cpsc-compliance` `freight-calculator` `profit-margin` `ecommerce-sourcing` `supply-chain`
 
@@ -29,12 +29,12 @@ Calculate exact China/HK-to-US import landed cost, stacked tariffs, freight, and
 | :--- | :--- | :---: | :--- | :--- |
 | `hts_code` | string | No | minLen: `6`, maxLen: `16` | Use an exact 10-digit HTSUS code when possible. Supply hts_code or product_description. |
 | `product_description` | string | No | minLen: `2`, maxLen: `400` | Product, material and use in English (5+ characters) or common Chinese sourcing terms (2+). |
-| `origin_country` | enum (`CN`, `HK`) | No | default: `"CN"` | — |
-| `destination_country` | enum (`US`) | No | default: `"US"` | — |
-| `unit_fob_usd` | number | **Yes** | > `0`, max: `1000000` | FOB per imported unit in USD, excluding international freight. |
+| `origin_country` | enum (`CN`, `HK`) | No | default: `"CN"` | Export origin country code: CN (China) or HK (Hong Kong). |
+| `destination_country` | enum (`US`) | No | default: `"US"` | Import destination country code (US). |
+| `unit_fob_usd` | number \| string | **Yes** | — | USD per imported unit or factory CSV/TSV with freight bids. |
 | `quantity` | integer | **Yes** | min: `1`, max: `10000000` | Imported units. Use pairs for a rate per pair. |
-| `shipping_mode` | enum (`express_air`, `air_freight`, `ocean_lcl`, `ocean_fcl`) | No | default: `"express_air"` | — |
-| `freight_usd` | number \| object ({ sku, lane, as_of, quotes_csv, enter_by }) \| null | No | — | USD total (zero explicit) or 2–4 FOB freight bids. With a sheet supply etd_date, omit freight_quotes_usd and compare_shipping. |
+| `shipping_mode` | enum (`express_air`, `air_freight`, `ocean_lcl`, `ocean_fcl`) | No | default: `"express_air"` | Primary shipping mode: express_air, air_freight, ocean_lcl, or ocean_fcl. |
+| `freight_usd` | number \| object ({ sku, lane, as_of, quotes_csv, broker_csv, ... }) \| null | No | — | USD total (zero explicit) or 2–4 FOB freight bids. With a sheet supply etd_date, omit freight_quotes_usd and compare_shipping. |
 | `freight_quotes_usd` | object ({ express_air, air_freight, ocean_lcl, ocean_fcl }) | No | — | Compare 2–4 carrier totals for the same shipment, including shipping_mode. Exclude duties and CBP fees. No benchmarks or freight_usd. |
 | `unit_weight_kg` | number | No | > `0`, max: `10000` | Packed gross kg per imported unit. |
 | `net_weight_kg` | number | No | > `0`, max: `100000000000` | Shipment net kg, required for per-kg duties. Exclude packaging. |
@@ -45,9 +45,9 @@ Calculate exact China/HK-to-US import landed cost, stacked tariffs, freight, and
 | `pricing` | object ({ sale_price_usd, target_margin_pct, selling_fee_pct, fulfillment_per_unit_usd, sellable_units }) | No | — | Set target_margin_pct for required price. Add sale_price_usd for contribution and separate FOB and freight ceilings. Fees plus margin must be below 100%. |
 | `carton_cm` | object ({ length, width, height }) | No | — | Outer dimensions in cm of one packed carton. |
 | `units_per_carton` | integer | No | min: `1`, max: `100000` | Units per carton. Omission with dimensions assumes a single carton. |
-| `target_audience` | enum (`general`, `children_under_12`, `adult_collectible_14plus`) | No | default: `"general"` | — |
-| `material_flags` | array<enum (`steel`, `aluminum`, `lithium_battery`, `button_battery`, `wireless_rf`, `food_contact`, ...)> | No | default: `[]`, maxItems: `8` | — |
-| `include_cpsc_recalls` | boolean | No | default: `true` | — |
+| `target_audience` | enum (`general`, `children_under_12`, `adult_collectible_14plus`) | No | default: `"general"` | Buyer age group: general, children_under_12, or adult_collectible_14plus (controls CPSC flags). |
+| `material_flags` | array<enum (`steel`, `aluminum`, `lithium_battery`, `button_battery`, `wireless_rf`, `food_contact`, ...)> | No | default: `[]`, maxItems: `8` | Optional material flags affecting Section 232/301 or safety rules (e.g., steel, aluminum, lithium_battery). |
+| `include_cpsc_recalls` | boolean | No | default: `true` | Set true to include live CPSC recall screening alongside tariff calculation. |
 | `etd_date` | string | No | — | Departure date YYYY-MM-DD for transit alerts only. |
 | `entry_date` | string | No | — | Expected CBP entry date YYYY-MM-DD. Rates remain on the stated snapshot. |
 | `transshipment_country` | string | No | — | Transit country for anti-circumvention screening. Does not change origin. |

@@ -17,6 +17,7 @@ import type { ZodTypeAny } from 'zod';
 import type { AppConfig } from '../config.js';
 import { getStudioToolCatalog } from '../core/catalog.js';
 import { supportedCurrencies } from '../core/currency.js';
+import { compileMcpDescription, enrichInputJsonSchema } from '../core/discoverability.js';
 import { products } from '../products/registry.js';
 import {
   AD_LANDING_DRIFT_SEO_METADATA,
@@ -108,7 +109,7 @@ const { $schema: _dialect, ...request } = zodToJsonSchema(CnUsLandedCostInputBas
   target: 'jsonSchema7',
 });
 if (!('properties' in request)) throw new Error('Expected landed cost object schema');
-export const CN_US_LANDED_COST_INPUT_JSON_SCHEMA = {
+export const CN_US_LANDED_COST_INPUT_JSON_SCHEMA = enrichInputJsonSchema('cn-us-landed-cost', {
   ...request,
   properties: {
     ...request.properties,
@@ -123,7 +124,7 @@ export const CN_US_LANDED_COST_INPUT_JSON_SCHEMA = {
       then: { properties: { freight_quotes_usd: { minProperties: 2 }, freight_usd: { type: 'null' }, compare_shipping: { const: true } } } },
     { if: { required: ['units_per_carton'] }, then: { required: ['carton_cm'] } },
   ],
-};
+});
 
 // Derive the multi-party and quote fields from the same schemas MCP validates.
 function evidenceFields(schema: ZodTypeAny) {
@@ -132,7 +133,7 @@ function evidenceFields(schema: ZodTypeAny) {
   return json.properties;
 }
 
-export const PACKAGING_FEE_CLIFF_INPUT_JSON_SCHEMA = {
+export const PACKAGING_FEE_CLIFF_INPUT_JSON_SCHEMA = enrichInputJsonSchema('packaging-fee-cliff', {
   type: 'object',
   additionalProperties: false,
   allOf: [
@@ -179,9 +180,9 @@ export const PACKAGING_FEE_CLIFF_INPUT_JSON_SCHEMA = {
     },
     include_fba_fuel_surcharge: { type: 'boolean', default: true },
   },
-} as const;
+});
 
-export const US_COMPLIANCE_GUARD_INPUT_JSON_SCHEMA = {
+export const US_COMPLIANCE_GUARD_INPUT_JSON_SCHEMA = enrichInputJsonSchema('us-compliance-guard', {
   type: 'object',
   additionalProperties: false,
   properties: {
@@ -252,9 +253,9 @@ export const US_COMPLIANCE_GUARD_INPUT_JSON_SCHEMA = {
     },
   },
   required: ['product_description'],
-} as const;
+});
 
-export const CHINA_SUPPLIER_AUDIT_INPUT_JSON_SCHEMA = {
+export const CHINA_SUPPLIER_AUDIT_INPUT_JSON_SCHEMA = enrichInputJsonSchema('china-supplier-audit', {
   type: 'object',
   additionalProperties: false,
   dependentRequired: { beneficiary_uscc: ['beneficiary_name'], exporter_uscc: ['exporter_name'], manufacturer_uscc: ['manufacturer_name'] },
@@ -291,9 +292,9 @@ export const CHINA_SUPPLIER_AUDIT_INPUT_JSON_SCHEMA = {
     provided_bol_count: { type: ['integer', 'null'], minimum: 0, maximum: 100000, description: 'Caller assertion only. Never verifies direct exporting.' },
   },
   required: ['supplier_name'],
-} as const;
+});
 
-export const CERT_LAB_VERIFY_INPUT_JSON_SCHEMA = {
+export const CERT_LAB_VERIFY_INPUT_JSON_SCHEMA = enrichInputJsonSchema('cert-lab-verify', {
   type: 'object',
   additionalProperties: false,
   dependentRequired: {
@@ -373,7 +374,7 @@ export const CERT_LAB_VERIFY_INPUT_JSON_SCHEMA = {
     include_live_fda_lookup: { type: 'boolean', default: true },
   },
   required: ['product_type'],
-} as const;
+});
 
 // Generate once, including nested fields and limits. Cross-field checks run in
 // the tool schema before any payment gate. Inline references for x402 clients.
@@ -393,13 +394,13 @@ function complianceSchema(schema: ZodTypeAny) {
   return json;
 }
 
-export const US_JOB_POSTING_INPUT_JSON_SCHEMA = complianceSchema(UsJobPostingComplianceInputBaseSchema);
-export const PROMO_PRICE_INPUT_JSON_SCHEMA = complianceSchema(PromoPriceComplianceInputBaseSchema);
-export const APP_SDK_PRIVACY_DIFF_INPUT_JSON_SCHEMA = {
+export const US_JOB_POSTING_INPUT_JSON_SCHEMA = enrichInputJsonSchema('us-job-posting-compliance', complianceSchema(UsJobPostingComplianceInputBaseSchema));
+export const PROMO_PRICE_INPUT_JSON_SCHEMA = enrichInputJsonSchema('promo-price-compliance', complianceSchema(PromoPriceComplianceInputBaseSchema));
+export const APP_SDK_PRIVACY_DIFF_INPUT_JSON_SCHEMA = enrichInputJsonSchema('app-sdk-privacy-diff', {
   ...complianceSchema(AppSdkPrivacyDiffInputBaseSchema),
   anyOf: [{ required: ['new_sdks'] }, { required: ['new_lockfile_text'] }],
   not: { required: ['ios_privacy_manifest', 'ios_privacy_manifest_text'] },
-};
+});
 
 const US_JOB_POSTING_OUTPUT_SCHEMA = complianceSchema(JobPostingDecisionSchema);
 const PROMO_PRICE_OUTPUT_SCHEMA = complianceSchema(PromoPriceDecisionSchema);
@@ -679,41 +680,41 @@ export const productContracts = products.map(({ catalog, inputSchema, outputSche
   scenarios: productPresets.get(catalog.slug)!.map(({ id, taskSlug, title, summary, payload, inputOverride }) => ({
     ...(id && { id }), task_slug: taskSlug, title, summary, input: payload ?? { ...catalog.inputExample, ...inputOverride },
   })),
-  inputSchema: productInput(catalog.index, inputSchema),
+  inputSchema: enrichInputJsonSchema(catalog.slug, productInput(catalog.index, inputSchema)),
   outputSchema: matrixSchema(outputSchema, 'output'),
 }));
 export const PRODUCT_INPUT_SCHEMAS: Record<string, Record<string, unknown>> = Object.fromEntries(
   productContracts.map(({ catalog, inputSchema }) => [catalog.slug, inputSchema]),
 );
 
-export const MAX_FOB_REVERSE_INPUT_JSON_SCHEMA = {
+export const MAX_FOB_REVERSE_INPUT_JSON_SCHEMA = enrichInputJsonSchema('max-fob-reverse-calc', {
   ...matrixSchema(MaxFobReverseCalcInputBaseSchema),
   not: { required: ['hts_code', 'duty_rate_pct'] },
-};
-export const ENTITY_DOMAIN_CONSISTENCY_INPUT_JSON_SCHEMA = matrixSchema(EntityDomainConsistencyInputBaseSchema);
-export const OSS_PACKAGE_HEALTH_INPUT_JSON_SCHEMA = matrixSchema(OssPackageHealthInputBaseSchema);
-export const SHOPIFY_CATALOG_DIFF_INPUT_JSON_SCHEMA = {
+});
+export const ENTITY_DOMAIN_CONSISTENCY_INPUT_JSON_SCHEMA = enrichInputJsonSchema('entity-domain-consistency', matrixSchema(EntityDomainConsistencyInputBaseSchema));
+export const OSS_PACKAGE_HEALTH_INPUT_JSON_SCHEMA = enrichInputJsonSchema('oss-package-health-audit', matrixSchema(OssPackageHealthInputBaseSchema));
+export const SHOPIFY_CATALOG_DIFF_INPUT_JSON_SCHEMA = enrichInputJsonSchema('shopify-catalog-diff', {
   ...matrixSchema(ShopifyCatalogDiffInputBaseSchema),
   anyOf: [
     { required: ['store_domain'], not: { required: ['current_products'] } },
     { required: ['baseline_products', 'current_products'] },
     { required: ['current_products', 'include_compact_snapshot'], properties: { include_compact_snapshot: { const: true } } },
   ],
-};
+});
 
 const MAX_FOB_REVERSE_OUTPUT_SCHEMA = matrixSchema(MaxFobDecisionSchema);
 const ENTITY_DOMAIN_CONSISTENCY_OUTPUT_SCHEMA = matrixSchema(EntityDomainDecisionSchema);
 const OSS_PACKAGE_HEALTH_OUTPUT_SCHEMA = matrixSchema(OssPackageDecisionSchema);
 const SHOPIFY_CATALOG_DIFF_OUTPUT_SCHEMA = matrixSchema(ShopifyDecisionSchema);
 
-export const SAAS_PRICING_DIFF_INPUT_JSON_SCHEMA = matrixSchema(SaasPricingDiffInputBaseSchema);
-export const JOB_BOARD_VERIFY_INPUT_JSON_SCHEMA = matrixSchema(JobBoardVerifyInputBaseSchema);
-export const AD_LANDING_DRIFT_INPUT_JSON_SCHEMA = matrixSchema(AdLandingDriftInputBaseSchema);
-export const UNIT_PRICE_NORMALIZE_INPUT_JSON_SCHEMA = matrixSchema(UnitPriceNormalizeInputBaseSchema);
-export const CITATION_FRESHNESS_INPUT_JSON_SCHEMA = matrixSchema(CitationFreshnessInputBaseSchema);
-export const LOCAL_HOURS_HOLIDAY_INPUT_JSON_SCHEMA = matrixSchema(LocalHoursHolidayInputBaseSchema);
-export const SERP_INTENT_OVERLAP_INPUT_JSON_SCHEMA = matrixSchema(SerpIntentOverlapInputBaseSchema);
-export const CROSS_PLATFORM_TOPIC_ECHO_INPUT_JSON_SCHEMA = matrixSchema(CrossPlatformTopicEchoInputBaseSchema);
+export const SAAS_PRICING_DIFF_INPUT_JSON_SCHEMA = enrichInputJsonSchema('saas-pricing-diff', matrixSchema(SaasPricingDiffInputBaseSchema));
+export const JOB_BOARD_VERIFY_INPUT_JSON_SCHEMA = enrichInputJsonSchema('job-board-verify', matrixSchema(JobBoardVerifyInputBaseSchema));
+export const AD_LANDING_DRIFT_INPUT_JSON_SCHEMA = enrichInputJsonSchema('ad-landing-drift', matrixSchema(AdLandingDriftInputBaseSchema));
+export const UNIT_PRICE_NORMALIZE_INPUT_JSON_SCHEMA = enrichInputJsonSchema('unit-price-normalize', matrixSchema(UnitPriceNormalizeInputBaseSchema));
+export const CITATION_FRESHNESS_INPUT_JSON_SCHEMA = enrichInputJsonSchema('citation-freshness-check', matrixSchema(CitationFreshnessInputBaseSchema));
+export const LOCAL_HOURS_HOLIDAY_INPUT_JSON_SCHEMA = enrichInputJsonSchema('local-hours-holiday-check', matrixSchema(LocalHoursHolidayInputBaseSchema));
+export const SERP_INTENT_OVERLAP_INPUT_JSON_SCHEMA = enrichInputJsonSchema('serp-intent-overlap', matrixSchema(SerpIntentOverlapInputBaseSchema));
+export const CROSS_PLATFORM_TOPIC_ECHO_INPUT_JSON_SCHEMA = enrichInputJsonSchema('cross-platform-topic-echo', matrixSchema(CrossPlatformTopicEchoInputBaseSchema));
 
 const SAAS_PRICING_DIFF_OUTPUT_SCHEMA = matrixSchema(SaasPricingDiffDecisionSchema);
 const JOB_BOARD_VERIFY_OUTPUT_SCHEMA = matrixSchema(JobBoardVerifyDecisionSchema);
@@ -2316,7 +2317,7 @@ function productPath({ catalog: tool, inputSchema, outputSchema, guide, scenario
   return { post: {
     operationId: tool.mcpName,
     summary: tool.title,
-    description: tool.description,
+    description: compileMcpDescription(tool, 'studio'),
     tags: [...tool.tags],
     'x-credits-per-call': tool.creditsPerCall,
     'x-price-usd': tool.priceUsd,
@@ -2378,6 +2379,11 @@ function productPath({ catalog: tool, inputSchema, outputSchema, guide, scenario
 }
 
 export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
+  const catalogByMcpName = new Map(getStudioToolCatalog(config).map((entry) => [entry.mcpName, entry]));
+  const compiledDesc = (mcpName: string, fallback: string) => {
+    const entry = catalogByMcpName.get(mcpName);
+    return entry ? compileMcpDescription(entry, 'studio') : fallback;
+  };
   const spec: Record<string, unknown> = {
     openapi: '3.1.0',
     info: {
@@ -2397,7 +2403,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: TOOL_SEO_METADATA.mcpName,
           summary: TOOL_SEO_METADATA.title,
-          description: TOOL_SEO_METADATA.description,
+          description: compiledDesc(TOOL_SEO_METADATA.mcpName, TOOL_SEO_METADATA.description),
           tags: [...TOOL_SEO_METADATA.tags],
           parameters: [{
             in: 'header', name: 'Idempotency-Key', required: false,
@@ -2430,7 +2436,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: PACKAGING_CLIFF_SEO_METADATA.mcpName,
           summary: PACKAGING_CLIFF_SEO_METADATA.title,
-          description: PACKAGING_CLIFF_SEO_METADATA.description,
+          description: compiledDesc(PACKAGING_CLIFF_SEO_METADATA.mcpName, PACKAGING_CLIFF_SEO_METADATA.description),
           tags: [...PACKAGING_CLIFF_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -2458,7 +2464,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: COMPLIANCE_GUARD_SEO_METADATA.mcpName,
           summary: COMPLIANCE_GUARD_SEO_METADATA.title,
-          description: COMPLIANCE_GUARD_SEO_METADATA.description,
+          description: compiledDesc(COMPLIANCE_GUARD_SEO_METADATA.mcpName, COMPLIANCE_GUARD_SEO_METADATA.description),
           tags: [...COMPLIANCE_GUARD_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -2487,7 +2493,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: SUPPLIER_AUDIT_SEO_METADATA.mcpName,
           summary: SUPPLIER_AUDIT_SEO_METADATA.title,
-          description: SUPPLIER_AUDIT_SEO_METADATA.description,
+          description: compiledDesc(SUPPLIER_AUDIT_SEO_METADATA.mcpName, SUPPLIER_AUDIT_SEO_METADATA.description),
           tags: [...SUPPLIER_AUDIT_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -2516,7 +2522,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: CERT_LAB_VERIFY_SEO_METADATA.mcpName,
           summary: CERT_LAB_VERIFY_SEO_METADATA.title,
-          description: CERT_LAB_VERIFY_SEO_METADATA.description,
+          description: compiledDesc(CERT_LAB_VERIFY_SEO_METADATA.mcpName, CERT_LAB_VERIFY_SEO_METADATA.description),
           tags: [...CERT_LAB_VERIFY_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -2545,7 +2551,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: US_JOB_POSTING_SEO_METADATA.mcpName,
           summary: US_JOB_POSTING_SEO_METADATA.title,
-          description: US_JOB_POSTING_SEO_METADATA.description,
+          description: compiledDesc(US_JOB_POSTING_SEO_METADATA.mcpName, US_JOB_POSTING_SEO_METADATA.description),
           tags: [...US_JOB_POSTING_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -2575,7 +2581,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: PROMO_PRICE_SEO_METADATA.mcpName,
           summary: PROMO_PRICE_SEO_METADATA.title,
-          description: PROMO_PRICE_SEO_METADATA.description,
+          description: compiledDesc(PROMO_PRICE_SEO_METADATA.mcpName, PROMO_PRICE_SEO_METADATA.description),
           tags: [...PROMO_PRICE_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -2605,7 +2611,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: APP_SDK_PRIVACY_DIFF_SEO_METADATA.mcpName,
           summary: APP_SDK_PRIVACY_DIFF_SEO_METADATA.title,
-          description: APP_SDK_PRIVACY_DIFF_SEO_METADATA.description,
+          description: compiledDesc(APP_SDK_PRIVACY_DIFF_SEO_METADATA.mcpName, APP_SDK_PRIVACY_DIFF_SEO_METADATA.description),
           tags: [...APP_SDK_PRIVACY_DIFF_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -2635,7 +2641,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: MAX_FOB_REVERSE_SEO_METADATA.mcpName,
           summary: MAX_FOB_REVERSE_SEO_METADATA.title,
-          description: MAX_FOB_REVERSE_SEO_METADATA.description,
+          description: compiledDesc(MAX_FOB_REVERSE_SEO_METADATA.mcpName, MAX_FOB_REVERSE_SEO_METADATA.description),
           tags: [...MAX_FOB_REVERSE_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -2665,7 +2671,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.mcpName,
           summary: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.title,
-          description: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.description,
+          description: compiledDesc(ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.mcpName, ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.description),
           tags: [...ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -2695,7 +2701,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: OSS_PACKAGE_HEALTH_SEO_METADATA.mcpName,
           summary: OSS_PACKAGE_HEALTH_SEO_METADATA.title,
-          description: OSS_PACKAGE_HEALTH_SEO_METADATA.description,
+          description: compiledDesc(OSS_PACKAGE_HEALTH_SEO_METADATA.mcpName, OSS_PACKAGE_HEALTH_SEO_METADATA.description),
           tags: [...OSS_PACKAGE_HEALTH_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -2725,7 +2731,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: SHOPIFY_CATALOG_DIFF_SEO_METADATA.mcpName,
           summary: SHOPIFY_CATALOG_DIFF_SEO_METADATA.title,
-          description: SHOPIFY_CATALOG_DIFF_SEO_METADATA.description,
+          description: compiledDesc(SHOPIFY_CATALOG_DIFF_SEO_METADATA.mcpName, SHOPIFY_CATALOG_DIFF_SEO_METADATA.description),
           tags: [...SHOPIFY_CATALOG_DIFF_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -2755,7 +2761,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: SAAS_PRICING_DIFF_SEO_METADATA.mcpName,
           summary: SAAS_PRICING_DIFF_SEO_METADATA.title,
-          description: SAAS_PRICING_DIFF_SEO_METADATA.description,
+          description: compiledDesc(SAAS_PRICING_DIFF_SEO_METADATA.mcpName, SAAS_PRICING_DIFF_SEO_METADATA.description),
           tags: [...SAAS_PRICING_DIFF_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -2785,7 +2791,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: JOB_BOARD_VERIFY_SEO_METADATA.mcpName,
           summary: JOB_BOARD_VERIFY_SEO_METADATA.title,
-          description: JOB_BOARD_VERIFY_SEO_METADATA.description,
+          description: compiledDesc(JOB_BOARD_VERIFY_SEO_METADATA.mcpName, JOB_BOARD_VERIFY_SEO_METADATA.description),
           tags: [...JOB_BOARD_VERIFY_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -2815,7 +2821,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: AD_LANDING_DRIFT_SEO_METADATA.mcpName,
           summary: AD_LANDING_DRIFT_SEO_METADATA.title,
-          description: AD_LANDING_DRIFT_SEO_METADATA.description,
+          description: compiledDesc(AD_LANDING_DRIFT_SEO_METADATA.mcpName, AD_LANDING_DRIFT_SEO_METADATA.description),
           tags: [...AD_LANDING_DRIFT_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -2845,7 +2851,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: UNIT_PRICE_NORMALIZE_SEO_METADATA.mcpName,
           summary: UNIT_PRICE_NORMALIZE_SEO_METADATA.title,
-          description: UNIT_PRICE_NORMALIZE_SEO_METADATA.description,
+          description: compiledDesc(UNIT_PRICE_NORMALIZE_SEO_METADATA.mcpName, UNIT_PRICE_NORMALIZE_SEO_METADATA.description),
           tags: [...UNIT_PRICE_NORMALIZE_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -2875,7 +2881,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: CITATION_FRESHNESS_SEO_METADATA.mcpName,
           summary: CITATION_FRESHNESS_SEO_METADATA.title,
-          description: CITATION_FRESHNESS_SEO_METADATA.description,
+          description: compiledDesc(CITATION_FRESHNESS_SEO_METADATA.mcpName, CITATION_FRESHNESS_SEO_METADATA.description),
           tags: [...CITATION_FRESHNESS_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -2905,7 +2911,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: LOCAL_HOURS_HOLIDAY_SEO_METADATA.mcpName,
           summary: LOCAL_HOURS_HOLIDAY_SEO_METADATA.title,
-          description: LOCAL_HOURS_HOLIDAY_SEO_METADATA.description,
+          description: compiledDesc(LOCAL_HOURS_HOLIDAY_SEO_METADATA.mcpName, LOCAL_HOURS_HOLIDAY_SEO_METADATA.description),
           tags: [...LOCAL_HOURS_HOLIDAY_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -2935,7 +2941,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: SERP_INTENT_OVERLAP_SEO_METADATA.mcpName,
           summary: SERP_INTENT_OVERLAP_SEO_METADATA.title,
-          description: SERP_INTENT_OVERLAP_SEO_METADATA.description,
+          description: compiledDesc(SERP_INTENT_OVERLAP_SEO_METADATA.mcpName, SERP_INTENT_OVERLAP_SEO_METADATA.description),
           tags: [...SERP_INTENT_OVERLAP_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -2965,7 +2971,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
         post: {
           operationId: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.mcpName,
           summary: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.title,
-          description: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.description,
+          description: compiledDesc(CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.mcpName, CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.description),
           tags: [...CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.tags],
           parameters: releaseRequestHeaders,
           requestBody: {
@@ -3055,13 +3061,19 @@ export function buildSingleToolOpenApiSpec(
 
   const toolPageUrl = `${config.publicBaseUrl}/tools/${tool.slug}`;
   const mcpUrl = `${config.publicBaseUrl}/mcp/${tool.slug}`;
+  const singleDesc = compileMcpDescription(tool, 'single');
+  const routeObj = routeEntry as Record<string, unknown>;
+  const isolatedRouteEntry =
+    routeObj.post && typeof routeObj.post === 'object'
+      ? { ...routeObj, post: { ...(routeObj.post as Record<string, unknown>), description: singleDesc } }
+      : routeEntry;
 
   return {
     openapi: '3.1.0',
     info: {
       title: `UnitCostLab — ${tool.title}`,
       version: apiVersion,
-      description: `${tool.description}\n\nTarget audience: ${tool.audience}. Pricing: ${tool.creditsPerCall} credits ($${tool.priceUsd.toFixed(2)} per HTTP 200 result; $0 on 400/401/402/409/429/503 errors). Dedicated tool page: ${toolPageUrl} | Dedicated Remote MCP: ${mcpUrl}`,
+      description: `${singleDesc}\n\nTarget audience: ${tool.audience}. Dedicated tool page: ${toolPageUrl} | Dedicated Remote MCP: ${mcpUrl}`,
       contact: {
         name: 'UnitCostLab Support',
         url: 'https://api.unitcostlab.com/docs',
@@ -3083,7 +3095,7 @@ export function buildSingleToolOpenApiSpec(
     },
     servers: [{ url: config.publicBaseUrl, description: 'UnitCostLab Production Gateway' }],
     paths: {
-      [tool.routePath]: routeEntry,
+      [tool.routePath]: isolatedRouteEntry,
     },
     components: fullSpec.components,
     security: [{ bearerCreditKey: [] }],
@@ -3091,6 +3103,11 @@ export function buildSingleToolOpenApiSpec(
 }
 
 export function buildMonidConnectorManifest(config: AppConfig): Record<string, unknown> {
+  const catalogByMcpName = new Map(getStudioToolCatalog(config).map((entry) => [entry.mcpName, entry]));
+  const compiledDesc = (mcpName: string, fallback: string) => {
+    const entry = catalogByMcpName.get(mcpName);
+    return entry ? compileMcpDescription(entry, 'studio') : fallback;
+  };
   return {
     schema_version: '1.0',
     api_version: apiVersion,
@@ -3109,7 +3126,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: TOOL_SEO_METADATA.mcpName,
         title: TOOL_SEO_METADATA.title,
-        description: TOOL_SEO_METADATA.description,
+        description: compiledDesc(TOOL_SEO_METADATA.mcpName, TOOL_SEO_METADATA.description),
         method: 'POST',
         path: TOOL_SEO_METADATA.routePath,
         price_usd: config.endpointPriceUsd,
@@ -3127,7 +3144,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: PACKAGING_CLIFF_SEO_METADATA.mcpName,
         title: PACKAGING_CLIFF_SEO_METADATA.title,
-        description: PACKAGING_CLIFF_SEO_METADATA.description,
+        description: compiledDesc(PACKAGING_CLIFF_SEO_METADATA.mcpName, PACKAGING_CLIFF_SEO_METADATA.description),
         method: 'POST',
         path: PACKAGING_CLIFF_SEO_METADATA.routePath,
         price_usd: PACKAGING_CLIFF_SEO_METADATA.priceUsd,
@@ -3142,7 +3159,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: COMPLIANCE_GUARD_SEO_METADATA.mcpName,
         title: COMPLIANCE_GUARD_SEO_METADATA.title,
-        description: COMPLIANCE_GUARD_SEO_METADATA.description,
+        description: compiledDesc(COMPLIANCE_GUARD_SEO_METADATA.mcpName, COMPLIANCE_GUARD_SEO_METADATA.description),
         method: 'POST',
         path: COMPLIANCE_GUARD_SEO_METADATA.routePath,
         price_usd: COMPLIANCE_GUARD_SEO_METADATA.priceUsd,
@@ -3157,7 +3174,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: SUPPLIER_AUDIT_SEO_METADATA.mcpName,
         title: SUPPLIER_AUDIT_SEO_METADATA.title,
-        description: SUPPLIER_AUDIT_SEO_METADATA.description,
+        description: compiledDesc(SUPPLIER_AUDIT_SEO_METADATA.mcpName, SUPPLIER_AUDIT_SEO_METADATA.description),
         method: 'POST',
         path: SUPPLIER_AUDIT_SEO_METADATA.routePath,
         price_usd: config.supplierAudit.priceUsd,
@@ -3172,7 +3189,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: CERT_LAB_VERIFY_SEO_METADATA.mcpName,
         title: CERT_LAB_VERIFY_SEO_METADATA.title,
-        description: CERT_LAB_VERIFY_SEO_METADATA.description,
+        description: compiledDesc(CERT_LAB_VERIFY_SEO_METADATA.mcpName, CERT_LAB_VERIFY_SEO_METADATA.description),
         method: 'POST',
         path: CERT_LAB_VERIFY_SEO_METADATA.routePath,
         price_usd: config.certVerify.priceUsd,
@@ -3187,7 +3204,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: US_JOB_POSTING_SEO_METADATA.mcpName,
         title: US_JOB_POSTING_SEO_METADATA.title,
-        description: US_JOB_POSTING_SEO_METADATA.description,
+        description: compiledDesc(US_JOB_POSTING_SEO_METADATA.mcpName, US_JOB_POSTING_SEO_METADATA.description),
         method: 'POST',
         path: US_JOB_POSTING_SEO_METADATA.routePath,
         price_usd: US_JOB_POSTING_SEO_METADATA.priceUsd,
@@ -3203,7 +3220,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: PROMO_PRICE_SEO_METADATA.mcpName,
         title: PROMO_PRICE_SEO_METADATA.title,
-        description: PROMO_PRICE_SEO_METADATA.description,
+        description: compiledDesc(PROMO_PRICE_SEO_METADATA.mcpName, PROMO_PRICE_SEO_METADATA.description),
         method: 'POST',
         path: PROMO_PRICE_SEO_METADATA.routePath,
         price_usd: PROMO_PRICE_SEO_METADATA.priceUsd,
@@ -3219,7 +3236,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: APP_SDK_PRIVACY_DIFF_SEO_METADATA.mcpName,
         title: APP_SDK_PRIVACY_DIFF_SEO_METADATA.title,
-        description: APP_SDK_PRIVACY_DIFF_SEO_METADATA.description,
+        description: compiledDesc(APP_SDK_PRIVACY_DIFF_SEO_METADATA.mcpName, APP_SDK_PRIVACY_DIFF_SEO_METADATA.description),
         method: 'POST',
         path: APP_SDK_PRIVACY_DIFF_SEO_METADATA.routePath,
         price_usd: APP_SDK_PRIVACY_DIFF_SEO_METADATA.priceUsd,
@@ -3235,7 +3252,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: MAX_FOB_REVERSE_SEO_METADATA.mcpName,
         title: MAX_FOB_REVERSE_SEO_METADATA.title,
-        description: MAX_FOB_REVERSE_SEO_METADATA.description,
+        description: compiledDesc(MAX_FOB_REVERSE_SEO_METADATA.mcpName, MAX_FOB_REVERSE_SEO_METADATA.description),
         method: 'POST',
         path: MAX_FOB_REVERSE_SEO_METADATA.routePath,
         price_usd: MAX_FOB_REVERSE_SEO_METADATA.priceUsd,
@@ -3251,7 +3268,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.mcpName,
         title: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.title,
-        description: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.description,
+        description: compiledDesc(ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.mcpName, ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.description),
         method: 'POST',
         path: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.routePath,
         price_usd: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.priceUsd,
@@ -3267,7 +3284,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: OSS_PACKAGE_HEALTH_SEO_METADATA.mcpName,
         title: OSS_PACKAGE_HEALTH_SEO_METADATA.title,
-        description: OSS_PACKAGE_HEALTH_SEO_METADATA.description,
+        description: compiledDesc(OSS_PACKAGE_HEALTH_SEO_METADATA.mcpName, OSS_PACKAGE_HEALTH_SEO_METADATA.description),
         method: 'POST',
         path: OSS_PACKAGE_HEALTH_SEO_METADATA.routePath,
         price_usd: OSS_PACKAGE_HEALTH_SEO_METADATA.priceUsd,
@@ -3284,7 +3301,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: SHOPIFY_CATALOG_DIFF_SEO_METADATA.mcpName,
         title: SHOPIFY_CATALOG_DIFF_SEO_METADATA.title,
-        description: SHOPIFY_CATALOG_DIFF_SEO_METADATA.description,
+        description: compiledDesc(SHOPIFY_CATALOG_DIFF_SEO_METADATA.mcpName, SHOPIFY_CATALOG_DIFF_SEO_METADATA.description),
         method: 'POST',
         path: SHOPIFY_CATALOG_DIFF_SEO_METADATA.routePath,
         price_usd: SHOPIFY_CATALOG_DIFF_SEO_METADATA.priceUsd,
@@ -3301,7 +3318,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: SAAS_PRICING_DIFF_SEO_METADATA.mcpName,
         title: SAAS_PRICING_DIFF_SEO_METADATA.title,
-        description: SAAS_PRICING_DIFF_SEO_METADATA.description,
+        description: compiledDesc(SAAS_PRICING_DIFF_SEO_METADATA.mcpName, SAAS_PRICING_DIFF_SEO_METADATA.description),
         method: 'POST',
         path: SAAS_PRICING_DIFF_SEO_METADATA.routePath,
         price_usd: SAAS_PRICING_DIFF_SEO_METADATA.priceUsd,
@@ -3317,7 +3334,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: JOB_BOARD_VERIFY_SEO_METADATA.mcpName,
         title: JOB_BOARD_VERIFY_SEO_METADATA.title,
-        description: JOB_BOARD_VERIFY_SEO_METADATA.description,
+        description: compiledDesc(JOB_BOARD_VERIFY_SEO_METADATA.mcpName, JOB_BOARD_VERIFY_SEO_METADATA.description),
         method: 'POST',
         path: JOB_BOARD_VERIFY_SEO_METADATA.routePath,
         price_usd: JOB_BOARD_VERIFY_SEO_METADATA.priceUsd,
@@ -3333,7 +3350,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: AD_LANDING_DRIFT_SEO_METADATA.mcpName,
         title: AD_LANDING_DRIFT_SEO_METADATA.title,
-        description: AD_LANDING_DRIFT_SEO_METADATA.description,
+        description: compiledDesc(AD_LANDING_DRIFT_SEO_METADATA.mcpName, AD_LANDING_DRIFT_SEO_METADATA.description),
         method: 'POST',
         path: AD_LANDING_DRIFT_SEO_METADATA.routePath,
         price_usd: AD_LANDING_DRIFT_SEO_METADATA.priceUsd,
@@ -3349,7 +3366,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: UNIT_PRICE_NORMALIZE_SEO_METADATA.mcpName,
         title: UNIT_PRICE_NORMALIZE_SEO_METADATA.title,
-        description: UNIT_PRICE_NORMALIZE_SEO_METADATA.description,
+        description: compiledDesc(UNIT_PRICE_NORMALIZE_SEO_METADATA.mcpName, UNIT_PRICE_NORMALIZE_SEO_METADATA.description),
         method: 'POST',
         path: UNIT_PRICE_NORMALIZE_SEO_METADATA.routePath,
         price_usd: UNIT_PRICE_NORMALIZE_SEO_METADATA.priceUsd,
@@ -3365,7 +3382,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: CITATION_FRESHNESS_SEO_METADATA.mcpName,
         title: CITATION_FRESHNESS_SEO_METADATA.title,
-        description: CITATION_FRESHNESS_SEO_METADATA.description,
+        description: compiledDesc(CITATION_FRESHNESS_SEO_METADATA.mcpName, CITATION_FRESHNESS_SEO_METADATA.description),
         method: 'POST',
         path: CITATION_FRESHNESS_SEO_METADATA.routePath,
         price_usd: CITATION_FRESHNESS_SEO_METADATA.priceUsd,
@@ -3381,7 +3398,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: LOCAL_HOURS_HOLIDAY_SEO_METADATA.mcpName,
         title: LOCAL_HOURS_HOLIDAY_SEO_METADATA.title,
-        description: LOCAL_HOURS_HOLIDAY_SEO_METADATA.description,
+        description: compiledDesc(LOCAL_HOURS_HOLIDAY_SEO_METADATA.mcpName, LOCAL_HOURS_HOLIDAY_SEO_METADATA.description),
         method: 'POST',
         path: LOCAL_HOURS_HOLIDAY_SEO_METADATA.routePath,
         price_usd: LOCAL_HOURS_HOLIDAY_SEO_METADATA.priceUsd,
@@ -3397,7 +3414,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: SERP_INTENT_OVERLAP_SEO_METADATA.mcpName,
         title: SERP_INTENT_OVERLAP_SEO_METADATA.title,
-        description: SERP_INTENT_OVERLAP_SEO_METADATA.description,
+        description: compiledDesc(SERP_INTENT_OVERLAP_SEO_METADATA.mcpName, SERP_INTENT_OVERLAP_SEO_METADATA.description),
         method: 'POST',
         path: SERP_INTENT_OVERLAP_SEO_METADATA.routePath,
         price_usd: SERP_INTENT_OVERLAP_SEO_METADATA.priceUsd,
@@ -3413,7 +3430,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       {
         id: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.mcpName,
         title: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.title,
-        description: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.description,
+        description: compiledDesc(CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.mcpName, CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.description),
         method: 'POST',
         path: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.routePath,
         price_usd: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.priceUsd,
@@ -3429,7 +3446,7 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       ...productContracts.map(({ catalog: tool, inputSchema, outputSchema, guide, scenarios }) => ({
         id: tool.mcpName,
         title: tool.title,
-        description: tool.description,
+        description: compileMcpDescription(tool, 'studio'),
         audience: tool.audience,
         method: 'POST',
         path: tool.routePath,

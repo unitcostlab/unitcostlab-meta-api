@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-eu-global-entity-kyb-graph
-description: "LEI, EU VAT & Corporate Lineage Screening — Check a payee and claimed direct parent against LEIs, VAT holder, UK history, domain and local sanctions data. Read decision.action for the next verification. A name alone cannot confirm identity. Stale or incomplete sanctions data stops the check. ($0.08/call, $0 on errors)."
+description: "LEI, EU VAT & Corporate Lineage Screening — Use before paying an EU/UK corporate invoice (or redacted UBL XML) to verify GLEIF LEI, direct parent lineage, EU VIES VAT ID, UK Companies House status, RDAP, and sanctions. Supply payee_name plus lei, vat_id, uk_company_number, website_domain, or UBL invoice. Returns payment_review holds, entity-graph conflicts, and missing KYB evidence. $0.08/call ($0 on errors). Stale sanctions stop checks; never authorizes payment."
 homepage: https://api.unitcostlab.com/tools/eu-global-entity-kyb-graph
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: compliance-legal
   pricing_usd: "0.08"
   mcp_url: https://api.unitcostlab.com/mcp/eu-global-entity-kyb-graph
@@ -13,7 +13,7 @@ metadata:
 
 # LEI, EU VAT & Corporate Lineage Screening
 
-Check a payee and claimed direct parent against LEIs, VAT holder, UK history, domain and local sanctions data. Read decision.action for the next verification. A name alone cannot confirm identity. Stale or incomplete sanctions data stops the check.
+Use before paying an EU/UK corporate invoice (or redacted UBL XML) to verify GLEIF LEI, direct parent lineage, EU VIES VAT ID, UK Companies House status, RDAP, and sanctions. Supply payee_name plus lei, vat_id, uk_company_number, website_domain, or UBL invoice. Returns payment_review holds, entity-graph conflicts, and missing KYB evidence. $0.08/call ($0 on errors). Stale sanctions stop checks; never authorizes payment.
 
 - **Audience**: Supplier onboarding and accounts payable teams
 - **Domain**: Business identity and compliance

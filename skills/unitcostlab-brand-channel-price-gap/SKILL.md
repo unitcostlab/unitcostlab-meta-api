@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-brand-channel-price-gap
-description: "Brand vs channel checkout price and availability — Compare public checkout totals for a matching SKU and pack. Undated offers are estimates. Use order and needed_by for whole-cart or split purchases from dated draft orders and delivery promises. Read decision.action and execution.quote_rows. ($0.05/call, $0 on errors)."
+description: "Brand vs channel checkout price and availability — Use when comparing delivered checkout totals (price, shipping, tax, stock, delivery date) for the same SKU across a brand DTC site and retail channels for single or split orders. Supply brand offer and channels offers (or dated draft order with needed_by date). Returns decision.action and execution.quote_rows showing the cheapest compliant single or split checkout. $0.05/call ($0 on errors). Undated offers are estimates only; no live checkout."
 homepage: https://api.unitcostlab.com/tools/brand-channel-price-gap
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: ecommerce-intel
   pricing_usd: "0.05"
   mcp_url: https://api.unitcostlab.com/mcp/brand-channel-price-gap
@@ -13,7 +13,7 @@ metadata:
 
 # Brand vs channel checkout price and availability
 
-Compare public checkout totals for a matching SKU and pack. Undated offers are estimates. Use order and needed_by for whole-cart or split purchases from dated draft orders and delivery promises. Read decision.action and execution.quote_rows.
+Use when comparing delivered checkout totals (price, shipping, tax, stock, delivery date) for the same SKU across a brand DTC site and retail channels for single or split orders. Supply brand offer and channels offers (or dated draft order with needed_by date). Returns decision.action and execution.quote_rows showing the cheapest compliant single or split checkout. $0.05/call ($0 on errors). Undated offers are estimates only; no live checkout.
 
 - **Audience**: Brand managers and fulfillment operators
 - **Domain**: Channel pricing

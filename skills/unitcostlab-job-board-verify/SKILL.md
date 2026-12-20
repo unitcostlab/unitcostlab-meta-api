@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-job-board-verify
-description: "Job Listing Official ATS & Remote Geo-Limit Verifier — Check a job against Greenhouse, Lever, Ashby, SmartRecruiters, JobPosting JSON-LD or an official snapshot. Resolve posting IDs, competing titles and deadlines. Compare applicant work country or US state with official remote, hybrid, authorization and timezone limits. Returns decision.action, match basis, geographic fit and a public application link when available. Verify employer ownership of the supplied board separately. Partial sources cannot prove absence. For US pay-disclosure rules use check_us_job_posting_compliance. ($0.06/call, $0 on errors)."
+description: "Job Listing Official ATS & Remote Geo-Limit Verifier — Use when verifying if a job listing is live on an employer’s official Greenhouse, Lever, Ashby, SmartRecruiters, or JSON-LD feed and matches remote country/US state limits. Supply official ATS board/company details, claimed title/ID, and optional applicant location. Returns decision.action (active/stale/mismatch), geo/timezone fit, and direct apply link. $0.06/call ($0 on errors). Partial sources cannot prove absence; verify board ownership separately."
 homepage: https://api.unitcostlab.com/tools/job-board-verify
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: compliance-legal
   pricing_usd: "0.06"
   mcp_url: https://api.unitcostlab.com/mcp/job-board-verify
@@ -13,7 +13,7 @@ metadata:
 
 # Job Listing Official ATS & Remote Geo-Limit Verifier
 
-Check a job against Greenhouse, Lever, Ashby, SmartRecruiters, JobPosting JSON-LD or an official snapshot. Resolve posting IDs, competing titles and deadlines. Compare applicant work country or US state with official remote, hybrid, authorization and timezone limits. Returns decision.action, match basis, geographic fit and a public application link when available. Verify employer ownership of the supplied board separately. Partial sources cannot prove absence. For US pay-disclosure rules use check_us_job_posting_compliance.
+Use when verifying if a job listing is live on an employer’s official Greenhouse, Lever, Ashby, SmartRecruiters, or JSON-LD feed and matches remote country/US state limits. Supply official ATS board/company details, claimed title/ID, and optional applicant location. Returns decision.action (active/stale/mismatch), geo/timezone fit, and direct apply link. $0.06/call ($0 on errors). Partial sources cannot prove absence; verify board ownership separately.
 
 - **Audience**: Job aggregators, career agents, recruiting ops & market researchers
 - **Domain**: Recruiting Verification & Remote Eligibility

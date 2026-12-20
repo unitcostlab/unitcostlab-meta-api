@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/job-board-verify`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/job-board-verify` (`verify_job_board_listing`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/job-board-verify` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/job-board-verify` (`v1.6.1`, `status: active`)  
 > **Price:** `6 credits` (`$0.06` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Compliance, HR & Ad QA · **Domain:** Recruiting Verification & Remote Eligibility  
 > **Target Audience:** Job aggregators, career agents, recruiting ops & market researchers  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Check a job against Greenhouse, Lever, Ashby, SmartRecruiters, JobPosting JSON-LD or an official snapshot. Resolve posting IDs, competing titles and deadlines. Compare applicant work country or US state with official remote, hybrid, authorization and timezone limits. Returns decision.action, match basis, geographic fit and a public application link when available. Verify employer ownership of the supplied board separately. Partial sources cannot prove absence. For US pay-disclosure rules use check_us_job_posting_compliance.
+Use when verifying if a job listing is live on an employer’s official Greenhouse, Lever, Ashby, SmartRecruiters, or JSON-LD feed and matches remote country/US state limits. Supply official ATS board/company details, claimed title/ID, and optional applicant location. Returns decision.action (active/stale/mismatch), geo/timezone fit, and direct apply link. $0.06/call ($0 on errors). Partial sources cannot prove absence; verify board ownership separately.
 
 **Tags:** `job-verification` `ghost-jobs` `job-scam-check` `ats` `greenhouse` `lever` `ashby` `smartrecruiters` `careers-page` `remote-work` `remote-eligibility` `recruiting`
 
@@ -34,7 +34,7 @@ Check a job against Greenhouse, Lever, Ashby, SmartRecruiters, JobPosting JSON-L
 | `claimed_title` | string | **Yes** | minLen: `1`, maxLen: `200` | Job title shown on third-party board or recruiter listing. |
 | `claimed_location` | string | No | maxLen: `200` | Location text shown on the third-party listing. |
 | `claimed_remote_scope` | enum (`unknown`, `onsite`, `hybrid`, `remote_country`, `remote_worldwide`) | No | default: `"unknown"` | Remote eligibility claimed by the listing/board. |
-| `claimed_apply_url` | string | No | maxLen: `600`, format: `uri` | — |
+| `claimed_apply_url` | string | No | maxLen: `600`, format: `uri` | Third-party or claimed application URL to cross-check against the official ATS posting link. |
 | `claimed_job_id` | string | No | minLen: `1`, maxLen: `120` | Official posting ID. A different ID cannot be rescued by a similar title. |
 | `applicant_country` | string | No | — | Two-letter country of intended work, e.g. US or GB. No name or address. |
 | `applicant_us_state` | string | No | — | Two-letter US work state. Implies US when applicant_country is absent. |

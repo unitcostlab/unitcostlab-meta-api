@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/local-review-inflection`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/local-review-inflection` (`local_review_inflection`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/local-review-inflection` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/local-review-inflection` (`v1.6.1`, `status: active`)  
 > **Price:** `4 credits` (`$0.04` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** Local operations  
 > **Target Audience:** Franchise operators and review managers  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Prioritize branch visits and chain issues using time-stamped reviews against lifetime and prior-window ratings. Check dated receipts against the applicable menu. Read decision.action and affected branch indexes.
+Use when tracking multi-branch restaurants or retail stores to spot sudden rating drop inflections vs lifetime scores and reconcile dated receipts against menu price changes. Supply brand, as_of date, and branches with time-stamped reviews (plus optional menus/receipts). Returns decision.action and ranked branch indexes so managers visit deteriorating locations first. $0.04/call ($0 on errors). Offline evaluation of supplied reviews/receipts; no live map scraping.
 
 **Tags:** `ratings` `branches` `reviews` `menu` `reputation`
 
@@ -28,14 +28,14 @@ Prioritize branch visits and chain issues using time-stamped reviews against lif
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `brand` | string | **Yes** | minLen: `1`, maxLen: `80` | — |
+| `brand` | string | **Yes** | minLen: `1`, maxLen: `80` | Multi-location brand or chain name being audited. |
 | `format` | string | **Yes** | minLen: `1`, maxLen: `80` | One comparable operating format per batch. |
-| `as_of` | string | **Yes** | maxLen: `36`, format: `date-time` | — |
-| `window_days` | integer | No | default: `30`, min: `1`, max: `365` | — |
-| `min_reviews` | integer | No | default: `8`, min: `5`, max: `50` | — |
-| `drop_threshold` | number | No | default: `0.7`, min: `0.3`, max: `3` | — |
-| `branches` | array<object ({ place_id, source_place_id, lifetime_rating, lifetime_review_count, reviews, ... })> | No | minItems: `1`, maxItems: `12` | List of items containing: `place_id`, `source_place_id`, `lifetime_rating`, `lifetime_review_count`, `reviews`, `menu`. |
-| `audit_files` | object ({ locations, currency, budget_minor, source, stars_csv, ... }) | No | — | Authorized de-identified exports for two equal complete windows [from,until), ending at as_of. Per-location unfiltered star histograms and review text. All fulfilled kitchen tickets and separate POS counts are required for field spending. Currency in minor units. |
+| `as_of` | string | **Yes** | maxLen: `36`, format: `date-time` | Evaluation cutoff date in YYYY-MM-DD or ISO-8601 format used to gate time-sensitive rules and records. |
+| `window_days` | integer | No | default: `30`, min: `1`, max: `365` | Recent rolling window length in days compared against lifetime/prior baselines (e.g., 30). |
+| `min_reviews` | integer | No | default: `8`, min: `5`, max: `50` | Minimum recent review count required per branch before flagging a statistical drop. |
+| `drop_threshold` | number | No | default: `0.7`, min: `0.3`, max: `3` | Rating point drop threshold (e.g., 0.4 stars) that triggers a branch inflection alert. |
+| `branches` | array<object ({ place_id, source_place_id, lifetime_rating, lifetime_review_count, reviews, ... })> | No | minItems: `1`, maxItems: `12` | Array of store branch records with lifetime rating, time-stamped recent reviews, and optional menu/receipt data. |
+| `audit_files` | object ({ locations, currency, budget_minor, source, stars_csv, ... }) | No | — | Two equal windows [from,until) ending at as_of. Supply authorized review text with unfiltered star counts and current totals, or set source=google_business_profile with review_pages_json per location. Never supply reviewer identities. Field spend requires POS and kitchen tickets. |
 
 ## Usage Examples
 

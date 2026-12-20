@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-us-compliance-guard
-description: "US Product Compliance, CPSC eFiling & Listing Copy Linter — Screen US consumer product imports and Amazon/DTC listing copy for CPSC, EPA FIFRA, FDA, FTC, UL/FCC, and California Prop 65 compliance gaps before shipping or publishing. Use when checking CPC/GCC triggers, CPSC eFiling/ACE PGA readiness (July 8, 2026 standard; Jan 8, 2027 FTZ), material-change retesting, live CPSC recalls by GTIN/brand/model/lot, or risky listing claims (\"FDA approved\", \"kills germs\", \"Made in USA\"). Returns prioritized release actions and evidence gaps. To authenticate a supplier UL/FCC/FDA 510(k)/CPSC lab certificate document, use verify_product_cert_and_lab. Screening only; not legal clearance. ($0.12/call, $0 on errors)."
+description: "US Product Compliance, CPSC eFiling & Listing Copy Linter — Use before launching US consumer goods on Amazon, Shopify, or TikTok Shop to screen CPSC eFiling 2026, CPC/GCC, EPA/FDA/FTC/Prop 65 claims, and recalls. Supply product_description (plus optional brand, model, UPC, or listing copy). Returns release actions, mandatory certificate triggers, risky claim flags, and live CPSC recall matches. $0.12/call ($0 on errors). Screening only; not legal clearance or certificate authentication."
 homepage: https://api.unitcostlab.com/tools/us-compliance-guard
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: compliance-legal
   pricing_usd: "0.12"
   mcp_url: https://api.unitcostlab.com/mcp/us-compliance-guard
@@ -13,7 +13,7 @@ metadata:
 
 # US Product Compliance, CPSC eFiling & Listing Copy Linter
 
-Screen US consumer product imports and Amazon/DTC listing copy for CPSC, EPA FIFRA, FDA, FTC, UL/FCC, and California Prop 65 compliance gaps before shipping or publishing. Use when checking CPC/GCC triggers, CPSC eFiling/ACE PGA readiness (July 8, 2026 standard; Jan 8, 2027 FTZ), material-change retesting, live CPSC recalls by GTIN/brand/model/lot, or risky listing claims ("FDA approved", "kills germs", "Made in USA"). Returns prioritized release actions and evidence gaps. To authenticate a supplier UL/FCC/FDA 510(k)/CPSC lab certificate document, use verify_product_cert_and_lab. Screening only; not legal clearance.
+Use before launching US consumer goods on Amazon, Shopify, or TikTok Shop to screen CPSC eFiling 2026, CPC/GCC, EPA/FDA/FTC/Prop 65 claims, and recalls. Supply product_description (plus optional brand, model, UPC, or listing copy). Returns release actions, mandatory certificate triggers, risky claim flags, and live CPSC recall matches. $0.12/call ($0 on errors). Screening only; not legal clearance or certificate authentication.
 
 - **Audience**: Catalog QA pipelines, compliance teams & listing agents
 - **Domain**: Product Safety & Marketplace Compliance

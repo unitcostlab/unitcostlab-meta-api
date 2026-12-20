@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/promo-price-compliance`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/promo-price-compliance` (`check_promo_price_compliance`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/promo-price-compliance` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/promo-price-compliance` (`v1.6.1`, `status: active`)  
 > **Price:** `12 credits` (`$0.12` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Compliance, HR & Ad QA · **Domain:** E-Commerce Pricing & Consumer Law  
 > **Target Audience:** DTC storefronts, Shopify/ERP campaign schedulers & EU/UK/US merchandising agents  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Check strikethrough discounts, reference prices and progressive markdowns for one seller, SKU and channel. Audit the ad and optional landing_snapshot in one call. Apply EU Omnibus Art. 6a (30-day low, CJEU Aldi Süd C-330/23) or screen former-price evidence under UK DMCC, US FTC Guides and California B&P Code § 17501. Returns release_gate, display or price patches and conditional recheck dates. Use check_ad_landing_drift for stock, shipping and expiry, or diff_shopify_catalog for Shopify competitor changes. Verify legal applicability separately.
+Use before launching strikethrough discounts or progressive markdowns to check EU Omnibus Art. 6a (30-day low, C-330/23), UK DMCC, US FTC, and CA § 17501. Supply 30-day price history, promo price, jurisdiction, and optional ad/landing snapshot. Returns BLOCK/REVIEW/PASS gate, legal reference price, max compliant discount, and display patches. $0.12/call ($0 on errors). Deterministic legal screening; confirm local exemptions separately.
 
 **Tags:** `eu-omnibus` `omnibus-directive` `pricing-compliance` `strikethrough-pricing` `reference-price` `fake-discount` `aldi-sud-c-330-23` `ecommerce-promotions` `ftc-pricing` `california-17501` `uk-dmcc`
 
@@ -25,13 +25,13 @@ Check strikethrough discounts, reference prices and progressive markdowns for on
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `jurisdiction` | enum (`EU_GENERIC`, `EU_DE`, `EU_FR`, `EU_NL`, `EU_IT`, `EU_ES`, ...) | No | default: `"EU_GENERIC"` | — |
+| `jurisdiction` | enum (`EU_GENERIC`, `EU_DE`, `EU_FR`, `EU_NL`, `EU_IT`, `EU_ES`, ...) | No | default: `"EU_GENERIC"` | Target market statute: EU_GENERIC, EU_DE, EU_FR, EU_NL, EU_IT, EU_ES, EU_PL, EU_BE, UK, US_FEDERAL, US_CA, or US_NY. |
 | `offer_id` | string | No | minLen: `1`, maxLen: `80` | Request a joint check. Bind ad and landing_snapshot to this revision, seller, channel, SKU, start day and observation date. |
 | `seller_id` | string | No | minLen: `1`, maxLen: `80` | Exact trader to screen. Required when the feed includes seller identifiers. |
 | `channel_id` | string | No | default: `"default_webshop"`, minLen: `1`, maxLen: `80` | One seller and one point of sale. |
 | `sku` | string | No | minLen: `1`, maxLen: `80` | Exact variant to screen. Required for a feed with SKU labels. |
-| `product_type` | enum (`tangible_goods`, `perishable_goods`, `digital_content_or_service`, `service`) | No | default: `"tangible_goods"` | — |
-| `offer_type` | enum (`standard_discount`, `sitewide_promo_code`, `rrp_comparison`, `subscription_intro`) | No | default: `"standard_discount"` | — |
+| `product_type` | enum (`tangible_goods`, `perishable_goods`, `digital_content_or_service`, `service`) | No | default: `"tangible_goods"` | Product category affecting Omnibus exemptions: tangible_goods, perishable_goods, digital_content_or_service, or service. |
+| `offer_type` | enum (`standard_discount`, `sitewide_promo_code`, `rrp_comparison`, `subscription_intro`) | No | default: `"standard_discount"` | Promotion mechanic: standard_discount, sitewide_promo_code, rrp_comparison, or subscription_intro. |
 | `currency` | string | No | default: `"EUR"` | ISO 4217. Amounts must be representable in the currency’s minor unit. |
 | `promo_start_date` | string | **Yes** | format: `date` | Local first day of this reduction. For CA, use the advertisement publication date. |
 | `as_of_date` | string | No | format: `date` | Last date of available evidence, defaults to promo_start_date. Future rows are ignored. |
@@ -43,15 +43,17 @@ Check strikethrough discounts, reference prices and progressive markdowns for on
 | `history_mode` | enum (`observations`, `daily_lows`, `complete_changes`) | No | default: `"observations"` | Observations can flag errors only. Supply every daily public low, or an opening price and every effective price change through yesterday without interruptions. |
 | `price_history` | array<object ({ date, jurisdiction, price, seller_id, channel_id, ... })> | No | default: `[]`, maxItems: `200` | Local calendar dates. Unlabelled dimensions inherit only in single-scope feeds. Use daily_lows for multiple prices on the same day. |
 | `price_log_csv` | string | No | minLen: `1`, maxLen: `24000` | ERP price changes instead of price_history. Headers sequence,effective_at,seller_id,channel_id,sku,currency,price. Local YYYY-MM-DDTHH:mm:ss. Optional public_price after public codes, jurisdiction, is_promo. Up to 200 rows. |
+| `store_pages_json` | string | No | minLen: `1`, maxLen: `28000` | Array of complete store journal pages {export_id,seller_id,period_from,through_date,current_page,last_page,total,data}. Include opening state and store-wide sequence, effective_at, jurisdiction, currency, channel_id, sku and event price.updated (price), coupon.created (public WooCommerce coupon), coupon.deleted (coupon_id). Local time. Use * for all SKUs. |
+| `media_order` | object ({ seller_id, channel_id, sku, currency, promo_start_date, ... }) | No | — | Signed placement terms. Check cancellable spend, minimum unit price and guaranteed reduction before commitment. |
 | `log_range` | object ({ first_sequence, last_sequence, through_date }) | No | — | Target-specific export control totals from the seller system. Include opening price and every change through this closed day. |
 | `public_checkout_csv` | string | No | minLen: `1`, maxLen: `24000` | Independent public unit quotes only. Headers date,seller_id,channel_id,sku,currency,price. No private offers or customer data. Can refute a floor, never fill gaps. |
 | `product_launch_date` | string | No | format: `date` | First public offer by this seller, excluding relaunches. |
-| `is_progressive_reduction` | boolean | No | default: `false` | — |
+| `is_progressive_reduction` | boolean | No | default: `false` | Set true if this markdown is part of an uninterrupted progressive price reduction series. |
 | `progressive_campaign_start_date` | string | No | format: `date` | First reduction in this single uninterrupted campaign. |
 | `progressive_campaign_end_date` | string | No | format: `date` | Last included campaign day. Documents the defined period for French successive reductions. |
 | `expiry_clearance_disclosed` | boolean | No | — | DE only. Was impending spoilage or expiry the reason for the markdown and identified to consumers? |
 | `disclosed_former_price_date` | string | No | format: `date` | CA only. Exact date of the prevailing former price clearly and conspicuously stated in the ad. |
-| `is_personalized_or_loyalty_only` | boolean | No | default: `false` | — |
+| `is_personalized_or_loyalty_only` | boolean | No | default: `false` | Set true if the discount is strictly personalized or restricted to loyalty-program members. |
 
 ## Usage Examples
 

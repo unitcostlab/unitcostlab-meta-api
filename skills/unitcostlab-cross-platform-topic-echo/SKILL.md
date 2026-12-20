@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-cross-platform-topic-echo
-description: "Cross-Platform Topic Echo & Independent Signal Check — Prioritize topics for research across platforms. Excludes reposts and confirmed cross-posting authors. Check independent repetition across UTC dates, require known authors or see how many additional observations are needed. Offline by default. Optional live_social_query for Monid Reddit, YouTube and TikTok or host-authorized sources, live_reddit_query for authorized Reddit. Mentions do not establish sentiment, sales or purchase intent. ($0.04/call, $0 on errors)."
+description: "Cross-Platform Topic Echo & Independent Signal Check — Use when checking if a trend is genuinely echoing across Reddit, YouTube, TikTok, or X instead of duplicate reposts by the same author/affiliate. Supply multi-platform post items (platform, author, timestamp, text) or optional live query. Returns deduplicated topic groups, independent UTC-day echo counts, and needed observations. $0.04/call ($0 on errors). Mentions do not prove sentiment or sales; offline by default."
 homepage: https://api.unitcostlab.com/tools/cross-platform-topic-echo
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: ecommerce-intel
   pricing_usd: "0.04"
   mcp_url: https://api.unitcostlab.com/mcp/cross-platform-topic-echo
@@ -13,7 +13,7 @@ metadata:
 
 # Cross-Platform Topic Echo & Independent Signal Check
 
-Prioritize topics for research across platforms. Excludes reposts and confirmed cross-posting authors. Check independent repetition across UTC dates, require known authors or see how many additional observations are needed. Offline by default. Optional live_social_query for Monid Reddit, YouTube and TikTok or host-authorized sources, live_reddit_query for authorized Reddit. Mentions do not establish sentiment, sales or purchase intent.
+Use when checking if a trend is genuinely echoing across Reddit, YouTube, TikTok, or X instead of duplicate reposts by the same author/affiliate. Supply multi-platform post items (platform, author, timestamp, text) or optional live query. Returns deduplicated topic groups, independent UTC-day echo counts, and needed observations. $0.04/call ($0 on errors). Mentions do not prove sentiment or sales; offline by default.
 
 - **Audience**: Creator workflows, product research teams, social listening & editorial agents
 - **Domain**: Content Research & Social Listening

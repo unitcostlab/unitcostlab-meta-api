@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/customs-bol-budget-probe`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/customs-bol-budget-probe` (`customs_bol_budget_probe`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/customs-bol-budget-probe` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/customs-bol-budget-probe` (`v1.6.1`, `status: active`)  
 > **Price:** `4 credits` (`$0.04` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Trade, Tariffs & Sourcing · **Domain:** Trade data procurement  
 > **Target Audience:** Import researchers purchasing shipment data  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Check saved Tendata count requests against the local HTS candidate, compare subset settlement with peak page holds, and size a fixed-page plan. Manual totals are estimates only. Never buys trade rows.
+Use before spending paid credits on Tendata or bill-of-lading (BOL) trade databases to match local HTS filters and size a fixed-page export budget. Supply product description plus saved count requests or broad/narrow totals and fee schedule. Returns candidate HTS filters, subset vs peak page credit holds, and safe query budget. $0.04/call ($0 on errors). Never buys or fetches live BOL rows; manual totals are estimates only.
 
 **Tags:** `hts` `usitc` `bill-of-lading`
 
@@ -26,11 +26,11 @@ Check saved Tendata count requests against the local HTS candidate, compare subs
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `description` | string | **Yes** | minLen: `1`, maxLen: `500` | — |
-| `broad_total` | integer | No | min: `0`, max: `100000000` | — |
-| `narrow_total` | integer | No | min: `0`, max: `100000000` | — |
+| `description` | string | **Yes** | minLen: `1`, maxLen: `500` | Product description used to resolve candidate USITC HTS codes and narrow BOL query scope. |
+| `broad_total` | integer | No | min: `0`, max: `100000000` | Estimated total row count returned by the broad unfiltered BOL search query. |
+| `narrow_total` | integer | No | min: `0`, max: `100000000` | Estimated total row count returned after applying HTS or counterparty filters. |
 | `budget_usd` | number | **Yes** | min: `0`, max: `10000000` | Available downstream funds, excluding this API call. |
-| `fee` | object ({ unit_usd, rows_per_unit }) | No | — | Object with fields: `unit_usd`, `rows_per_unit`. |
+| `fee` | object ({ unit_usd, rows_per_unit }) | No | — | Optional trade-data provider pricing schedule (credits/USD per page, rows per page, budget cap). |
 | `tendata` | object ({ as_of, valid_through, tier_a_usd, tier_b_usd, standard_usd, ... }) | No | — | Tendata per-source quote. Units are by source dataset, not origin or destination. Omit unknown splits to use the highest rate. |
 | `probes` | object ({ as_of, runs, quote, max_requests }) | No | — | Two saved zero-cost row-count runs in either order. Same completed window and HS6, captured within 15 minutes of each other and within 24 hours of as_of. Supply a dated detail tariff. No network requests. |
 

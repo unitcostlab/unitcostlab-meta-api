@@ -1,4 +1,5 @@
 import type { MatrixScenarioPreset, StudioToolCatalogEntry } from '../core/catalog.js';
+import { getCanonicalLlmsRoutingTask } from '../core/discoverability.js';
 
 export const PORTAL_VERSION = '1.6.0';
 
@@ -45,7 +46,7 @@ const ROUTING_TASKS: Record<string, string> = {
 };
 
 export function routingTask(tool: StudioToolCatalogEntry): string {
-  return ROUTING_TASKS[tool.slug] ?? tool.title;
+  return getCanonicalLlmsRoutingTask(tool) ?? ROUTING_TASKS[tool.slug] ?? tool.title;
 }
 
 export function scenarioCount(catalog: readonly StudioToolCatalogEntry[]): number {

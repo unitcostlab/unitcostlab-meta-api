@@ -320,6 +320,7 @@ function buildApifyStandbyOpenApiSpec(
     // Standby uses Apify PPE. A caller must never be prompted for an additional
     // gateway payment proof. Keep the operation's payload and status schemas.
     const post = spec.post;
+    delete (post as Record<string, unknown>)['x-payment-info'];
     if (post.parameters) {
       post.parameters = post.parameters.filter(p => p.in !== 'header' || p.name !== 'PAYMENT-SIGNATURE');
     }
@@ -332,10 +333,12 @@ function buildApifyStandbyOpenApiSpec(
   }
   apifyPaths['/health'] = full.paths['/health'];
 
+  const { ['x-guidance']: _offPlatformGuidance, ...cleanInfo } = full.info as Record<string, unknown>;
+
   return {
     openapi: full.openapi,
     info: {
-      ...full.info,
+      ...cleanInfo,
       description: `UnitCostLab offers ${catalog.length} synchronous REST and Streamable HTTP MCP (/mcp) tools on Apify. Pay-Per-Event (${APIFY_PPE_EVENT_NAME}, $${CREDIT_UNIT_USD.toFixed(2)}/unit) applies only after a valid result.`,
     },
     servers: [{ url: '/' }],

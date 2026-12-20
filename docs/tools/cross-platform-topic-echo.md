@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/cross-platform-topic-echo`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/cross-platform-topic-echo` (`analyze_cross_platform_topics`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/cross-platform-topic-echo` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/cross-platform-topic-echo` (`v1.6.1`, `status: active`)  
 > **Price:** `4 credits` (`$0.04` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** Content Research & Social Listening  
 > **Target Audience:** Creator workflows, product research teams, social listening & editorial agents  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Prioritize topics for research across platforms. Excludes reposts and confirmed cross-posting authors. Check independent repetition across UTC dates, require known authors or see how many additional observations are needed. Offline by default. Optional live_social_query for Monid Reddit, YouTube and TikTok or host-authorized sources, live_reddit_query for authorized Reddit. Mentions do not establish sentiment, sales or purchase intent.
+Use when checking if a trend is genuinely echoing across Reddit, YouTube, TikTok, or X instead of duplicate reposts by the same author/affiliate. Supply multi-platform post items (platform, author, timestamp, text) or optional live query. Returns deduplicated topic groups, independent UTC-day echo counts, and needed observations. $0.04/call ($0 on errors). Mentions do not prove sentiment or sales; offline by default.
 
 **Tags:** `content-research` `social-listening` `trend-validation` `audience-research` `pain-point-discovery` `deduplication` `social-signals` `reddit` `youtube` `tiktok` `topic-clustering`
 
@@ -28,16 +28,16 @@ Prioritize topics for research across platforms. Excludes reposts and confirmed 
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `research_plan` | object ({ as_of, country_code, currency, budget_minor, samples_per_platform, ... }) | No | — | Offline allocation for a next research batch. Requires an authorized 2–31 day UTC window, opaque author and source identifiers. Rates and budget in the same currency minor units. |
+| `research_plan` | object ({ as_of, country_code, currency, require_linked_authors, quote_receipt, ... }) | No | — | Offline allocation for a next research batch. Requires an authorized 2–31 day UTC window, opaque author and source identifiers. Rates and budget in the same currency minor units. |
 | `response_detail` | enum (`auto`, `full`) | No | default: `"auto"` | Auto keeps large batches under 12 KiB using sample indexes and, if needed, compact_topics. Full retains the expanded topics array. |
 | `anchor_terms` | array<string> | No | maxItems: `10` | Optional product/category anchor terms; when provided, only items mentioning at least one anchor count. |
 | `topics` | array<object ({ topic_id, label, aliases })> | No | minItems: `1`, maxItems: `20` | Candidate topics with alias/synonym arrays. If omitted, recurring multi-platform keywords are auto-discovered. |
-| `min_platforms_for_echo` | integer | No | default: `2`, min: `2`, max: `5` | — |
+| `min_platforms_for_echo` | integer | No | default: `2`, min: `2`, max: `5` | Minimum number of distinct platforms required to classify a topic as a confirmed cross-platform echo. |
 | `min_items_per_platform` | integer | No | default: `1`, min: `1`, max: `20` | Required independent matches on each qualifying platform. Set to 2 or more to require repetition. |
 | `require_known_authors` | boolean | No | — | Count only records with an author key after deduplication. Use anonymous keys, never personal details. |
 | `min_distinct_days_per_platform` | integer | No | min: `2`, max: `20` | Distinct UTC dates per platform. One vote per author. Research plans match authors to shared days. Other checks use first matching dates. |
 | `window` | object ({ from, to }) | No | — | Inclusive UTC publication dates. Missing or ambiguous timestamps are excluded and counted separately. |
-| `items` | array<object ({ country_code, media_sha256, original_url, platform, id, ... })> \| string | No | — | Post array or an authorized de-identified CSV/TSV export. Supports Network, Post ID, Author ID (opaque), Date or created_utc, Country, Title or Text, Original ID or Media SHA256. Indexes start at the first data record. |
+| `items` | array<object ({ country_code, media_sha256, original_url, platform, id, ... })> \| string | No | — | Post array or authorized de-identified CSV/TSV. Author ID is platform-local. Author Key links sources across platforms. Supports Network, Post ID, Date or created_utc, Country, Title or Text, Original ID or Media SHA256. Indexes start at the first data record. |
 | `live_social_query` | string | No | minLen: `2`, maxLen: `120` | Opt in to the configured sample, e.g. Monid SFT Reddit, YouTube and TikTok or up to three host-authorized sources. Only this query is sent. Up to 10 posts per source. |
 | `live_reddit_query` | string | No | minLen: `2`, maxLen: `120` | Reddit-only search. Requires host-authorized access. No automatic fallback to other sources. |
 

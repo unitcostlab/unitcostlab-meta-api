@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/citation-freshness-check`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/citation-freshness-check` (`check_citation_freshness`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/citation-freshness-check` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/citation-freshness-check` (`v1.6.1`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** DevSecOps, Mobile & RAG · **Domain:** RAG Knowledge Ops & Fact Verification  
 > **Target Audience:** AI research agents, RAG knowledge-base maintainers, editorial & compliance teams  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Prioritize repairs for 1–10 RAG, report or documentation citations. Check public URLs or snapshots for broken destinations, blocked access, changed titles, quotes, exact figures and deprecation notices. Use expected_figures to bind amounts or rates to a nearby label. Optional include_doi_checks compares Crossref and Europe PMC signals for the exact DOI. Returns decision.priority_order and a per-item action. Matching a page does not establish that a claim is true. Set include_live_fetch=false for offline checks.
+Use before publishing RAG answers, reports, or docs to audit 1–10 web citation URLs for 404 link rot, paywalls, redirects, changed quotes, and drifted statistics. Supply citations array (1–10 URLs or offline snapshots with optional expected quotes or figures). Returns prioritized repair order and per-link status so broken citations never ship. $0.05/call ($0 on errors). Matches text presence only, not factual truth; supports offline mode.
 
 **Tags:** `citations` `citation-verification` `rag` `knowledge-base` `link-rot` `broken-links` `quote-verification` `hallucination-check` `ai-grounding` `fact-checking` `content-freshness`
 
@@ -32,7 +32,7 @@ Prioritize repairs for 1–10 RAG, report or documentation citations. Check publ
 | `max_age_hours` | integer | No | min: `1`, max: `720` | Maximum page age at cutoff. Defaults to 24 hours. |
 | `include_doi_checks` | boolean | No | default: `false` | Opt in to two public registry queries per batch. Only DOIs are sent to Crossref and Europe PMC. Requires include_live_fetch=true. |
 | `include_live_fetch` | boolean | No | default: `true` | Fetch live public URLs (SSRF-guarded, bounded parallel) for items lacking offline current_html/current_text/current_http_status. |
-| `citations` | array<object ({ captured_at, sentence_ref, id, url, doi, ... })> | **Yes** | minItems: `1`, maxItems: `10` | List of items containing: `captured_at`, `sentence_ref`, `id`, `url`, `doi`, `claimed_title`, `expected_quote`, `expected_numbers`. |
+| `citations` | array<object ({ captured_at, sentence_ref, id, url, doi, ... })> | **Yes** | minItems: `1`, maxItems: `10` | Array of 1–10 citation objects (url or offline snapshot, optional expected_quote, expected_figures, or doi). |
 
 ## Usage Examples
 

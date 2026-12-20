@@ -111,8 +111,8 @@ function buildFiles(opts: CliOptions): Map<string, string> {
     `import { z } from 'zod';
 
 export const ${pascal}InputBaseSchema = z.object({
-  subject: z.string().trim().min(2).max(200),
-  strict_mode: z.boolean().default(true),
+  subject: z.string().trim().min(2).max(200).describe('Primary subject identifier or payload text to evaluate.'),
+  strict_mode: z.boolean().default(true).describe('Set true to enforce strict rule checks and return REVIEW_REQUIRED on warnings.'),
 });
 
 export const ${pascal}InputSchema = ${pascal}InputBaseSchema;
@@ -244,11 +244,14 @@ function main() {
     }
   }
 
-  console.log('\nNext wiring steps:');
+  console.log('\nNext wiring steps (mandatory per docs/TOOL_DISCOVERABILITY_SPEC.md):');
   console.log(`1. Register ${toPascalCase(opts.slug)}Service in src/core/runtime.ts`);
   console.log(`2. Add ${opts.slug} entry in src/core/catalog.ts (group: ${opts.group}, ${opts.creditsPerCall} credits / $${opts.priceUsd.toFixed(2)})`);
   console.log(`3. Wire route/schema in src/shells/{monid-connector,x402-middleware,mcp-server,http-server,apify-entry}.ts`);
-  console.log(`4. Add a zero-IO preset in src/portal/presets.ts and run: npm run matrix:export-apify`);
+  console.log(`4. Add canonical discoverability entry in src/core/discoverability-data.ts (useWhen, minimumInput, valueAndOutput, scopeBoundary, studioRouting, llmsRoutingTask, registryTitle <= 100, registryDescription <= 100, paramDescriptions)`);
+  console.log(`5. Add 4 golden selection cases (direct, colloquial, confusable, negative) in evals/tool-selection-eval.json`);
+  console.log(`6. Add a zero-IO preset in src/portal/presets.ts, then export & verify:`);
+  console.log('   npm run matrix:export-apify && npm run matrix:export-distribution && npm run docs:tools && npm test && npm run eval:selection');
 }
 
 main();

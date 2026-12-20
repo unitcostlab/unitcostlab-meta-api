@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-collectible-bid-grading-suite
-description: "Collectible net bids, grading hurdles and box recovery — Model net bids, grading and resale risk. ($0.08/call, $0 on errors)."
+description: "Collectible net bids, grading hurdles and box recovery — Use before bidding on trading cards (Pokemon/TCG/sports), blind boxes, or collectibles to cap dealer offers after fees, PSA/BGS grading hurdles, returns, and reprint risk. Supply analysis object with realized sales comps, active listings, fees, and optional grading odds. Returns max dealer bid cap, PSA grading EV hurdle, blind-box recovery, and reissue flags. $0.08/call ($0 on errors). Deterministic math on supplied comps; no live eBay/TCG scraping."
 homepage: https://api.unitcostlab.com/tools/collectible-bid-grading-suite
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: trade-sourcing
   pricing_usd: "0.08"
   mcp_url: https://api.unitcostlab.com/mcp/collectible-bid-grading-suite
@@ -13,7 +13,7 @@ metadata:
 
 # Collectible net bids, grading hurdles and box recovery
 
-Model net bids, grading and resale risk.
+Use before bidding on trading cards (Pokemon/TCG/sports), blind boxes, or collectibles to cap dealer offers after fees, PSA/BGS grading hurdles, returns, and reprint risk. Supply analysis object with realized sales comps, active listings, fees, and optional grading odds. Returns max dealer bid cap, PSA grading EV hurdle, blind-box recovery, and reissue flags. $0.08/call ($0 on errors). Deterministic math on supplied comps; no live eBay/TCG scraping.
 
 - **Audience**: Card dealers, blind-box retailers and used merchandise buyers
 - **Domain**: Collectibles and resale

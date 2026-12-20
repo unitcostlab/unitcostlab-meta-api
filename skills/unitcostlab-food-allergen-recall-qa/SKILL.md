@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-food-allergen-recall-qa
-description: "Food listing allergens and recall lot QA — Compare package declarations, listing claims and recall reasons. Check GTIN and lot scope from supplied openFDA records, separate affected stock from rows needing verification. ($0.05/call, $0 on errors)."
+description: "Food listing allergens and recall lot QA — Use before shipping or listing packaged foods to catch missing allergen declarations (milk, soy, sesame, nuts), generate GTIN/lot queries, and reconcile openFDA food recalls. Supply listing/label text, allergens, or barcode/lot plus optional up to 5 openFDA pages. Returns missing allergen flags and separates matched recalled lots from uncertain warehouse stock. $0.05/call ($0 on errors). Reconciles supplied label/openFDA records; not FDA clearance or lab testing."
 homepage: https://api.unitcostlab.com/tools/food-allergen-recall-qa
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: compliance-legal
   pricing_usd: "0.05"
   mcp_url: https://api.unitcostlab.com/mcp/food-allergen-recall-qa
@@ -13,7 +13,7 @@ metadata:
 
 # Food listing allergens and recall lot QA
 
-Compare package declarations, listing claims and recall reasons. Check GTIN and lot scope from supplied openFDA records, separate affected stock from rows needing verification.
+Use before shipping or listing packaged foods to catch missing allergen declarations (milk, soy, sesame, nuts), generate GTIN/lot queries, and reconcile openFDA food recalls. Supply listing/label text, allergens, or barcode/lot plus optional up to 5 openFDA pages. Returns missing allergen flags and separates matched recalled lots from uncertain warehouse stock. $0.05/call ($0 on errors). Reconciles supplied label/openFDA records; not FDA clearance or lab testing.
 
 - **Audience**: Grocery catalog and store QA teams
 - **Domain**: Food catalog quality

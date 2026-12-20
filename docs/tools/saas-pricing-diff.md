@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/saas-pricing-diff`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/saas-pricing-diff` (`diff_saas_pricing`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/saas-pricing-diff` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/saas-pricing-diff` (`v1.6.1`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** SaaS FinOps & Competitive Pricing Intelligence  
 > **Target Audience:** FinOps monitors, B2B buyers, SaaS analysts & competitive tracking agents  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Check SaaS renewals at the same seats, cycle and monthly usage. Compare USD plans, HTML/text or pricing pages for rate changes, flat-to-seat shifts, quota cuts, paywalls and removed tiers. Confirm graduated, per-block or prorated overages to reconcile an invoice. Get the annual delta, discount or seat and usage limits to keep the budget. Reuse compact_current_snapshot as baseline.plans. For Shopify catalogs use diff_shopify_catalog. For physical packs use normalize_unit_prices.
+Use before renewing a B2B SaaS contract or checking vendor pricing changes to quantify annual renewal delta, flat-to-seat shifts, quota cuts, paywalls, and overages. Supply baseline and current USD plans/HTML plus your seats, billing cycle, and monthly usage. Returns annual renewal cost delta, discount % needed to stay on budget, and tier alerts. $0.05/call ($0 on errors). Models USD plans from supplied snapshots or public pages; confirm custom MSAs separately.
 
 **Tags:** `saas-pricing` `pricing-diff` `saas-renewal` `seat-pricing` `pricing-monitor` `b2b-software` `procurement` `finops` `competitive-intelligence` `shrinkflation`
 
@@ -29,8 +29,8 @@ Check SaaS renewals at the same seats, cycle and monthly usage. Compare USD plan
 | `as_of_at` | string | No | format: `date-time` | Replay instant for invoice verification. |
 | `response_detail` | enum (`auto`, `full`) | No | default: `"auto"` | Auto keeps decisions and workload amounts within 12 KiB. For very large caller snapshots meta.snapshot_ref points back to current.plans. Full includes every field. |
 | `vendor_name` | string | No | minLen: `1`, maxLen: `120` | Optional SaaS vendor name for report clarity. |
-| `baseline` | object ({ captured_at, stripe_invoice_json, pricing_url, page_html, page_text, ... }) | No | — | Earlier pricing snapshot. Supply the last compact_current_snapshot as baseline.plans. Omit for an initial page extraction. |
-| `current` | object ({ captured_at, stripe_invoice_json, pricing_url, page_html, page_text, ... }) | **Yes** | — | Current pricing state: pass structured plans, page_text/page_html, or a public pricing_url for live SSRF-guarded extraction. |
+| `baseline` | object ({ captured_at, stripe_invoice_json, billing_text, pricing_url, page_html, ... }) | No | — | Earlier pricing snapshot. Supply the last compact_current_snapshot as baseline.plans. Omit for an initial page extraction. |
+| `current` | object ({ captured_at, stripe_invoice_json, billing_text, pricing_url, page_html, ... }) | **Yes** | — | Current pricing state: pass structured plans, page_text/page_html, or a public pricing_url for live SSRF-guarded extraction. |
 | `workload_benchmark` | object ({ seats, billing_cycle, target_plan_name, target_plan_id, monthly_usage, ... }) | No | — | Benchmark the same seats, billing cycle and optional monthly usage. Without usage, costs cover the base subscription only. |
 | `include_compact_snapshot` | boolean | No | default: `true` | Return normalized current plans array so stateless callers can store and diff next period. |
 

@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/food-allergen-recall-qa`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/food-allergen-recall-qa` (`food_allergen_recall_qa`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/food-allergen-recall-qa` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/food-allergen-recall-qa` (`v1.6.1`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Compliance, HR & Ad QA · **Domain:** Food catalog quality  
 > **Target Audience:** Grocery catalog and store QA teams  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Compare package declarations, listing claims and recall reasons. Check GTIN and lot scope from supplied openFDA records, separate affected stock from rows needing verification.
+Use before shipping or listing packaged foods to catch missing allergen declarations (milk, soy, sesame, nuts), generate GTIN/lot queries, and reconcile openFDA food recalls. Supply listing/label text, allergens, or barcode/lot plus optional up to 5 openFDA pages. Returns missing allergen flags and separates matched recalled lots from uncertain warehouse stock. $0.05/call ($0 on errors). Reconciles supplied label/openFDA records; not FDA clearance or lab testing.
 
 **Tags:** `gtin` `allergens` `openfda`
 
@@ -26,15 +26,17 @@ Compare package declarations, listing claims and recall reasons. Check GTIN and 
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `barcode` | string | No | — | — |
-| `lot` | string | No | minLen: `1`, maxLen: `128` | — |
-| `label_revision` | string | No | minLen: `1`, maxLen: `128` | — |
-| `allergens` | array<string> | No | maxItems: `40` | — |
-| `listing` | string | **Yes** | maxLen: `4000` | — |
+| `barcode` | string | No | — | Packaged food GTIN / UPC / EAN barcode string for recall matching. |
+| `lot` | string | No | minLen: `1`, maxLen: `128` | Warehouse batch or lot code printed on the food package. |
+| `label_revision` | string | No | minLen: `1`, maxLen: `128` | Packaging label revision identifier used to reconcile formula/allergen updates. |
+| `allergens` | array<string> | No | maxItems: `40` | Declared allergens present on the physical package label (e.g., milk, sesame, soy, peanuts). |
+| `listing` | string | No | maxLen: `4000` | Online product listing copy or ingredient text audited against physical package allergens. |
+| `lookup_only` | boolean | No | — | Generate a bounded official search offline from the barcode or package, without evaluating a listing or notices. |
 | `package_label` | string | No | minLen: `1`, maxLen: `8000` | Current pack text. Separate lines for UPC, Lot, Revision and Contains. Compare any listing UPC and revision with this package. |
 | `as_of` | string | No | format: `date` | Decision date. Raw openFDA coverage requires last_updated within the preceding seven days. |
-| `openfda` | array<object ({ recall_number, barcodes, lots, status, reason_for_recall })> \| null | No | — | — |
-| `openfda_response` | object ({ error, meta, results }) | No | — | Original food enforcement JSON for this product. Supply instead of openfda. |
+| `openfda` | array<object ({ recall_number, barcodes, lots, status, reason_for_recall })> \| null | No | — | Optional openFDA food enforcement recall JSON/pages (up to 5 pages) for deterministic lot reconciliation. |
+| `openfda_response` | object ({ error, errors, success, ok, complete, ... }) | No | — | Original food enforcement JSON for this product. Supply instead of openfda. |
+| `openfda_pages` | array<object ({ error, errors, success, ok, complete, ... }) \| object ({ request_url, response })> | No | minItems: `1`, maxItems: `5` | Up to 5 original food/enforcement JSON pages, optionally paired with the generated public request_url. No credentials. Keep original page metadata. |
 | `inventory` | array<object ({ stock_id, barcode, lot, label_revision, units })> | No | maxItems: `64` | Stock export. One stable stock_id per counted row. Indices refer to original rows. |
 
 ## Usage Examples

@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/overseas-pain-to-sourcing-brief`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/overseas-pain-to-sourcing-brief` (`overseas_pain_to_sourcing_brief`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/overseas-pain-to-sourcing-brief` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/overseas-pain-to-sourcing-brief` (`v1.6.1`, `status: active`)  
 > **Price:** `6 credits` (`$0.06` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Trade, Tariffs & Sourcing · **Domain:** Product sourcing  
 > **Target Audience:** Sourcing agents, product designers and licensed merchandise teams  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Turn local requests into sample checks. Match sleeve widths to pocket measurements and paid orders to the supplier quote. Check rights, objections and restocks before paying for a sample.
+Use before paying a factory sample fee to turn overseas buyer complaints into measurable QC specs, pocket/sleeve fit checks, order-vs-quote reconciliation, and IP/artwork screens. Supply product, target_market, requirement, title, and detail (plus optional sample_check/artwork). Returns factory sample check brief, dimensional tolerances, and IP/restock holds before funding samples. $0.06/call ($0 on errors). Preliminary brief & rights screen; not trademark legal clearance.
 
 **Tags:** `sourcing` `sampling` `localization`
 
@@ -30,17 +30,17 @@ Turn local requests into sample checks. Match sleeve widths to pocket measuremen
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `product` | string | **Yes** | minLen: `1`, maxLen: `128` | — |
-| `target_market` | string | **Yes** | minLen: `1`, maxLen: `128` | — |
-| `requirement` | string | **Yes** | minLen: `1`, maxLen: `128` | — |
-| `aliases` | array<string> | No | default: `[]`, maxItems: `12` | — |
-| `evidence` | array<object ({ id, author, source, market, quote, ... })> \| string | **Yes** | — | De-identified rows or CSV/TSV id,author,source,market,quote. For fit include sku,date. Only explicit requests count. |
-| `title` | string | **Yes** | minLen: `1`, maxLen: `500` | — |
-| `detail` | string | **Yes** | maxLen: `4000` | — |
-| `fit` | object ({ as_of, sku, sample_id, clearance_mm, maximum_mm, ... }) | No | — | Sleeve-to-pocket test. Match SKU with feedback up to 90 days old and readings and paid orders up to 30 days old on as_of. Sample spend only, never production. |
-| `sample_check` | object ({ metric, unit, minimum, maximum, observed, ... }) | No | — | Object with fields: `metric`, `unit`, `minimum`, `maximum`, `observed`, `procedure`. |
-| `artwork` | object ({ accession, rights_url, work_status, market, sku, ... }) | No | — | Object with fields: `accession`, `rights_url`, `work_status`, `market`, `sku`, `valid_until`, `image_rights_verified`, `matched_sku_ids`, `examined_skus`. |
-| `release` | object ({ as_of, airing, official_launch, licensed_market, stock, ... }) | No | — | Object with fields: `as_of`, `airing`, `official_launch`, `licensed_market`, `stock`, `restock`, `market`, `sku`. |
+| `product` | string | **Yes** | minLen: `1`, maxLen: `128` | Product category or SKU concept being developed for factory sampling. |
+| `target_market` | string | **Yes** | minLen: `1`, maxLen: `128` | Destination retail country/market code (e.g., US, DE, JP). |
+| `requirement` | string | **Yes** | minLen: `1`, maxLen: `128` | Core functional or dimensional buyer requirement extracted from feedback. |
+| `aliases` | array<string> | No | default: `[]`, maxItems: `12` | Alternate names, synonyms, SKUs, or regional spellings to check during matching. |
+| `evidence` | array<object ({ id, author, source, market, quote, ... })> \| string | **Yes** | — | De-identified rows or CSV/TSV id,author,source,market,quote. For fit add sku,date or use Ticket ID,Order ID or Order Number,Body,Created At linked to fit.orders. Include SKU on multi-item orders. |
+| `title` | string | **Yes** | minLen: `1`, maxLen: `500` | Short title summarizing the buyer complaint cluster or sample change request. |
+| `detail` | string | **Yes** | maxLen: `4000` | Detailed buyer feedback notes, failure symptoms, or usage context. |
+| `fit` | object ({ as_of, sku, sample_id, batch_id, clearance_mm, ... }) | No | — | Sleeve-to-pocket test. Match SKU with feedback up to 90 days old and readings and paid orders up to 30 days old on as_of. Sample spend only, never production. |
+| `sample_check` | object ({ metric, unit, minimum, maximum, observed, ... }) | No | — | Optional dimensional fit and quote-verification parameters (e.g., pocket vs sleeve widths, paid order comparison). |
+| `artwork` | object ({ accession, rights_url, work_status, market, sku, ... }) | No | — | Optional artwork, brand, or character-reference metadata for IP/trademark risk screening. |
+| `release` | object ({ as_of, airing, official_launch, licensed_market, stock, ... }) | No | — | Optional restock or release-schedule constraints governing sample approval timing. |
 
 ## Usage Examples
 

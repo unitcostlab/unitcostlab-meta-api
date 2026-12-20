@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-packaging-fee-cliff
-description: "Amazon FBA, UPS & FedEx Packaging Fee-Cliff Optimizer — Optimize box dimensions to escape 2026 US Amazon FBA size-tier jumps and UPS/FedEx Ground AHS, LPS, and DIM-weight surcharge cliffs. Use when checking whether trimming millimeters off length, width, or height cuts fulfillment fees, calculating bulge tolerance and carton fit, or comparing merchant contract quotes. Returns exact factory_outer_mm targets, acceptance limits, annual net savings, and tooling payback. For China-to-US customs duties and ocean/air freight use calculate_cn_us_landed_cost; for reverse FOB bidding use calculate_max_fob_reverse. Covers non-apparel US FBA and contiguous-US Ground. ($0.12/call, $0 on errors)."
+description: "Amazon FBA, UPS & FedEx Packaging Fee-Cliff Optimizer — Use when sizing boxes to escape 2026 US Amazon FBA size-tier jumps or UPS/FedEx Ground AHS, LPS, and DIM-weight cliffs. Supply outer box dimensions (cm or in) and unit weight (kg or lb). Returns factory_outer_mm trim targets, bulge tolerance, annual net savings, and tooling payback. $0.12/call ($0 on errors). Non-apparel US FBA & contiguous-US Ground only; no customs math."
 homepage: https://api.unitcostlab.com/tools/packaging-fee-cliff
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: trade-sourcing
   pricing_usd: "0.12"
   mcp_url: https://api.unitcostlab.com/mcp/packaging-fee-cliff
@@ -13,7 +13,7 @@ metadata:
 
 # Amazon FBA, UPS & FedEx Packaging Fee-Cliff Optimizer
 
-Optimize box dimensions to escape 2026 US Amazon FBA size-tier jumps and UPS/FedEx Ground AHS, LPS, and DIM-weight surcharge cliffs. Use when checking whether trimming millimeters off length, width, or height cuts fulfillment fees, calculating bulge tolerance and carton fit, or comparing merchant contract quotes. Returns exact factory_outer_mm targets, acceptance limits, annual net savings, and tooling payback. For China-to-US customs duties and ocean/air freight use calculate_cn_us_landed_cost; for reverse FOB bidding use calculate_max_fob_reverse. Covers non-apparel US FBA and contiguous-US Ground.
+Use when sizing boxes to escape 2026 US Amazon FBA size-tier jumps or UPS/FedEx Ground AHS, LPS, and DIM-weight cliffs. Supply outer box dimensions (cm or in) and unit weight (kg or lb). Returns factory_outer_mm trim targets, bulge tolerance, annual net savings, and tooling payback. $0.12/call ($0 on errors). Non-apparel US FBA & contiguous-US Ground only; no customs math.
 
 - **Audience**: Amazon FBA sellers, 3PL optimizers & packaging engineers
 - **Domain**: Parcel Logistics & Fulfillment

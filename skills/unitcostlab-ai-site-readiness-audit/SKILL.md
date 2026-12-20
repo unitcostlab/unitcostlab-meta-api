@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-ai-site-readiness-audit
-description: "AI crawler and structured data readiness — Audit root access and gate one HTTPS publication path across redirects, robots, headers, canonical, sitemap and optional rendered HTML. No indexing guarantee. ($0.05/call, $0 on errors)."
+description: "AI crawler and structured data readiness — Use when diagnosing why ChatGPT, Claude, or Perplexity cannot crawl a site by auditing HTTPS redirects, robots.txt (GPTBot/ClaudeBot), llms.txt, canonicals, sitemaps, and JSON-LD. Supply domain (plus live=true for public probes or an offline snapshot object). Returns prioritized crawler blockers, header/canonical conflicts, and structured-data fixes. $0.05/call ($0 on errors). Crawlability audit only; no indexing or ranking guarantee."
 homepage: https://api.unitcostlab.com/tools/ai-site-readiness-audit
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: devops-software
   pricing_usd: "0.05"
   mcp_url: https://api.unitcostlab.com/mcp/ai-site-readiness-audit
@@ -13,7 +13,7 @@ metadata:
 
 # AI crawler and structured data readiness
 
-Audit root access and gate one HTTPS publication path across redirects, robots, headers, canonical, sitemap and optional rendered HTML. No indexing guarantee.
+Use when diagnosing why ChatGPT, Claude, or Perplexity cannot crawl a site by auditing HTTPS redirects, robots.txt (GPTBot/ClaudeBot), llms.txt, canonicals, sitemaps, and JSON-LD. Supply domain (plus live=true for public probes or an offline snapshot object). Returns prioritized crawler blockers, header/canonical conflicts, and structured-data fixes. $0.05/call ($0 on errors). Crawlability audit only; no indexing or ranking guarantee.
 
 - **Audience**: Web publishers and SEO teams
 - **Domain**: Public website publishing

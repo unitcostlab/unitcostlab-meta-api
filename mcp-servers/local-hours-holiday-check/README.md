@@ -1,6 +1,6 @@
 # UnitCostLab — Local Business Hours vs. Map Conflict & Holiday Risk Checker (Remote MCP Server)
 
-Plan a visit or dispatch using official hours, LocalBusiness JSON-LD, supplied map hours and optional official calendars for mainland China, UK bank holidays or US federal holidays. Distinguish Chinese holiday periods and makeup workdays. Check split shifts, overnight carry, dated exceptions and local arrival duration. Returns decision.action, remaining minutes, next window, source conflicts and coverage. Supply the venue time zone for DST checks. No live entry guarantee.
+Use before dispatching a visit or delivery to reconcile official LocalBusiness JSON-LD hours, map conflicts, split shifts, DST, and CN/UK/US public holidays or makeup workdays. Supply venue hours/map snapshot, planned arrival time, and venue time_zone. Returns decision.action, remaining open minutes, next valid window, and source conflict flags. $0.03/call ($0 on errors). No live entry guarantee; uses supplied hours and official holiday calendars.
 
 - **MCP Tool Name**: `check_local_hours_holiday`
 - **Remote Streamable HTTP MCP Endpoint**: `https://api.unitcostlab.com/mcp/local-hours-holiday-check`
@@ -8,7 +8,7 @@ Plan a visit or dispatch using official hours, LocalBusiness JSON-LD, supplied m
 - **OpenAPI 3.1 Spec**: `https://api.unitcostlab.com/openapi/local-hours-holiday-check.json`
 - **OAuth 2.1 Discovery (RFC 9728)**: `https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/local-hours-holiday-check`
 - **Category**: Market, Pricing & Content Intel (`Local Business Operations & Travel Verification`)
-- **Pricing**: $0.03 / call (3 credits) — prepaid API key or pay-per-call Base USDC via x402 (`eip155:8453`).
+- **Pricing**: $0.03 / call (3 credits) — prepaid API key or pay-per-call Base USDC via x402 (`eip155:8453`); strictly `$0.00` on `400/401/402/409/413/429/503` errors.
 
 ## Quick Connect (Claude Desktop / Cursor / Cline / Windsurf)
 
@@ -27,9 +27,31 @@ Plan a visit or dispatch using official hours, LocalBusiness JSON-LD, supplied m
 
 Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE S256) directly from Claude Connectors / ChatGPT Apps.
 
+## Input Parameters
+
+- `branch_id` — Exact branchCode, identifier or @id in the official JSON-LD.
+- `appointment` — Check fixed service slots against branch-specific dated JSON-LD. At as_of, page age ≤24h and availability age ≤15min. No booking is made.
+- `branches` — Additional branch records for the same local target date. Include only branch-specific official exceptions.
+- `dispatch` — Carrier contract and weather observations for this warehouse and dispatch date. Requires time_zone.
+- `business_name` *(required)* — Store, clinic, or venue name.
+- `country_code` — Two-letter ISO country code for built-in public holiday calendars (e.g., CN, GB, US).
+- `target_date` *(required)* — Visit date at the venue, YYYY-MM-DD.
+- `target_time` — Local arrival time HH:mm at the venue. Opening is inclusive, closing exclusive.
+- `time_zone` — Venue IANA zone for daylight-saving checks. Omit for local wall-clock comparisons only.
+- `visit_minutes` — Minimum continuous minutes needed from target_time. Breaks do not count.
+- `subdivision_code` — ISO 3166-2 region. Use GB-ENG, GB-WLS, GB-SCT or GB-NIR for UK bank holidays. US OPM covers federal dates only.
+- `official_special_hours` — Published exception for target_date only, e.g. closed or 10:00-12:00,14:00-16:00. Overrides regular hours.
+- `official_hours` — Weekly hours from the official source. Use closed, 24h, split or overnight ranges such as 09:00-12:00,13:00-18:00 or 20:00-02:00. Omit unknown days.
+- `map_hours` — Weekly hours listed on Google Maps / Apple Maps / third-party directory.
+- `official_page_html` — Optional offline official website HTML containing OpeningHoursSpecification JSON-LD.
+- `official_url` — Optional public official website URL (SSRF-guarded live JSON-LD extraction when official_hours omitted).
+- `holiday_override_status` — Set only if the merchant published an explicit holiday hours notice for target_date.
+- `known_holidays` — Optional caller-provided holiday dates to check deterministically offline.
+- `use_live_holiday_api` — Check the official CN 2026/2027, UK or US federal calendar. Other countries need a sponsored Nager.Date adapter. A supplied nonempty known_holidays list takes priority.
+
 ## Get an API Key
 
-- Instant prepaid keys (Starter $9 / Growth $29 / Scale $99, zero monthly fee): https://api.unitcostlab.com/docs
+- Instant prepaid keys (Starter $10 / Growth $49 / Scale $199, zero monthly fee): https://api.unitcostlab.com/pricing
 - Autonomous pay-per-call with Base USDC via x402 (`402 Payment Required` -> `PAYMENT-SIGNATURE`).
 
 ## Sample Request (REST)
@@ -45,5 +67,6 @@ curl -X POST https://api.unitcostlab.com/v1/local-hours-holiday-check \
 
 - Documentation & Playground: https://api.unitcostlab.com/docs
 - Tool Overview: https://api.unitcostlab.com/tools/local-hours-holiday-check
+- Standalone Doc Page: https://github.com/unitcostlab/unitcostlab-meta-api/blob/main/docs/tools/local-hours-holiday-check.md
 - Main Repository: https://github.com/unitcostlab/unitcostlab-meta-api
 - Agent Skill (`SKILL.md`): https://github.com/unitcostlab/unitcostlab-meta-api/tree/main/skills/unitcostlab-local-hours-holiday-check

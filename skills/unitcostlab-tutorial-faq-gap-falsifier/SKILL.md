@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-tutorial-faq-gap-falsifier
-description: "Challenge tutorial, FAQ and spare part gaps — Choose whether to reuse, repair, translate or commission a guide. Compare tickets and help center HTML to an independent procedure, or review FAQ and part candidates. Web discovery only finds leads. ($0.05/call, $0 on errors)."
+description: "Challenge tutorial, FAQ and spare part gaps — Use before paying to write a new tutorial, FAQ, or spare-part guide to test whether existing help-center docs under aliases already cover it (reuse, repair, translate, or commission). Supply request topic, target language, and first_pass/second_pass doc candidates or help-center HTML. Returns reuse/repair/translate/commission verdict and verified coverage gaps to save content spend. $0.05/call ($0 on errors). Web discovery finds leads only; does not auto-publish docs."
 homepage: https://api.unitcostlab.com/tools/tutorial-faq-gap-falsifier
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: ecommerce-intel
   pricing_usd: "0.05"
   mcp_url: https://api.unitcostlab.com/mcp/tutorial-faq-gap-falsifier
@@ -13,7 +13,7 @@ metadata:
 
 # Challenge tutorial, FAQ and spare part gaps
 
-Choose whether to reuse, repair, translate or commission a guide. Compare tickets and help center HTML to an independent procedure, or review FAQ and part candidates. Web discovery only finds leads.
+Use before paying to write a new tutorial, FAQ, or spare-part guide to test whether existing help-center docs under aliases already cover it (reuse, repair, translate, or commission). Supply request topic, target language, and first_pass/second_pass doc candidates or help-center HTML. Returns reuse/repair/translate/commission verdict and verified coverage gaps to save content spend. $0.05/call ($0 on errors). Web discovery finds leads only; does not auto-publish docs.
 
 - **Audience**: Support editors and product teams
 - **Domain**: Content and catalog research

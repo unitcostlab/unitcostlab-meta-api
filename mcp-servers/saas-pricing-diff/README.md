@@ -1,6 +1,6 @@
 # UnitCostLab — SaaS Pricing Hike, Per-Seat Shift & Shrinkflation Detector (Remote MCP Server)
 
-Check SaaS renewals at the same seats, cycle and monthly usage. Compare USD plans, HTML/text or pricing pages for rate changes, flat-to-seat shifts, quota cuts, paywalls and removed tiers. Confirm graduated, per-block or prorated overages to reconcile an invoice. Get the annual delta, discount or seat and usage limits to keep the budget. Reuse compact_current_snapshot as baseline.plans. For Shopify catalogs use diff_shopify_catalog. For physical packs use normalize_unit_prices.
+Use before renewing a B2B SaaS contract or checking vendor pricing changes to quantify annual renewal delta, flat-to-seat shifts, quota cuts, paywalls, and overages. Supply baseline and current USD plans/HTML plus your seats, billing cycle, and monthly usage. Returns annual renewal cost delta, discount % needed to stay on budget, and tier alerts. $0.05/call ($0 on errors). Models USD plans from supplied snapshots or public pages; confirm custom MSAs separately.
 
 - **MCP Tool Name**: `diff_saas_pricing`
 - **Remote Streamable HTTP MCP Endpoint**: `https://api.unitcostlab.com/mcp/saas-pricing-diff`
@@ -8,7 +8,7 @@ Check SaaS renewals at the same seats, cycle and monthly usage. Compare USD plan
 - **OpenAPI 3.1 Spec**: `https://api.unitcostlab.com/openapi/saas-pricing-diff.json`
 - **OAuth 2.1 Discovery (RFC 9728)**: `https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/saas-pricing-diff`
 - **Category**: Market, Pricing & Content Intel (`SaaS FinOps & Competitive Pricing Intelligence`)
-- **Pricing**: $0.05 / call (5 credits) — prepaid API key or pay-per-call Base USDC via x402 (`eip155:8453`).
+- **Pricing**: $0.05 / call (5 credits) — prepaid API key or pay-per-call Base USDC via x402 (`eip155:8453`); strictly `$0.00` on `400/401/402/409/413/429/503` errors.
 
 ## Quick Connect (Claude Desktop / Cursor / Cline / Windsurf)
 
@@ -27,9 +27,19 @@ Check SaaS renewals at the same seats, cycle and monthly usage. Compare USD plan
 
 Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE S256) directly from Claude Connectors / ChatGPT Apps.
 
+## Input Parameters
+
+- `as_of_at` — Replay instant for invoice verification.
+- `response_detail` — Auto keeps decisions and workload amounts within 12 KiB. For very large caller snapshots meta.snapshot_ref points back to current.plans. Full includes every field.
+- `vendor_name` — Optional SaaS vendor name for report clarity.
+- `baseline` — Earlier pricing snapshot. Supply the last compact_current_snapshot as baseline.plans. Omit for an initial page extraction.
+- `current` *(required)* — Current pricing state: pass structured plans, page_text/page_html, or a public pricing_url for live SSRF-guarded extraction.
+- `workload_benchmark` — Benchmark the same seats, billing cycle and optional monthly usage. Without usage, costs cover the base subscription only.
+- `include_compact_snapshot` — Return normalized current plans array so stateless callers can store and diff next period.
+
 ## Get an API Key
 
-- Instant prepaid keys (Starter $9 / Growth $29 / Scale $99, zero monthly fee): https://api.unitcostlab.com/docs
+- Instant prepaid keys (Starter $10 / Growth $49 / Scale $199, zero monthly fee): https://api.unitcostlab.com/pricing
 - Autonomous pay-per-call with Base USDC via x402 (`402 Payment Required` -> `PAYMENT-SIGNATURE`).
 
 ## Sample Request (REST)
@@ -45,5 +55,6 @@ curl -X POST https://api.unitcostlab.com/v1/saas-pricing-diff \
 
 - Documentation & Playground: https://api.unitcostlab.com/docs
 - Tool Overview: https://api.unitcostlab.com/tools/saas-pricing-diff
+- Standalone Doc Page: https://github.com/unitcostlab/unitcostlab-meta-api/blob/main/docs/tools/saas-pricing-diff.md
 - Main Repository: https://github.com/unitcostlab/unitcostlab-meta-api
 - Agent Skill (`SKILL.md`): https://github.com/unitcostlab/unitcostlab-meta-api/tree/main/skills/unitcostlab-saas-pricing-diff

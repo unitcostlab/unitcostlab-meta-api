@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/return-vs-rewrite-triage`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/return-vs-rewrite-triage` (`return_vs_rewrite_triage`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/return-vs-rewrite-triage` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/return-vs-rewrite-triage` (`v1.6.1`, `status: active`)  
 > **Price:** `6 credits` (`$0.06` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** Retail operations  
 > **Target Audience:** After-sales managers and quality teams  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Route de-identified returns to inspection, listing edits or review. Match the version at purchase, count one defect per linked order and keep verified evidence ahead of reposts. Read decision.action and tickets.
+Use when e-commerce returns spike to separate misleading listing copy/sizing from defective factory batches by matching tickets to the listing version live at purchase. Supply de-identified return reports and dated listing version snapshots. Returns decision.action and ticket routing (batch QA inspection vs copy rewrite) to avoid costly wrong fixes. $0.06/call ($0 on errors). De-identified records only; counts one defect per order; no live scraping.
 
 **Tags:** `returns` `Etsy` `quality` `SKU` `claims`
 
@@ -29,9 +29,9 @@ Route de-identified returns to inspection, listing edits or review. Match the ve
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `listings` | array<object ({ sku, version, claims })> | No | maxItems: `50` | List of items containing: `sku`, `version`, `claims`. |
-| `reports` | array<object ({ id, source, original_id, order_ref, sku, ... })> | No | minItems: `1`, maxItems: `200` | List of items containing: `id`, `source`, `original_id`, `order_ref`, `sku`, `batch`, `listing_version`, `issue`. |
-| `case_files` | object ({ as_of, return_lines, fulfillments_csv, catalog_csv, release_csv, ... }) | No | — | Use authorized opaque order/fulfillment IDs only. Supply in place of annotated listings and reports. |
+| `listings` | array<object ({ sku, version, claims })> | No | maxItems: `50` | Array of dated listing snapshots (version ID, effective date, sizing/spec copy) used to match each order. |
+| `reports` | array<object ({ id, source, original_id, order_ref, sku, ... })> | No | minItems: `1`, maxItems: `200` | Array of de-identified return tickets or defect reports (order ID, purchase date, reason, evidence). |
+| `case_files` | object ({ as_of, return_lines, fulfillments_csv, shopify_fulfillments, dispatch_csv, ... }) | No | — | Use authorized opaque order/fulfillment IDs only. Supply in place of annotated listings and reports. |
 
 ## Usage Examples
 

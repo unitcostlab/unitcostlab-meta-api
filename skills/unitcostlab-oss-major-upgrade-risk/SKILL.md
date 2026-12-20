@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-oss-major-upgrade-risk
-description: "Major version upgrade and release evidence — Isolate new failures and select a compatible patch to retest or pilot from paired Jest, lockfile and npm artifacts. Alternatively screen issue reports against releases or verify on public npm. ($0.04/call, $0 on errors)."
+description: "Major version upgrade and release evidence — Use before or during a major npm/JS upgrade (e.g., React 18->19, Next 14->15) to isolate new breaking CI failures from paired Jest/Node JUnit artifacts, lockfiles, and issue reports. Supply package, from version, target version, and CI artifacts or issue reports. Returns new breaking failures and safest compatible patch to pilot, cutting rollback risk. $0.04/call ($0 on errors). Analyzes supplied CI/release evidence; does not execute tests."
 homepage: https://api.unitcostlab.com/tools/oss-major-upgrade-risk
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: devops-software
   pricing_usd: "0.04"
   mcp_url: https://api.unitcostlab.com/mcp/oss-major-upgrade-risk
@@ -13,7 +13,7 @@ metadata:
 
 # Major version upgrade and release evidence
 
-Isolate new failures and select a compatible patch to retest or pilot from paired Jest, lockfile and npm artifacts. Alternatively screen issue reports against releases or verify on public npm.
+Use before or during a major npm/JS upgrade (e.g., React 18->19, Next 14->15) to isolate new breaking CI failures from paired Jest/Node JUnit artifacts, lockfiles, and issue reports. Supply package, from version, target version, and CI artifacts or issue reports. Returns new breaking failures and safest compatible patch to pilot, cutting rollback risk. $0.04/call ($0 on errors). Analyzes supplied CI/release evidence; does not execute tests.
 
 - **Audience**: Release engineers and library maintainers
 - **Domain**: Software migration

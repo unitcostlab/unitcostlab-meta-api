@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-local-hours-holiday-check
-description: "Local Business Hours vs. Map Conflict & Holiday Risk Checker — Plan a visit or dispatch using official hours, LocalBusiness JSON-LD, supplied map hours and optional official calendars for mainland China, UK bank holidays or US federal holidays. Distinguish Chinese holiday periods and makeup workdays. Check split shifts, overnight carry, dated exceptions and local arrival duration. Returns decision.action, remaining minutes, next window, source conflicts and coverage. Supply the venue time zone for DST checks. No live entry guarantee. ($0.03/call, $0 on errors)."
+description: "Local Business Hours vs. Map Conflict & Holiday Risk Checker — Use before dispatching a visit or delivery to reconcile official LocalBusiness JSON-LD hours, map conflicts, split shifts, DST, and CN/UK/US public holidays or makeup workdays. Supply venue hours/map snapshot, planned arrival time, and venue time_zone. Returns decision.action, remaining open minutes, next valid window, and source conflict flags. $0.03/call ($0 on errors). No live entry guarantee; uses supplied hours and official holiday calendars."
 homepage: https://api.unitcostlab.com/tools/local-hours-holiday-check
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: ecommerce-intel
   pricing_usd: "0.03"
   mcp_url: https://api.unitcostlab.com/mcp/local-hours-holiday-check
@@ -13,7 +13,7 @@ metadata:
 
 # Local Business Hours vs. Map Conflict & Holiday Risk Checker
 
-Plan a visit or dispatch using official hours, LocalBusiness JSON-LD, supplied map hours and optional official calendars for mainland China, UK bank holidays or US federal holidays. Distinguish Chinese holiday periods and makeup workdays. Check split shifts, overnight carry, dated exceptions and local arrival duration. Returns decision.action, remaining minutes, next window, source conflicts and coverage. Supply the venue time zone for DST checks. No live entry guarantee.
+Use before dispatching a visit or delivery to reconcile official LocalBusiness JSON-LD hours, map conflicts, split shifts, DST, and CN/UK/US public holidays or makeup workdays. Supply venue hours/map snapshot, planned arrival time, and venue time_zone. Returns decision.action, remaining open minutes, next valid window, and source conflict flags. $0.03/call ($0 on errors). No live entry guarantee; uses supplied hours and official holiday calendars.
 
 - **Audience**: Local directory QA teams, field logistics dispatchers & travel/concierge agents
 - **Domain**: Local Business Operations & Travel Verification

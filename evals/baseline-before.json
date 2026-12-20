@@ -1,0 +1,61 @@
+{
+  "timestamp": "2026-12-20T08:31:59.455Z",
+  "contract": {
+    "tool_count": 38,
+    "studio_tools_list_kib": 482.5,
+    "avg_single_tool_kib": 10,
+    "studio_has_instructions": false,
+    "studio_instructions_chars": 0,
+    "single_tools_with_instructions": 0,
+    "tools_with_use_when": 7,
+    "tools_with_explicit_price": 0,
+    "tools_with_scope_boundary": 17,
+    "tools_in_target_length_180_460": 17,
+    "single_tool_dangling_sibling_refs": 15,
+    "required_params_described": 18,
+    "required_params_total": 52,
+    "top_level_params_described": 321,
+    "top_level_params_total": 530
+  },
+  "retrieval": {
+    "mode": "offline_bm25",
+    "total_cases": 152,
+    "positive_cases": 114,
+    "negative_cases": 38,
+    "recall_at_1": 0.9649,
+    "recall_at_3": 1,
+    "by_category_recall_at_1": {
+      "direct": 1,
+      "colloquial": 0.8947,
+      "confusable": 1
+    },
+    "confusable_pair_win_rate": 1,
+    "negative_rejection_rate": 1,
+    "missed_top1_examples": [
+      {
+        "id": "t12-colloquial",
+        "expected": "diff_shopify_catalog",
+        "top1": "check_ad_landing_drift",
+        "category": "colloquial"
+      },
+      {
+        "id": "t22-colloquial",
+        "expected": "return_vs_rewrite_triage",
+        "top1": "check_us_product_compliance",
+        "category": "colloquial"
+      },
+      {
+        "id": "t28-colloquial",
+        "expected": "brand_channel_price_gap",
+        "top1": "normalize_unit_prices",
+        "category": "colloquial"
+      },
+      {
+        "id": "t30-colloquial",
+        "expected": "place_dedupe_increment",
+        "top1": "check_app_sdk_privacy_diff",
+        "category": "colloquial"
+      }
+    ]
+  }
+}

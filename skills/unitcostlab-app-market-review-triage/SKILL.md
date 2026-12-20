@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-app-market-review-triage
-description: "App release review triage by region and platform — Triage release-specific reviews, optionally verify iOS versions with Apple, or check a rollout with App Store Connect exports and concurrent crashed-session counts. Reviews alone never authorize expansion. ($0.05/call, $0 on errors)."
+description: "App release review triage by region and platform — Use before expanding a phased iOS App Store or Google Play rollout to triage version/region 1-star complaints with App Store Connect exports and crashed-session counts. Supply app_id and store review batches (plus optional rollout/crash exports and keywords). Returns release-specific regression buckets and rollout hold signals before bad builds hit 100%. $0.05/call ($0 on errors). Reviews alone never authorize rollout expansion without telemetry."
 homepage: https://api.unitcostlab.com/tools/app-market-review-triage
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: devops-software
   pricing_usd: "0.05"
   mcp_url: https://api.unitcostlab.com/mcp/app-market-review-triage
@@ -13,7 +13,7 @@ metadata:
 
 # App release review triage by region and platform
 
-Triage release-specific reviews, optionally verify iOS versions with Apple, or check a rollout with App Store Connect exports and concurrent crashed-session counts. Reviews alone never authorize expansion.
+Use before expanding a phased iOS App Store or Google Play rollout to triage version/region 1-star complaints with App Store Connect exports and crashed-session counts. Supply app_id and store review batches (plus optional rollout/crash exports and keywords). Returns release-specific regression buckets and rollout hold signals before bad builds hit 100%. $0.05/call ($0 on errors). Reviews alone never authorize rollout expansion without telemetry.
 
 - **Audience**: Mobile QA and app store teams
 - **Domain**: Mobile releases

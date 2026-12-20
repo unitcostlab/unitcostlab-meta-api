@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/place-dedupe-increment`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/place-dedupe-increment` (`place_dedupe_increment`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/place-dedupe-increment` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/place-dedupe-increment` (`v1.6.1`, `status: active`)  
 > **Price:** `4 credits` (`$0.04` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** Local business data  
 > **Target Audience:** Map data teams and lead researchers  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Check up to 2,000 places by source and ID. Gross estimates assume every row would incur a detail fee. Use procurement for up to 1,000 incoming rows to compare actual field coverage, existing skips, free quota and cash before buying.
+Use before paying for Google Places, Foursquare, or POI detail enrichment when comparing existing database records against up to 2,000 incoming store/place IDs. Supply baseline and incoming place lists plus detail_cost_usd (and optional procurement budget/quota). Returns duplicate IDs, moved branches, avoided API spend, net savings, and break-even skips. $0.04/call ($0 on errors). No live place lookup or scraping; caller-supplied records only.
 
 **Tags:** `places` `dedupe` `enrichment`
 
@@ -26,11 +26,11 @@ Check up to 2,000 places by source and ID. Gross estimates assume every row woul
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `baseline` | array<object ({ source, place_id, title, address, verified_on, ... })> \| object ({ captured_on, places, nextPageToken }) | **Yes** | — | — |
-| `incoming` | array<object ({ source, place_id, title, address, verified_on, ... })> \| object ({ captured_on, places, nextPageToken }) | **Yes** | — | — |
-| `detail_cost_usd` | number | **Yes** | min: `0`, max: `100` | — |
-| `refresh_before` | string | No | format: `date` | — |
-| `existing_dedupe` | enum (`none`, `source_id`) | No | — | — |
+| `baseline` | array<object ({ source, place_id, title, address, verified_on, ... })> \| object ({ captured_on, places, nextPageToken }) | **Yes** | — | Existing place records array (or compact pack) already stored in your database with source and place ID. |
+| `incoming` | array<object ({ source, place_id, title, address, verified_on, ... })> \| object ({ captured_on, places, nextPageToken }) | **Yes** | — | Incoming candidate place records array (up to 2,000 rows) to deduplicate before paying for detail lookups. |
+| `detail_cost_usd` | number | **Yes** | min: `0`, max: `100` | Downstream per-place detail/enrichment API lookup cost in USD (e.g., 0.017 for Google Places). |
+| `refresh_before` | string | No | format: `date` | ISO-8601 date cutoff; baseline records older than this date are treated as stale and eligible for refresh. |
+| `existing_dedupe` | enum (`none`, `source_id`) | No | — | Deduplication already performed upstream: none or source_id (prevents double-counting savings). |
 | `procurement` | object ({ as_of, source, quote_as_of, valid_through, fields, ... }) | No | — | One source and one per-request USD rate for the requested fields. Supply remaining free detail calls. Budget includes this API check. |
 
 ## Usage Examples

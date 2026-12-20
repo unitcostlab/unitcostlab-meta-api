@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/unit-price-normalize`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/unit-price-normalize` (`normalize_unit_prices`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/unit-price-normalize` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/unit-price-normalize` (`v1.6.1`, `status: active`)  
 > **Price:** `3 credits` (`$0.03` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Trade, Tariffs & Sourcing · **Domain:** E-Commerce Comparison & Procurement Math  
 > **Target Audience:** Shopping agents, grocery/CPG price trackers & B2B procurement workflows  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Compare 2–30 offers. Set purchase_target for whole packs with quantity breaks, order multiples, stock, surplus and free shipping. Missing freight produces provisional lower bounds only. Tax defaults to zero. Use your FX or opt in to ECB rates. European Central Bank reference rates are free at https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml. UnitCostLab calculates conversions for comparison only.
+Use when comparing 2–30 multi-pack or bulk offers across mixed weights, volumes, counts, currencies, and shipping to find the lowest landed unit price. Supply items (2–30 offers with price, pack size/unit, currency, optional purchase_target). Returns unit-price rankings and cheapest whole-pack order mix. $0.03/call ($0 on errors). Missing freight gives provisional lower bounds; uses European Central Bank FX (free at ecb.europa.eu).
 
 **Tags:** `unit-price` `price-per-unit` `price-comparison` `unit-converter` `multipack-math` `shopping-agent` `currency-conversion` `ecommerce` `procurement` `grocery` `normalization`
 
@@ -32,16 +32,16 @@ Compare 2–30 offers. Set purchase_target for whole packs with quantity breaks,
 | :--- | :--- | :---: | :--- | :--- |
 | `as_of_at` | string | No | format: `date-time` | UTC instant for offline quote replay. |
 | `fx_date` | string | No | format: `date` | Caller FX publication day. Required on dated cross-currency quotes. |
-| `checkout_filter` | object ({ product_key, condition, postal_code, purchasable }) | No | — | Only compare exact, purchasable seller offers to this destination. |
+| `checkout_filter` | object ({ product_key, condition, postal_code, purchasable, country_code }) | No | — | Match destination. Include country_code for orders. |
 | `pack_history` | object ({ earlier, later, same_product }) | No | — | Compare the shelf unit price of two time-ordered offers. The earlier ID is historical evidence and cannot fill a purchase_target. |
 | `price_match` | object ({ purchased_id, competitor_id, purchased_on, checked_on, policy }) | No | — | Requires checkout_filter. Compare one identical pack at both stores. Seller and elapsed days only. The receipt cannot fill a purchase_target. |
 | `response_detail` | enum (`auto`, `full`) | No | default: `"auto"` | Auto keeps all ranks, order amounts and decisions within 12 KiB. Full includes every input label and diagnostic even for large batches. |
-| `target_currency` | string | No | default: `"USD"` | — |
-| `target_unit` | enum (`auto`, `100g`, `kg`, `oz`, `lb`, `100ml`, ...) | No | default: `"auto"` | — |
+| `target_currency` | string | No | default: `"USD"` | Three-letter ISO currency code for normalized output comparisons (e.g., USD, EUR, GBP). |
+| `target_unit` | enum (`auto`, `100g`, `kg`, `oz`, `lb`, `100ml`, ...) | No | default: `"auto"` | Target comparison unit: auto, 100g, kg, oz, lb, 100ml, l, fl_oz, count, m, or ft. |
 | `purchase_target` | object ({ quantity, unit, max_excess_quantity }) | No | — | Minimum needed. Compare whole-pack orders from each offer separately, including a cheaper free-shipping order where available. US fl oz and US gallons. |
 | `fx_rates_to_target` | object | No | — | Optional FX table mapping source ISO currency -> multiplier to target_currency (e.g. {"EUR": 1.08}). |
 | `use_live_fx` | boolean | No | default: `false` | Fill missing rates from one ECB daily table. On a network outage, use Frankfurter v2 with provider ECB only. European Central Bank reference rates are free at https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml. UnitCostLab calculates conversions for comparison only. |
-| `items` | array<object ({ shipping_unknown, member_only, checkout, id, title, ... }) \| string> | **Yes** | minItems: `2`, maxItems: `30` | — |
+| `items` | array<object ({ shipping_unknown, member_only, checkout, id, title, ... }) \| string> | **Yes** | minItems: `2`, maxItems: `30` | Array of 2–30 offer objects containing label, price, currency, pack quantity/unit, and optional shipping/tax/stock. |
 
 ## Usage Examples
 

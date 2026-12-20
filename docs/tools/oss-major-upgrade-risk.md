@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/oss-major-upgrade-risk`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/oss-major-upgrade-risk` (`oss_major_upgrade_risk`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/oss-major-upgrade-risk` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/oss-major-upgrade-risk` (`v1.6.1`, `status: active`)  
 > **Price:** `4 credits` (`$0.04` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** DevSecOps, Mobile & RAG · **Domain:** Software migration  
 > **Target Audience:** Release engineers and library maintainers  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Isolate new failures and select a compatible patch to retest or pilot from paired Jest or Node JUnit, lockfile and npm artifacts. Alternatively screen issue reports against releases or verify on public npm.
+Use before or during a major npm/JS upgrade (e.g., React 18->19, Next 14->15) to isolate new breaking CI failures from paired Jest/Node JUnit artifacts, lockfiles, and issue reports. Supply package, from version, target version, and CI artifacts or issue reports. Returns new breaking failures and safest compatible patch to pilot, cutting rollback risk. $0.04/call ($0 on errors). Analyzes supplied CI/release evidence; does not execute tests.
 
 **Tags:** `semver` `migration` `release`
 
@@ -27,15 +27,15 @@ Isolate new failures and select a compatible patch to retest or pilot from paire
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `package` | string | **Yes** | minLen: `1`, maxLen: `128` | — |
-| `from` | string | **Yes** | minLen: `1`, maxLen: `128` | — |
-| `target` | string | **Yes** | minLen: `1`, maxLen: `128` | — |
-| `registry` | array<string> | No | maxItems: `250` | — |
-| `cloud_only` | boolean | No | default: `false` | — |
-| `ci` | object ({ captured_at, packument, runs }) | No | — | Offline CI matrix with baseline, target and optional patches on one source revision. Registry snapshot within 24h, tests within 7 days. No report labels needed. |
-| `verify_npm` | boolean | No | default: `false` | Check target and default release on public npm. When needed, enumerate the patch line. Omit registry and ci when enabled. |
-| `documented_signatures` | array<string> | No | default: `[]`, maxItems: `100` | — |
-| `reports` | array<object ({ source, signature, affected, fixed, state, ... })> | No | maxItems: `250` | List of items containing: `source`, `signature`, `affected`, `fixed`, `state`, `reproduced`. |
+| `package` | string | **Yes** | minLen: `1`, maxLen: `128` | npm package name being upgraded (e.g., react, next, vite). |
+| `from` | string | **Yes** | minLen: `1`, maxLen: `128` | Current installed semver version before upgrade (e.g., 18.3.1). |
+| `target` | string | **Yes** | minLen: `1`, maxLen: `128` | Proposed target major semver version (e.g., 19.0.0). |
+| `registry` | array<string> | No | maxItems: `250` | Optional offline npm registry version/release metadata entries. |
+| `cloud_only` | boolean | No | default: `false` | Set true to restrict analysis to supplied/public cloud registry data without local artifacts. |
+| `ci` | object ({ captured_at, packument, runs }) | No | — | CI matrix with baseline, target and optional patches on one source revision. Capture within 24h, tests within 7 days. Offline unless verify_npm is enabled. |
+| `verify_npm` | boolean | No | default: `false` | CI sends only the public package name to npm once to obtain its version listing. Report mode also checks target and default releases. Omit registry and ci.packument when enabled. |
+| `documented_signatures` | array<string> | No | default: `[]`, maxItems: `100` | Known breaking-change error signatures from migration guides to match against failures. |
+| `reports` | array<object ({ source, signature, affected, fixed, state, ... })> | No | maxItems: `250` | Array of paired issue reports or reproduced migration blocker records. |
 
 ## Usage Examples
 

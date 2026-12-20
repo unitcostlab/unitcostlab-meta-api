@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/packaging-fee-cliff`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/packaging-fee-cliff` (`check_packaging_fee_cliff`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/packaging-fee-cliff` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/packaging-fee-cliff` (`v1.6.1`, `status: active`)  
 > **Price:** `12 credits` (`$0.12` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Trade, Tariffs & Sourcing · **Domain:** Parcel Logistics & Fulfillment  
 > **Target Audience:** Amazon FBA sellers, 3PL optimizers & packaging engineers  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Optimize box dimensions to escape 2026 US Amazon FBA size-tier jumps and UPS/FedEx Ground AHS, LPS, and DIM-weight surcharge cliffs. Use when checking whether trimming millimeters off length, width, or height cuts fulfillment fees, calculating bulge tolerance and carton fit, or comparing merchant contract quotes. Returns exact factory_outer_mm targets, acceptance limits, annual net savings, and tooling payback. For China-to-US customs duties and ocean/air freight use calculate_cn_us_landed_cost; for reverse FOB bidding use calculate_max_fob_reverse. Covers non-apparel US FBA and contiguous-US Ground.
+Use when sizing boxes to escape 2026 US Amazon FBA size-tier jumps or UPS/FedEx Ground AHS, LPS, and DIM-weight cliffs. Supply outer box dimensions (cm or in) and unit weight (kg or lb). Returns factory_outer_mm trim targets, bulge tolerance, annual net savings, and tooling payback. $0.12/call ($0 on errors). Non-apparel US FBA & contiguous-US Ground only; no customs math.
 
 **Tags:** `amazon-fba` `fba-fee-calculator` `packaging-optimization` `box-dimensions` `ups-surcharges` `fedex-ahs` `lps-surcharge` `dimensional-weight` `ecommerce-fulfillment` `supply-chain`
 
@@ -25,27 +25,27 @@ Optimize box dimensions to escape 2026 US Amazon FBA size-tier jumps and UPS/Fed
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `length_cm` | number | No | > `0`, max: `350` | — |
-| `width_cm` | number | No | > `0`, max: `350` | — |
-| `height_cm` | number | No | > `0`, max: `350` | — |
-| `length_in` | number | No | > `0`, max: `140` | — |
-| `width_in` | number | No | > `0`, max: `140` | — |
-| `height_in` | number | No | > `0`, max: `140` | — |
-| `unit_weight_kg` | number | No | > `0`, max: `100` | — |
-| `unit_weight_lb` | number | No | > `0`, max: `220` | — |
-| `channels` | array<enum (`amazon_fba_us`, `ups_ground`, `fedex_ground`)> | No | default: `["amazon_fba_us","ups_ground","fedex_ground"]`, minItems: `1`, maxItems: `3` | — |
-| `unit_price_usd` | number | No | default: `25`, > `0`, max: `50000` | — |
-| `zone` | enum (`2`, `3_4`, `5_6`, `7_8`) | No | default: `"5_6"` | — |
+| `length_cm` | number | No | > `0`, max: `350` | Outer carton length in centimeters (provide cm or in dimensions). |
+| `width_cm` | number | No | > `0`, max: `350` | Outer carton width in centimeters (provide cm or in dimensions). |
+| `height_cm` | number | No | > `0`, max: `350` | Outer carton height in centimeters (provide cm or in dimensions). |
+| `length_in` | number | No | > `0`, max: `140` | Outer carton length in inches (alternative to length_cm). |
+| `width_in` | number | No | > `0`, max: `140` | Outer carton width in inches (alternative to width_cm). |
+| `height_in` | number | No | > `0`, max: `140` | Outer carton height in inches (alternative to height_cm). |
+| `unit_weight_kg` | number | No | > `0`, max: `100` | Packaged unit weight in kilograms (alternative to unit_weight_lb). |
+| `unit_weight_lb` | number | No | > `0`, max: `220` | Packaged unit weight in pounds (alternative to unit_weight_kg). |
+| `channels` | array<enum (`amazon_fba_us`, `ups_ground`, `fedex_ground`)> | No | default: `["amazon_fba_us","ups_ground","fedex_ground"]`, minItems: `1`, maxItems: `3` | Fulfillment channels to evaluate (e.g., amazon_fba, ups_ground, fedex_ground). |
+| `unit_price_usd` | number | No | default: `25`, > `0`, max: `50000` | US retail price in USD (used for Amazon FBA low-price tier eligibility). |
+| `zone` | enum (`2`, `3_4`, `5_6`, `7_8`) | No | default: `"5_6"` | Contiguous-US ground shipping zone band: 2, 3_4, 5_6, or 7_8. |
 | `ground_zone` | integer | No | min: `2`, max: `8` | Exact contiguous US Ground zone. Overrides zone. Otherwise compare the lower saving across the zone band. |
 | `ground_residential` | boolean | No | — | UPS residential or FedEx Home Delivery. Commercial by default. |
 | `merchant_quotes` | array<object ({ channel, current_fee_usd, target_fee_usd, target_outer_mm })> \| object ({ sku, as_of, designs_csv, rates_csv }) | No | — | All-in USD per unit. Supply one quote per channel, or paired design and rate exports to price a shared box across channel volumes. |
-| `annual_units` | integer | No | default: `10000`, min: `1`, max: `50000000` | — |
-| `tolerance_mm` | number | No | default: `2`, min: `0`, max: `25` | — |
-| `min_inner_mm` | object ({ length, width, height }) | No | — | Object with fields: `length`, `width`, `height`. |
+| `annual_units` | integer | No | default: `10000`, min: `1`, max: `50000000` | Expected annual unit volume for total savings and tooling payback calculation. |
+| `tolerance_mm` | number | No | default: `2`, min: `0`, max: `25` | Manufacturing/bulge tolerance margin in millimeters to protect against tier drift. |
+| `min_inner_mm` | object ({ length, width, height }) | No | — | Minimum required inner cavity dimensions { length, width, height } in millimeters. |
 | `wall_thickness_mm` | number | No | min: `0`, max: `25` | Per side. Supply min_inner_mm in original axis order. |
-| `carton_change_usd_per_unit` | number | No | default: `0`, min: `0`, max: `50000` | — |
-| `tooling_cost_usd` | number | No | default: `0`, min: `0`, max: `100000000` | — |
-| `include_fba_fuel_surcharge` | boolean | No | default: `true` | — |
+| `carton_change_usd_per_unit` | number | No | default: `0`, min: `0`, max: `50000` | Incremental per-unit carton material cost delta in USD after resizing. |
+| `tooling_cost_usd` | number | No | default: `0`, min: `0`, max: `100000000` | One-time die-cut or mold tooling cost in USD for payback-months calculation. |
+| `include_fba_fuel_surcharge` | boolean | No | default: `true` | Set true to include FBA fuel/inflation surcharge adjustments where applicable. |
 | `is_peak_season` | boolean | No | default: `false` | False models regular rates. True models Dec 19, 2026 peak rates for the full quantity. |
 
 ## Usage Examples

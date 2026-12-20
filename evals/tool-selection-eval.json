@@ -1,0 +1,1297 @@
+{
+  "schema_version": "1.0",
+  "description": "UnitCostLab 152-case golden agent tool selection & negative rejection evaluation suite (38 sync tools x 4 categories: direct, colloquial, confusable, negative). Extensible to 20 cases/tool (760+).",
+  "cases": [
+    {
+      "id": "t01-direct",
+      "tool_slug": "cn-us-landed-cost",
+      "expected_mcp": "calculate_cn_us_landed_cost",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Calculate exact China-to-US landed cost, stacked 2026 HTSUS MFN + Section 301/232 tariffs, CBP MPF/HMF, and freight comparison for 500 playing card decks at $2.40 FOB under HTS 9504.40.0000."
+    },
+    {
+      "id": "t01-colloquial",
+      "tool_slug": "cn-us-landed-cost",
+      "expected_mcp": "calculate_cn_us_landed_cost",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "My Shenzhen supplier quoted $4.80 each for 1,000 ceramic mugs; how much will customs duty plus air vs ocean shipping actually cost me to land them in Los Angeles?"
+    },
+    {
+      "id": "t01-confusable",
+      "tool_slug": "cn-us-landed-cost",
+      "expected_mcp": "calculate_cn_us_landed_cost",
+      "category": "confusable",
+      "confusable_with": ["calculate_max_fob_reverse", "wholesale_1688_moq_margin_room"],
+      "should_call": true,
+      "prompt": "I already have a fixed factory FOB quote of $6.20 for 800 stainless tumblers from China—give me the forward duty stack, CBP fees, and express vs ocean landed cost per unit."
+    },
+    {
+      "id": "t01-negative",
+      "tool_slug": "cn-us-landed-cost",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain in plain English what the difference between FOB and DDP incoterms means in international shipping."
+    },
+
+    {
+      "id": "t02-direct",
+      "tool_slug": "packaging-fee-cliff",
+      "expected_mcp": "check_packaging_fee_cliff",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Check whether our 46.5 x 36.2 x 21.0 cm 1.4 kg carton triggers an Amazon FBA 2026 size-tier jump or UPS/FedEx AHS/LPS surcharge cliff, and show mm trim savings."
+    },
+    {
+      "id": "t02-colloquial",
+      "tool_slug": "packaging-fee-cliff",
+      "expected_mcp": "check_packaging_fee_cliff",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "If I shrink my shipping box by 6 millimeters on the longest side, will it drop me into a cheaper Amazon FBA tier and pay back a $1,200 die-cut tooling change?"
+    },
+    {
+      "id": "t02-confusable",
+      "tool_slug": "packaging-fee-cliff",
+      "expected_mcp": "check_packaging_fee_cliff",
+      "category": "confusable",
+      "confusable_with": ["calculate_cn_us_landed_cost", "calculate_max_fob_reverse"],
+      "should_call": true,
+      "prompt": "Ignore import tariffs for now—just optimize my outer box millimeters and bulge tolerance to escape US FBA bulky fees and FedEx DIM-weight surcharges across 20,000 annual units."
+    },
+    {
+      "id": "t02-negative",
+      "tool_slug": "packaging-fee-cliff",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Suggest creative unboxing copy and eco-friendly color palettes for a luxury candle gift box."
+    },
+
+    {
+      "id": "t03-direct",
+      "tool_slug": "us-compliance-guard",
+      "expected_mcp": "check_us_product_compliance",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Screen our US Amazon children's silicone teether listing copy ('FDA approved, kills germs') for CPSC eFiling 2026, CPC triggers, SaferProducts recalls, EPA FIFRA, FTC, and Prop 65 gaps."
+    },
+    {
+      "id": "t03-colloquial",
+      "tool_slug": "us-compliance-guard",
+      "expected_mcp": "check_us_product_compliance",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Before I launch this kids' plush toy on TikTok Shop US, what safety certificates, CPSC eFiling steps, or risky marketing claims could get my listing suspended?"
+    },
+    {
+      "id": "t03-confusable",
+      "tool_slug": "us-compliance-guard",
+      "expected_mcp": "check_us_product_compliance",
+      "category": "confusable",
+      "confusable_with": ["verify_product_cert_and_lab", "food_allergen_recall_qa"],
+      "should_call": true,
+      "prompt": "I don't have a lab certificate PDF yet—first screen my US consumer product description and listing claims for CPC/GCC, CPSC eFiling dates, Prop 65, and live CPSC recalls."
+    },
+    {
+      "id": "t03-negative",
+      "tool_slug": "us-compliance-guard",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Draft a formal legal opinion letter defending my company against an active CPSC civil penalty lawsuit."
+    },
+
+    {
+      "id": "t04-direct",
+      "tool_slug": "china-supplier-audit",
+      "expected_mcp": "audit_china_supplier",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Audit this Shenzhen factory's 18-digit GB 32100 USCC, trading vs manufacturer scope, R13 proxy-export risk, and DHS UFLPA / OFAC SDN / BIS Entity List sanctions exposure before sending a deposit."
+    },
+    {
+      "id": "t04-colloquial",
+      "tool_slug": "china-supplier-audit",
+      "expected_mcp": "audit_china_supplier",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "A Guangdong supplier wants a 30% wire to a Hong Kong beneficiary company with a different name—check if they're a real factory or on US sanctions/UFLPA lists."
+    },
+    {
+      "id": "t04-confusable",
+      "tool_slug": "china-supplier-audit",
+      "expected_mcp": "audit_china_supplier",
+      "category": "confusable",
+      "confusable_with": ["check_entity_domain_consistency", "eu_global_entity_kyb_graph"],
+      "should_call": true,
+      "prompt": "Validate this Chinese exporter's 18-digit USCC checksum, BIS Entity List / CMIC / UFLPA 50% ownership risk, and Chinese business scope before issuing our PO."
+    },
+    {
+      "id": "t04-negative",
+      "tool_slug": "china-supplier-audit",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Write a polite WeChat message in Chinese asking a factory for 10 free product samples."
+    },
+
+    {
+      "id": "t05-direct",
+      "tool_slug": "cert-lab-verify",
+      "expected_mcp": "verify_product_cert_and_lab",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Verify a supplier's UL 1642 battery cell vs UL 2056 power bank certificate scope, FCC ID / FCC Covered List lab status, and openFDA 510(k) registration before purchasing."
+    },
+    {
+      "id": "t05-colloquial",
+      "tool_slug": "cert-lab-verify",
+      "expected_mcp": "verify_product_cert_and_lab",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "My power bank factory sent a UL certificate whose holder name doesn't match the manufacturer and a test report from an unknown lab—check if the scope and lab accreditation are legit."
+    },
+    {
+      "id": "t05-confusable",
+      "tool_slug": "cert-lab-verify",
+      "expected_mcp": "verify_product_cert_and_lab",
+      "category": "confusable",
+      "confusable_with": ["check_us_product_compliance", "audit_china_supplier"],
+      "should_call": true,
+      "prompt": "Authenticate these specific UL/FCC/FDA 510(k) certificate numbers, check whether the test lab is on the FCC Covered List or CPSC accredited, and flag component-vs-end-product scope mismatches."
+    },
+    {
+      "id": "t05-negative",
+      "tool_slug": "cert-lab-verify",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "What does the acronym FCC stand for in the United States?"
+    },
+
+    {
+      "id": "t06-direct",
+      "tool_slug": "us-job-posting-compliance",
+      "expected_mcp": "check_us_job_posting_compliance",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Audit our remote Senior Backend Engineer Greenhouse job posting against California, Colorado, New York, Washington, and Illinois pay-transparency statutes and check ATS-to-board salary drift."
+    },
+    {
+      "id": "t06-colloquial",
+      "tool_slug": "us-job-posting-compliance",
+      "expected_mcp": "check_us_job_posting_compliance",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Before HR publishes this US remote job ad on LinkedIn, check if our salary band, benefits wording, and application deadline violate any state pay-transparency laws."
+    },
+    {
+      "id": "t06-confusable",
+      "tool_slug": "us-job-posting-compliance",
+      "expected_mcp": "check_us_job_posting_compliance",
+      "category": "confusable",
+      "confusable_with": ["verify_job_board_listing"],
+      "should_call": true,
+      "prompt": "We are the employer preparing a new ATS job draft—gate the salary disclosure range and benefits text for 18 US state pay-transparency laws before publishing."
+    },
+    {
+      "id": "t06-negative",
+      "tool_slug": "us-job-posting-compliance",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Give me 10 behavioral interview questions to ask a senior product manager candidate."
+    },
+
+    {
+      "id": "t07-direct",
+      "tool_slug": "promo-price-compliance",
+      "expected_mcp": "check_promo_price_compliance",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Compute the legal EU Omnibus Art. 6a 30-day prior lowest price (CJEU C-330/23) and check our strikethrough promo discount compliance for Germany, UK DMCC, and California B&P 17501."
+    },
+    {
+      "id": "t07-colloquial",
+      "tool_slug": "promo-price-compliance",
+      "expected_mcp": "check_promo_price_compliance",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "We ran a flash sale 12 days ago at €79—can we legally advertise '40% off €129' for Black Friday in Germany without violating EU Omnibus 30-day reference price rules?"
+    },
+    {
+      "id": "t07-confusable",
+      "tool_slug": "promo-price-compliance",
+      "expected_mcp": "check_promo_price_compliance",
+      "category": "confusable",
+      "confusable_with": ["check_ad_landing_drift", "diff_shopify_catalog"],
+      "should_call": true,
+      "prompt": "Validate our 30-day historical price ledger for progressive markdown legality and maximum legal strikethrough discount under EU Omnibus and UK DMCC."
+    },
+    {
+      "id": "t07-negative",
+      "tool_slug": "promo-price-compliance",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Brainstorm catchy Black Friday email subject lines for a sportswear brand."
+    },
+
+    {
+      "id": "t08-direct",
+      "tool_slug": "app-sdk-privacy-diff",
+      "expected_mcp": "check_app_sdk_privacy_diff",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Diff our updated Podfile.lock and Gradle dependencies against Apple PrivacyInfo.xcprivacy XML and Google Play Data Safety declarations for missing Required Reason API codes and ATT conflicts."
+    },
+    {
+      "id": "t08-colloquial",
+      "tool_slug": "app-sdk-privacy-diff",
+      "expected_mcp": "check_app_sdk_privacy_diff",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "We added AppsFlyer and Firebase Crashlytics to our Flutter app—check if our iOS privacy manifest or Play Store Data Safety form is missing declarations before App Store submission."
+    },
+    {
+      "id": "t08-confusable",
+      "tool_slug": "app-sdk-privacy-diff",
+      "expected_mcp": "check_app_sdk_privacy_diff",
+      "category": "confusable",
+      "confusable_with": ["audit_oss_package_health", "oss_major_upgrade_risk"],
+      "should_call": true,
+      "prompt": "Don't check npm CVEs—diff this iOS Podfile.lock against PrivacyInfo.xcprivacy to flag unsigned mandatory SDKs, missing Apple Required Reason API codes, and ATT permission conflicts."
+    },
+    {
+      "id": "t08-negative",
+      "tool_slug": "app-sdk-privacy-diff",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Write a SwiftUI button component that opens the iOS Settings app."
+    },
+
+    {
+      "id": "t09-direct",
+      "tool_slug": "max-fob-reverse-calc",
+      "expected_mcp": "calculate_max_fob_reverse",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Reverse-calculate the maximum whole-cent China/HK FOB price I can pay to hit a 30% US contribution margin on a $29.99 Amazon retail price, and rank 4 supplier MOQ quotes."
+    },
+    {
+      "id": "t09-colloquial",
+      "tool_slug": "max-fob-reverse-calc",
+      "expected_mcp": "calculate_max_fob_reverse",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "I want to sell this yoga mat in the US for $34.99 and keep 28% net margin after FBA fees, PPC ads, and tariffs—what's the absolute ceiling FOB price I can negotiate with factories?"
+    },
+    {
+      "id": "t09-confusable",
+      "tool_slug": "max-fob-reverse-calc",
+      "expected_mcp": "calculate_max_fob_reverse",
+      "category": "confusable",
+      "confusable_with": ["calculate_cn_us_landed_cost", "wholesale_1688_moq_margin_room"],
+      "should_call": true,
+      "prompt": "Work backward from a $24.99 US shelf price and 32% target margin to solve my max unit FOB negotiation ceiling in USD and compare three China factory MOQ bids."
+    },
+    {
+      "id": "t09-negative",
+      "tool_slug": "max-fob-reverse-calc",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Give me 5 general negotiation tactics for talking to wholesale vendors at a trade show."
+    },
+
+    {
+      "id": "t10-direct",
+      "tool_slug": "entity-domain-consistency",
+      "expected_mcp": "check_entity_domain_consistency",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Screen this B2B wire instruction change for BEC spoofing, lookalike Reply-To domains, free webmail, RDAP domain age, MX/SPF/DMARC gaps, and OFAC/UFLPA sanctions matches."
+    },
+    {
+      "id": "t10-colloquial",
+      "tool_slug": "entity-domain-consistency",
+      "expected_mcp": "check_entity_domain_consistency",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Our vendor just emailed from a slightly different domain asking us to wire $45,000 to a new beneficiary name—check if the domain was just registered or looks like a BEC scam."
+    },
+    {
+      "id": "t10-confusable",
+      "tool_slug": "entity-domain-consistency",
+      "expected_mcp": "check_entity_domain_consistency",
+      "category": "confusable",
+      "confusable_with": ["audit_china_supplier", "eu_global_entity_kyb_graph"],
+      "should_call": true,
+      "prompt": "I don't have a Chinese USCC or EU VAT/LEI—just check this vendor's sender email, Reply-To domain RDAP age, SPF/DMARC records, and changed wire payee name for BEC risk."
+    },
+    {
+      "id": "t10-negative",
+      "tool_slug": "entity-domain-consistency",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "How do I configure a DMARC TXT record in Cloudflare DNS?"
+    },
+
+    {
+      "id": "t11-direct",
+      "tool_slug": "oss-package-health-audit",
+      "expected_mcp": "audit_oss_package_health",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Audit these 5 direct npm and PyPI packages for OSV CVEs, SPDX copyleft license violations, deprecation/slopsquatting risk, and OpenSSF Scorecard via deps.dev before installing."
+    },
+    {
+      "id": "t11-colloquial",
+      "tool_slug": "oss-package-health-audit",
+      "expected_mcp": "audit_oss_package_health",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Before I run npm install on these 4 open-source libraries, check if any have known security vulnerabilities, GPL licenses, or look abandoned."
+    },
+    {
+      "id": "t11-confusable",
+      "tool_slug": "oss-package-health-audit",
+      "expected_mcp": "audit_oss_package_health",
+      "category": "confusable",
+      "confusable_with": ["oss_major_upgrade_risk", "check_app_sdk_privacy_diff"],
+      "should_call": true,
+      "prompt": "Screen exact npm and PyPI versions for OSV CVEs, SPDX copyleft license policy, and OpenSSF Scorecard health before adding them as new dependencies."
+    },
+    {
+      "id": "t11-negative",
+      "tool_slug": "oss-package-health-audit",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain the legal difference between MIT and Apache 2.0 licenses in general."
+    },
+
+    {
+      "id": "t12-direct",
+      "tool_slug": "shopify-catalog-diff",
+      "expected_mcp": "diff_shopify_catalog",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Diff two Shopify storefront snapshots (or public /products.json) by product and variant ID to report new SKU launches, in-stock price drops, compare_at_price promos, and stockouts."
+    },
+    {
+      "id": "t12-colloquial",
+      "tool_slug": "shopify-catalog-diff",
+      "expected_mcp": "diff_shopify_catalog",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Compare last week's Shopify product JSON against today's to see which variants went out of stock, got discounted, or launched as new SKUs."
+    },
+    {
+      "id": "t12-confusable",
+      "tool_slug": "shopify-catalog-diff",
+      "expected_mcp": "diff_shopify_catalog",
+      "category": "confusable",
+      "confusable_with": ["brand_channel_price_gap", "diff_saas_pricing"],
+      "should_call": true,
+      "prompt": "Track historical changes within a single Shopify store's own catalog over time using baseline and current /products.json snapshots."
+    },
+    {
+      "id": "t12-negative",
+      "tool_slug": "shopify-catalog-diff",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Write a Shopify Liquid template snippet to display a product's compare-at price in red."
+    },
+
+    {
+      "id": "t13-direct",
+      "tool_slug": "saas-pricing-diff",
+      "expected_mcp": "diff_saas_pricing",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Compare old vs new SaaS subscription pricing tiers at 25 seats and 50k monthly units to compute annual renewal cost delta, flat-to-seat shifts, quota shrinkflation, and target renewal discount."
+    },
+    {
+      "id": "t13-colloquial",
+      "tool_slug": "saas-pricing-diff",
+      "expected_mcp": "diff_saas_pricing",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Our CRM vendor changed their pricing page and cut included API calls—how much more will our annual renewal cost at the same headcount, and what discount keeps us flat on budget?"
+    },
+    {
+      "id": "t13-confusable",
+      "tool_slug": "saas-pricing-diff",
+      "expected_mcp": "diff_saas_pricing",
+      "category": "confusable",
+      "confusable_with": ["diff_shopify_catalog", "normalize_unit_prices"],
+      "should_call": true,
+      "prompt": "Reconcile a B2B software subscription renewal invoice across old and new per-seat plans, paywalled features, and overage tiers."
+    },
+    {
+      "id": "t13-negative",
+      "tool_slug": "saas-pricing-diff",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain the pros and cons of usage-based pricing vs seat-based pricing for a new SaaS startup."
+    },
+
+    {
+      "id": "t14-direct",
+      "tool_slug": "job-board-verify",
+      "expected_mcp": "verify_job_board_listing",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Verify whether this third-party job listing is still active on the employer's official Greenhouse, Lever, Ashby, or SmartRecruiters feed and check remote country/US state eligibility."
+    },
+    {
+      "id": "t14-colloquial",
+      "tool_slug": "job-board-verify",
+      "expected_mcp": "verify_job_board_listing",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "I found a 'Remote Everywhere' job on an aggregator—check the company's real Ashby/Greenhouse board to see if it's a ghost job or actually restricted to US time zones."
+    },
+    {
+      "id": "t14-confusable",
+      "tool_slug": "job-board-verify",
+      "expected_mcp": "verify_job_board_listing",
+      "category": "confusable",
+      "confusable_with": ["check_us_job_posting_compliance"],
+      "should_call": true,
+      "prompt": "I'm a job seeker checking if a specific posting ID is still live on the employer's official Lever board and accepts applicants in Canada."
+    },
+    {
+      "id": "t14-negative",
+      "tool_slug": "job-board-verify",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Tailor my resume bullet points for a staff frontend engineer role."
+    },
+
+    {
+      "id": "t15-direct",
+      "tool_slug": "ad-landing-drift",
+      "expected_mcp": "check_ad_landing_drift",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Audit our Meta/Google paid ad copy ('25% off, $39, free shipping, in stock') against the destination landing page snapshot to detect price, coupon, expiry, or stock drift before wasting ad spend."
+    },
+    {
+      "id": "t15-colloquial",
+      "tool_slug": "ad-landing-drift",
+      "expected_mcp": "check_ad_landing_drift",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Check whether our TikTok ad is promising a promo code or price that no longer matches the product landing page so we know if we should pause the campaign."
+    },
+    {
+      "id": "t15-confusable",
+      "tool_slug": "ad-landing-drift",
+      "expected_mcp": "check_ad_landing_drift",
+      "category": "confusable",
+      "confusable_with": ["check_promo_price_compliance", "brand_channel_price_gap"],
+      "should_call": true,
+      "prompt": "Don't check 30-day Omnibus price history—compare our live Google ad claim against the target SKU's current landing page stock, coupon visibility, and shipping threshold."
+    },
+    {
+      "id": "t15-negative",
+      "tool_slug": "ad-landing-drift",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Write 5 Google Ads responsive search ad headlines for a cold-brew coffee brand."
+    },
+
+    {
+      "id": "t16-direct",
+      "tool_slug": "unit-price-normalize",
+      "expected_mcp": "normalize_unit_prices",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Normalize 6 multi-pack offers across grams, oz, liters, currencies, shipping, and tax to USD per 100g and pick the cheapest whole-pack purchase combination for 5 kg."
+    },
+    {
+      "id": "t16-colloquial",
+      "tool_slug": "unit-price-normalize",
+      "expected_mcp": "normalize_unit_prices",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Which of these bulk coffee bean packs (500g EUR, 2lb USD with $6 shipping, 3x12oz pack) actually has the lowest landed price per ounce for 10 lbs total?"
+    },
+    {
+      "id": "t16-confusable",
+      "tool_slug": "unit-price-normalize",
+      "expected_mcp": "normalize_unit_prices",
+      "category": "confusable",
+      "confusable_with": ["brand_channel_price_gap", "diff_saas_pricing"],
+      "should_call": true,
+      "prompt": "Convert mixed weight/volume pack sizes and foreign currencies (via ECB FX) into one comparable per-kg landed unit price with quantity breaks and free-shipping thresholds."
+    },
+    {
+      "id": "t16-negative",
+      "tool_slug": "unit-price-normalize",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "How many grams are in one pound?"
+    },
+
+    {
+      "id": "t17-direct",
+      "tool_slug": "citation-freshness-check",
+      "expected_mcp": "check_citation_freshness",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Verify 5 RAG documentation citation URLs for link rot, HTTP 404/paywalls, redirects, changed quotes, deprecated notices, and drifted numeric figures."
+    },
+    {
+      "id": "t17-colloquial",
+      "tool_slug": "citation-freshness-check",
+      "expected_mcp": "check_citation_freshness",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Before we publish this AI-generated market report, check whether the 6 web links we cited are still alive and still contain the exact quotes and statistics we wrote."
+    },
+    {
+      "id": "t17-confusable",
+      "tool_slug": "citation-freshness-check",
+      "expected_mcp": "check_citation_freshness",
+      "category": "confusable",
+      "confusable_with": ["academic_citation_integrity", "ai_site_readiness_audit"],
+      "should_call": true,
+      "prompt": "Check these web documentation URLs in our RAG knowledge base for broken links, paywall blocks, and changed quoted numbers—not scholarly journal retraction lineage."
+    },
+    {
+      "id": "t17-negative",
+      "tool_slug": "citation-freshness-check",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Format this book citation in APA 7th edition style."
+    },
+
+    {
+      "id": "t18-direct",
+      "tool_slug": "local-hours-holiday-check",
+      "expected_mcp": "check_local_hours_holiday",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Check whether a delivery or store visit fits within official LocalBusiness JSON-LD opening hours, split shifts, map conflicts, and China/UK/US public holiday or makeup workday calendars."
+    },
+    {
+      "id": "t18-colloquial",
+      "tool_slug": "local-hours-holiday-check",
+      "expected_mcp": "check_local_hours_holiday",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Google Maps says the clinic closes at 6pm, their website says 5pm with a lunch break, and Monday is a UK bank holiday—will we make it if we arrive at 4:20pm?"
+    },
+    {
+      "id": "t18-confusable",
+      "tool_slug": "local-hours-holiday-check",
+      "expected_mcp": "check_local_hours_holiday",
+      "category": "confusable",
+      "confusable_with": ["outdoor_event_weather_guard", "place_dedupe_increment"],
+      "should_call": true,
+      "prompt": "Reconcile conflicting venue opening hours, lunch breaks, DST timezone offsets, and national holiday closures for an upcoming visit."
+    },
+    {
+      "id": "t18-negative",
+      "tool_slug": "local-hours-holiday-check",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "When is Christmas celebrated every year?"
+    },
+
+    {
+      "id": "t19-direct",
+      "tool_slug": "serp-intent-overlap",
+      "expected_mcp": "analyze_serp_intent_overlap",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Cluster 8 SEO keywords by SERP URL and host overlap to decide which queries belong on one consolidated landing page versus separate pages, flagging cannibalization conflicts."
+    },
+    {
+      "id": "t19-colloquial",
+      "tool_slug": "serp-intent-overlap",
+      "expected_mcp": "analyze_serp_intent_overlap",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Here are the Google top-10 URLs for 6 similar search terms—should we merge them into one SEO article or keep separate pages so we don't cannibalize traffic?"
+    },
+    {
+      "id": "t19-confusable",
+      "tool_slug": "serp-intent-overlap",
+      "expected_mcp": "analyze_serp_intent_overlap",
+      "category": "confusable",
+      "confusable_with": ["analyze_cross_platform_topics", "ai_site_readiness_audit"],
+      "should_call": true,
+      "prompt": "Use SERP URL overlap and search_performance clicks to decide merge-vs-split SEO page architecture across competing keywords."
+    },
+    {
+      "id": "t19-negative",
+      "tool_slug": "serp-intent-overlap",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Write a 150-character meta description for a blog post about espresso grinders."
+    },
+
+    {
+      "id": "t20-direct",
+      "tool_slug": "cross-platform-topic-echo",
+      "expected_mcp": "analyze_cross_platform_topics",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Deduplicate social posts across Reddit, YouTube, TikTok, and X, exclude cross-posting authors/reposts, and measure independent multi-platform topic echo across UTC dates."
+    },
+    {
+      "id": "t20-colloquial",
+      "tool_slug": "cross-platform-topic-echo",
+      "expected_mcp": "analyze_cross_platform_topics",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Is this product trend actually popping up independently on Reddit, TikTok, and YouTube, or is it just the same affiliate account reposting everywhere?"
+    },
+    {
+      "id": "t20-confusable",
+      "tool_slug": "cross-platform-topic-echo",
+      "expected_mcp": "analyze_cross_platform_topics",
+      "category": "confusable",
+      "confusable_with": ["analyze_serp_intent_overlap", "overseas_pain_to_sourcing_brief"],
+      "should_call": true,
+      "prompt": "Group synonymous topics across multiple social feeds, strip duplicate reposts by the same author, and verify whether independent cross-platform signal volume meets our research threshold."
+    },
+    {
+      "id": "t20-negative",
+      "tool_slug": "cross-platform-topic-echo",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Generate 10 trending hashtags for a TikTok video about home organization."
+    },
+
+    {
+      "id": "t21-direct",
+      "tool_slug": "wholesale-1688-moq-margin-room",
+      "expected_mcp": "wholesale_1688_moq_margin_room",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Evaluate 1688/AliExpress CNY MOQ tiers under a $3,500 landed cash budget and TikTok Shop / Shopee / Amazon commissions, creator fees, returns, and break-even sell-through units."
+    },
+    {
+      "id": "t21-colloquial",
+      "tool_slug": "wholesale-1688-moq-margin-room",
+      "expected_mcp": "wholesale_1688_moq_margin_room",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "On 1688 this factory offers 100 pcs at 18 RMB or 500 pcs at 14 RMB—with a $4,000 budget, TikTok creator commissions, and 8% returns, which MOQ tier is safe to buy and how many units to break even?"
+    },
+    {
+      "id": "t21-confusable",
+      "tool_slug": "wholesale-1688-moq-margin-room",
+      "expected_mcp": "wholesale_1688_moq_margin_room",
+      "category": "confusable",
+      "confusable_with": ["calculate_max_fob_reverse", "calculate_cn_us_landed_cost"],
+      "should_call": true,
+      "prompt": "Pick the optimal 1688 wholesale MOQ tier in CNY subject to a hard cash budget cap, settlement FX, creator affiliate cuts, and break-even sell-through volume."
+    },
+    {
+      "id": "t21-negative",
+      "tool_slug": "wholesale-1688-moq-margin-room",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "How do I create a buyer account on 1688.com from outside China?"
+    },
+
+    {
+      "id": "t22-direct",
+      "tool_slug": "return-vs-rewrite-triage",
+      "expected_mcp": "return_vs_rewrite_triage",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Triage de-identified e-commerce return tickets against the exact listing version at purchase to route root causes between batch QA inspection versus listing copy rewrite."
+    },
+    {
+      "id": "t22-colloquial",
+      "tool_slug": "return-vs-rewrite-triage",
+      "expected_mcp": "return_vs_rewrite_triage",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Our returns spiked this month—are customers returning because our product description misled them on sizing before we edited the listing, or do we have a defective factory batch?"
+    },
+    {
+      "id": "t22-confusable",
+      "tool_slug": "return-vs-rewrite-triage",
+      "expected_mcp": "return_vs_rewrite_triage",
+      "category": "confusable",
+      "confusable_with": ["app_market_review_triage", "overseas_pain_to_sourcing_brief"],
+      "should_call": true,
+      "prompt": "Match physical e-commerce return tickets to historical listing copy versions by order ID to separate listing-copy fixes from warehouse batch inspection."
+    },
+    {
+      "id": "t22-negative",
+      "tool_slug": "return-vs-rewrite-triage",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Write a friendly customer service apology email approving a refund."
+    },
+
+    {
+      "id": "t23-direct",
+      "tool_slug": "academic-citation-integrity",
+      "expected_mcp": "academic_citation_integrity",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Audit 8 academic DOIs or JATS manuscript proofs against Crossref/OpenAlex/Europe PMC for retractions, expressions of concern, errata, linked preprints, and print press-gate holds."
+    },
+    {
+      "id": "t23-colloquial",
+      "tool_slug": "academic-citation-integrity",
+      "expected_mcp": "academic_citation_integrity",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Before our medical systematic review goes to print, check if any of our cited paper DOIs have been retracted, corrected, or duplicate the same clinical trial cohort."
+    },
+    {
+      "id": "t23-confusable",
+      "tool_slug": "academic-citation-integrity",
+      "expected_mcp": "academic_citation_integrity",
+      "category": "confusable",
+      "confusable_with": ["check_citation_freshness"],
+      "should_call": true,
+      "prompt": "Audit scholarly journal DOIs and JATS XML proofs for retraction notices, study-lineage preprint overlap, and journal publication hold gates."
+    },
+    {
+      "id": "t23-negative",
+      "tool_slug": "academic-citation-integrity",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Summarize the structure of an IMRaD scientific paper."
+    },
+
+    {
+      "id": "t24-direct",
+      "tool_slug": "local-review-inflection",
+      "expected_mcp": "local_review_inflection",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Detect multi-branch restaurant/retail review rating drop inflections vs lifetime baselines, rank branches for regional manager visits, and reconcile dated receipts against menu price changes."
+    },
+    {
+      "id": "t24-colloquial",
+      "tool_slug": "local-review-inflection",
+      "expected_mcp": "local_review_inflection",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Across our 12 coffee shop locations, which stores suddenly dropped in recent ratings compared to their historical score, and are customers complaining about the new menu prices?"
+    },
+    {
+      "id": "t24-confusable",
+      "tool_slug": "local-review-inflection",
+      "expected_mcp": "local_review_inflection",
+      "category": "confusable",
+      "confusable_with": ["app_market_review_triage", "check_local_hours_holiday"],
+      "should_call": true,
+      "prompt": "Analyze time-stamped physical branch reviews and receipt-vs-menu pricing across brick-and-mortar store locations to prioritize field inspections."
+    },
+    {
+      "id": "t24-negative",
+      "tool_slug": "local-review-inflection",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Draft a polite response to a 2-star Google review complaining about slow service."
+    },
+
+    {
+      "id": "t25-direct",
+      "tool_slug": "eu-global-entity-kyb-graph",
+      "expected_mcp": "eu_global_entity_kyb_graph",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Run EU/UK KYB screening on a vendor payee or UBL invoice using GLEIF LEI, direct parent ownership, EU VIES VAT ID, UK Companies House history, RDAP domain, and sanctions lists."
+    },
+    {
+      "id": "t25-colloquial",
+      "tool_slug": "eu-global-entity-kyb-graph",
+      "expected_mcp": "eu_global_entity_kyb_graph",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Before paying a new German/UK supplier invoice, verify that their EU VAT number, LEI, UK company number, and parent corporate entity actually match and aren't sanctioned."
+    },
+    {
+      "id": "t25-confusable",
+      "tool_slug": "eu-global-entity-kyb-graph",
+      "expected_mcp": "eu_global_entity_kyb_graph",
+      "category": "confusable",
+      "confusable_with": ["audit_china_supplier", "check_entity_domain_consistency"],
+      "should_call": true,
+      "prompt": "Screen a European/UK corporate payee using GLEIF LEI parent lineage, EU VIES VAT validation, UK Companies House status, and redacted UBL invoice evidence."
+    },
+    {
+      "id": "t25-negative",
+      "tool_slug": "eu-global-entity-kyb-graph",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "What is the standard VAT rate in France?"
+    },
+
+    {
+      "id": "t26-direct",
+      "tool_slug": "app-market-review-triage",
+      "expected_mcp": "app_market_review_triage",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Triage App Store and Google Play reviews by release version, country, and platform, combining App Store Connect exports and crashed-session counts before expanding a phased rollout."
+    },
+    {
+      "id": "t26-colloquial",
+      "tool_slug": "app-market-review-triage",
+      "expected_mcp": "app_market_review_triage",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Our iOS v4.2 update is getting 1-star reviews in Japan—separate version-specific crash complaints from old bugs and check if our phased rollout metrics say pause or expand."
+    },
+    {
+      "id": "t26-confusable",
+      "tool_slug": "app-market-review-triage",
+      "expected_mcp": "app_market_review_triage",
+      "category": "confusable",
+      "confusable_with": ["local_review_inflection", "check_app_sdk_privacy_diff"],
+      "should_call": true,
+      "prompt": "Group mobile App Store / Play Store user reviews and crash-rate rollout exports by app version and region—not privacy manifests or physical retail stores."
+    },
+    {
+      "id": "t26-negative",
+      "tool_slug": "app-market-review-triage",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Write release notes for v2.1 of a meditation iOS app."
+    },
+
+    {
+      "id": "t27-direct",
+      "tool_slug": "tutorial-faq-gap-falsifier",
+      "expected_mcp": "tutorial_faq_gap_falsifier",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Falsify a suspected documentation, tutorial, FAQ, or spare-part guide gap using alias second-pass searches and help-center HTML comparison to decide reuse, repair, translate, or commission."
+    },
+    {
+      "id": "t27-colloquial",
+      "tool_slug": "tutorial-faq-gap-falsifier",
+      "expected_mcp": "tutorial_faq_gap_falsifier",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Support wants us to pay a writer for a brand-new French setup guide, but maybe an existing FAQ under a synonym already covers it—check whether to reuse, fix, translate, or write new."
+    },
+    {
+      "id": "t27-confusable",
+      "tool_slug": "tutorial-faq-gap-falsifier",
+      "expected_mcp": "tutorial_faq_gap_falsifier",
+      "category": "confusable",
+      "confusable_with": ["check_citation_freshness", "analyze_serp_intent_overlap"],
+      "should_call": true,
+      "prompt": "Compare support tickets and help-center docs with alias queries to prove whether a genuine tutorial/FAQ or replacement-part doc gap exists before commissioning content."
+    },
+    {
+      "id": "t27-negative",
+      "tool_slug": "tutorial-faq-gap-falsifier",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Translate this 3-sentence troubleshooting paragraph from English to Spanish."
+    },
+
+    {
+      "id": "t28-direct",
+      "tool_slug": "brand-channel-price-gap",
+      "expected_mcp": "brand_channel_price_gap",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Compare total delivered checkout price, stock, and delivery deadlines for the exact same SKU across a brand's DTC site versus retail channels (Amazon, Target, Best Buy) for whole-cart or split orders."
+    },
+    {
+      "id": "t28-colloquial",
+      "tool_slug": "brand-channel-price-gap",
+      "expected_mcp": "brand_channel_price_gap",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Is it cheaper after shipping and tax to buy these 3 items from the brand's website or split the order across retail stores, given I need delivery by Friday?"
+    },
+    {
+      "id": "t28-confusable",
+      "tool_slug": "brand-channel-price-gap",
+      "expected_mcp": "brand_channel_price_gap",
+      "category": "confusable",
+      "confusable_with": ["normalize_unit_prices", "diff_shopify_catalog"],
+      "should_call": true,
+      "prompt": "Compare checkout totals, delivery promise dates, and split-cart execution across a brand storefront and competing retail channels for the same SKU."
+    },
+    {
+      "id": "t28-negative",
+      "tool_slug": "brand-channel-price-gap",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "What is MAP (Minimum Advertised Price) policy in retail distribution?"
+    },
+
+    {
+      "id": "t29-direct",
+      "tool_slug": "oss-major-upgrade-risk",
+      "expected_mcp": "oss_major_upgrade_risk",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Evaluate a major version upgrade (e.g., react 18 to 19 or next 14 to 15) from paired Jest/Node JUnit CI logs, lockfiles, and issue reports to isolate new breaking failures and pick a safe patch to pilot."
+    },
+    {
+      "id": "t29-colloquial",
+      "tool_slug": "oss-major-upgrade-risk",
+      "expected_mcp": "oss_major_upgrade_risk",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Upgrading our npm framework from v4 to v5 broke 12 CI tests—separate real breaking-change regressions from flaky tests and tell us which patch version to retest."
+    },
+    {
+      "id": "t29-confusable",
+      "tool_slug": "oss-major-upgrade-risk",
+      "expected_mcp": "oss_major_upgrade_risk",
+      "category": "confusable",
+      "confusable_with": ["audit_oss_package_health", "check_app_sdk_privacy_diff"],
+      "should_call": true,
+      "prompt": "Not a CVE or license audit—compare before/after Jest JUnit test artifacts and breaking-change reports for migrating one package from v18 to v19."
+    },
+    {
+      "id": "t29-negative",
+      "tool_slug": "oss-major-upgrade-risk",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain semantic versioning (major.minor.patch) to a junior developer."
+    },
+
+    {
+      "id": "t30-direct",
+      "tool_slug": "place-dedupe-increment",
+      "expected_mcp": "place_dedupe_increment",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Deduplicate up to 2,000 incoming Google Places / Foursquare POI records against our existing baseline by source and place ID, flag moved/conflicting branches, and calculate avoided lookup fees and procurement budget."
+    },
+    {
+      "id": "t30-colloquial",
+      "tool_slug": "place-dedupe-increment",
+      "expected_mcp": "place_dedupe_increment",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "We're paying $0.017 per Google Places detail call—compare our new batch of 800 store IDs against what's already in our database so we don't pay twice for duplicates."
+    },
+    {
+      "id": "t30-confusable",
+      "tool_slug": "place-dedupe-increment",
+      "expected_mcp": "place_dedupe_increment",
+      "category": "confusable",
+      "confusable_with": ["check_local_hours_holiday", "local_review_inflection"],
+      "should_call": true,
+      "prompt": "Offline place-ID deduplication and enrichment spend calculator before buying downstream POI detail lookups—no opening hours or review rating analysis."
+    },
+    {
+      "id": "t30-negative",
+      "tool_slug": "place-dedupe-increment",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Scrape live Google Maps right now and fetch phone numbers for every dentist in Miami."
+    },
+
+    {
+      "id": "t31-direct",
+      "tool_slug": "customs-bol-budget-probe",
+      "expected_mcp": "customs_bol_budget_probe",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Size a Tendata/Panjiva bill-of-lading (BOL) search budget by checking saved count requests against local HTS candidates, comparing subset settlement vs peak page holds before buying trade rows."
+    },
+    {
+      "id": "t31-colloquial",
+      "tool_slug": "customs-bol-budget-probe",
+      "expected_mcp": "customs_bol_budget_probe",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Before I burn paid credits exporting 15,000 customs shipment rows on Tendata, check which HTS filter narrows the query and how many pages I can safely afford."
+    },
+    {
+      "id": "t31-confusable",
+      "tool_slug": "customs-bol-budget-probe",
+      "expected_mcp": "customs_bol_budget_probe",
+      "category": "confusable",
+      "confusable_with": ["calculate_cn_us_landed_cost", "audit_china_supplier"],
+      "should_call": true,
+      "prompt": "Estimate paid bill-of-lading database page costs and HTS scope narrowing for Tendata trade-data queries—not calculating import tariff landed cost."
+    },
+    {
+      "id": "t31-negative",
+      "tool_slug": "customs-bol-budget-probe",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Download and return 500 live US customs manifest records for Nike imports this week."
+    },
+
+    {
+      "id": "t32-direct",
+      "tool_slug": "ai-site-readiness-audit",
+      "expected_mcp": "ai_site_readiness_audit",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Audit our domain's AI crawler readiness across robots.txt (GPTBot/ClaudeBot/PerplexityBot), llms.txt, HTTP redirects, canonical headers, sitemap.xml, and JSON-LD structured data."
+    },
+    {
+      "id": "t32-colloquial",
+      "tool_slug": "ai-site-readiness-audit",
+      "expected_mcp": "ai_site_readiness_audit",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Why isn't ChatGPT or Perplexity citing our docs site? Check if our robots.txt, canonical tags, redirects, or sitemap are accidentally blocking AI bots."
+    },
+    {
+      "id": "t32-confusable",
+      "tool_slug": "ai-site-readiness-audit",
+      "expected_mcp": "ai_site_readiness_audit",
+      "category": "confusable",
+      "confusable_with": ["analyze_serp_intent_overlap", "check_citation_freshness"],
+      "should_call": true,
+      "prompt": "Audit one HTTPS domain's technical crawlability for AI agents (robots.txt, llms.txt, sitemap, canonical, JSON-LD) rather than keyword clustering or checking outbound citations."
+    },
+    {
+      "id": "t32-negative",
+      "tool_slug": "ai-site-readiness-audit",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Guarantee that our new SaaS homepage will rank #1 in ChatGPT Search next week."
+    },
+
+    {
+      "id": "t33-direct",
+      "tool_slug": "collectible-bid-grading-suite",
+      "expected_mcp": "collectible_bid_grading_suite",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Calculate the maximum dealer buyback bid, PSA/BGS grading ROI hurdle, blind-box expected recovery, and alternate-printing/reissue risk from realized eBay/TCG comps after fees and returns."
+    },
+    {
+      "id": "t33-colloquial",
+      "tool_slug": "collectible-bid-grading-suite",
+      "expected_mcp": "collectible_bid_grading_suite",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "A seller offered me a raw Pokemon card for $180—given recent sold comps, PSA 9 vs 10 odds, grading fees, and eBay cuts, what's the highest offer I should make?"
+    },
+    {
+      "id": "t33-confusable",
+      "tool_slug": "collectible-bid-grading-suite",
+      "expected_mcp": "collectible_bid_grading_suite",
+      "category": "confusable",
+      "confusable_with": ["normalize_unit_prices", "calculate_max_fob_reverse"],
+      "should_call": true,
+      "prompt": "Price a collectible trading card / blind-box dealer offer using realized sales comps, PSA grading payback math, and reprint risk."
+    },
+    {
+      "id": "t33-negative",
+      "tool_slug": "collectible-bid-grading-suite",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Tell me the lore history of Charizard in the Pokemon anime."
+    },
+
+    {
+      "id": "t34-direct",
+      "tool_slug": "overseas-pain-to-sourcing-brief",
+      "expected_mcp": "overseas_pain_to_sourcing_brief",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Convert overseas buyer complaints into a factory sample spec brief, matching pocket/sleeve dimension fit, paid orders against supplier quotes, IP rights, and restock objections before paying for a sample."
+    },
+    {
+      "id": "t34-colloquial",
+      "tool_slug": "overseas-pain-to-sourcing-brief",
+      "expected_mcp": "overseas_pain_to_sourcing_brief",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "US buyers keep complaining that card binder pockets split on thick sleeves—turn these feedback notes into measurable factory sample checks and screen IP/trademark risks before paying a sample fee."
+    },
+    {
+      "id": "t34-confusable",
+      "tool_slug": "overseas-pain-to-sourcing-brief",
+      "expected_mcp": "overseas_pain_to_sourcing_brief",
+      "category": "confusable",
+      "confusable_with": ["return_vs_rewrite_triage", "analyze_cross_platform_topics"],
+      "should_call": true,
+      "prompt": "Build an actionable factory sample QA brief with dimensional tolerance checks and artwork/IP screening before funding new-product sampling."
+    },
+    {
+      "id": "t34-negative",
+      "tool_slug": "overseas-pain-to-sourcing-brief",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Translate a list of 20 English fabric names into Mandarin Chinese."
+    },
+
+    {
+      "id": "t35-direct",
+      "tool_slug": "vehicle-recall-complaint-roi",
+      "expected_mcp": "vehicle_recall_complaint_roi",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Audit a used car or EV using dealer CSV, vPIC/VIN repair evidence, and NHTSA recall/complaint exports to price a conditional dealer bid and compute EV fuel-savings payback period."
+    },
+    {
+      "id": "t35-colloquial",
+      "tool_slug": "vehicle-recall-complaint-roi",
+      "expected_mcp": "vehicle_recall_complaint_roi",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Before I bid on this used 2022 SUV from a dealer sheet, check its VIN open NHTSA recalls, pre-recall owner complaints, and whether paying $4,000 more for the hybrid actually pays back."
+    },
+    {
+      "id": "t35-confusable",
+      "tool_slug": "vehicle-recall-complaint-roi",
+      "expected_mcp": "vehicle_recall_complaint_roi",
+      "category": "confusable",
+      "confusable_with": ["check_us_product_compliance", "food_allergen_recall_qa"],
+      "should_call": true,
+      "prompt": "Check automotive VIN / NHTSA safety recall campaigns, repair completion evidence, dealer comps, and EV energy payback ROI—not CPSC toys or FDA food recalls."
+    },
+    {
+      "id": "t35-negative",
+      "tool_slug": "vehicle-recall-complaint-roi",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "How often should I change synthetic engine oil in a typical sedan?"
+    },
+
+    {
+      "id": "t36-direct",
+      "tool_slug": "food-allergen-recall-qa",
+      "expected_mcp": "food_allergen_recall_qa",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Audit packaged food listing allergen declarations (milk, soy, sesame, tree nuts), generate offline GTIN/lot queries, and reconcile openFDA food enforcement recall pages to quarantine matched vs uncertain lots."
+    },
+    {
+      "id": "t36-colloquial",
+      "tool_slug": "food-allergen-recall-qa",
+      "expected_mcp": "food_allergen_recall_qa",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Our snack listing mentions sesame on the pouch label but missed it online, and FDA just posted a recall—check which warehouse lot codes match the openFDA recall and need quarantine."
+    },
+    {
+      "id": "t36-confusable",
+      "tool_slug": "food-allergen-recall-qa",
+      "expected_mcp": "food_allergen_recall_qa",
+      "category": "confusable",
+      "confusable_with": ["check_us_product_compliance", "verify_product_cert_and_lab"],
+      "should_call": true,
+      "prompt": "Reconcile packaged food GTIN barcodes, lot codes, ingredient allergen copy, and openFDA food recall enforcement pages."
+    },
+    {
+      "id": "t36-negative",
+      "tool_slug": "food-allergen-recall-qa",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Give me a gluten-free chocolate chip cookie recipe."
+    },
+
+    {
+      "id": "t37-direct",
+      "tool_slug": "music-catalog-split-audit",
+      "expected_mcp": "music_catalog_split_audit",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Reconcile a music release master, ISRC codes, distributor DDEX/delivery receipts, and Spotify/Apple Music platform artist listings to catch artist page mix-ups, split releases, and duplicate redeliveries."
+    },
+    {
+      "id": "t37-colloquial",
+      "tool_slug": "music-catalog-split-audit",
+      "expected_mcp": "music_catalog_split_audit",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Our indie single got mapped onto another artist's Spotify profile with the same name and shows two different ISRCs—audit the delivery receipts and listings before we ask our distributor to redeliver."
+    },
+    {
+      "id": "t37-confusable",
+      "tool_slug": "music-catalog-split-audit",
+      "expected_mcp": "music_catalog_split_audit",
+      "category": "confusable",
+      "confusable_with": ["place_dedupe_increment", "diff_shopify_catalog"],
+      "should_call": true,
+      "prompt": "Audit music recording ISRC identity, track versions (remix vs master), distributor receipts, and platform artist IDs to prevent duplicate delivery or royalty split mistakes."
+    },
+    {
+      "id": "t37-negative",
+      "tool_slug": "music-catalog-split-audit",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "What does ISRC stand for in the music industry, and how many characters long is it?"
+    },
+
+    {
+      "id": "t38-direct",
+      "tool_slug": "outdoor-event-weather-guard",
+      "expected_mcp": "outdoor_event_weather_guard",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Check active US NWS weather alerts by polygon/UGC zone code against an outdoor event's admission, showtime, clearance, and departure windows in local timezone to find a safe delay window."
+    },
+    {
+      "id": "t38-colloquial",
+      "tool_slug": "outdoor-event-weather-guard",
+      "expected_mcp": "outdoor_event_weather_guard",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "We have an outdoor concert in Austin from 5pm to 10pm CDT and NWS just issued severe thunderstorm warnings—do the alerts overlap our gates/showtime, and can we delay within venue curfew?"
+    },
+    {
+      "id": "t38-confusable",
+      "tool_slug": "outdoor-event-weather-guard",
+      "expected_mcp": "outdoor_event_weather_guard",
+      "category": "confusable",
+      "confusable_with": ["check_local_hours_holiday"],
+      "should_call": true,
+      "prompt": "Match official US National Weather Service (NWS) alert polygons and UGC county codes against outdoor festival schedule windows and venue curfew constraints."
+    },
+    {
+      "id": "t38-negative",
+      "tool_slug": "outdoor-event-weather-guard",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Give me a 14-day vacation packing list for a beach trip to Bali."
+    }
+  ]
+}

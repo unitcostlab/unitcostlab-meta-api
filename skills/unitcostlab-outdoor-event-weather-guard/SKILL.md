@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-outdoor-event-weather-guard
-description: "Venue weather alert overlap — Check current US NWS notices against admission, clearance, event and departure times. Find a delay within venue hours for review only. No safety clearance. ($0.04/call, $0 on errors)."
+description: "Venue weather alert overlap — Use before opening gates or delaying a US outdoor concert, festival, or sports event to match NWS alert polygons and UGC county codes against admission, showtime, and curfew hours. Supply country (US), starts/ends ISO timestamps, time_zone, and UGC codes or NWS alerts. Returns alert overlaps per event phase and candidate delay windows within venue curfew. $0.04/call ($0 on errors). US NWS operational review aid only; not a life-safety clearance."
 homepage: https://api.unitcostlab.com/tools/outdoor-event-weather-guard
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: compliance-legal
   pricing_usd: "0.04"
   mcp_url: https://api.unitcostlab.com/mcp/outdoor-event-weather-guard
@@ -13,7 +13,7 @@ metadata:
 
 # Venue weather alert overlap
 
-Check current US NWS notices against admission, clearance, event and departure times. Find a delay within venue hours for review only. No safety clearance.
+Use before opening gates or delaying a US outdoor concert, festival, or sports event to match NWS alert polygons and UGC county codes against admission, showtime, and curfew hours. Supply country (US), starts/ends ISO timestamps, time_zone, and UGC codes or NWS alerts. Returns alert overlaps per event phase and candidate delay windows within venue curfew. $0.04/call ($0 on errors). US NWS operational review aid only; not a life-safety clearance.
 
 - **Audience**: US event operators and venue coordinators
 - **Domain**: Outdoor event planning

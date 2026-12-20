@@ -4,7 +4,7 @@
 
 > **REST:** `POST https://api.unitcostlab.com/v1/local-hours-holiday-check`  
 > **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/local-hours-holiday-check` (`check_local_hours_holiday`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
-> **Official MCP Registry:** `com.unitcostlab.api/local-hours-holiday-check` (`v1.6.0`, `status: active`)  
+> **Official MCP Registry:** `com.unitcostlab.api/local-hours-holiday-check` (`v1.6.1`, `status: active`)  
 > **Price:** `3 credits` (`$0.03` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** Local Business Operations & Travel Verification  
 > **Target Audience:** Local directory QA teams, field logistics dispatchers & travel/concierge agents  
@@ -12,7 +12,7 @@
 
 ## Overview
 
-Plan a visit or dispatch using official hours, LocalBusiness JSON-LD, supplied map hours and optional official calendars for mainland China, UK bank holidays or US federal holidays. Distinguish Chinese holiday periods and makeup workdays. Check split shifts, overnight carry, dated exceptions and local arrival duration. Returns decision.action, remaining minutes, next window, source conflicts and coverage. Supply the venue time zone for DST checks. No live entry guarantee.
+Use before dispatching a visit or delivery to reconcile official LocalBusiness JSON-LD hours, map conflicts, split shifts, DST, and CN/UK/US public holidays or makeup workdays. Supply venue hours/map snapshot, planned arrival time, and venue time_zone. Returns decision.action, remaining open minutes, next valid window, and source conflict flags. $0.03/call ($0 on errors). No live entry guarantee; uses supplied hours and official holiday calendars.
 
 **Tags:** `local-business` `store-hours` `opening-hours` `holidays` `public-holidays` `google-maps` `local-seo` `json-ld` `field-dispatch` `operations` `travel-agents`
 
@@ -35,7 +35,7 @@ Plan a visit or dispatch using official hours, LocalBusiness JSON-LD, supplied m
 | `branches` | array<object ({ branch_id, official_hours, map_hours, notices })> | No | minItems: `1`, maxItems: `8` | Additional branch records for the same local target date. Include only branch-specific official exceptions. |
 | `dispatch` | object ({ ready_at, cutoff_local, carrier_status, nws_alerts }) | No | — | Carrier contract and weather observations for this warehouse and dispatch date. Requires time_zone. |
 | `business_name` | string | **Yes** | minLen: `1`, maxLen: `160` | Store, clinic, or venue name. |
-| `country_code` | string | No | default: `"US"` | — |
+| `country_code` | string | No | default: `"US"` | Two-letter ISO country code for built-in public holiday calendars (e.g., CN, GB, US). |
 | `target_date` | string | **Yes** | — | Visit date at the venue, YYYY-MM-DD. |
 | `target_time` | string | No | — | Local arrival time HH:mm at the venue. Opening is inclusive, closing exclusive. |
 | `time_zone` | string | No | minLen: `1`, maxLen: `64` | Venue IANA zone for daylight-saving checks. Omit for local wall-clock comparisons only. |

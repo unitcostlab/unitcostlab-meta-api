@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-music-catalog-split-audit
-description: "Music recording identity and artist page audit — Reconcile one master, distributor receipts, Spotify JSON or platform listings before artist remapping or redelivery. No audio or live platform verification. ($0.05/call, $0 on errors)."
+description: "Music recording identity and artist page audit — Use before redelivering a track or Spotify/Apple Music artist remapping to reconcile ISRCs, track versions, DDEX receipts, and artist IDs. Supply release master metadata (ISRC, title, artist IDs) and platform listings or Spotify JSON. Returns artist-page mix-ups, split releases, and duplicate-delivery flags to protect streams and royalties. $0.05/call ($0 on errors). No audio fingerprinting or live DSP writes; metadata reconciliation only."
 homepage: https://api.unitcostlab.com/tools/music-catalog-split-audit
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: ecommerce-intel
   pricing_usd: "0.05"
   mcp_url: https://api.unitcostlab.com/mcp/music-catalog-split-audit
@@ -13,7 +13,7 @@ metadata:
 
 # Music recording identity and artist page audit
 
-Reconcile one master, distributor receipts, Spotify JSON or platform listings before artist remapping or redelivery. No audio or live platform verification.
+Use before redelivering a track or Spotify/Apple Music artist remapping to reconcile ISRCs, track versions, DDEX receipts, and artist IDs. Supply release master metadata (ISRC, title, artist IDs) and platform listings or Spotify JSON. Returns artist-page mix-ups, split releases, and duplicate-delivery flags to protect streams and royalties. $0.05/call ($0 on errors). No audio fingerprinting or live DSP writes; metadata reconciliation only.
 
 - **Audience**: Record labels and digital distributors
 - **Domain**: Music distribution

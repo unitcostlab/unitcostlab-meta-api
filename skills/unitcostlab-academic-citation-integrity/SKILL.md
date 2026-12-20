@@ -1,10 +1,10 @@
 ---
 name: unitcostlab-academic-citation-integrity
-description: "Academic DOI Retraction & Study Lineage Audit — Prioritize retraction, update and duplicate-study checks. Keep each DOI and trial endpoint separate. Use snapshots or check up to ten distinct DOIs in one live batch. Read decision.action and citation_index first. ($0.05/call, $0 on errors)."
+description: "Academic DOI Retraction & Study Lineage Audit — Use before journal submission or press handoff to audit academic DOIs or JATS proofs against Crossref/OpenAlex/Europe PMC for retractions, errata, and preprint/trial overlap. Supply works (up to 10 live DOIs or JATS proof rows) and optional registry_records. Returns press_gate holds and per-DOI retraction/lineage alerts to prevent citing retracted papers. $0.05/call ($0 on errors). Live lookup accepts up to 10 DOIs; citation audit only, not peer review."
 homepage: https://api.unitcostlab.com/tools/academic-citation-integrity
 metadata:
   author: UnitCostLab
-  version: "1.6.0"
+  version: "1.6.1"
   category: devops-software
   pricing_usd: "0.05"
   mcp_url: https://api.unitcostlab.com/mcp/academic-citation-integrity
@@ -13,7 +13,7 @@ metadata:
 
 # Academic DOI Retraction & Study Lineage Audit
 
-Prioritize retraction, update and duplicate-study checks. Keep each DOI and trial endpoint separate. Use snapshots or check up to ten distinct DOIs in one live batch. Read decision.action and citation_index first.
+Use before journal submission or press handoff to audit academic DOIs or JATS proofs against Crossref/OpenAlex/Europe PMC for retractions, errata, and preprint/trial overlap. Supply works (up to 10 live DOIs or JATS proof rows) and optional registry_records. Returns press_gate holds and per-DOI retraction/lineage alerts to prevent citing retracted papers. $0.05/call ($0 on errors). Live lookup accepts up to 10 DOIs; citation audit only, not peer review.
 
 - **Audience**: Review authors, editors and reference managers
 - **Domain**: Research integrity
