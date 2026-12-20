@@ -356,7 +356,7 @@ function renderMonitorPage(
     '',
     `[← All UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Monitors Catalog](https://api.unitcostlab.com/v1/monitors)`,
     '',
-    `> **Product Slug:** \`${mon.slug}\`  `,
+    `> **Monitor ID:** \`${mon.slug}\`  `,
     `> **Endpoints:** \`POST https://api.unitcostlab.com/v1/monitors/preview\` · \`POST https://api.unitcostlab.com/v1/monitors/jobs\`  `,
     `> **Recipe runs** ${recipe.credits_per_run} credits (${formatPrice(recipe.price_usd)}) per successful run. **Snapshot mode** ${mon.credits} credits (${formatPrice(priceUsd)}) per preview or first report claim.`,
     `> **Auth:** Prepaid Bearer API key only (\`Authorization: Bearer ama_live_...\`)  `,
@@ -452,17 +452,11 @@ function renderIndexPage(
   ];
 
   const sections: string[] = [
-    `# UnitCostLab Tool Catalog — ${RECIPES.length + tools.length + allMonitors.length} standalone pages (v${API_VERSION})`,
+    `# UnitCostLab · Supporting API reference (v${API_VERSION})`,
     '',
     '[← Back to Main README](../../README.md) · [Live Interactive Portal](https://api.unitcostlab.com/tools) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json) · [Glama MCP](https://glama.ai/mcp/connectors?query=namespace%3Acom.unitcostlab.api) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.unitcostlab.api)',
     '',
-    'This catalog describes local contracts. Verify deployment, upstream availability and directory acceptance before use. A missing required feed returns HTTP 503 at zero charge.',
-    '',
-    `## [Live-data recipes](../recipes/README.md) (${RECIPES.length})`,
-    '',
-    'Use [the recipe MCP bundle](https://api.unitcostlab.com/mcp/recipes) or [the live-data OpenAPI](https://api.unitcostlab.com/openapi/live-data.json).',
-    '',
-    ...RECIPES.map(r => `- [${r.id} ${r.title}](../recipes/${r.slug}.md) · ${formatPrice(r.priceUsd)} · ${r.discoverability.minimumInput}`),
+    'Use these data lookups and schedules alongside the [recipe guides](../recipes/README.md). A missing required feed returns HTTP 503 at zero charge.',
     '',
     `## [Official data bases](https://api.unitcostlab.com/mcp/pack/data) (${tools.length})`,
     '',
@@ -482,7 +476,7 @@ function renderIndexPage(
       sections.push(`> **Dedicated Apify Store Actor:** [${actor.actor_slug}](${actor.url})`);
       sections.push('');
     }
-    sections.push('| # | Standalone Doc Page | REST Route | MCP Tool | Price | Target Audience |');
+    sections.push('| # | Reference section | REST Route | MCP Tool | Price | Target Audience |');
     sections.push('| :-: | :--- | :--- | :--- | :---: | :--- |');
     for (const t of groupTools) {
       sections.push(
@@ -492,11 +486,11 @@ function renderIndexPage(
     sections.push('');
   }
 
-  sections.push(`## Asynchronous Scheduled Monitors (${allMonitors.length} Products · ${allMonitors.reduce((n, m) => n + m.scenarios.length, 0)} Snapshot Scenarios)`);
+  sections.push(`## Asynchronous Scheduled Monitors (${allMonitors.length} monitors · ${allMonitors.reduce((n, m) => n + m.scenarios.length, 0)} Snapshot Scenarios)`);
   sections.push('');
   sections.push('> Mounted at [`GET https://api.unitcostlab.com/v1/monitors`](https://api.unitcostlab.com/v1/monitors) — prepaid Bearer API key only (`$0.00` on repeat claims and errors).');
   sections.push('');
-  sections.push('| # | Standalone Doc Page | Product Slug | Scenarios | Recipe run / snapshot | Target Audience |');
+  sections.push('| # | Reference section | Monitor ID | Scenarios | Recipe run / snapshot | Target Audience |');
   sections.push('| :-: | :--- | :--- | :---: | :---: | :--- |');
   allMonitors.forEach((m, i) => {
     const recipe = recipeDetails(m.slug);
@@ -541,26 +535,27 @@ function main() {
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
-  // Preserve unrelated or locally edited documents outside this export.
+  // Each supporting endpoint has a stable anchor in the shared reference.
+  const sections = [renderIndexPage(tools, monitors, liveManifest)];
+  function appendReference(slug: string, markdown: string) {
+    sections.push(`<a id="${slug}"></a>\n\n` + markdown.replace(/^(#{1,5}) /gm, '#$1 '));
+  }
   for (const tool of tools) {
     const schema = openApi.paths?.[tool.routePath]?.post?.requestBody?.content?.['application/json']?.schema;
     const siblings = tools.filter((t) => t.matrixGroup === tool.matrixGroup);
     const md = renderSyncToolPage(tool, schema, siblings, liveManifest);
-    fs.writeFileSync(path.join(OUT_DIR, `${tool.slug}.md`), md, 'utf8');
+    appendReference(tool.slug, md);
   }
 
-  // Generate 6 async monitor pages
+  // Monitor examples remain available by ID.
   monitors.forEach((mon, idx) => {
     const md = renderMonitorPage(mon, idx, monitors);
-    fs.writeFileSync(path.join(OUT_DIR, `${mon.slug}.md`), md, 'utf8');
+    appendReference(mon.slug, md);
   });
 
-  // Generate master index README.md
-  const indexMd = renderIndexPage(tools, monitors, liveManifest);
+  const indexMd = sections.join('\n').replace(/\]\(\.\/([a-z0-9-]+)\.md\)/g, '](#$1)');
   fs.writeFileSync(path.join(OUT_DIR, 'README.md'), indexMd, 'utf8');
-
-  const files = fs.readdirSync(OUT_DIR).filter((f) => f.endsWith('.md')).sort();
-  console.log(`Generated ${files.length} files in docs/tools/ (${tools.length} sync + ${monitors.length} monitors + 1 README index).`);
+  console.log(`Generated reference with ${tools.length} data APIs and ${monitors.length} monitors.`);
 }
 
 main();

@@ -1,13 +1,17 @@
 import { z } from 'zod';
 import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipes.js';
+import { safePublicFetch } from '../core/safe-http.js';
+import { isValidIsoDate } from '../core/temporal-rules.js';
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   pickNumber,
   pickString,
   RecipeMetaSchema,
   RecipeSourceReceiptSchema,
+  resolveSecCikForTicker,
   round2,
   truncateStr,
 } from './types.js';
@@ -18,12 +22,16 @@ const MAX_PAYLOAD_BYTES = 4096;
 const inputSchema = z.strictObject({
   ticker: z.string().trim().toUpperCase().regex(/^[A-Z]{1,5}(?:\.[A-Z])?$/, 'Valid US stock ticker required.')
     .describe('US public equity ticker symbol (e.g. "NVDA", "MSFT", "DIS").'),
+  issuer_cik: z.string().trim().regex(/^\d{1,10}$/).optional()
+    .describe('Optional issuer SEC CIK number (e.g. "1045810" for NVDA) to bypass live ticker-to-CIK lookup for Form 4 insider filings.'),
   hedge_fund_cik: z.string().trim().regex(/^\d{1,10}$/).optional()
     .describe('Optional institutional/activist hedge fund SEC CIK (e.g. "1067983") to check 13F position alignment.'),
   chamber: z.enum(['house', 'senate']).optional()
     .describe('Optional US Congressional chamber filter for STOCK Act filings ("house" or "senate").'),
   date_range: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}\.\.\d{4}-\d{2}-\d{2}$/).optional()
     .describe('Optional transaction window in YYYY-MM-DD..YYYY-MM-DD format for Congressional disclosures.'),
+  as_of_date: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isValidIsoDate, 'as_of_date must be a valid YYYY-MM-DD date.').optional()
+    .describe('Optional YYYY-MM-DD point-in-time cutoff; excludes 13D, Congress and Form 4 disclosures published after this date.'),
 });
 
 const outputSchema = z.object({
@@ -39,6 +47,8 @@ const outputSchema = z.object({
   activist_13d: z.object({
     matched_filings: z.number().int(),
     recent_filers: z.array(z.string()).max(5),
+    latest_filing_date: z.string().nullable().optional(),
+    latest_event_date: z.string().nullable().optional(),
   }),
   congress_flow: z.object({
     trades_sampled: z.number().int(),
@@ -54,6 +64,10 @@ const outputSchema = z.object({
     wall_street_consensus: z.string().nullable(),
   }),
   convergence_signals: z.array(z.string()).max(6),
+  point_in_time: z.object({
+    as_of_date: z.string(),
+    excluded_post_cutoff_count: z.number().int().nonnegative(),
+  }).optional(),
   limitations: z.array(z.string()).max(6),
   sources: z.array(RecipeSourceReceiptSchema).max(8),
   meta: RecipeMetaSchema,
@@ -75,7 +89,7 @@ export const r24 = defineRecipe({
   tags: ['recipes', 'executive', 'equities', 'sec-13d', 'congress-trades', 'insider-trading'],
   requiredIngredients: ['sec_13d_filings', 'sec_insider_trading', 'congress_trades'],
   optionalIngredients: ['sec_hedge_fund_portfolio', 'marketbeat_analyst_ratings'],
-  freeSources: ['Deterministic smart-money convergence vs distribution divergence engine'],
+  freeSources: ['SEC EDGAR official company_tickers.json CIK resolver', 'Deterministic smart-money convergence vs distribution divergence engine'],
   description: 'Cross-matches SEC Schedule 13D activist campaigns, US Congressional STOCK Act disclosures, corporate Form 4 insider flow, 13F fund portfolios and MarketBeat ratings.',
   inputExample: {
     ticker: 'NVDA',
@@ -99,15 +113,20 @@ export const r24 = defineRecipe({
       throw new RecipeUpstreamError('Monid recipe runner is not configured.');
     }
     const startedAt = Date.now();
+    const fetcher = runtime.recipePublicFetcher ?? safePublicFetch;
     const scope = createRecipeCallScope({
       runner: runtime.recipeRunner,
       cache: runtime.recipeCache,
       maxUpstreamCostUsd: CAP_USD,
     });
 
+    const resolvedIssuerCik = await resolveSecCikForTicker(input.ticker, input.issuer_cik, fetcher, scope);
+
     const [f13d, insiders, congress, hfPort, ratings] = await Promise.all([
       scope.callMonid('sec_13d_filings', {}),
-      scope.callMonid('sec_insider_trading', { ticker: input.ticker }),
+      resolvedIssuerCik
+        ? scope.callMonid('sec_insider_trading', { cik: resolvedIssuerCik.cik })
+        : Promise.resolve(null),
       scope.callMonid('congress_trades', {
         ticker: input.ticker,
         maxItems: '30',
@@ -124,10 +143,19 @@ export const r24 = defineRecipe({
     if (liveOk === 0) {
       throw new RecipeUpstreamError('All live 13D, Congressional trade and insider Monid sources failed ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R24 hedge-fund-activist-13d-radar');
 
     const tUpper = input.ticker.toUpperCase();
+    const asOfDate = input.as_of_date;
+    const extractIsoDay = (value: unknown): string | null => {
+      if (typeof value !== 'string') return null;
+      const m = /(\d{4}-\d{2}-\d{2})/.exec(value);
+      return m && isValidIsoDate(m[1]!) ? m[1]! : null;
+    };
+    let excludedPostCutoff = 0;
+
     const f13dObj = asRecord(f13d?.value);
-    const d13Rows = asArray(f13dObj?.filings ?? f13dObj?.data ?? f13d?.value)
+    const d13Matched = asArray(f13dObj?.filings ?? f13dObj?.data ?? f13d?.value)
       .map(asRecord)
       .filter((r): r is Record<string, unknown> => {
         if (!r) return false;
@@ -135,6 +163,25 @@ export const r24 = defineRecipe({
         const issuer = (pickString(r, ['issuer', 'company', 'subject']) ?? '').toUpperCase();
         return sym === tUpper || issuer.includes(`(${tUpper})`);
       });
+    const d13Rows = d13Matched.filter((r) => {
+      if (!asOfDate) return true;
+      const pubDay = extractIsoDay(r.filing_date) ?? extractIsoDay(r.filed_at) ?? extractIsoDay(r.filed) ?? extractIsoDay(r.date);
+      if (pubDay && pubDay > asOfDate) {
+        excludedPostCutoff += 1;
+        return false;
+      }
+      return true;
+    });
+    const d13FilingDates = d13Rows
+      .map((r) => extractIsoDay(r.filing_date) ?? extractIsoDay(r.filed_at) ?? extractIsoDay(r.filed) ?? extractIsoDay(r.date))
+      .filter((d): d is string => Boolean(d))
+      .sort();
+    const d13EventDates = d13Rows
+      .map((r) => extractIsoDay(r.event_date) ?? extractIsoDay(r.purchase_date) ?? extractIsoDay(r.date_of_event))
+      .filter((d): d is string => Boolean(d))
+      .sort();
+    const latest13dFilingDate = d13FilingDates.at(-1) ?? null;
+    const latest13dEventDate = d13EventDates.at(-1) ?? null;
     const recentFilers = [...new Set(
       d13Rows.map((r) => pickString(r, ['filer', 'investor', 'reporting_owner', 'name'])).filter((v): v is string => Boolean(v)),
     )].slice(0, 5);
@@ -142,7 +189,22 @@ export const r24 = defineRecipe({
     const congObj = asRecord(congress?.value);
     const congRows = asArray(congObj?.trades ?? congObj?.items ?? congObj?.data ?? congress?.value)
       .map(asRecord)
-      .filter((r): r is Record<string, unknown> => r !== null);
+      .filter((r): r is Record<string, unknown> => {
+        if (!r) return false;
+        if (!asOfDate) return true;
+        const pubDay =
+          extractIsoDay(r.disclosure_date) ??
+          extractIsoDay(r.filing_date) ??
+          extractIsoDay(r.published_date) ??
+          extractIsoDay(r.reported_date) ??
+          extractIsoDay(r.transaction_date) ??
+          extractIsoDay(r.date);
+        if (pubDay && pubDay > asOfDate) {
+          excludedPostCutoff += 1;
+          return false;
+        }
+        return true;
+      });
     let congBuys = 0;
     let congSells = 0;
     const pols = new Set<string>();
@@ -157,18 +219,33 @@ export const r24 = defineRecipe({
     const insObj = asRecord(insiders?.value);
     const insRows = asArray(insObj?.transactions ?? insObj?.trades ?? insObj?.data ?? insiders?.value)
       .map(asRecord)
-      .filter((r): r is Record<string, unknown> => r !== null);
+      .filter((r): r is Record<string, unknown> => {
+        if (!r) return false;
+        if (!asOfDate) return true;
+        const pubDay =
+          extractIsoDay(r.filing_date) ??
+          extractIsoDay(r.filed_at) ??
+          extractIsoDay(r.filed) ??
+          extractIsoDay(r.transaction_date);
+        if (pubDay && pubDay > asOfDate) {
+          excludedPostCutoff += 1;
+          return false;
+        }
+        return true;
+      });
     let insBuys = 0;
     let insSells = 0;
     let netInsUsd = 0;
     let sawVal = false;
     for (const r of insRows) {
-      const tx = (pickString(r, ['type', 'transactionType', 'action', 'code']) ?? '').toLowerCase();
-      const val = pickNumber(r, ['value', 'amount', 'totalValue', 'transactionValue']) ?? 0;
-      if (/buy|purchase|^p$/i.test(tx)) {
+      const tx = (
+        pickString(r, ['type', 'transactionType', 'transaction_type', 'action', 'code', 'transaction_date']) ?? ''
+      ).toLowerCase();
+      const val = pickNumber(r, ['value', 'amount', 'totalValue', 'transactionValue', 'total_amount', 'total']) ?? 0;
+      if (/(?:buy|purchase)|^p$/i.test(tx)) {
         insBuys += 1;
         if (val > 0) { netInsUsd += val; sawVal = true; }
-      } else if (/sell|sale|^s$/i.test(tx)) {
+      } else if (/(?:sell|sale)|^s$/i.test(tx)) {
         insSells += 1;
         if (val > 0) { netInsUsd -= val; sawVal = true; }
       }
@@ -194,7 +271,7 @@ export const r24 = defineRecipe({
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'NEUTRAL_FLOW';
     if (d13Rows.length === 0 && congRows.length === 0 && insRows.length === 0) {
       verdict = 'LIMITED_EVIDENCE';
-    } else if ((d13Rows.length > 0 || hfHolds === true) && congBuys > congSells && insBuys >= insSells) {
+    } else if ((d13Rows.length > 0 || hfHolds === true) && congBuys > congSells && insBuys > 0 && insBuys > insSells) {
       verdict = 'TRIPLE_SMART_MONEY_CONVERGENCE';
     } else if (insSells >= insBuys + 3 && (congBuys > congSells || /buy/i.test(consensus ?? ''))) {
       verdict = 'INSIDER_DISTRIBUTION_DIVERGENCE';
@@ -203,8 +280,9 @@ export const r24 = defineRecipe({
     }
 
     const limitations: string[] = [];
+    if (!resolvedIssuerCik) limitations.push(`SEC CIK could not be resolved for ${tUpper}; pass issuer_cik to query Form 4 insider trading.`);
     if (!input.hedge_fund_cik) limitations.push('Pass hedge_fund_cik (e.g. "1067983") to cross-check a specific fund 13F portfolio.');
-    limitations.push('STOCK Act filings carry up to 45-day disclosure lag; verify execution dates before acting.');
+    limitations.push('Schedule 13D filing date differs from underlying acquisition event date (5 business-day window); STOCK Act carries up to 45-day lag.');
 
     const summary = truncateStr(
       `${tUpper}: ${verdict}. 13D activist matches=${d13Rows.length}; Congress ${congBuys}B/${congSells}S; Form 4 insiders ${insBuys}B/${insSells}S; Wall Street consensus=${consensus ?? 'n/a'}.`,
@@ -215,7 +293,12 @@ export const r24 = defineRecipe({
       verdict,
       ticker: tUpper,
       summary,
-      activist_13d: { matched_filings: d13Rows.length, recent_filers: recentFilers },
+      activist_13d: {
+        matched_filings: d13Rows.length,
+        recent_filers: recentFilers,
+        ...(latest13dFilingDate !== null ? { latest_filing_date: latest13dFilingDate } : {}),
+        ...(latest13dEventDate !== null ? { latest_event_date: latest13dEventDate } : {}),
+      },
       congress_flow: {
         trades_sampled: congRows.length,
         purchases: congBuys,
@@ -230,6 +313,7 @@ export const r24 = defineRecipe({
         wall_street_consensus: consensus,
       },
       convergence_signals: signals.slice(0, 6),
+      ...(asOfDate ? { point_in_time: { as_of_date: asOfDate, excluded_post_cutoff_count: excludedPostCutoff } } : {}),
       limitations: limitations.slice(0, 6),
       sources: scope.receipts.slice(0, 8),
       meta: {

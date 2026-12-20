@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipes.js';
+import { safePublicFetch } from '../core/safe-http.js';
 import {
   asArray,
   asRecord,
@@ -111,7 +112,7 @@ export const r23 = defineRecipe({
   tags: ['recipes', 'pro', 'llm-routing', 'artificial-analysis', 'lmarena', 'finops'],
   requiredIngredients: ['aa_llm_leaderboard', 'lmarena_coding_models'],
   optionalIngredients: ['aa_cost_per_task'],
-  freeSources: ['Deterministic 3-objective (quality × $/1M × throughput) Pareto frontier solver'],
+  freeSources: ['OpenRouter live public model pricing catalog (failover/cross-check)', 'Deterministic 3-objective (quality × $/1M × throughput) Pareto frontier solver'],
   description: 'Combines Artificial Analysis live LLM provider price/speed/TTFT leaderboards with LMArena blind human-preference Elo to solve the optimal Pareto model router for your SLA.',
   inputExample: {
     workload: 'coding',
@@ -143,10 +144,52 @@ export const r23 = defineRecipe({
       maxUpstreamCostUsd: CAP_USD,
     });
 
-    const [aaBoard, arenaRes, aaTask] = await Promise.all([
+    const fetcher = runtime.recipePublicFetcher ?? safePublicFetch;
+    const openRouterPromise = fetcher('https://openrouter.ai/api/v1/models', {
+      timeoutMs: 4500,
+      maxBytes: 1_500_000,
+      headers: { Accept: 'application/json' },
+    })
+      .then((res) => {
+        if (!res.ok) return null;
+        const parsed = asRecord(JSON.parse(res.bodyText));
+        const rows = asArray(parsed?.data);
+        if (!rows.length) return null;
+        const map = new Map<string, number>();
+        for (const raw of rows) {
+          const r = asRecord(raw);
+          const id = pickString(r, ['id', 'canonical_slug', 'name']);
+          const pricing = asRecord(r?.pricing);
+          const promptPerTok = pickNumber(pricing, ['prompt']);
+          const compPerTok = pickNumber(pricing, ['completion']);
+          if (id && promptPerTok !== null && compPerTok !== null && promptPerTok >= 0 && compPerTok >= 0) {
+            const blendedPer1M = ((promptPerTok * 3 + compPerTok) / 4) * 1_000_000;
+            if (blendedPer1M > 0) {
+              const tail = id.includes('/') ? id.split('/').slice(1).join('/') : id;
+              map.set(normKey(tail), round2(blendedPer1M));
+              const name = pickString(r, ['name']);
+              if (name) map.set(normKey(name), round2(blendedPer1M));
+            }
+          }
+        }
+        if (map.size > 0) {
+          scope.recordSource({
+            source: 'openrouter:models_catalog',
+            kind: 'official_live',
+            status: 'OK',
+            cost_usd: 0,
+            note: `${map.size} live model prices`,
+          });
+        }
+        return map;
+      })
+      .catch(() => null);
+
+    const [aaBoard, arenaRes, aaTask, openRouterPrices] = await Promise.all([
       scope.callMonid('aa_llm_leaderboard', {}),
       scope.callMonid('lmarena_coding_models', {}),
       input.include_cost_per_task ? scope.callMonid('aa_cost_per_task', {}) : Promise.resolve(null),
+      openRouterPromise,
     ]);
 
     if (!aaBoard && !arenaRes && !aaTask) {
@@ -211,7 +254,8 @@ export const r23 = defineRecipe({
       const outputP =
         pickNumber(pricingObj, ['price1mOutputTokens', 'price_1m_output', 'output_price']) ??
         pickNumber(r, ['price_output', 'output_price', 'price_1m_output']);
-      const blended = price ?? (inputP !== null && outputP !== null ? (inputP * 3 + outputP) / 4 : null);
+      const orBlended = openRouterPrices?.get(normKey(model)) ?? null;
+      const blended = price ?? (inputP !== null && outputP !== null ? (inputP * 3 + outputP) / 4 : null) ?? orBlended;
       if (blended === null || blended <= 0) continue;
 
       const codingBench = pickNumber(scoresObj, ['terminalbench-4-1', 'frontiercode-2-0', 'terminalbench-hard']);
@@ -272,7 +316,13 @@ export const r23 = defineRecipe({
     }
 
     const limitations: string[] = [];
-    if (!arenaRes) limitations.push('LMArena leaderboard timed out; Pareto ranking relied on Artificial Analysis intelligence scores.');
+    if (!arenaRes) {
+      limitations.push(
+        openRouterPrices && openRouterPrices.size > 0
+          ? 'LMArena leaderboard degraded/unavailable; cross-checked Artificial Analysis performance against live OpenRouter pricing.'
+          : 'LMArena leaderboard timed out; Pareto ranking relied on Artificial Analysis intelligence scores.',
+      );
+    }
     if (!input.include_cost_per_task) limitations.push('Set include_cost_per_task=true to also inspect reasoning-token inflation per completed task.');
 
     const summary = truncateStr(

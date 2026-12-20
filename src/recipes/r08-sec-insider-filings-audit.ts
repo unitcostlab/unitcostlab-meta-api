@@ -15,6 +15,8 @@ const inputSchema = z.strictObject({
     .describe('US ticker, e.g. AAPL or BRK-B. Give exactly one of ticker or cik.'),
   cik: z.string().trim().regex(/^(?!0+$)\d{1,10}$/).optional()
     .describe('Issuer SEC CIK, 1–10 decimal digits, with or without leading zeros. Omit when using ticker.'),
+  as_of_date: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isValidIsoDate, 'as_of_date must be a valid YYYY-MM-DD date.').optional()
+    .describe('Optional YYYY-MM-DD point-in-time cutoff; excludes SEC filings, Form 4 trades and posts published after this date.'),
 }).refine(v => Boolean(v.ticker) !== Boolean(v.cik), 'Supply either ticker or cik.');
 
 const side = z.enum(['Purchase', 'Sale']);
@@ -25,6 +27,9 @@ const outputSchema = z.object({
   insider_activity: z.object({
     purchases: z.number(), sales: z.number(), purchased_usd: z.number(), sold_usd: z.number(),
     net_usd: z.number(), amendments_excluded: z.number(), edgar_matches: z.number(),
+    verified_net_usd: z.number().nullable().optional(),
+    unlinked_trades_count: z.number().int().nonnegative().optional(),
+    excluded_post_cutoff: z.number().int().nonnegative().optional(),
     clusters: z.array(z.object({ day: z.string(), side, insiders: z.number(), total_usd: z.number() })).max(3),
     largest_trades: z.array(z.object({
       day: z.string(), side, insider: z.string(), total_usd: z.number(), accession: z.string().nullable(),
@@ -62,16 +67,25 @@ async function edgar(url: string, fetcher: typeof safePublicFetch) {
 function filingsFor(company: Row, cik: string, from: string, through: string) {
   const recent = asRecord(asRecord(company.filings)?.recent);
   const columns = [recent?.form, recent?.filingDate, recent?.accessionNumber, recent?.primaryDocument];
+  const acceptedCol = Array.isArray(recent?.acceptanceDateTime) ? recent.acceptanceDateTime : null;
   const count = asArray(columns[0]).length;
   if (!count || count > 2000 || columns.some(c => !Array.isArray(c) || c.length !== count)) {
     throw new Error('Misaligned SEC columns');
   }
   const rows: Report['filings'] = [];
   const seen = new Set<string>();
+  let excludedPostCutoff = 0;
   for (let i = 0; i < count; ++i) {
     const [form, filed, accession, file] = columns.map(c => asArray(c)[i]);
     if (typeof form !== 'string' || typeof filed !== 'string' || !isValidIsoDate(filed)) throw new Error('Invalid filing');
-    if (filed < from || filed > through || !/^(8-K|10-Q|10-K|4)(?:\/A)?$/.test(form)) continue;
+    const acceptedRaw = acceptedCol && acceptedCol.length === count ? acceptedCol[i] : null;
+    const acceptedDay = typeof acceptedRaw === 'string' && /^\d{4}-\d{2}-\d{2}/.test(acceptedRaw)
+      ? acceptedRaw.slice(0, 10) : null;
+    if (filed > through || (acceptedDay && isValidIsoDate(acceptedDay) && acceptedDay > through)) {
+      excludedPostCutoff++;
+      continue;
+    }
+    if (filed < from || !/^(8-K|10-Q|10-K|4)(?:\/A)?$/.test(form)) continue;
     if (typeof accession !== 'string' || !/^\d{10}-\d{2}-\d{6}$/.test(accession) || seen.has(accession) ||
         typeof file !== 'string' || file.length > 150 || !/^(?:[\w-]+\/)?[\w-][\w.-]*$/.test(file)) {
       throw new Error('Ambiguous SEC filing');
@@ -80,7 +94,7 @@ function filingsFor(company: Row, cik: string, from: string, through: string) {
     const path = Number(cik) + '/' + accession.replaceAll('-', '') + '/' + file;
     rows.push({ form, filed, accession, url: 'https://www.sec.gov/Archives/edgar/data/' + path });
   }
-  return rows.sort((a, b) => b.filed.localeCompare(a.filed));
+  return { rows: rows.sort((a, b) => b.filed.localeCompare(a.filed)), excludedPostCutoff };
 }
 
 function assertIssuer(row: Row, issuer: Report['issuer']) {
@@ -102,7 +116,15 @@ function tradeLabel(raw: unknown) {
   return { day, side: direction, amended: Boolean(m[6]) };
 }
 
-function activityFor(raw: unknown, issuer: Report['issuer'], filings: Report['filings'], from: string, through: string) {
+function activityFor(
+  raw: unknown,
+  issuer: Report['issuer'],
+  filings: Report['filings'],
+  from: string,
+  through: string,
+  excludedFilingsPostCutoff = 0,
+  trackCutoff = false,
+) {
   const root = asRecord(raw);
   const data = asRecord(root?.data) ?? root;
   if (root) assertIssuer(root, issuer);
@@ -114,12 +136,21 @@ function activityFor(raw: unknown, issuer: Report['issuer'], filings: Report['fi
   const groups = new Map<string, { day: string; side: z.infer<typeof side>; people: Set<string>; cents: number }>();
   const trades: Report['insider_activity']['largest_trades'] = [];
   const distinct = new Set<string>();
-  let purchased = 0, sold = 0, purchases = 0, amended = 0, matches = 0, skipped = 0;
+  let purchased = 0, sold = 0, verifiedPurchased = 0, verifiedSold = 0;
+  let purchases = 0, amended = 0, matches = 0, skipped = 0, excludedTradesPostCutoff = 0;
   for (const value of rows) {
     const row = asRecord(value);
     if (row) assertIssuer(row, issuer);
     const label = tradeLabel(row?.transaction_date);
-    if (!row || !label || label.day > through) { skipped++; continue; }
+    if (!row || !label) { skipped++; continue; }
+    const filedRaw = pickString(row, ['filing_date', 'filed_at', 'filed', 'acceptance_date']);
+    const filedMatch = filedRaw ? /(\d{4}-\d{2}-\d{2})/.exec(filedRaw) : null;
+    const filedDay = filedMatch && isValidIsoDate(filedMatch[1]!) ? filedMatch[1]! : null;
+    if (label.day > through || (filedDay && filedDay > through)) {
+      excludedTradesPostCutoff++;
+      skipped++;
+      continue;
+    }
     if (label.day < from) continue;
     if (label.amended) { amended++; continue; }
     const insider = pickString(row, ['insider', 'insider_name', 'insider_relationship', 'name']);
@@ -149,7 +180,11 @@ function activityFor(raw: unknown, issuer: Report['issuer'], filings: Report['fi
     const key = JSON.stringify([id ?? link, label.day, label.side, who, cents, shares.replaceAll(',', '')]);
     if (distinct.has(key)) { skipped++; continue; }
     distinct.add(key);
-    if (match) matches++;
+    if (match) {
+      matches++;
+      if (label.side === 'Purchase') verifiedPurchased += cents;
+      else verifiedSold += cents;
+    }
     if (label.side === 'Purchase') { purchases++; purchased += cents; } else sold += cents;
     const groupKey = label.day + label.side;
     const group = groups.get(groupKey) ?? { day: label.day, side: label.side, people: new Set<string>(), cents: 0 };
@@ -165,14 +200,19 @@ function activityFor(raw: unknown, issuer: Report['issuer'], filings: Report['fi
   const clusters = [...groups.values()].filter(g => g.people.size > 1)
     .sort((a, b) => b.cents - a.cents).slice(0, 3)
     .map(g => ({ day: g.day, side: g.side, insiders: g.people.size, total_usd: g.cents / 100 }));
+  const totalExcludedPostCutoff = excludedFilingsPostCutoff + excludedTradesPostCutoff;
   return { skipped, activity: {
     purchases, sales: trades.length - purchases, purchased_usd: purchased / 100, sold_usd: sold / 100,
-    net_usd: (purchased - sold) / 100, amendments_excluded: amended, edgar_matches: matches, clusters,
+    net_usd: (purchased - sold) / 100, amendments_excluded: amended, edgar_matches: matches,
+    verified_net_usd: matches > 0 ? (verifiedPurchased - verifiedSold) / 100 : null,
+    unlinked_trades_count: trades.length - matches,
+    ...(trackCutoff || totalExcludedPostCutoff > 0 ? { excluded_post_cutoff: totalExcludedPostCutoff } : {}),
+    clusters,
     largest_trades: trades.sort((a, b) => b.total_usd - a.total_usd).slice(0, 4),
   } };
 }
 
-function sentimentFor(value: unknown, ticker: string | null, from: string, net: number): Report['sentiment'] {
+function sentimentFor(value: unknown, ticker: string | null, from: string, net: number, cutoffEndMs: number): Report['sentiment'] {
   const root = asRecord(value);
   const data = asRecord(root?.data) ?? root;
   const posts = data?.posts;
@@ -185,7 +225,7 @@ function sentimentFor(value: unknown, ticker: string | null, from: string, net: 
     const id = pickString(post, ['id']), title = pickString(post, ['title'])?.slice(0, 400);
     const when = post?.createdUtc;
     if (!id || seen.has(id) || !title || texts.has(title.toLowerCase()) || typeof when !== 'number' ||
-        !Number.isInteger(when) || when * 1000 < Date.parse(from) || when * 1000 > Date.now()) continue;
+        !Number.isInteger(when) || when * 1000 < Date.parse(from) || when * 1000 > cutoffEndMs) continue;
     const tokens = title.split(/[^a-zA-Z0-9$.-]+/).map(t => t.replace(/\.$/, ''));
     if (!tokens.includes('$' + ticker) && !(ticker.length >= 3 && tokens.includes(ticker))) continue;
     seen.add(id); texts.add(title.toLowerCase());
@@ -223,11 +263,13 @@ export const r08 = defineRecipe({
   async execute(runtime, input) {
     if (!runtime.recipeRunner) throw new RecipeUpstreamError('SECForm4 is not configured.');
     const started = performance.now(), now = new Date();
-    const through = now.toISOString().slice(0, 10);
-    const from = new Date(now.getTime() - 89 * 86400000).toISOString().slice(0, 10);
+    const through = input.as_of_date ?? now.toISOString().slice(0, 10);
+    const throughMs = input.as_of_date ? Date.parse(input.as_of_date + 'T00:00:00.000Z') : now.getTime();
+    const cutoffEndMs = input.as_of_date ? Date.parse(input.as_of_date + 'T23:59:59.999Z') : now.getTime();
+    const from = new Date(throughMs - 89 * 86400000).toISOString().slice(0, 10);
     const scope = createRecipeCallScope({ runner: runtime.recipeRunner, cache: runtime.recipeCache, maxUpstreamCostUsd: cap });
     const fetcher = runtime.recipePublicFetcher ?? safePublicFetch;
-    let issuer: Report['issuer'], filings: Report['filings'];
+    let issuer: Report['issuer'], filings: Report['filings'], excludedFilingsPostCutoff = 0;
     try {
       let cik = cikOf(input.cik);
       const requested = input.ticker && symbol(input.ticker);
@@ -244,7 +286,9 @@ export const r08 = defineRecipe({
       const name = pickString(company, ['name']);
       if (cikOf(company.cik) !== cik || !name || (requested && !tickers.includes(requested))) throw new Error('Issuer mismatch');
       issuer = { cik, ticker: requested || tickers[0] || null, name: truncateStr(name, 80) };
-      filings = filingsFor(company, cik, from, through);
+      const parsedFilings = filingsFor(company, cik, from, through);
+      filings = parsedFilings.rows;
+      excludedFilingsPostCutoff = parsedFilings.excludedPostCutoff;
       if (!filings.some(f => f.form === '4')) throw new Error('Missing recent Form 4');
       scope.recordSource({ source: 'SEC submissions', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
     } catch {
@@ -255,8 +299,16 @@ export const r08 = defineRecipe({
       issuer.ticker ? scope.callMonid('reddit_search', { query: '"' + issuer.ticker + '"', sort: 'relevance', timeframe: 'year' }) : null,
     ]);
     if (!trades) throw new RecipeUpstreamError('SECForm4 unavailable.');
-    const { skipped, activity } = activityFor(trades.value, issuer, filings, from, through);
-    const sentiment = sentimentFor(reddit?.value, issuer.ticker, from, activity.net_usd);
+    const { skipped, activity } = activityFor(
+      trades.value,
+      issuer,
+      filings,
+      from,
+      through,
+      excludedFilingsPostCutoff,
+      Boolean(input.as_of_date),
+    );
+    const sentiment = sentimentFor(reddit?.value, issuer.ticker, from, activity.net_usd, cutoffEndMs);
     const limitations = [
       '90-day sample of purchases and sales only. Excludes amendments, RSUs, gifts, exercises and tax withholding. Check footnotes for 10b5-1.',
       'Clusters require two distinct insider names on one day and side. No investment advice.',

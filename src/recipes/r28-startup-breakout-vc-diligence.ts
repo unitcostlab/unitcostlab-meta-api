@@ -3,6 +3,7 @@ import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipe
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   pickNumber,
   pickString,
@@ -120,6 +121,7 @@ export const r28 = defineRecipe({
     if (liveOk === 0) {
       throw new RecipeUpstreamError('All live startup breakout & VC diligence Monid sources failed ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R28 startup-breakout-vc-diligence');
 
     const vObj = asRecord(vela?.value);
     const vSummary = pickString(vObj, ['summary', 'headline', 'one_line_summary']);
@@ -132,9 +134,13 @@ export const r28 = defineRecipe({
       return (ratio !== null && ratio > 1.05) || (pct !== null && pct >= 70);
     }).length;
 
-    const swObj = asRecord(sw?.value);
-    const visits = pickNumber(swObj, ['monthlyVisits', 'visits', 'totalVisits', 'monthly_visits'])
-      ?? pickNumber(asRecord(swObj?.engagments ?? swObj?.engagement), ['visits', 'monthlyVisits']);
+    const swOuter = asRecord(sw?.value);
+    const swObj = asRecord(swOuter?.data) ?? swOuter;
+    const swFound = swOuter?.found !== false && swObj?.found !== false;
+    const visits = swFound
+      ? (pickNumber(swObj, ['monthlyVisits', 'visits', 'totalVisits', 'monthly_visits'])
+        ?? pickNumber(asRecord(swObj?.engagements ?? swObj?.engagments ?? swObj?.engagement), ['visits', 'monthlyVisits']))
+      : null;
     const liObj = asRecord(liJobs?.value);
     const jobs = asArray(liObj?.jobs ?? liObj?.results ?? liJobs?.value);
 

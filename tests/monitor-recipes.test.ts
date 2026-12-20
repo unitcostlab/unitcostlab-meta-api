@@ -359,7 +359,7 @@ it('discloses partial coverage without storing upstream exception text and compa
   let missing = true;
   runtime.recipeRunner = async (id, params) => {
     if (id === 'facebook_ads') return success(id, params);
-    assert.equal(id, 'google_ads_company');
+    assert.ok(id === 'google_ads_company' || id === 'google_ads_serp', `unexpected ingredient: ${id}`);
     if (missing) throw new Error('internal provider diagnostic');
     const spec = RECIPE_INGREDIENTS[id];
     return { ingredientId: id, provider: spec.provider, endpoint: spec.endpoint, value: { ads: [] },

@@ -1,0 +1,491 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "US Auto Lease vs Buy 36-Month Total Cost Underwriter | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when comparing 36-month US auto lease vs buy TCO including state gas or EV charging costs. Requires 17-char vin, US state_code and 5-digit zip (optional make, model, powertrain). Fuses CARFAX payment/value, Edmunds, Cars.com comps, AAA fuel/EV rates and NHTSA recalls into a 36m verdict. $0.40/call ($0 on errors). Not for auto insurance quotes, standalone accident title checks, or non-US vehicles.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/auto-fleet-lease-vs-buy-tco": {
+      "post": {
+        "operationId": "underwrite_auto_lease_vs_buy_tco",
+        "summary": "US Auto Lease vs Buy 36-Month Total Cost Underwriter",
+        "description": "Use when comparing 36-month US auto lease vs buy TCO including state gas or EV charging costs. Requires 17-char vin, US state_code and 5-digit zip (optional make, model, powertrain). Fuses CARFAX payment/value, Edmunds, Cars.com comps, AAA fuel/EV rates and NHTSA recalls into a 36m verdict. $0.40/call ($0 on errors). Not for auto insurance quotes, standalone accident title checks, or non-US vehicles.",
+        "tags": [
+          "recipes",
+          "pro",
+          "automotive",
+          "lease-vs-buy",
+          "tco",
+          "carfax",
+          "cars.com",
+          "aaa"
+        ],
+        "x-unitcostlab-recipe-id": "R46",
+        "x-unitcostlab-credits": 40,
+        "x-unitcostlab-price-usd": 0.4,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.1,
+        "x-unitcostlab-monid-ingredients": [
+          "carfax_estimated_payment",
+          "carfax_value",
+          "edmunds_vehicle",
+          "aaa_state_price_details",
+          "cars_search_listings",
+          "aaa_ev_charging_prices"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "vin": {
+                    "type": "string",
+                    "pattern": "^[A-HJ-NPR-Z0-9]{17}$",
+                    "description": "17-character US vehicle VIN for CARFAX payment/value and Edmunds pricing lookup (e.g. \"5YJ3E1EA5PF512345\")."
+                  },
+                  "state_code": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$",
+                    "description": "Two-letter US state code for AAA live gasoline & EV public charging rates (e.g. \"CA\", \"TX\", \"NY\")."
+                  },
+                  "zip": {
+                    "type": "string",
+                    "pattern": "^\\d{5}$",
+                    "description": "5-digit US ZIP code for Cars.com dealership comparable listings (e.g. \"94107\")."
+                  },
+                  "make": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 40,
+                    "description": "Optional vehicle make slug for Cars.com comps (e.g. \"tesla\", \"toyota\", \"ford\")."
+                  },
+                  "model": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "Optional vehicle model slug for Cars.com comps (e.g. \"model-3\", \"camry\", \"f-150\")."
+                  },
+                  "powertrain": {
+                    "type": "string",
+                    "enum": [
+                      "gas",
+                      "hybrid",
+                      "ev"
+                    ],
+                    "default": "gas",
+                    "description": "Vehicle powertrain type to select AAA state gas vs public EV kWh energy pricing (default \"gas\")."
+                  },
+                  "annual_miles": {
+                    "type": "integer",
+                    "minimum": 3000,
+                    "maximum": 40000,
+                    "default": 12000,
+                    "description": "Expected annual mileage for 36-month fuel/charging cost projection (default 12000)."
+                  },
+                  "monthly_lease_quote_usd": {
+                    "type": "number",
+                    "minimum": 100,
+                    "maximum": 5000,
+                    "description": "Optional dealer monthly lease quote in USD (excluding down payment) to benchmark against buy-and-resell TCO."
+                  },
+                  "lease_due_at_signing_usd": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 30000,
+                    "default": 3000,
+                    "description": "Upfront cash due at lease signing in USD (default 3000)."
+                  }
+                },
+                "required": [
+                  "vin",
+                  "state_code",
+                  "zip"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "vin": "5YJ3E1EA5PF512345",
+                "state_code": "CA",
+                "zip": "94107",
+                "make": "tesla",
+                "model": "model-3",
+                "powertrain": "ev",
+                "monthly_lease_quote_usd": 449
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "BUY_FINANCE_WINS_36M",
+                        "LEASE_WINS_36M",
+                        "CLOSE_CALL_NEGOTIATE_TERMS",
+                        "RECALL_HOLD_VERIFY_BEFORE_SIGNING",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "vin": {
+                      "type": "string"
+                    },
+                    "state_code": {
+                      "type": "string"
+                    },
+                    "powertrain": {
+                      "type": "string",
+                      "enum": [
+                        "gas",
+                        "hybrid",
+                        "ev"
+                      ]
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "pricing_and_energy": {
+                      "type": "object",
+                      "properties": {
+                        "estimated_vehicle_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "carfax_est_monthly_loan_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "cars_com_comp_median_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "cars_com_comps_sampled": {
+                          "type": "integer"
+                        },
+                        "state_regular_gas_usd_gal": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "state_ev_kwh_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "nhtsa_recalls_count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "estimated_vehicle_price_usd",
+                        "carfax_est_monthly_loan_usd",
+                        "cars_com_comp_median_usd",
+                        "cars_com_comps_sampled",
+                        "state_regular_gas_usd_gal",
+                        "state_ev_kwh_usd",
+                        "nhtsa_recalls_count"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "tco_36m_comparison": {
+                      "type": "object",
+                      "properties": {
+                        "buy_36m_net_cost_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "lease_36m_net_cost_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "energy_36m_cost_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "buy_minus_lease_delta_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "assumed_residual_36m_pct": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "buy_36m_net_cost_usd",
+                        "lease_36m_net_cost_usd",
+                        "energy_36m_cost_usd",
+                        "buy_minus_lease_delta_usd",
+                        "assumed_residual_36m_pct"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "decision_boundaries": {
+                      "type": "object",
+                      "properties": {
+                        "breakeven_monthly_lease_usd": {
+                          "type": "number"
+                        },
+                        "breakeven_36m_residual_pct": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "breakeven_monthly_lease_usd",
+                        "breakeven_36m_residual_pct"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "stress_scenarios": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "scenario": {
+                            "type": "string",
+                            "enum": [
+                              "residual_minus_10pp",
+                              "energy_plus_25pct",
+                              "mileage_plus_25pct"
+                            ]
+                          },
+                          "buy_36m_net_cost_usd": {
+                            "type": "number"
+                          },
+                          "lease_36m_net_cost_usd": {
+                            "type": "number"
+                          },
+                          "buy_minus_lease_delta_usd": {
+                            "type": "number"
+                          },
+                          "winner": {
+                            "type": "string",
+                            "enum": [
+                              "BUY",
+                              "LEASE",
+                              "CLOSE_CALL"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "scenario",
+                          "buy_36m_net_cost_usd",
+                          "lease_36m_net_cost_usd",
+                          "buy_minus_lease_delta_usd",
+                          "winner"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 3
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "vin",
+                    "state_code",
+                    "powertrain",
+                    "summary",
+                    "pricing_and_energy",
+                    "tco_36m_comparison",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

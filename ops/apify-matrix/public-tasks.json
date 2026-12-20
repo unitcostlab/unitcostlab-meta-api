@@ -7,7 +7,7 @@
   "base_actor": "unitcostlab-live-data-recipes",
   "ppe_event": "unitcost-credit",
   "ppe_unit_usd": 0.01,
-  "task_count": 107,
+  "task_count": 117,
   "tasks": [
     {
       "task_slug": "ucl-amazon-asin-profit-compliance",
@@ -991,6 +991,261 @@
             "sprint planning tool"
           ],
           "country": "us"
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-b2b-decision-maker-verify-pack",
+      "scenario_id": "R41",
+      "title": "B2B Org Mail-Pattern, Activity & Funding Reachability Pack",
+      "search_intent_query": "Verify B2B org email reachability, decision-maker contacts, LinkedIn activity, DNS MX/SPF/DMARC and funding",
+      "matrix_group": "trade-sourcing",
+      "description": "Hunter.io × Apollo × LinkedPulse × Fundable × DNS B2B reachability audit — $0.65/call ($0 err).",
+      "store": {
+        "title": "B2B Org Mail-Pattern & Reachability Pack $0.65",
+        "seoTitle": "B2B Org Mail-Pattern & Reachability Pack $0.65",
+        "seoDescription": "$0.65/result. Hunter.io × Apollo × LinkedPulse × Fundable × DNS B2B reachability audit — $0.65/call ($0 err)."
+      },
+      "actor_name": "unitcostlab-live-data-recipes",
+      "credits_per_run": 65,
+      "price_usd": 0.65,
+      "input": {
+        "tool": "verify_b2b_org_reachability",
+        "payload": {
+          "domain": "linear.app",
+          "company_name": "Linear",
+          "department": "executive"
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-us-statute-industry-compliance-brief",
+      "scenario_id": "R42",
+      "title": "US Federal/State Statute & Live Recall Compliance Brief",
+      "search_intent_query": "Verify US federal/state statute citations via Vaquill and cross-check Exa regulatory guidance plus live CPSC/FDA recalls",
+      "matrix_group": "compliance-legal",
+      "description": "Vaquill US statutes × Exa regulatory search × CPSC/openFDA recalls — $0.55/call ($0 on err).",
+      "store": {
+        "title": "US Statute & Live Recall Compliance Brief $0.55",
+        "seoTitle": "US Statute & Live Recall Compliance Brief $0.55",
+        "seoDescription": "$0.55/result. Vaquill US statutes × Exa regulatory search × CPSC/openFDA recalls — $0.55/call ($0 on err)."
+      },
+      "actor_name": "unitcostlab-live-data-recipes",
+      "credits_per_run": 55,
+      "price_usd": 0.55,
+      "input": {
+        "tool": "audit_us_statute_compliance_brief",
+        "payload": {
+          "citations": [
+            "16 C.F.R. 1213",
+            "15 U.S.C. 2063"
+          ],
+          "product_or_topic": "bunk bed guardrail consumer safety",
+          "agency_focus": "cpsc"
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-us-address-business-fraud-shield",
+      "scenario_id": "R43",
+      "title": "US Merchant Physical Address & Shell-Company Fraud Shield",
+      "search_intent_query": "Screen a US merchant for shell-company or CMRA virtual-mailbox fraud via Lob USPS, SimilarWeb, Maps, GLEIF LEI, RDAP and OFAC",
+      "matrix_group": "compliance-legal",
+      "description": "Lob USPS/CMRA × SimilarWeb × Maps × GLEIF × RDAP × OFAC merchant fraud shield — $0.40/call.",
+      "store": {
+        "title": "US Address & Shell-Company Fraud Shield $0.40",
+        "seoTitle": "US Address & Shell-Company Fraud Shield $0.40",
+        "seoDescription": "$0.40/result. Lob USPS/CMRA × SimilarWeb × Maps × GLEIF × RDAP × OFAC merchant fraud shield — $0.40/call."
+      },
+      "actor_name": "unitcostlab-live-data-recipes",
+      "credits_per_run": 40,
+      "price_usd": 0.4,
+      "input": {
+        "tool": "shield_us_business_address_fraud",
+        "payload": {
+          "business_name": "Cloudflare Inc",
+          "primary_line": "101 Townsend St",
+          "city": "San Francisco",
+          "state": "CA",
+          "zip_code": "94107",
+          "domain": "cloudflare.com"
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-web3-talent-compensation-radar",
+      "scenario_id": "R44",
+      "title": "Web3 & AI Engineering Compensation & Hiring Health Radar",
+      "search_intent_query": "Benchmark Web3 and AI engineering salaries and hiring velocity across Web3.career, Wellfound, Built In, Surf and GitHub",
+      "matrix_group": "devops-software",
+      "description": "Web3.career × Wellfound × Built In × Surf × GitHub engineering comp radar — $0.45/call.",
+      "store": {
+        "title": "Web3 & AI Engineering Comp & Hiring Radar $0.45",
+        "seoTitle": "Web3 & AI Engineering Comp & Hiring Radar $0.45",
+        "seoDescription": "$0.45/result. Web3.career × Wellfound × Built In × Surf × GitHub engineering comp radar — $0.45/call."
+      },
+      "actor_name": "unitcostlab-live-data-recipes",
+      "credits_per_run": 45,
+      "price_usd": 0.45,
+      "input": {
+        "tool": "scan_web3_talent_comp_radar",
+        "payload": {
+          "company_slug": "coinbase",
+          "role_query": "Rust Engineer",
+          "github_org": "coinbase"
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-vc-fund-dry-powder-thesis-radar",
+      "scenario_id": "R45",
+      "title": "VC Fund Dry Powder, Recent Deals & Thesis Fit Radar",
+      "search_intent_query": "Scan VC fund dry powder, lead deal velocity and thesis alignment across FundMomentum, Fundable, Surf, YC and SEC Form D",
+      "matrix_group": "trade-sourcing",
+      "description": "FundMomentum × Fundable × Surf × YC × SEC Form D VC dry powder & thesis radar — $0.75/call.",
+      "store": {
+        "title": "VC Fund Dry Powder & Thesis Fit Radar $0.75",
+        "seoTitle": "VC Fund Dry Powder & Thesis Fit Radar $0.75",
+        "seoDescription": "$0.75/result. FundMomentum × Fundable × Surf × YC × SEC Form D VC dry powder & thesis radar — $0.75/call."
+      },
+      "actor_name": "unitcostlab-live-data-recipes",
+      "credits_per_run": 75,
+      "price_usd": 0.75,
+      "input": {
+        "tool": "scan_vc_fund_dry_powder_thesis",
+        "payload": {
+          "investor_name": "a16z",
+          "stage": "seed",
+          "industry": "ai_ml",
+          "country": "United States"
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-auto-fleet-lease-vs-buy-tco",
+      "scenario_id": "R46",
+      "title": "US Auto Lease vs Buy 36-Month Total Cost Underwriter",
+      "search_intent_query": "Underwrite 36-month US auto lease vs buy TCO with CARFAX payment/value, Edmunds, Cars.com comps, AAA fuel/EV rates and NHTSA recalls",
+      "matrix_group": "ecommerce-intel",
+      "description": "CARFAX × Edmunds × Cars.com × AAA fuel/EV × NHTSA 36-month lease vs buy TCO — $0.40/call.",
+      "store": {
+        "title": "US Auto Lease vs Buy 36-Month TCO Underwriter $0.40",
+        "seoTitle": "US Auto Lease vs Buy 36-Month TCO Underwriter $0.40",
+        "seoDescription": "$0.40/result. CARFAX × Edmunds × Cars.com × AAA fuel/EV × NHTSA 36-month lease vs buy TCO — $0.40/call."
+      },
+      "actor_name": "unitcostlab-live-data-recipes",
+      "credits_per_run": 40,
+      "price_usd": 0.4,
+      "input": {
+        "tool": "underwrite_auto_lease_vs_buy_tco",
+        "payload": {
+          "vin": "5YJ3E1EA5PF512345",
+          "state_code": "CA",
+          "zip": "94107",
+          "make": "tesla",
+          "model": "model-3",
+          "powertrain": "ev",
+          "monthly_lease_quote_usd": 449
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-crypto-narrative-mindshare-vs-tvl",
+      "scenario_id": "R47",
+      "title": "Crypto Narrative Mindshare vs On-Chain TVL/Fees Bubble Detector",
+      "search_intent_query": "Detect crypto narrative hype bubbles by contrasting X mindshare and sentiment against DefiLlama TVL, 24h fees and Surf valuation",
+      "matrix_group": "ecommerce-intel",
+      "description": "X mindshare × X sentiment × DefiLlama TVL/fees × Surf crypto bubble detector — $0.50/call.",
+      "store": {
+        "title": "Crypto Mindshare vs On-Chain TVL Bubble Detector $0.50",
+        "seoTitle": "Crypto Mindshare vs On-Chain TVL Bubble Detector $0.50",
+        "seoDescription": "$0.50/result. X mindshare × X sentiment × DefiLlama TVL/fees × Surf crypto bubble detector — $0.50/call."
+      },
+      "actor_name": "unitcostlab-live-data-recipes",
+      "credits_per_run": 50,
+      "price_usd": 0.5,
+      "input": {
+        "tool": "detect_crypto_mindshare_tvl_bubble",
+        "payload": {
+          "protocol": "aave",
+          "x_handle": "aave",
+          "category": "Lending"
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-enterprise-cyber-supplychain-exposure",
+      "scenario_id": "R48",
+      "title": "Enterprise External Tech-Stack CVE & Supply-Chain Exposure Audit",
+      "search_intent_query": "Audit an enterprise domain external cyber posture across DataForSEO tech stack, Strale SSL/DNS and live OSV.dev CVEs",
+      "matrix_group": "devops-software",
+      "description": "DataForSEO tech × Strale SSL/DNS × OSV.dev enterprise cyber exposure audit — $0.55/call.",
+      "store": {
+        "title": "Enterprise Tech-Stack CVE & Cyber Exposure $0.55",
+        "seoTitle": "Enterprise Tech-Stack CVE & Cyber Exposure $0.55",
+        "seoDescription": "$0.55/result. DataForSEO tech × Strale SSL/DNS × OSV.dev enterprise cyber exposure audit — $0.55/call."
+      },
+      "actor_name": "unitcostlab-live-data-recipes",
+      "credits_per_run": 55,
+      "price_usd": 0.55,
+      "input": {
+        "tool": "audit_enterprise_techstack_cve_exposure",
+        "payload": {
+          "domain": "cloudflare.com",
+          "npm_packages": [
+            "react"
+          ]
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-podcast-newsletter-sponsor-fit",
+      "scenario_id": "R49",
+      "title": "Podcast, Long-Form Video & Newsletter Sponsor Fit Audit",
+      "search_intent_query": "Audit a podcast, newsletter or long-form creator sponsor fit via ScrapeCreators, transcript ad density, Exa press and SimilarWeb",
+      "matrix_group": "ecommerce-intel",
+      "description": "ScrapeCreators × transcripts × Exa × SimilarWeb podcast/newsletter sponsor fit — $0.40/call.",
+      "store": {
+        "title": "Podcast & Newsletter Sponsor Fit Audit $0.40",
+        "seoTitle": "Podcast & Newsletter Sponsor Fit Audit $0.40",
+        "seoDescription": "$0.40/result. ScrapeCreators × transcripts × Exa × SimilarWeb podcast/newsletter sponsor fit — $0.40/call."
+      },
+      "actor_name": "unitcostlab-live-data-recipes",
+      "credits_per_run": 40,
+      "price_usd": 0.4,
+      "input": {
+        "tool": "audit_creator_newsletter_sponsor_fit",
+        "payload": {
+          "creator_name": "Lenny Rachitsky",
+          "handle": "lennyspodcast",
+          "platform": "youtube",
+          "newsletter_or_site_domain": "lennysnewsletter.com",
+          "sponsor_category": "B2B SaaS"
+        }
+      }
+    },
+    {
+      "task_slug": "ucl-global-commodity-freight-weather-risk",
+      "scenario_id": "R50",
+      "title": "Global Freight Hub Weather, Fuel & Tariff Disruption Radar",
+      "search_intent_query": "Assess freight hub disruption risk across Open-Meteo, AccuWeather, AAA diesel prices, US NWS alerts, GDELT news and USITC HTS tariffs",
+      "matrix_group": "trade-sourcing",
+      "description": "Open-Meteo × AccuWeather × AAA diesel × NWS × GDELT × USITC freight risk radar — $0.50/call.",
+      "store": {
+        "title": "Freight Hub Weather, Fuel & Tariff Radar $0.50",
+        "seoTitle": "Freight Hub Weather, Fuel & Tariff Radar $0.50",
+        "seoDescription": "$0.50/result. Open-Meteo × AccuWeather × AAA diesel × NWS × GDELT × USITC freight risk radar — $0.50/call."
+      },
+      "actor_name": "unitcostlab-live-data-recipes",
+      "credits_per_run": 50,
+      "price_usd": 0.5,
+      "input": {
+        "tool": "assess_freight_hub_weather_tariff_risk",
+        "payload": {
+          "hub_city": "Savannah",
+          "us_state_code": "GA",
+          "hs_code": "8504.40",
+          "commodity_keyword": "Savannah port freight delay"
         }
       }
     },

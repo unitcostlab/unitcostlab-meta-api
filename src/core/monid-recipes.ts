@@ -225,7 +225,7 @@ export const RECIPE_INGREDIENTS = {
     unitUsd: 0.00015,
     maxCostUsd: 0.0002,
     defaultTtlMs: 6 * HOUR,
-    timeoutMs: 14_000,
+    timeoutMs: 25_000,
     summary: 'Google SERP sponsored ads snapshot by query & location',
   },
   google_search: {
@@ -1387,7 +1387,7 @@ export const RECIPE_INGREDIENTS = {
     maxCostUsd: 0.016,
     maxLimit: 20,
     defaultTtlMs: 6 * HOUR,
-    timeoutMs: 18_000,
+    timeoutMs: 30_000,
     summary: 'Taobao/Tmall listings search capped to 20 rows with CNY price, Tmall badge, location and sales',
   },
   g2_search_software: {
@@ -1462,6 +1462,325 @@ export const RECIPE_INGREDIENTS = {
     defaultTtlMs: 12 * HOUR,
     timeoutMs: 12_000,
     summary: 'Ahrefs Keywords Explorer metrics (volume, KD, traffic potential, intent, CPC) for <=3 target keywords',
+  },
+  // Cross-provider failover ingredients for R06 (App Store & Google Play reviews via DataForSEO)
+  dataforseo_app_store_reviews: {
+    id: 'dataforseo_app_store_reviews',
+    provider: 'dataforseo',
+    endpoint: '/app-store/app-reviews',
+    inputMode: 'body',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.0015,
+    maxCostUsd: 0.002,
+    defaultTtlMs: 6 * HOUR,
+    timeoutMs: 18_000,
+    summary: 'DataForSEO Apple App Store user reviews by app_id (stable cross-provider failover for litescrape)',
+  },
+  dataforseo_google_play_reviews: {
+    id: 'dataforseo_google_play_reviews',
+    provider: 'dataforseo',
+    endpoint: '/google-play/app-reviews',
+    inputMode: 'body',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.0015,
+    maxCostUsd: 0.002,
+    defaultTtlMs: 6 * HOUR,
+    timeoutMs: 18_000,
+    summary: 'DataForSEO Google Play user reviews by app_id (stable cross-provider failover for litescrape)',
+  },
+  // ---------------------------------------------------------------------------
+  // Wave 4 (R41-R50) live-verified high-scarcity Monid ingredients (2026-12-20)
+  // ---------------------------------------------------------------------------
+  hunterio_domain_search: {
+    id: 'hunterio_domain_search',
+    provider: 'hunterio',
+    endpoint: '/domain-search',
+    inputMode: 'body',
+    pricingModel: 'PER_RESULT',
+    unitUsd: 0.0245,
+    maxCostUsd: 0.03,
+    maxLimit: 10,
+    defaultTtlMs: 12 * HOUR,
+    timeoutMs: 18_000,
+    summary: 'Hunter.io corporate domain email pattern, accept-all flag and up to 10 decision-maker addresses (1 billing block)',
+  },
+  apollo_org_enrich: {
+    id: 'apollo_org_enrich',
+    provider: 'apollo',
+    endpoint: '/organizations/enrich',
+    inputMode: 'queryParams',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.026,
+    maxCostUsd: 0.03,
+    defaultTtlMs: 12 * HOUR,
+    timeoutMs: 14_000,
+    summary: 'Apollo B2B organization enrichment: headcount, industry, revenue range, funding and HQ address',
+  },
+  linkedpulse_activity_check: {
+    id: 'linkedpulse_activity_check',
+    provider: 'linkedpulse',
+    endpoint: '/v1/activity-check',
+    inputMode: 'body',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.02,
+    maxCostUsd: 0.024,
+    defaultTtlMs: 6 * HOUR,
+    timeoutMs: 18_000,
+    summary: 'LinkedPulse personal LinkedIn profile recent posting/engagement activity liveness check',
+  },
+  vaquill_us_statutes: {
+    id: 'vaquill_us_statutes',
+    provider: 'vaquill',
+    endpoint: '/us/statutes/resolve',
+    inputMode: 'body',
+    pricingModel: 'PER_RESULT',
+    unitUsd: 0.02,
+    maxCostUsd: 0.085,
+    defaultTtlMs: 24 * HOUR,
+    timeoutMs: 18_000,
+    summary: 'Vaquill US federal and state Bluebook statutory/CFR citation resolver (caller-capped to <=4 citations)',
+  },
+  exa_search: {
+    id: 'exa_search',
+    provider: 'exa',
+    endpoint: '/search',
+    inputMode: 'body',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.007,
+    maxCostUsd: 0.01,
+    defaultTtlMs: 6 * HOUR,
+    timeoutMs: 16_000,
+    summary: 'Exa neural/auto web search capped at type=auto and numResults<=10 for regulatory and creator discovery',
+  },
+  lob_address_verify: {
+    id: 'lob_address_verify',
+    provider: 'lob',
+    endpoint: '/addresses/verify',
+    inputMode: 'body',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.05,
+    maxCostUsd: 0.055,
+    defaultTtlMs: 24 * HOUR,
+    timeoutMs: 15_000,
+    summary: 'Lob USPS CASS-certified US address verification with DPV deliverability, CMRA virtual-mailbox and residential/commercial flags',
+  },
+  web3_career_company_jobs: {
+    id: 'web3_career_company_jobs',
+    provider: 'web3.career',
+    endpoint: '/get_company_jobs',
+    inputMode: 'queryParams',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.01,
+    maxCostUsd: 0.012,
+    defaultTtlMs: 6 * HOUR,
+    timeoutMs: 16_000,
+    summary: 'Web3.career active job listings and disclosed crypto engineering salary bands by company_slug',
+  },
+  wellfound_company_jobs: {
+    id: 'wellfound_company_jobs',
+    provider: 'wellfound',
+    endpoint: '/get_company_jobs',
+    inputMode: 'queryParams',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.02,
+    maxCostUsd: 0.024,
+    defaultTtlMs: 6 * HOUR,
+    timeoutMs: 22_000,
+    summary: 'Wellfound startup job board openings with base salary and equity ranges by company_slug',
+  },
+  builtin_search_jobs: {
+    id: 'builtin_search_jobs',
+    provider: 'builtin',
+    endpoint: '/search_jobs',
+    inputMode: 'queryParams',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.01,
+    maxCostUsd: 0.012,
+    defaultTtlMs: 6 * HOUR,
+    timeoutMs: 16_000,
+    summary: 'Built In US tech job search with salary bands, work arrangement and employer hiring volume',
+  },
+  fundmomentum_funds: {
+    id: 'fundmomentum_funds',
+    provider: 'fundmomentum',
+    endpoint: '/funds',
+    inputMode: 'queryParams',
+    pricingModel: 'PER_RESULT',
+    unitUsd: 0.01,
+    maxCostUsd: 0.085,
+    maxLimit: 8,
+    defaultTtlMs: 12 * HOUR,
+    timeoutMs: 16_000,
+    summary: 'FundMomentum recently closed VC funds (capped to 8 results) with close date, stage, industry and dry-powder size',
+  },
+  fundable_investor_search: {
+    id: 'fundable_investor_search',
+    provider: 'fundable',
+    endpoint: '/investor/search',
+    inputMode: 'queryParams',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.01,
+    maxCostUsd: 0.012,
+    defaultTtlMs: 12 * HOUR,
+    timeoutMs: 16_000,
+    summary: 'Fundable VC/angel investor search returning investment stage, check focus, deal count and portfolio links',
+  },
+  surf_fund_portfolio: {
+    id: 'surf_fund_portfolio',
+    provider: 'surf',
+    endpoint: '/fund/portfolio',
+    inputMode: 'queryParams',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.006,
+    maxCostUsd: 0.008,
+    maxLimit: 10,
+    defaultTtlMs: 12 * HOUR,
+    timeoutMs: 16_000,
+    summary: 'Surf VC fund recent portfolio investments with lead status, round sizes and timestamps',
+  },
+  yc_partners: {
+    id: 'yc_partners',
+    provider: 'ycombinator',
+    endpoint: '/get_partners',
+    inputMode: 'queryParams',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.01,
+    maxCostUsd: 0.012,
+    defaultTtlMs: 24 * HOUR,
+    timeoutMs: 16_000,
+    summary: 'Y Combinator active partner directory with investment focus areas and partner roster',
+  },
+  carfax_estimated_payment: {
+    id: 'carfax_estimated_payment',
+    provider: 'carfax',
+    endpoint: '/get_estimated_payment',
+    inputMode: 'queryParams',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.01,
+    maxCostUsd: 0.012,
+    defaultTtlMs: 6 * HOUR,
+    timeoutMs: 16_000,
+    summary: 'CARFAX VIN-level estimated monthly finance/loan payment and term breakdown',
+  },
+  cars_search_listings: {
+    id: 'cars_search_listings',
+    provider: 'cars.com',
+    endpoint: '/search_listings',
+    inputMode: 'queryParams',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.03,
+    maxCostUsd: 0.035,
+    defaultTtlMs: 6 * HOUR,
+    timeoutMs: 22_000,
+    summary: 'Cars.com US dealership inventory listings by make/model/ZIP for lease-vs-buy depreciation comps',
+  },
+  aaa_ev_charging_prices: {
+    id: 'aaa_ev_charging_prices',
+    provider: 'aaa-gas-prices',
+    endpoint: '/get_ev_charging_prices',
+    inputMode: 'queryParams',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.01,
+    maxCostUsd: 0.012,
+    defaultTtlMs: 12 * HOUR,
+    timeoutMs: 16_000,
+    summary: 'AAA state-by-state public EV charging per-kWh rates across the United States',
+  },
+  aaa_state_price_details: {
+    id: 'aaa_state_price_details',
+    provider: 'aaa-gas-prices',
+    endpoint: '/get_state_price_details',
+    inputMode: 'queryParams',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.01,
+    maxCostUsd: 0.012,
+    defaultTtlMs: 12 * HOUR,
+    timeoutMs: 16_000,
+    summary: 'AAA detailed state regular/mid/premium/diesel fuel prices by two-letter state_code',
+  },
+  aaa_state_gas_prices: {
+    id: 'aaa_state_gas_prices',
+    provider: 'aaa-gas-prices',
+    endpoint: '/get_state_gas_prices',
+    inputMode: 'queryParams',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.01,
+    maxCostUsd: 0.012,
+    defaultTtlMs: 12 * HOUR,
+    timeoutMs: 16_000,
+    summary: 'AAA all-states fuel and diesel averages for regional US freight lane cost benchmarking',
+  },
+  twitter_user_sentiment: {
+    id: 'twitter_user_sentiment',
+    provider: 'twitterdata.io',
+    endpoint: '/analytics/users/sentiment',
+    inputMode: 'queryParams',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.00025,
+    maxCostUsd: 0.0005,
+    defaultTtlMs: 6 * HOUR,
+    timeoutMs: 14_000,
+    summary: 'TwitterData X/Twitter user bullish/bearish/neutral sentiment distribution by username',
+  },
+  defillama_categories: {
+    id: 'defillama_categories',
+    provider: 'defillama',
+    endpoint: '/api/categories',
+    inputMode: 'queryParams',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.0006,
+    maxCostUsd: 0.001,
+    defaultTtlMs: 6 * HOUR,
+    timeoutMs: 14_000,
+    summary: 'DefiLlama protocol sector taxonomy and category-level aggregate TVL benchmarks',
+  },
+  strale_ssl_check: {
+    id: 'strale_ssl_check',
+    provider: 'api.strale.io',
+    endpoint: '/x402/ssl-check',
+    inputMode: 'queryParams',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.0324,
+    maxCostUsd: 0.036,
+    defaultTtlMs: 6 * HOUR,
+    timeoutMs: 18_000,
+    summary: 'Strale external TLS/SSL certificate validity, expiry days, protocol version and issuer audit',
+  },
+  strale_dns_lookup: {
+    id: 'strale_dns_lookup',
+    provider: 'api.strale.io',
+    endpoint: '/x402/dns-lookup',
+    inputMode: 'queryParams',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.0324,
+    maxCostUsd: 0.036,
+    defaultTtlMs: 6 * HOUR,
+    timeoutMs: 18_000,
+    summary: 'Strale external DNS record enumeration (A, AAAA, MX, NS, TXT/SPF/DMARC) for cyber exposure checks',
+  },
+  open_meteo_forecast: {
+    id: 'open_meteo_forecast',
+    provider: 'crawl4ai',
+    endpoint: '/open-meteo/forecast',
+    inputMode: 'body',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.00095,
+    maxCostUsd: 0.0015,
+    defaultTtlMs: 3 * HOUR,
+    timeoutMs: 16_000,
+    summary: 'Open-Meteo multi-day wind, precipitation and severe weather forecast for freight hubs',
+  },
+  accuweather_get_weather: {
+    id: 'accuweather_get_weather',
+    provider: 'accuweather',
+    endpoint: '/get_weather',
+    inputMode: 'queryParams',
+    pricingModel: 'PER_CALL',
+    unitUsd: 0.05,
+    maxCostUsd: 0.055,
+    defaultTtlMs: 3 * HOUR,
+    timeoutMs: 22_000,
+    summary: 'AccuWeather city current conditions and severe weather alerts for logistics hub cross-check',
   },
 } as const satisfies Record<string, Omit<RecipeIngredientSpec, 'id'> & { readonly id: string }>;
 
@@ -1757,7 +2076,7 @@ export function createMonidRecipeRunner(options: {
       }
 
       const fetchedAt = new Date().toISOString();
-      if (cache) {
+      if (cache && isSubstantiveUpstreamPayload(result.output)) {
         cache.set(cacheKey, { value: result.output, fetchedAt }, spec.defaultTtlMs);
       }
 
@@ -1822,6 +2141,79 @@ export function configuredRecipeRunner(
     return (await runnerPromise)(ingredientId, params);
   };
   return Object.assign(runner, { enabledIngredients });
+}
+
+const ENVELOPE_META_KEYS = new Set([
+  'status', 'status_code', 'statusCode', 'code', 'ok', 'success',
+  'message', 'msg', 'error', 'errors', 'detail', 'details',
+  'warning', 'warnings', 'meta', 'metadata',
+  'request_id', 'requestId', 'run_id', 'runId',
+  'timestamp', 'fetched_at', 'fetchedAt', 'source', 'provider',
+  'credits_used', 'cost_usd', 'cached',
+  'pagination', 'next_cursor', 'cursor', 'page', 'limit', 'offset',
+]);
+
+const TRANSPORT_WRAPPER_KEYS = new Set([
+  'data', 'result', 'payload', 'body', 'output', 'response',
+]);
+
+/**
+ * Checks whether an upstream Monid payload contains at least one substantive domain field
+ * rather than an empty object `{}`, bare empty list `[]`, error envelope, or wrapper-only shell
+ * (such as `{ status: 'success', ok: true, data: {} }`). Preserves valid structured zero-result
+ * domain responses (e.g. `{ total: 0 }`, `{ ads: [] }`, `{ data: { posts: [] } }`) so individual
+ * recipes can apply domain-specific quorum/evidence rules and cache legitimate zero-hit lookups.
+ * Bounded in depth and width so malformed large objects remain O(1).
+ */
+export function isSubstantiveUpstreamPayload(value: unknown, depth = 0): boolean {
+  if (value === null || value === undefined) return false;
+  if (typeof value === 'number') return Number.isFinite(value);
+  if (typeof value === 'string') return value.trim().length > 0;
+  if (typeof value === 'boolean') return depth > 0;
+  if (Array.isArray(value)) {
+    if (value.length === 0) return false;
+    const scanLimit = Math.min(value.length, 20);
+    for (let i = 0; i < scanLimit; i++) {
+      if (isSubstantiveUpstreamPayload(value[i], depth + 1)) return true;
+    }
+    return false;
+  }
+  if (typeof value !== 'object') return false;
+
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj);
+  if (keys.length === 0) return false;
+
+  // Reject explicit transport/provider error envelopes regardless of other metadata keys.
+  if (
+    obj.success === false ||
+    obj.ok === false ||
+    (typeof obj.error === 'string' && obj.error.trim().length > 0) ||
+    (obj.error !== null && typeof obj.error === 'object') ||
+    (typeof obj.status === 'string' && /^(?:error|failed|failure|timeout|unavailable)$/i.test(obj.status.trim()))
+  ) {
+    return false;
+  }
+
+  if (depth >= 4) return true;
+
+  const scanLimit = Math.min(keys.length, 64);
+  for (let i = 0; i < scanLimit; i++) {
+    const key = keys[i]!;
+    if (ENVELOPE_META_KEYS.has(key)) continue;
+    const val = obj[key];
+    if (val === null || val === undefined) continue;
+    if (TRANSPORT_WRAPPER_KEYS.has(key)) {
+      if (isSubstantiveUpstreamPayload(val, depth + 1)) return true;
+      continue;
+    }
+    if (Array.isArray(val)) return true;
+    if (typeof val === 'boolean') return true;
+    if (typeof val === 'number' && Number.isFinite(val)) return true;
+    if (typeof val === 'string' && val.trim().length > 0) return true;
+    if (typeof val === 'object' && isSubstantiveUpstreamPayload(val, depth + 1)) return true;
+  }
+  return false;
 }
 
 export interface RecipeSourceReceipt {
@@ -1934,28 +2326,12 @@ export function createRecipeCallScope(options: {
       }
 
       reservedMicroUsd += callCapMicroUsd;
+      let res: RecipeIngredientCallResult;
       try {
-        const res = await runner(ingredientId, params);
+        res = await runner(ingredientId, params);
         if (!Number.isFinite(res.usd) || res.usd < 0 || res.usd > spec.maxCostUsd + 1e-9) {
           throw new RecipeUpstreamError(`Settled cost for "${ingredientId}" exceeded safety ceiling.`);
         }
-        const actualMicro = Math.round(res.usd * 1e6);
-        settledMicroUsd += actualMicro;
-        reservedMicroUsd = reservedMicroUsd - callCapMicroUsd + actualMicro;
-        if (res.cached) {
-          cacheHits += 1;
-        } else if (cache) {
-          cache.set(cacheKey, { value: res.value, fetchedAt: res.fetchedAt }, spec.defaultTtlMs);
-        }
-        receipts.push({
-          source: label,
-          kind: 'monid',
-          status: res.cached ? 'CACHED' : 'OK',
-          cost_usd: Number(res.usd.toFixed(6)),
-          fetched_at: res.fetchedAt,
-          route: res.route ?? spec.lockedRoute,
-        });
-        return res;
       } catch (err) {
         reservedMicroUsd -= callCapMicroUsd;
         receipts.push({
@@ -1974,6 +2350,41 @@ export function createRecipeCallScope(options: {
         }
         return null;
       }
+
+      const actualMicro = Math.round(res.usd * 1e6);
+      settledMicroUsd += actualMicro;
+      reservedMicroUsd = reservedMicroUsd - callCapMicroUsd + actualMicro;
+      if (!isSubstantiveUpstreamPayload(res.value)) {
+        receipts.push({
+          source: label,
+          kind: 'monid',
+          status: 'UNAVAILABLE',
+          cost_usd: Number(res.usd.toFixed(6)),
+          fetched_at: res.fetchedAt,
+          route: res.route ?? spec.lockedRoute,
+          note: 'Upstream returned empty payload (excluded from evidence quorum).',
+        });
+        if (required) {
+          throw new RecipeUpstreamError(
+            `Required live ingredient "${ingredientId}" returned an empty payload.`,
+          );
+        }
+        return null;
+      }
+      if (res.cached) {
+        cacheHits += 1;
+      } else if (cache) {
+        cache.set(cacheKey, { value: res.value, fetchedAt: res.fetchedAt }, spec.defaultTtlMs);
+      }
+      receipts.push({
+        source: label,
+        kind: 'monid',
+        status: res.cached ? 'CACHED' : 'OK',
+        cost_usd: Number(res.usd.toFixed(6)),
+        fetched_at: res.fetchedAt,
+        route: res.route ?? spec.lockedRoute,
+      });
+      return res;
     },
     recordSource(receipt) {
       receipts.push(receipt);

@@ -313,16 +313,24 @@ describe('UnitCostLab v2 discoverability and zero-drift gate', () => {
     assert.equal(bundle.remotes[0].url, runtime.config.publicBaseUrl + '/mcp/recipes');
     assert.ok(bundle.title?.length > 0 && bundle.title.length <= 100);
     assert.ok(bundle.description?.length > 0 && bundle.description.length <= 100);
+    const support = fs.readFileSync(path.join(ROOT, 'docs/tools/README.md'), 'utf8');
     for (const t of all) {
       const recipe = 'discoverability' in t;
       const props = Object.keys(operation(oa, t).requestBody.content['application/json'].schema.properties!);
-      const doc = path.join(ROOT, 'docs', recipe ? 'recipes' : 'tools', t.slug + '.md');
-      const assertFields = (file: string) => {
-        const text = fs.readFileSync(file, 'utf8');
+      const doc = path.join(ROOT, 'docs', 'recipes', t.slug + '.md');
+      const assertFields = (file: string, text = fs.readFileSync(file, 'utf8')) => {
         for (const key of props) assert.ok(text.includes('`' + key + '`'), file + ' missing ' + key);
         return text;
       };
-      assertFields(doc);
+      if (recipe) {
+        assertFields(doc);
+      } else {
+        const fragments = support.split(`<a id="${t.slug}"></a>`);
+        assert.equal(fragments.length, 2, t.slug + ' missing or duplicated support section');
+        const section = fragments[1]!.split('<a id="')[0]!;
+        assert.ok(section.includes(t.mcpName) && section.includes(t.routePath), t.slug);
+        assertFields(t.slug, section);
+      }
       const folders = publicLayout ? [ROOT] : recipe ? [dist, path.join(dist, 'recipes')] : [dist];
       const route = singlePath(t);
       const single = await get<OpenApi>(route.replace(/^\/mcp\//, '/openapi/') + '.json');

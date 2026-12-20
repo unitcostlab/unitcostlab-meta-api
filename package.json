@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "UnitCostLab — 19 live-data recipes, 16 data APIs and 6 monitors via REST and MCP",
+  "description": "UnitCostLab — 50 live-data recipes, 16 official data APIs and 6 monitors via REST and MCP",
   "engines": {
     "node": ">=22.12.0"
   },

@@ -1,6 +1,6 @@
 # R22: Tech Employer Offer Truth, H-1B LCA & Employee Morale Audit
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/employer-offer-truth-audit` · MCP `audit_employer_offer_truth` · **45 credits (`$0.45`)** · Upstream Cost Cap `$0.1000` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 

@@ -4,6 +4,7 @@ import { safePublicFetch } from '../core/safe-http.js';
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   normalizeDomainToken,
   parseAnyNumber,
@@ -71,6 +72,10 @@ function countItems(payload: unknown): number {
 
 function collectTechTools(payload: unknown): string[] {
   const names = new Set<string>();
+  const first = Array.isArray(payload) ? asRecord(payload[0]) : asRecord(payload);
+  const firstTask = asRecord(asArray(first?.tasks)[0]);
+  const taskResult = asRecord(asArray(firstTask?.result)[0]) ?? first;
+  const rootTarget = taskResult?.technologies ?? payload;
   const walk = (node: unknown, depth: number): void => {
     if (depth > 5 || node === null || node === undefined) return;
     if (Array.isArray(node)) {
@@ -91,7 +96,7 @@ function collectTechTools(payload: unknown): string[] {
       if (typeof val === 'object' && val !== null) walk(val, depth + 1);
     }
   };
-  walk(payload, 0);
+  walk(rootTarget, 0);
   return [...names];
 }
 
@@ -110,7 +115,7 @@ export const r36 = defineRecipe({
   maxPayloadBytes: MAX_PAYLOAD_BYTES,
   tags: ['recipes', 'pro', 'shopify', 'dtc', 'similarweb', 'meta-ads', 'tiktok-ads', 'trustpilot'],
   requiredIngredients: ['similarweb_overview', 'dataforseo_domain_tech', 'facebook_ads', 'trustpilot_review_summary'],
-  optionalIngredients: ['google_ads_company', 'tiktok_ads'],
+  optionalIngredients: ['google_ads_company', 'tiktok_ads', 'google_search'],
   freeSources: ['Public Shopify /products.json live SKU catalog probe'],
   description: 'X-rays a Shopify DTC brand by fusing SimilarWeb traffic, Meta/Google/TikTok ad libraries, DataForSEO tech stack, Trustpilot rating and public /products.json pricing.',
   inputExample: {
@@ -174,13 +179,20 @@ export const r36 = defineRecipe({
       shopifyCatalogPromise,
     ]);
 
-    if (!swRes && !techRes && !fbRes && !gAdsRes && !ttRes && !tpRes) {
+    const serpFallback = !tpRes
+      ? await scope.callMonid('google_search', { q: `"${brandName}" OR "${cleanDomain}" reviews quality scam return`, num: 10 }, { required: false })
+      : null;
+
+    if (!swRes && !techRes && !fbRes && !gAdsRes && !ttRes && !tpRes && !serpFallback) {
       throw new RecipeUpstreamError('All live Monid DTC brand X-ray feeds failed ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R36 shopify-dtc-brand-xray');
 
     const swRec = asRecord(asRecord(swRes?.value)?.data) ?? asRecord(swRes?.value);
     const eng = asRecord(swRec?.engagements ?? swRec?.engagement) ?? swRec;
-    const monthlyVisits = parseAnyNumber(eng?.visits ?? eng?.monthly_visits ?? swRec?.monthly_visits ?? swRec?.visits);
+    const monthlyVisits = parseAnyNumber(
+      eng?.visits ?? eng?.monthlyVisits ?? eng?.monthly_visits ?? swRec?.monthlyVisits ?? swRec?.monthly_visits ?? swRec?.visits,
+    );
     const globalRank = parseAnyNumber(asRecord(swRec?.global_rank)?.rank ?? swRec?.global_rank ?? swRec?.globalRank);
 
     const metaAds = countItems(fbRes?.value);
@@ -206,16 +218,23 @@ export const r36 = defineRecipe({
     const shopifyDetected = Boolean((shopifyProducts && shopifyProducts.length > 0) || shopifyFromStack);
 
     const tpRec = asRecord(asRecord(tpRes?.value)?.data) ?? asRecord(tpRes?.value);
-    const tpRating = parseAnyNumber(tpRec?.trust_score ?? tpRec?.rating ?? tpRec?.score);
-    const tpReviews = parseAnyNumber(tpRec?.review_count ?? tpRec?.total_reviews ?? tpRec?.number_of_reviews);
+    const tpRating = parseAnyNumber(tpRec?.trust_score ?? tpRec?.trustScore ?? tpRec?.rating ?? tpRec?.score);
+    const tpReviews = parseAnyNumber(tpRec?.review_count ?? tpRec?.numberOfReviews ?? tpRec?.total_reviews ?? tpRec?.number_of_reviews);
+    const serpObj = asRecord(serpFallback?.value);
+    const serpRows = asArray(serpObj?.organic_results ?? serpObj?.results ?? serpObj?.items ?? serpFallback?.value).slice(0, 10);
+    const serpNegHits = serpRows.filter((row) => {
+      const r = asRecord(row);
+      const blob = `${pickString(r, ['title']) ?? ''} ${pickString(r, ['snippet', 'description']) ?? ''}`;
+      return /\b(?:scam|terrible|poor\s+quality|refund|never\s+arrived|ripoff|avoid|defective)\b/i.test(blob);
+    }).length;
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'EARLY_STAGE_OR_QUIET_DTC';
-    const liveCore = [swRes, techRes, fbRes, tpRes].filter(Boolean).length;
+    const liveCore = [swRes, techRes, fbRes, tpRes ?? serpFallback].filter(Boolean).length;
     if (liveCore < 2) {
       verdict = 'LIMITED_EVIDENCE';
-    } else if (tpRating !== null && tpRating < 3.2 && (tpReviews ?? 0) >= 20) {
+    } else if ((tpRating !== null && tpRating < 3.2 && (tpReviews ?? 0) >= 20) || (tpRating === null && serpNegHits >= 3)) {
       verdict = 'REPUTATION_OR_CONVERSION_DRAG';
-    } else if ((monthlyVisits ?? 0) >= 150_000 && activeChannels >= 2 && (tpRating ?? 4.0) >= 3.6) {
+    } else if ((monthlyVisits ?? 0) >= 150_000 && activeChannels >= 2 && (tpRating ?? 4.0) >= 3.6 && serpNegHits < 3) {
       verdict = 'SCALING_OMNICHANNEL_WINNER';
     } else if (activeChannels >= 1 && (metaAds + googleAds + tiktokAds) >= 5 && (monthlyVisits ?? 0) < 150_000) {
       verdict = 'PAID_GROWTH_DEPENDENT';
@@ -224,7 +243,13 @@ export const r36 = defineRecipe({
     const limitations: string[] = [];
     if (!shopifyProducts) limitations.push('Public /products.json unavailable (custom storefront, headless or blocked).');
     if (!swRes) limitations.push('SimilarWeb monthly traffic unavailable.');
-    if (!tpRes) limitations.push('Trustpilot customer review profile unavailable.');
+    if (!tpRes) {
+      limitations.push(
+        serpFallback
+          ? `Trustpilot degraded/unavailable; ran Google SERP reputation failover (${serpRows.length} results, ${serpNegHits} complaint hits).`
+          : 'Trustpilot customer review profile unavailable.',
+      );
+    }
     limitations.push('Ad library counts reflect active creative units sampled, not verified media spend.');
 
     const summary = truncateStr(

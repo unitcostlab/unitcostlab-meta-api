@@ -1146,7 +1146,7 @@ export function renderToolsDirectoryPage(runtime: AppRuntime, showcase: PortalSh
             </div>
           </div>`}
       </section>` : groups.map(({ id, name, tools }) => `
-        <details id="group-${escAttr(id)}" class="catalog-group guide-section" open>
+        <details id="group-${escAttr(id)}" class="catalog-group guide-section"${recipes ? '' : ' open'}>
           <summary><h2>${escHtml(name)}</h2><span class="guide-group-count">${msg('apiCount', tools.length)}</span></summary>
           <div class="guide-panel guide-list">
             ${renderRows(tools.map(tool => ({ tool, scenarios: tool.scenarios })))}
@@ -1198,7 +1198,7 @@ export function renderToolsDirectoryPage(runtime: AppRuntime, showcase: PortalSh
   return renderShell({
     showMonitors,
     runtime, locale,
-    title: isMonitor ? heading + ' · UnitCostLab' : recipes ? msg('productsTitle', count)+' · UnitCostLab' : msg('catalogTitle', catalog.length),
+    title: isMonitor ? heading + ' · UnitCostLab' : recipes ? msg('productsTitle', RECIPES.length)+' · UnitCostLab' : msg('catalogTitle', catalog.length),
     description: isMonitor ? intro : recipes ? msg('recipeDescription', RECIPES.length, catalog.length) : msg('catalogDescription', catalog.length, scenarioCount(catalog)),
     canonicalPath: path,
     filtered: !!search || kind === 'sync',

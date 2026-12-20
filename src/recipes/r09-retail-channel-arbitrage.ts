@@ -49,6 +49,7 @@ const offerSchema = z.object({
   channel: z.enum(['amazon', 'walmart', 'google_shopping']),
   merchant: z.string(), listing_id: z.string().nullable(), title: z.string(),
   pack: z.number().int().positive(), price_usd: z.number().positive(), unit_usd: z.number().positive(),
+  shipping_usd: z.number().nonnegative().optional(),
 });
 const supplierSchema = z.object({
   offer_id: z.string(), min_quantity: z.number().int().positive(),
@@ -72,6 +73,7 @@ const outputSchema = z.object({
     fulfillment_per_unit_usd: z.number(), freight_usd: z.number().nullable(),
     max_landed_unit_usd: z.number().nonnegative(), cn_to_us: tariffSchema.nullable(),
     supplier: supplierSchema.nullable(), headroom_vs_fob_ceiling_usd: z.number().nullable(),
+    net_spread_after_shipping_usd: z.number().optional(),
   }),
   data_freshness: z.object({ oldest_retail_fetch: z.string(), cached_sources: z.number() }),
   limitations: z.array(z.string()).max(12), sources: z.array(RecipeSourceReceiptSchema).max(7),
@@ -93,10 +95,14 @@ function root(raw: unknown): Row {
 }
 
 function matches(row: Row, title: string, id: string) {
-  if (!title || /\b(?:used|renewed|refurbished|pre[- ]?owned|like new|open[- ]box|bundle|replacement|compatible|fits|for|accessor(?:y|ies)|protective (?:cover|case)|screen protector|out of stock|unavailable|sold out)\b|适用|二手|翻新|替换|套装/i
-    .test([title, text(row, ['condition']), text(row, ['availability'])].join(' ')) ||
-    row.in_stock === false || row.is_out_of_stock === true || row.availability === false ||
-    row.stock === 0 || row.stock === '0') return false;
+  if (!title || /\b(?:used|renewed|refurbished|pre[- ]?owned|like new|open[- ]box|bundle|replacement|compatible|fits|for|accessor(?:y|ies)|protective (?:cover|case)|screen protector|out[-_ ]?of[-_ ]?stock|unavailable|sold[-_ ]?out|temporarily out of stock|currently unavailable)\b|OutOfStock|SoldOut|适用|二手|翻新|替换|套装/i
+    .test([
+      title,
+      text(row, ['condition']),
+      text(row, ['availability', 'availability_status', 'stock_status', 'delivery_status']),
+    ].join(' ')) ||
+    row.available === false || row.in_stock === false || row.is_out_of_stock === true ||
+    row.availability === false || row.stock === 0 || row.stock === '0') return false;
   if (GTIN.test(id)) {
     const codes = [row.upc, row.gtin, row.ean].filter(v => v != null);
     if (codes.length) return codes.every(code => {
@@ -174,12 +180,32 @@ function usdPrice(row: Row, parent: Row) {
   return values.every(v => parseUsdNumber(v) === price) ? price : null;
 }
 
+function extractShippingUsd(row: Row, parent: Row): number | null {
+  const raw = row.shipping_price ?? row.shipping_cost ?? row.delivery_price ?? row.shipping;
+  if (raw == null) return 0;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed || /^(?:free(?:\s+(?:shipping|delivery))?|\$?\s*0(?:\.00?)?)$/i.test(trimmed)) return 0;
+    const m = /(?:^|\s|\+)(?:(USD|US\s*\$|\$)\s*)?((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s*(?:shipping|delivery|USD)?$/i.exec(trimmed);
+    if (!m) return null;
+    if (/(?:EUR|GBP|CAD|JPY|AUD|€|£|¥)/i.test(trimmed)) return null;
+    const amount = Number(m[2]!.replaceAll(',', ''));
+    return Number.isFinite(amount) && amount >= 0 && amount <= 10_000 ? amountCents(amount) / 100 : null;
+  }
+  const amount = asRecord(raw);
+  if (amount && ![parent, row, amount].every(usdCurrency)) return null;
+  const parsed = parseUsdNumber(raw);
+  if (parsed == null || parsed < 0 || parsed > 10_000) return null;
+  return amountCents(parsed) / 100;
+}
+
 function offer(row: Row, page: Row, channel: Offer['channel'], input: Input, anchor: Spec): Offer | null {
   const title = text(row, ['title', 'name']);
   if (!matches(row, title, input.upc_or_model)) return null;
   const variant = spec(row, title);
   const price = usdPrice(row, page);
-  if (!variant || !comparable(anchor, variant) || price === null || price < variant.pack / 100) return null;
+  const shipping = extractShippingUsd(row, page);
+  if (!variant || !comparable(anchor, variant) || price === null || shipping === null || price < variant.pack / 100) return null;
   const merchant = channel === 'amazon' ? 'Amazon' : channel === 'walmart' ? 'Walmart' : text(row, ['source', 'merchant', 'seller']);
   // Shopping is an index. A syndicated Amazon/Walmart result is not a third retailer.
   if (channel === 'google_shopping' && (!merchant || /amazon|amzn|wal[ -]?mart|google shopping/i.test(merchant))) return null;
@@ -187,6 +213,7 @@ function offer(row: Row, page: Row, channel: Offer['channel'], input: Input, anc
   return {
     channel, merchant: truncateStr(merchant, 40), listing_id: listingId ? truncateStr(listingId, 36) : null,
     title: truncateStr(title, 90), pack: variant.pack, price_usd: price, unit_usd: Number((price / variant.pack).toFixed(6)),
+    ...(shipping > 0 ? { shipping_usd: shipping } : {}),
   };
 }
 
@@ -389,11 +416,18 @@ export const r09 = defineRecipe({
       quote?.currency === 'CNY' ? convertCny(runtime, quote, scope, gaps) : null,
     ]);
     const ceiling = cn?.max_unit_fob_usd;
+    const lowShipping = low.shipping_usd ?? 0;
+    const grossSpreadUnit = (high.price_usd - low.price_usd) / variant.pack;
+    const netSpreadAfterShipping = Number((grossSpreadUnit - lowShipping / variant.pack - input.fulfillment_per_unit_usd).toFixed(6));
+    if (lowShipping > 0) {
+      gaps.push(`Explicit shipping ($${lowShipping.toFixed(2)}) on ${low.merchant} subtracted from spread vs ${high.merchant}.`);
+    }
+    const spreadObserved = high.price_usd > low.price_usd && netSpreadAfterShipping > 0;
     const sources = scope.receipts.map(({ note: _note, ...receipt }) => receipt);
     const timestamps = sources.filter(s => s.kind === 'monid' && !s.source.includes('1688') && s.fetched_at)
       .map(s => s.fetched_at!).sort();
     const output = outputSchema.parse({
-      verdict: high.price_usd > low.price_usd ? 'SPREAD_OBSERVED' : 'NO_SPREAD',
+      verdict: spreadObserved ? 'SPREAD_OBSERVED' : 'NO_SPREAD',
       summary: offers.length + ' matched channels. Lowest ask at ' + low.merchant + ' and highest at ' + high.merchant + '.',
       upc_or_model: id, offers,
       retail_band: { low_unit_usd: low.unit_usd, high_unit_usd: high.unit_usd,
@@ -402,7 +436,8 @@ export const r09 = defineRecipe({
       economics: { quantity: input.quantity, selling_fee_pct: input.selling_fee_pct, target_margin_pct: input.target_margin_pct,
         fulfillment_per_unit_usd: input.fulfillment_per_unit_usd, freight_usd: input.freight_usd ?? null,
         max_landed_unit_usd: budget, cn_to_us: cn, supplier: quote,
-        headroom_vs_fob_ceiling_usd: ceiling != null && quote?.unit_usd != null ? round2(ceiling - quote.unit_usd) : null },
+        headroom_vs_fob_ceiling_usd: ceiling != null && quote?.unit_usd != null ? round2(ceiling - quote.unit_usd) : null,
+        ...(lowShipping > 0 || input.fulfillment_per_unit_usd > 0 ? { net_spread_after_shipping_usd: netSpreadAfterShipping } : {}) },
       data_freshness: { oldest_retail_fetch: timestamps[0], cached_sources: scope.cacheHits }, limitations: gaps, sources,
       meta: { recipe_id: 'R09', schema_version: '1.0', generated_at: new Date().toISOString(),
         latency_ms: Math.ceil(performance.now() - started), upstream_cost_usd: scope.upstreamCostUsd,

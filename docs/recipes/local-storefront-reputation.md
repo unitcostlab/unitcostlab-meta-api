@@ -1,6 +1,6 @@
 # R10: Local Storefront Reputation, Hours & Review Inflection
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/local-storefront-reputation` · MCP `local_storefront_reputation` · **15 credits (`$0.15`)** · Upstream Cost Cap `$0.0050` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 

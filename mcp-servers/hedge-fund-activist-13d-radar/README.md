@@ -32,9 +32,11 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 ## Input Parameters
 
 - `ticker` *(required)* — US public equity ticker symbol (e.g. "NVDA", "MSFT", "DIS").
+- `issuer_cik` — Optional issuer SEC CIK number (e.g. "1045810" for NVDA) to bypass live ticker-to-CIK lookup for Form 4 insider filings.
 - `hedge_fund_cik` — Optional institutional/activist hedge fund SEC CIK (e.g. "1067983") to check 13F position alignment.
 - `chamber` — Optional US Congressional chamber filter for STOCK Act filings ("house" or "senate").
 - `date_range` — Optional transaction window in YYYY-MM-DD..YYYY-MM-DD format for Congressional disclosures.
+- `as_of_date` — Optional YYYY-MM-DD point-in-time cutoff; excludes 13D, Congress and Form 4 disclosures published after this date.
 
 ## Get an API Key
 

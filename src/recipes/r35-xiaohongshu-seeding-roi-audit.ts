@@ -3,6 +3,7 @@ import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipe
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   parseAnyNumber,
   pickString,
@@ -41,6 +42,8 @@ const outputSchema = z.object({
     suspected_sponsored_notes: z.number().int(),
     sponsored_note_ratio_pct: z.number(),
     median_note_likes: z.number().int().nullable(),
+    off_platform_results_found: z.number().int().optional(),
+    off_platform_backlash_hits: z.number().int().optional(),
   }),
   xhs_store_and_reviews: z.object({
     store_skus_found: z.number().int(),
@@ -89,7 +92,7 @@ export const r35 = defineRecipe({
   latencyTarget: '8–22s live Xiaohongshu × Taobao audit',
   maxPayloadBytes: MAX_PAYLOAD_BYTES,
   tags: ['recipes', 'pro', 'xiaohongshu', 'taobao', 'tmall', 'seeding', 'china-consumer'],
-  requiredIngredients: ['xiaohongshu_search', 'xiaohongshu_product_search', 'taobao_search'],
+  requiredIngredients: ['xiaohongshu_search', 'xiaohongshu_product_search', 'taobao_search', 'google_search'],
   optionalIngredients: ['xiaohongshu_product_detail', 'xiaohongshu_reviews'],
   freeSources: ['Sponsored-note ratio detector, buyer-review sentiment & Taobao price-premium engine'],
   description: 'Audits Xiaohongshu note seeding authenticity, store SKU pricing and verified buyer reviews against Taobao/Tmall price bands to test real conversion ROI.',
@@ -125,15 +128,17 @@ export const r35 = defineRecipe({
       ? { keyword: input.keyword, tmall_only: true, limit: 10 }
       : { keyword: input.keyword, limit: 20 };
 
-    const [notesRes, skuRes, taobaoRes] = await Promise.all([
+    const [notesRes, skuRes, taobaoRes, webRes] = await Promise.all([
       scope.callMonid('xiaohongshu_search', { keyword: input.keyword, sort: 'most_liked', date_range: 'last_30_days' }, { required: false }),
       scope.callMonid('xiaohongshu_product_search', { keyword: input.keyword }, { required: false }),
       scope.callMonid('taobao_search', tbParams, { required: false }),
+      scope.callMonid('google_search', { q: `${input.keyword} 测评 OR 避雷`, gl: 'cn', hl: 'zh-cn', num: 10 }, { required: false }),
     ]);
 
-    if (!notesRes && !skuRes && !taobaoRes) {
-      throw new RecipeUpstreamError('All live Xiaohongshu and Taobao feeds failed ($0.00 charged).');
+    if (!notesRes && !skuRes && !taobaoRes && !webRes) {
+      throw new RecipeUpstreamError('All live Xiaohongshu, Taobao and off-platform web search feeds failed ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R35 xiaohongshu-seeding-roi-audit');
 
     const skus = rowsOf(skuRes?.value);
     const candidateId = input.product_id ?? pickString(skus[0] ?? null, ['id', 'product_id']);
@@ -161,10 +166,25 @@ export const r35 = defineRecipe({
       .map((s) => parseAnyNumber(s.price ?? s.price_cny))
       .filter((v): v is number => v !== null && v > 0);
     const detailRec = asRecord(asRecord(detailRes?.value)?.data) ?? asRecord(detailRes?.value);
-    const detailPrice = parseAnyNumber(detailRec?.price);
+    const detailPrice = parseAnyNumber(detailRec?.price ?? detailRec?.price_cny);
     if (detailPrice && detailPrice > 0 && xhsPrices.length === 0) xhsPrices.push(detailPrice);
     const xhsMedianPrice = medianVal(xhsPrices);
-    const soldCount = parseAnyNumber(detailRec?.sold_count ?? skus[0]?.sold_count);
+    const soldCount = parseAnyNumber(
+      detailRec?.sold_count ??
+        detailRec?.sales_count ??
+        detailRec?.sales ??
+        skus[0]?.sold_count ??
+        skus[0]?.sales_count ??
+        skus[0]?.sales,
+    );
+
+    const webRows = rowsOf(
+      asRecord(webRes?.value)?.organic_results ?? asRecord(webRes?.value)?.results ?? webRes?.value,
+    );
+    const offPlatformBacklashHits = webRows.filter((w) => {
+      const txt = `${pickString(w, ['title']) ?? ''} ${pickString(w, ['snippet', 'description']) ?? ''}`;
+      return NEGATIVE_REVIEW_RE.test(txt);
+    }).length;
 
     const reviews = rowsOf(reviewsRes?.value);
     const reviewRatings = reviews
@@ -182,7 +202,7 @@ export const r35 = defineRecipe({
 
     const tbRows = rowsOf(taobaoRes?.value);
     const tbPrices = tbRows
-      .map((t) => parseAnyNumber(t.coupon_price ?? t.price))
+      .map((t) => parseAnyNumber(t.coupon_price ?? t.price_cny ?? t.price))
       .filter((v): v is number => v !== null && v > 0);
     const tbMedian = medianVal(tbPrices);
     const premiumPct = xhsMedianPrice !== null && tbMedian !== null && tbMedian > 0
@@ -219,6 +239,8 @@ export const r35 = defineRecipe({
         suspected_sponsored_notes: sponsoredNotes,
         sponsored_note_ratio_pct: sponsoredRatio,
         median_note_likes: medianLikes !== null ? Math.round(medianLikes) : null,
+        off_platform_results_found: webRows.length,
+        off_platform_backlash_hits: offPlatformBacklashHits,
       },
       xhs_store_and_reviews: {
         store_skus_found: skus.length,

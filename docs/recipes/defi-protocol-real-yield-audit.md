@@ -1,6 +1,6 @@
 # R25: DeFi Protocol Real Yield vs Token Emission & Mindshare Audit
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/defi-protocol-real-yield-audit` · MCP `audit_defi_protocol_real_yield` · **45 credits (`$0.45`)** · Upstream Cost Cap `$0.0800` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 

@@ -3,6 +3,7 @@ import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipe
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   parseAnyNumber,
   pickString,
@@ -142,6 +143,7 @@ export const r34 = defineRecipe({
     if (!postsRes && !boardRes && !trendsRes) {
       throw new RecipeUpstreamError('All live TikTok hashtag and Google Trends feeds failed ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R34 tiktok-viral-sound-product-velocity');
 
     const postsRec = asRecord(postsRes?.value);
     const items = asArray(postsRec?.items ?? postsRec?.posts ?? postsRec?.videos ?? postsRec?.data ?? postsRes?.value)

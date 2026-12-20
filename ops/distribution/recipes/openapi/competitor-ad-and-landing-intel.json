@@ -1,0 +1,553 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Competitor Live Ad Library & Landing-Page Offer Drift Recipe | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking winning creative hooks, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Fuses live Meta/Google/TikTok ad libraries with landing-page drift QA into one scaling & mismatch verdict. $0.20/call ($0 on errors). Does not guess live ads; $0 HTTP 503 if all ad feeds fail.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/competitor-ad-and-landing-intel": {
+      "post": {
+        "operationId": "audit_competitor_ads_and_landing",
+        "summary": "Competitor Live Ad Library & Landing-Page Offer Drift Recipe",
+        "description": "Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking winning creative hooks, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Fuses live Meta/Google/TikTok ad libraries with landing-page drift QA into one scaling & mismatch verdict. $0.20/call ($0 on errors). Does not guess live ads; $0 HTTP 503 if all ad feeds fail.",
+        "tags": [
+          "meta-ads",
+          "google-ads",
+          "tiktok-ads",
+          "ad-library",
+          "landing-page",
+          "cro",
+          "monid-recipe"
+        ],
+        "x-unitcostlab-recipe-id": "R03",
+        "x-unitcostlab-credits": 20,
+        "x-unitcostlab-price-usd": 0.2,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.01,
+        "x-unitcostlab-monid-ingredients": [
+          "facebook_ads",
+          "google_ads_company",
+          "tiktok_ads",
+          "google_ads_serp"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "brand_or_domain": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "Competitor brand name or public domain to audit across live ad libraries (e.g. \"ridge.com\" or \"Ridge Wallet\")."
+                  },
+                  "country": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$",
+                    "default": "US",
+                    "description": "Two-letter ISO country code for live ad library filtering (default: US)."
+                  },
+                  "platforms": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "meta",
+                        "google",
+                        "tiktok"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "default": [
+                      "meta",
+                      "google"
+                    ],
+                    "description": "Ad libraries to query in parallel via Monid: meta, google, and/or tiktok (default: [\"meta\", \"google\"])."
+                  },
+                  "verify_landing_pages": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Set true to fetch up to 2 unique public ad landing pages and audit live price, stock, and promo drift."
+                  }
+                },
+                "required": [
+                  "brand_or_domain"
+                ],
+                "additionalProperties": false,
+                "description": "Audit a competitor’s live Meta, Google & TikTok ads, extract winning hooks, and verify landing-page offer drift."
+              },
+              "example": {
+                "brand_or_domain": "ridge.com",
+                "country": "US",
+                "platforms": [
+                  "meta",
+                  "google"
+                ],
+                "verify_landing_pages": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "AGGRESSIVE_SCALING_WITH_DRIFT",
+                        "AGGRESSIVE_SCALING_CLEAN",
+                        "ACTIVE_TESTING",
+                        "LOW_OR_INACTIVE_SPEND"
+                      ]
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "target": {
+                      "type": "object",
+                      "properties": {
+                        "brand_or_domain": {
+                          "type": "string"
+                        },
+                        "domain": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "country": {
+                          "type": "string"
+                        },
+                        "platforms_queried": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "meta",
+                              "google",
+                              "tiktok"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "brand_or_domain",
+                        "domain",
+                        "country",
+                        "platforms_queried"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "channel_coverage": {
+                      "type": "object",
+                      "properties": {
+                        "total_unique_ads": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "meta_active_ads": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "google_active_ads": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "tiktok_active_ads": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "longest_running_days": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "total_unique_ads",
+                        "meta_active_ads",
+                        "google_active_ads",
+                        "tiktok_active_ads",
+                        "longest_running_days"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "creative_themes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "angle": {
+                            "type": "string"
+                          },
+                          "ads_count": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "angle",
+                          "ads_count"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 6
+                    },
+                    "top_longest_running_ads": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "platform": {
+                            "type": "string",
+                            "enum": [
+                              "meta",
+                              "google",
+                              "tiktok"
+                            ]
+                          },
+                          "ad_id": {
+                            "type": "string"
+                          },
+                          "headline": {
+                            "type": "string"
+                          },
+                          "cta": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "landing_url": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "started_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "active_days": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "hook_angles": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "maxItems": 4
+                          }
+                        },
+                        "required": [
+                          "platform",
+                          "ad_id",
+                          "headline",
+                          "cta",
+                          "landing_url",
+                          "started_at",
+                          "active_days",
+                          "hook_angles"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 6
+                    },
+                    "landing_page_audits": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "landing_url": {
+                            "type": "string"
+                          },
+                          "platform": {
+                            "type": "string",
+                            "enum": [
+                              "meta",
+                              "google",
+                              "tiktok"
+                            ]
+                          },
+                          "ad_headline": {
+                            "type": "string"
+                          },
+                          "http_status": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "verdict": {
+                            "type": "string"
+                          },
+                          "recommended_action": {
+                            "type": "string"
+                          },
+                          "conflict_count": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "critical_count": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "top_conflict_codes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "maxItems": 4
+                          }
+                        },
+                        "required": [
+                          "landing_url",
+                          "platform",
+                          "ad_headline",
+                          "http_status",
+                          "verdict",
+                          "recommended_action",
+                          "conflict_count",
+                          "critical_count",
+                          "top_conflict_codes"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 2
+                    },
+                    "coverage_gaps": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 8
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "summary",
+                    "target",
+                    "channel_coverage",
+                    "creative_themes",
+                    "top_longest_running_ads",
+                    "landing_page_audits",
+                    "coverage_gaps",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

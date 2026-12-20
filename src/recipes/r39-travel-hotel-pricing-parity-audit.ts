@@ -3,6 +3,7 @@ import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipe
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   parseAnyNumber,
   pickString,
@@ -178,7 +179,7 @@ export const r39 = defineRecipe({
       ),
       scope.callMonid(
         'airbnb_search',
-        { q: input.destination_or_hotel, checkin: input.check_in, checkout: input.check_out, adults: input.adults },
+        { q: input.destination_or_hotel, check_in_date: input.check_in, check_out_date: input.check_out, adults: input.adults },
         { required: false },
       ),
       input.google_maps_place_id
@@ -189,6 +190,7 @@ export const r39 = defineRecipe({
     if (!ghRes && !bkRes && !abRes) {
       throw new RecipeUpstreamError('All live Google Hotels, Booking and Airbnb pricing feeds failed ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R39 travel-hotel-pricing-parity-audit');
 
     const ghPrices = extractNightlyUsd(ghRes?.value, nights);
     const bkPrices = extractNightlyUsd(bkRes?.value, nights);

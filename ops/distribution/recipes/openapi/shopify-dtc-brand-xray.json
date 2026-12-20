@@ -1,0 +1,396 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Shopify DTC Brand Full X-Ray (Traffic × Ads × Stack × Catalog × Trust) | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when running a full competitive X-ray on a Shopify or DTC ecommerce brand across traffic, ads, tech stack, catalog and Trustpilot. Requires domain (optional brand_name, country). Fuses SimilarWeb, Meta/Google/TikTok ads, DataForSEO tech stack, Trustpilot and /products.json into a growth & risk X-ray. $0.60/call ($0 on errors). Not for B2B SaaS account attack briefs or Amazon ASIN FBA fee modeling.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/shopify-dtc-brand-xray": {
+      "post": {
+        "operationId": "xray_shopify_dtc_brand",
+        "summary": "Shopify DTC Brand Full X-Ray (Traffic × Ads × Stack × Catalog × Trust)",
+        "description": "Use when running a full competitive X-ray on a Shopify or DTC ecommerce brand across traffic, ads, tech stack, catalog and Trustpilot. Requires domain (optional brand_name, country). Fuses SimilarWeb, Meta/Google/TikTok ads, DataForSEO tech stack, Trustpilot and /products.json into a growth & risk X-ray. $0.60/call ($0 on errors). Not for B2B SaaS account attack briefs or Amazon ASIN FBA fee modeling.",
+        "tags": [
+          "recipes",
+          "pro",
+          "shopify",
+          "dtc",
+          "similarweb",
+          "meta-ads",
+          "tiktok-ads",
+          "trustpilot"
+        ],
+        "x-unitcostlab-recipe-id": "R36",
+        "x-unitcostlab-credits": 60,
+        "x-unitcostlab-price-usd": 0.6,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.12,
+        "x-unitcostlab-monid-ingredients": [
+          "similarweb_overview",
+          "dataforseo_domain_tech",
+          "facebook_ads",
+          "trustpilot_review_summary",
+          "google_ads_company",
+          "tiktok_ads",
+          "google_search"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$",
+                    "description": "Shopify or DTC brand root domain to X-ray (e.g. \"allbirds.com\" or \"gymshark.com\")."
+                  },
+                  "brand_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80,
+                    "description": "Optional brand name override for Meta and TikTok ad-library searches."
+                  },
+                  "country": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$",
+                    "default": "US",
+                    "description": "Two-letter ISO country code for active ad-library probes (default \"US\")."
+                  }
+                },
+                "required": [
+                  "domain"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "domain": "allbirds.com",
+                "brand_name": "Allbirds",
+                "country": "US"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "SCALING_OMNICHANNEL_WINNER",
+                        "PAID_GROWTH_DEPENDENT",
+                        "REPUTATION_OR_CONVERSION_DRAG",
+                        "EARLY_STAGE_OR_QUIET_DTC",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "domain": {
+                      "type": "string"
+                    },
+                    "brand_name": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "traffic_and_ads": {
+                      "type": "object",
+                      "properties": {
+                        "monthly_visits": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "global_rank": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "meta_active_ads": {
+                          "type": "integer"
+                        },
+                        "google_active_ads": {
+                          "type": "integer"
+                        },
+                        "tiktok_active_ads": {
+                          "type": "integer"
+                        },
+                        "total_active_ad_channels": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "monthly_visits",
+                        "global_rank",
+                        "meta_active_ads",
+                        "google_active_ads",
+                        "tiktok_active_ads",
+                        "total_active_ad_channels"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "store_and_stack": {
+                      "type": "object",
+                      "properties": {
+                        "shopify_detected": {
+                          "type": "boolean"
+                        },
+                        "catalog_products_sampled": {
+                          "type": "integer"
+                        },
+                        "median_product_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "detected_tech_count": {
+                          "type": "integer"
+                        },
+                        "top_stack_tools": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 8
+                        }
+                      },
+                      "required": [
+                        "shopify_detected",
+                        "catalog_products_sampled",
+                        "median_product_price_usd",
+                        "detected_tech_count",
+                        "top_stack_tools"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "customer_trust": {
+                      "type": "object",
+                      "properties": {
+                        "trustpilot_rating": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "trustpilot_reviews": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "trustpilot_rating",
+                        "trustpilot_reviews"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "domain",
+                    "brand_name",
+                    "summary",
+                    "traffic_and_ads",
+                    "store_and_stack",
+                    "customer_trust",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

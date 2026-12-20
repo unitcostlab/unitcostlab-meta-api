@@ -1,0 +1,466 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "US Federal/State Statute & Live Recall Compliance Brief | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when verifying US federal or state Bluebook statute/CFR citations alongside live CPSC/FDA recalls and recent enforcement actions. Requires 1–4 Bluebook citations and product_or_topic (optional state, agency_focus). Fuses Vaquill statutory text resolution, Exa regulatory guidance and CPSC/openFDA recall APIs into a cited compliance brief. $0.55/call ($0 on errors). Not for formal legal representation, non-US statutory codes, or patent prior-art searches.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/us-statute-industry-compliance-brief": {
+      "post": {
+        "operationId": "audit_us_statute_compliance_brief",
+        "summary": "US Federal/State Statute & Live Recall Compliance Brief",
+        "description": "Use when verifying US federal or state Bluebook statute/CFR citations alongside live CPSC/FDA recalls and recent enforcement actions. Requires 1–4 Bluebook citations and product_or_topic (optional state, agency_focus). Fuses Vaquill statutory text resolution, Exa regulatory guidance and CPSC/openFDA recall APIs into a cited compliance brief. $0.55/call ($0 on errors). Not for formal legal representation, non-US statutory codes, or patent prior-art searches.",
+        "tags": [
+          "recipes",
+          "pro",
+          "legal",
+          "statutes",
+          "vaquill",
+          "exa",
+          "cpsc",
+          "fda",
+          "compliance"
+        ],
+        "x-unitcostlab-recipe-id": "R42",
+        "x-unitcostlab-credits": 55,
+        "x-unitcostlab-price-usd": 0.55,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.11,
+        "x-unitcostlab-monid-ingredients": [
+          "vaquill_us_statutes",
+          "exa_search"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "citations": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 3,
+                      "maxLength": 120
+                    },
+                    "minItems": 1,
+                    "maxItems": 4,
+                    "description": "1 to 4 US federal or state Bluebook statutory/CFR citations to resolve via Vaquill (e.g. [\"16 C.F.R. 1213\", \"15 U.S.C. 2063\"])."
+                  },
+                  "product_or_topic": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "Regulated product category or compliance topic for Exa enforcement search and live CPSC/FDA recall lookup (e.g. \"lithium battery infant monitor\")."
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "al",
+                      "ak",
+                      "az",
+                      "ar",
+                      "ca",
+                      "co",
+                      "ct",
+                      "de",
+                      "dc",
+                      "fl",
+                      "ga",
+                      "hi",
+                      "id",
+                      "il",
+                      "in",
+                      "ia",
+                      "ks",
+                      "ky",
+                      "la",
+                      "me",
+                      "md",
+                      "ma",
+                      "mi",
+                      "mn",
+                      "ms",
+                      "mo",
+                      "mt",
+                      "ne",
+                      "nv",
+                      "nh",
+                      "nj",
+                      "nm",
+                      "ny",
+                      "nc",
+                      "nd",
+                      "oh",
+                      "ok",
+                      "or",
+                      "pa",
+                      "pr",
+                      "ri",
+                      "sc",
+                      "sd",
+                      "tn",
+                      "tx",
+                      "ut",
+                      "vt",
+                      "va",
+                      "wa",
+                      "wv",
+                      "wi",
+                      "wy"
+                    ],
+                    "description": "Optional lowercase two-letter US state jurisdiction (e.g. \"ca\", \"ny\") when resolving state-specific statutory citations."
+                  },
+                  "agency_focus": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "cpsc",
+                      "fda",
+                      "ftc"
+                    ],
+                    "default": "auto",
+                    "description": "Regulatory recall feed focus: \"auto\" (checks CPSC + FDA), \"cpsc\" (consumer goods), \"fda\" (food/drug/device), or \"ftc\"."
+                  }
+                },
+                "required": [
+                  "citations",
+                  "product_or_topic"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "citations": [
+                  "16 C.F.R. 1213",
+                  "15 U.S.C. 2063"
+                ],
+                "product_or_topic": "bunk bed guardrail consumer safety",
+                "agency_focus": "cpsc"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVE_RECALL_OR_ENFORCEMENT_RISK",
+                        "STATUTES_VERIFIED_MONITOR_GUIDANCE",
+                        "STATUTES_VERIFIED_CLEAN_RECALLS",
+                        "UNRESOLVED_CITATIONS_REVIEW",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "product_or_topic": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "statute_verification": {
+                      "type": "object",
+                      "properties": {
+                        "requested_count": {
+                          "type": "integer"
+                        },
+                        "resolved_count": {
+                          "type": "integer"
+                        },
+                        "citations": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "citation": {
+                                "type": "string"
+                              },
+                              "resolved": {
+                                "type": "boolean"
+                              },
+                              "title_or_heading": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "jurisdiction": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "snippet": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "citation",
+                              "resolved",
+                              "title_or_heading",
+                              "jurisdiction",
+                              "snippet"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 4
+                        }
+                      },
+                      "required": [
+                        "requested_count",
+                        "resolved_count",
+                        "citations"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "enforcement_and_recalls": {
+                      "type": "object",
+                      "properties": {
+                        "cpsc_recalls_found": {
+                          "type": "integer"
+                        },
+                        "fda_enforcements_found": {
+                          "type": "integer"
+                        },
+                        "exa_regulatory_articles": {
+                          "type": "integer"
+                        },
+                        "recent_alerts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "source": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "date": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "source",
+                              "title",
+                              "date",
+                              "url"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 5
+                        }
+                      },
+                      "required": [
+                        "cpsc_recalls_found",
+                        "fda_enforcements_found",
+                        "exa_regulatory_articles",
+                        "recent_alerts"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "product_or_topic",
+                    "summary",
+                    "statute_verification",
+                    "enforcement_and_recalls",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

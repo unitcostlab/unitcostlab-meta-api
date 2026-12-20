@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipes.js';
+import { normalizeEntityName } from '../tools/china-supplier-audit/sanctions-store.js';
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   parseAnyNumber,
   pickString,
@@ -40,6 +42,10 @@ const inputSchema = z.strictObject({
     .describe('Optional specific 1688 offer URL to inspect exact tier pricing and MOQ.'),
   linkedin_slug: z.string().trim().min(2).max(100).optional()
     .describe('Optional LinkedIn company slug override if different from supplier_name.'),
+  declared_payee_name: z.string().trim().min(2).max(160).optional()
+    .describe('Optional bank beneficiary / payee name on the proforma invoice to detect offshore or unrelated-payee wire risk.'),
+  declared_manufacturer_name: z.string().trim().min(2).max(160).optional()
+    .describe('Optional claimed producing factory name when different from the exporting supplier.'),
 });
 
 const outputSchema = z.object({
@@ -70,6 +76,15 @@ const outputSchema = z.object({
     matched_lists: z.array(z.string()).max(6),
     uflpa_region_flag: z.boolean(),
   }),
+  counterparty_roles: z.object({
+    contracting_entity: z.string(),
+    declared_payee: z.string().nullable(),
+    payee_matches_supplier: z.boolean().nullable(),
+    exporter_entity_matched: z.boolean(),
+    declared_manufacturer: z.string().nullable(),
+    unresolved_links: z.array(z.string()).max(4),
+    conflict_veto: z.boolean(),
+  }).optional(),
   risk_flags: z.array(z.string()).max(6),
   limitations: z.array(z.string()).max(6),
   sources: z.array(RecipeSourceReceiptSchema).max(8),
@@ -159,9 +174,12 @@ export const r38 = defineRecipe({
     if (!tdListRes && !tdCountRes && !f1688Res && !liRes) {
       throw new RecipeUpstreamError('All live Tendata, 1688 and LinkedIn factory feeds failed ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R38 china-factory-export-truth-deep');
 
     const tdListRec = asRecord(asRecord(tdListRes?.value)?.data) ?? asRecord(tdListRes?.value);
-    const tdEntities = asArray(tdListRec?.list ?? tdListRec?.records ?? tdListRec?.companies ?? tdListRec?.results ?? tdListRes?.value);
+    const tdEntities = asArray(
+      tdListRec?.list ?? tdListRec?.records ?? tdListRec?.companies ?? tdListRec?.items ?? tdListRec?.rows ?? tdListRec?.results ?? tdListRes?.value,
+    );
 
     const tdCountRec = asRecord(asRecord(tdCountRes?.value)?.data) ?? asRecord(tdCountRes?.value);
     const rawCount = parseAnyNumber(tdCountRec?.count ?? tdCountRec?.total ?? tdCountRec?.rowCount);
@@ -172,7 +190,7 @@ export const r38 = defineRecipe({
       .map((r) => asRecord(r))
       .filter((r): r is Record<string, unknown> => Boolean(r));
     const prices1688 = f1688Rows
-      .map((r) => parseAnyNumber(r.price_cny ?? r.price ?? r.unit_price))
+      .map((r) => parseAnyNumber(r.price_cny ?? r.price_min ?? r.price ?? r.unit_price))
       .filter((n): n is number => n !== null && n > 0)
       .sort((a, b) => a - b);
     const median1688 = prices1688.length > 0 ? round2(prices1688[Math.floor(prices1688.length / 2)]!) : null;
@@ -180,17 +198,26 @@ export const r38 = defineRecipe({
     const detailRec = asRecord(asRecord(f1688DetailRes?.value)?.data) ?? asRecord(f1688DetailRes?.value);
     const detailMoq = parseAnyNumber(detailRec?.moq ?? detailRec?.min_order_quantity);
 
-    const liRec = asRecord(asRecord(liRes?.value)?.company) ?? asRecord(liRes?.value);
+    const liRec = asRecord(asRecord(liRes?.value)?.company) ?? asRecord(asRecord(liRes?.value)?.data) ?? asRecord(liRes?.value);
     const liName = pickString(liRec, ['name', 'company_name']);
-    const liEmployees = parseAnyNumber(liRec?.employee_count ?? liRec?.employeeCount ?? liRec?.staff_count);
+    const liEmployees = parseAnyNumber(liRec?.employee_count ?? liRec?.employeeCount ?? liRec?.staff_count ?? liRec?.staffCount);
 
     // Local USCC + Sanctions + UFLPA verification
     const usccValid = input.uscc ? verifyUsccChecksum(input.uscc) : null;
     const provinceCode = input.uscc ? input.uscc.slice(2, 4) : null;
     const provinceBelt = provinceCode ? (PROVINCE_BELTS[provinceCode] ?? `Province code ${provinceCode}`) : null;
-    const uflpaFlag = provinceCode === '65' || /xinjiang|urumqi|kashgar|新疆|乌鲁木齐/i.test(input.supplier_name);
+    const uflpaFlag =
+      provinceCode === '65' ||
+      /xinjiang|urumqi|kashgar|新疆|乌鲁木齐/i.test(
+        [input.supplier_name, input.declared_payee_name ?? '', input.declared_manufacturer_name ?? ''].join(' '),
+      );
 
-    const screenNames = [input.supplier_name, liName].filter((s): s is string => Boolean(s && s.length >= 2));
+    const screenNames = [
+      input.supplier_name,
+      liName,
+      input.declared_payee_name,
+      input.declared_manufacturer_name,
+    ].filter((s): s is string => Boolean(s && s.length >= 2));
     const matchedLists = new Set<string>();
     const hits = runtime.sanctionsStore.screen(screenNames);
     for (const h of hits) {
@@ -208,9 +235,28 @@ export const r38 = defineRecipe({
     const entitySignal: z.infer<typeof outputSchema>['customs_and_identity']['entity_type_signal'] =
       isTrading && !isFactory ? 'trading_company_indicator' : isFactory && !isTrading ? 'factory_indicator' : 'mixed_or_unclear';
 
+    // 4-role counterparty reconciliation (contracting supplier, payee, customs exporter, manufacturer)
+    const normSupplier = normalizeEntityName(input.supplier_name);
+    const matchesSupplier = (candidate: string): boolean => {
+      const norm = normalizeEntityName(candidate);
+      if (!norm || !normSupplier) return false;
+      return norm === normSupplier || (norm.length >= 4 && normSupplier.length >= 4 && (norm.includes(normSupplier) || normSupplier.includes(norm)));
+    };
+    const payeeMatchesSupplier = input.declared_payee_name ? matchesSupplier(input.declared_payee_name) : null;
+    const manufacturerMatchesSupplier = input.declared_manufacturer_name ? matchesSupplier(input.declared_manufacturer_name) : null;
+    const exporterEntityMatched = tdEntities.length > 0;
+    const unresolvedLinks: string[] = [];
+    if (payeeMatchesSupplier === false) unresolvedLinks.push('payee_mismatch_with_supplier');
+    if (manufacturerMatchesSupplier === false) unresolvedLinks.push('manufacturer_unlinked_to_exporter');
+    if ((exportRows ?? 0) > 0 && !exporterEntityMatched) unresolvedLinks.push('export_count_unlinked_to_verified_entity');
+    const conflictVeto = matchedLists.size > 0 || uflpaFlag || payeeMatchesSupplier === false;
+
     const riskFlags: string[] = [];
     if (matchedLists.size > 0) riskFlags.push(`Sanctions/restricted list match: ${[...matchedLists].join(', ')}.`);
     if (uflpaFlag) riskFlags.push('Xinjiang / UFLPA high-scrutiny provenance indicator detected.');
+    if (payeeMatchesSupplier === false) riskFlags.push('Payee mismatch veto: declared beneficiary differs from supplier entity; hold wire pending bank-ownership verification.');
+    if (manufacturerMatchesSupplier === false) riskFlags.push('Declared manufacturer differs from contracting supplier; factory-to-exporter link unverified.');
+    if ((exportRows ?? 0) >= 5 && !exporterEntityMatched) riskFlags.push('Customs export count is unlinked to a verified Tendata legal entity; cannot certify direct factory.');
     if (usccValid === false) riskFlags.push('Supplied 18-char USCC failed GB 32100-2015 checksum validation.');
     if (entitySignal === 'trading_company_indicator') riskFlags.push('Legal name indicates trading middleman rather than direct manufacturer.');
     if (exportRows === 0) riskFlags.push('Zero direct 12-month customs export rows matched under this legal name.');
@@ -220,9 +266,15 @@ export const r38 = defineRecipe({
       verdict = 'SANCTIONS_OR_UFLPA_HOLD';
     } else if (!tdListRes && !tdCountRes && !f1688Res) {
       verdict = 'LIMITED_EVIDENCE';
-    } else if (entitySignal === 'trading_company_indicator' && (exportRows ?? 0) < 5) {
+    } else if (entitySignal === 'trading_company_indicator') {
       verdict = 'LIKELY_TRADING_MIDDLEMAN';
-    } else if ((exportRows ?? 0) >= 5 && usccValid !== false && (entitySignal !== 'trading_company_indicator' || (liEmployees ?? 0) >= 50)) {
+    } else if (
+      (exportRows ?? 0) >= 5 &&
+      exporterEntityMatched &&
+      usccValid !== false &&
+      payeeMatchesSupplier !== false &&
+      manufacturerMatchesSupplier !== false
+    ) {
       verdict = 'VERIFIED_EXPORT_FACTORY';
     }
 
@@ -257,6 +309,15 @@ export const r38 = defineRecipe({
         sanctions_hit: matchedLists.size > 0,
         matched_lists: [...matchedLists].slice(0, 6),
         uflpa_region_flag: uflpaFlag,
+      },
+      counterparty_roles: {
+        contracting_entity: truncateStr(input.supplier_name, 80),
+        declared_payee: input.declared_payee_name ? truncateStr(input.declared_payee_name, 80) : null,
+        payee_matches_supplier: payeeMatchesSupplier,
+        exporter_entity_matched: exporterEntityMatched,
+        declared_manufacturer: input.declared_manufacturer_name ? truncateStr(input.declared_manufacturer_name, 80) : null,
+        unresolved_links: unresolvedLinks.slice(0, 4),
+        conflict_veto: conflictVeto,
       },
       risk_flags: riskFlags.slice(0, 6),
       limitations: limitations.slice(0, 6),

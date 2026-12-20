@@ -4,6 +4,7 @@ import { safePublicFetch } from '../core/safe-http.js';
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   pickNumber,
   pickString,
@@ -214,6 +215,7 @@ export const r20 = defineRecipe({
     if (liveMonidOk === 0) {
       throw new RecipeUpstreamError('All live automotive valuation Monid sources failed for this VIN ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R20 used-car-true-value-recall-audit');
 
     const carfaxOnePrice = pickNumber(cfValObj, ['onePrice', 'carfaxValue', 'estimatedValue', 'fairValue']);
     const carfaxListPrice = pickNumber(cfValObj, ['listPrice', 'listingPrice', 'price']) ?? pickNumber(cfListObj, ['price', 'listPrice']);

@@ -21,21 +21,21 @@ describe('monitor directory, search, reports and integration contracts', () => {
     assert.equal(res.status,200,path);
     return res.json() as Promise<any>;
   };
-  it('indexes 40 recipes, 16 official tools and six monitors in four locales', async()=>{
+  it('indexes 50 recipes, 16 official tools and six monitors in four locales', async()=>{
     const root=await json('/');
-    assert.equal(root.product_count,62);
+    assert.equal(root.product_count,72);
     assert.equal(root.scenario_count,78);
     const data=await json('/tools?format=json');
     assert.equal(data.matches.length,16);
-    assert.equal(data.recipes.length,40);
+    assert.equal(data.recipes.length,50);
     assert.equal(data.monitors.length,6);
-    assert.equal(data.totalProducts,62);
+    assert.equal(data.totalProducts,72);
     assert.equal((await json('/tools?kind=sync&format=json')).totalProducts,16);
     assert.equal((await json('/monitors?format=json')).totalProducts,6);
     const underBudget=await json('/monitors?format=json&max_credits=1');
     assert.equal(underBudget.minimumCredits,6);
     assert.equal(underBudget.overBudget,6);
-    assert.equal((await json('/tools?format=json&max_credits=0')).overBudget,62);
+    assert.equal((await json('/tools?format=json&max_credits=0')).overBudget,72);
     assert.equal((await json('/tools?kind=sync&format=json&max_credits=0')).overBudget,16);
     const text = (path:string) => read(path).then(r=>r.text());
     const [html,docs,prices]=await Promise.all([text('/tools'),text('/docs'),text('/pricing')]);

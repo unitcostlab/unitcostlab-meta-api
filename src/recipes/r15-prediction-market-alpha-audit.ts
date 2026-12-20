@@ -4,6 +4,7 @@ import { safePublicFetch } from '../core/safe-http.js';
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   pickNumber,
   pickString,
@@ -93,8 +94,8 @@ export const r15 = defineRecipe({
   latencyTarget: '3–10s live multi-source',
   maxPayloadBytes: MAX_PAYLOAD_BYTES,
   tags: ['recipes', 'pro', 'prediction-markets', 'polymarket', 'kalshi'],
-  requiredIngredients: ['surf_pm_pairs', 'surf_polymarket_smart_money'],
-  optionalIngredients: ['surf_polymarket_markets', 'blockrun_uma_markets', 'x_search_posts'],
+  requiredIngredients: ['surf_pm_pairs', 'surf_polymarket_smart_money', 'blockrun_uma_markets'],
+  optionalIngredients: ['surf_polymarket_markets', 'x_search_posts'],
   freeSources: ['Polymarket Gamma public API (resolution criteria text)', 'Deterministic resolution-trap rule linter'],
   description: 'Combines Surf Polymarket-Kalshi live spread pairs, smart-wallet positioning, BlockRun UMA disputes, X chatter and Gamma resolution criteria to flag net arbitrage and rule traps.',
   inputExample: {
@@ -143,14 +144,14 @@ export const r15 = defineRecipe({
     if (input.category) smParams.category = input.category;
 
     const [pairsRes, smartRes, marketRes, umaRes, xRes, gammaRes] = await Promise.all([
-      scope.callMonid('surf_pm_pairs', pairParams, { required: true, label: 'surf:matching-pairs' }),
-      scope.callMonid('surf_polymarket_smart_money', smParams, { required: true, label: 'surf:smart-money' }),
+      scope.callMonid('surf_pm_pairs', pairParams, { required: true }),
+      scope.callMonid('surf_polymarket_smart_money', smParams, { required: true }),
       input.market_slug
-        ? scope.callMonid('surf_polymarket_markets', { market_slug: input.market_slug, limit: 5 }, { required: false, label: 'surf:polymarket-market' })
+        ? scope.callMonid('surf_polymarket_markets', { market_slug: input.market_slug, limit: 5 }, { required: false })
         : Promise.resolve(null),
-      scope.callMonid('blockrun_uma_markets', {}, { required: false, label: 'blockrun:uma-markets' }),
+      scope.callMonid('blockrun_uma_markets', {}, { required: true }),
       input.query
-        ? scope.callMonid('x_search_posts', { query: input.query }, { required: false, label: 'x:event-news' })
+        ? scope.callMonid('x_search_posts', { query: input.query }, { required: false })
         : Promise.resolve(null),
       input.market_slug
         ? fetcher(`https://gamma-api.polymarket.com/markets?slug=${encodeURIComponent(input.market_slug)}`, { timeoutMs: 4500, maxBytes: 128_000 })
@@ -171,23 +172,43 @@ export const r15 = defineRecipe({
     } else if (input.market_slug) {
       scope.recordSource({ source: 'polymarket:gamma-api', kind: 'official_live', status: 'UNAVAILABLE', cost_usd: 0 });
     }
+    assertMultiSourceQuorum(scope, 2, 'R15 prediction-market-alpha-audit');
 
     const pairsRoot = asRecord(pairsRes?.value);
     const pairs = asArray(pairsRoot?.pairs ?? pairsRoot?.data ?? pairsRoot?.items ?? pairsRes?.value);
     const topPair = asRecord(pairs[0]);
     const bestSpread = pickNumber(topPair, ['spread_pct', 'spreadPct', 'spread']);
-    const polyPrice = pickNumber(topPair, ['polymarket_price', 'polymarket_yes_price', 'poly_price']);
-    const kalshiPrice = pickNumber(topPair, ['kalshi_price', 'kalshi_yes_price']);
-    const topPairTitle = pickString(topPair, ['title', 'question', 'polymarket_question', 'event_title']);
+    const polyPrice = pickNumber(topPair, ['polymarket_price', 'polymarket_yes_price', 'polymarket_yes', 'poly_price']);
+    const kalshiPrice = pickNumber(topPair, ['kalshi_price', 'kalshi_yes_price', 'kalshi_yes']);
+    const topPairTitle = pickString(topPair, ['title', 'question', 'event', 'polymarket_question', 'event_title']);
     const netSpread = bestSpread !== null ? round2(bestSpread - 2.0) : null;
 
     const smRoot = asRecord(smartRes?.value);
-    const smList = asArray(smRoot?.markets ?? smRoot?.data ?? smRoot?.items ?? smartRes?.value);
+    const smWallets = asArray(smRoot?.wallets);
+    const smList = asArray(smRoot?.markets ?? smRoot?.data ?? smRoot?.items ?? (smWallets.length ? [] : smartRes?.value));
     const topSm = asRecord(smList[0]);
-    const netDir = pickString(topSm, ['direction', 'net_direction', 'signal', 'conviction']);
-    const wallets = pickNumber(topSm, ['smart_wallets_involved', 'wallet_count', 'wallets']);
-    const smartBuy = pickNumber(topSm, ['smart_buy_volume_usd', 'buy_volume_usd']);
-    const smartSell = pickNumber(topSm, ['smart_sell_volume_usd', 'sell_volume_usd']);
+    let netDir = pickString(topSm, ['direction', 'net_direction', 'signal', 'conviction']);
+    let wallets = pickNumber(topSm, ['smart_wallets_involved', 'wallet_count', 'wallets']);
+    let smartBuy = pickNumber(topSm, ['smart_buy_volume_usd', 'buy_volume_usd']);
+    let smartSell = pickNumber(topSm, ['smart_sell_volume_usd', 'sell_volume_usd']);
+    if (smWallets.length > 0 && wallets === null) {
+      let yesUsd = 0;
+      let noUsd = 0;
+      for (const item of smWallets.slice(0, 100)) {
+        const w = asRecord(item);
+        if (!w) continue;
+        const side = `${pickString(w, ['side', 'outcome', 'direction']) ?? ''}`.toUpperCase();
+        const usd = pickNumber(w, ['usd_value', 'value_usd', 'amount_usd', 'volume_usd']) ?? 0;
+        if (side === 'YES' || side === 'BUY' || side === 'LONG') yesUsd += usd;
+        else if (side === 'NO' || side === 'SELL' || side === 'SHORT') noUsd += usd;
+      }
+      wallets = smWallets.length;
+      smartBuy = yesUsd > 0 ? round2(yesUsd) : smartBuy;
+      smartSell = noUsd > 0 ? round2(noUsd) : smartSell;
+      if (!netDir && (yesUsd > 0 || noUsd > 0)) {
+        netDir = yesUsd > noUsd * 1.15 ? 'YES' : noUsd > yesUsd * 1.15 ? 'NO' : 'BALANCED';
+      }
+    }
 
     const marketRoot = asRecord(marketRes?.value);
     const marketRow = asRecord(asArray(marketRoot?.markets ?? marketRoot?.data ?? marketRes?.value)[0]);
@@ -203,7 +224,7 @@ export const r15 = defineRecipe({
       if (!r) continue;
       const state = `${pickString(r, ['state', 'status']) ?? ''}`.toLowerCase();
       const text = `${pickString(r, ['question', 'title', 'slug', 'market_slug', 'condition_id']) ?? ''}`.toLowerCase();
-      const isDisputed = state.includes('disput') || state.includes('propos');
+      const isDisputed = r.disputed === true || state.includes('disput') || state.includes('propos');
       if (isDisputed && (!needle || text.includes(needle.slice(0, 20)) || (input.polymarket_condition_id && text.includes(input.polymarket_condition_id.toLowerCase())))) {
         umaDisputes += 1;
       }
@@ -213,7 +234,9 @@ export const r15 = defineRecipe({
     }
 
     const xRoot = asRecord(xRes?.value);
-    const xCount = asArray(xRoot?.posts ?? xRoot?.data ?? xRoot?.items).length;
+    const xCount = asArray(xRoot?.posts ?? xRoot?.tweets ?? xRoot?.data ?? xRoot?.items).length;
+
+    const marketsTracked = smList.length > 0 ? smList.length : smWallets.length > 0 ? 1 : 0;
 
     let verdict: z.output<typeof outputSchema>['verdict'] = 'NO_CLEAR_EDGE';
     if (umaDisputes > 0 || ruleFlags.length >= 2) {
@@ -222,7 +245,7 @@ export const r15 = defineRecipe({
       verdict = 'ARBITRAGE_AND_SMART_ALIGNED';
     } else if (netDir && (wallets ?? 0) >= 3) {
       verdict = 'SMART_MONEY_SIGNAL';
-    } else if (pairs.length === 0 && smList.length === 0) {
+    } else if (pairs.length === 0 && marketsTracked === 0) {
       verdict = 'LIMITED_EVIDENCE';
     }
 
@@ -250,7 +273,7 @@ export const r15 = defineRecipe({
         kalshi_price: kalshiPrice !== null ? round2(kalshiPrice) : null,
       },
       smart_money: {
-        markets_tracked: smList.length,
+        markets_tracked: marketsTracked,
         net_direction: netDir,
         smart_wallets_involved: wallets !== null ? Math.round(wallets) : null,
         smart_buy_usd: smartBuy !== null ? round2(smartBuy) : null,

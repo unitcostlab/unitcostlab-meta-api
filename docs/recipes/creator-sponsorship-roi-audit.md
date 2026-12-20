@@ -1,6 +1,6 @@
 # R17: Creator Sponsorship Fraud, Cross-Platform Reach & Fair-CPM Audit
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/creator-sponsorship-roi-audit` · MCP `audit_creator_sponsorship_roi` · **40 credits (`$0.40`)** · Upstream Cost Cap `$0.0800` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -33,8 +33,8 @@ The recipe can use these sources when enabled. A missing required feed returns H
 |---|---|---|---:|---|---|
 | `scrapecreators_tiktok_videos` | `scrapecreators:/tiktok/profile-videos` | Required | `$0.00188` | `default` | TikTok creator video feed with play, like, comment, share and save dispersion metrics |
 | `tiktok_profile` | `crawl4ai:/tiktok/profile` | Required | `$0.00025` | `default` | TikTok profile followers, total likes, video count, verified status and bio |
+| `tiktok_shop_creator` | `everyinfra:/tiktok/shop_creator` | Required | `$0.000556` | `default` | TikTok Shop creator commerce profile: promoted products, units sold, average views & categories |
 | `scrapecreators_social_profiles` | `scrapecreators:/creators/social-profiles` | Optional | `$0.0188` | `default` | Cross-platform creator identity resolution across TikTok, Instagram, YouTube, X and Facebook |
-| `tiktok_shop_creator` | `everyinfra:/tiktok/shop_creator` | Optional | `$0.000556` | `default` | TikTok Shop creator commerce profile: promoted products, units sold, average views & categories |
 
 ## Free Official Feeds & Local Engines
 

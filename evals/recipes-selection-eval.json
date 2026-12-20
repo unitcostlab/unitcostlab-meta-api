@@ -1769,6 +1769,445 @@
       "category": "negative",
       "should_call": false,
       "prompt": "Explain what canonical link tags do in HTML head elements."
+    },
+    {
+      "id": "r41-direct",
+      "tool_slug": "b2b-decision-maker-verify-pack",
+      "expected_mcp": "verify_b2b_org_reachability",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Before launching a B2B outbound email sequence to linear.app, verify corporate email patterns, decision-maker contacts via Hunter.io, Apollo org headcount, Fundable funding, LinkedPulse activity and live DNS MX/SPF/DMARC deliverability."
+    },
+    {
+      "id": "r41-colloquial",
+      "tool_slug": "b2b-decision-maker-verify-pack",
+      "expected_mcp": "verify_b2b_org_reachability",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Our SDRs want to email executive decision makers at ramp.com—check if the domain is catch-all accept_all on Hunter.io, pull verified work email patterns, DNS MX/SPF/DMARC health and Apollo org size."
+    },
+    {
+      "id": "r41-confusable",
+      "tool_slug": "b2b-decision-maker-verify-pack",
+      "expected_mcp": "verify_b2b_org_reachability",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "build_b2b_account_attack_brief",
+        "audit_company_live_due_diligence"
+      ],
+      "prompt": "I specifically need B2B outbound email reachability verification for vercel.com: Hunter.io decision-maker contacts and email pattern, catch-all flag, DNS MX/SPF/DMARC, LinkedPulse profile liveness, Apollo and Fundable."
+    },
+    {
+      "id": "r41-second-direct",
+      "tool_slug": "b2b-decision-maker-verify-pack",
+      "expected_mcp": "verify_b2b_org_reachability",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Score B2B outbound reachability for figma.com across Hunter.io email patterns, Apollo enrichment, Fundable funding, LinkedPulse personal profile activity and DNS MX/SPF/DMARC records."
+    },
+    {
+      "id": "r41-negative",
+      "tool_slug": "b2b-decision-maker-verify-pack",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Write three cold email subject lines introducing a quarterly procurement newsletter."
+    },
+    {
+      "id": "r42-direct",
+      "tool_slug": "us-statute-industry-compliance-brief",
+      "expected_mcp": "audit_us_statute_compliance_brief",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Resolve US Bluebook statutory citations ['16 C.F.R. 1213', '15 U.S.C. 2063'] via Vaquill and cross-check Exa regulatory enforcement guidance plus live CPSC and openFDA recalls for bunk bed guardrails."
+    },
+    {
+      "id": "r42-colloquial",
+      "tool_slug": "us-statute-industry-compliance-brief",
+      "expected_mcp": "audit_us_statute_compliance_brief",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Verify whether US federal CFR citation '21 C.F.R. 101.9' is still resolved via Vaquill and pull live openFDA enforcement recalls and Exa regulatory articles for infant nutrition supplements."
+    },
+    {
+      "id": "r42-confusable",
+      "tool_slug": "us-statute-industry-compliance-brief",
+      "expected_mcp": "audit_us_statute_compliance_brief",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "patent_prior_art_landscape",
+        "audit_company_live_due_diligence"
+      ],
+      "prompt": "Check US statutory text for Bluebook citations ['16 C.F.R. 1263', 'Cal. Civ. Code 1798.100'] using Vaquill statutes alongside Exa regulatory guidance and CPSC/openFDA recall feeds for button cell battery toys."
+    },
+    {
+      "id": "r42-second-direct",
+      "tool_slug": "us-statute-industry-compliance-brief",
+      "expected_mcp": "audit_us_statute_compliance_brief",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Compile a US federal and state statutory compliance brief resolving ['15 U.S.C. 45', '16 C.F.R. 312'] with Vaquill, Exa enforcement search and live CPSC/openFDA recalls for smart children watches."
+    },
+    {
+      "id": "r42-negative",
+      "tool_slug": "us-statute-industry-compliance-brief",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain the difference between a federal bill and an executive order in US civics."
+    },
+    {
+      "id": "r43-direct",
+      "tool_slug": "us-address-business-fraud-shield",
+      "expected_mcp": "shield_us_business_address_fraud",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Screen US merchant Apex Supply LLC at 16192 Coastal Hwy, Lewes, DE 19958 (apexsupply.example) for shell-company fraud using Lob USPS CMRA virtual-mailbox verification, SimilarWeb traffic, Google Maps reviews, GLEIF LEI, RDAP domain age and OFAC."
+    },
+    {
+      "id": "r43-colloquial",
+      "tool_slug": "us-address-business-fraud-shield",
+      "expected_mcp": "shield_us_business_address_fraud",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Before extending B2B credit to a US merchant at 30 N Gould St, Sheridan, WY 82801 (wyomingtrade.example), check via Lob USPS whether it is a CMRA virtual mailbox or vacant address plus RDAP age, GLEIF LEI and OFAC."
+    },
+    {
+      "id": "r43-confusable",
+      "tool_slug": "us-address-business-fraud-shield",
+      "expected_mcp": "shield_us_business_address_fraud",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_company_live_due_diligence",
+        "audit_china_factory_export_truth_deep"
+      ],
+      "prompt": "Run US merchant physical-address shell-company KYB fraud screening for Stripe Inc at 354 Oyster Point Blvd, South San Francisco, CA 94080 (stripe.com) combining Lob USPS DPV/CMRA flags, GLEIF LEI, RDAP registration age and OFAC sanctions."
+    },
+    {
+      "id": "r43-second-direct",
+      "tool_slug": "us-address-business-fraud-shield",
+      "expected_mcp": "shield_us_business_address_fraud",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Verify US physical merchant address deliverability, CMRA virtual-mailbox status, vacant flag, SimilarWeb visits, GLEIF LEI and OFAC screening for Northstar Goods at 210 King St, San Francisco, CA 94107 (northstargoods.example)."
+    },
+    {
+      "id": "r43-negative",
+      "tool_slug": "us-address-business-fraud-shield",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "How should I format a standard mailing envelope for international postcard postage?"
+    },
+    {
+      "id": "r44-direct",
+      "tool_slug": "web3-talent-compensation-radar",
+      "expected_mcp": "scan_web3_talent_comp_radar",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Benchmark Web3 and AI engineering salary bands and hiring velocity for company slug coinbase on role 'Rust Engineer' across Web3.career, Wellfound, Built In, Surf funding and public GitHub org repos."
+    },
+    {
+      "id": "r44-colloquial",
+      "tool_slug": "web3-talent-compensation-radar",
+      "expected_mcp": "scan_web3_talent_comp_radar",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "What are the P25/median/P75 base salaries and remote role shares for Solidity Engineers at uniswap across Web3.career, Wellfound startup jobs, Built In and GitHub org activity?"
+    },
+    {
+      "id": "r44-confusable",
+      "tool_slug": "web3-talent-compensation-radar",
+      "expected_mcp": "scan_web3_talent_comp_radar",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_employer_offer_truth",
+        "hiring_funding_velocity"
+      ],
+      "prompt": "Scan Web3 and protocol engineering compensation bands for company_slug alchemy and role 'Smart Contract Engineer' using Web3.career, Wellfound, Built In, Surf funding and GitHub repos—not a Glassdoor/H-1B offer audit."
+    },
+    {
+      "id": "r44-second-direct",
+      "tool_slug": "web3-talent-compensation-radar",
+      "expected_mcp": "scan_web3_talent_comp_radar",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Compare Web3.career and Wellfound open engineering roles, Built In US salary percentiles, Surf funding and GitHub activity for company slug solana on 'Systems Engineer'."
+    },
+    {
+      "id": "r44-negative",
+      "tool_slug": "web3-talent-compensation-radar",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "List five behavioral interview questions to ask a junior backend developer."
+    },
+    {
+      "id": "r45-direct",
+      "tool_slug": "vc-fund-dry-powder-thesis-radar",
+      "expected_mcp": "scan_vc_fund_dry_powder_thesis",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Before pitching a16z for our seed ai_ml round in United States, scan VC fund dry powder via FundMomentum recently closed funds, Fundable investor records, Surf lead portfolio velocity, YC partners and SEC EDGAR Form D filings."
+    },
+    {
+      "id": "r45-colloquial",
+      "tool_slug": "vc-fund-dry-powder-thesis-radar",
+      "expected_mcp": "scan_vc_fund_dry_powder_thesis",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "We are raising a Series A cybersecurity round—check which VCs have fresh dry powder on FundMomentum, verify Sequoia Capital lead-deal pace on Surf portfolio, Fundable and SEC Form D."
+    },
+    {
+      "id": "r45-confusable",
+      "tool_slug": "vc-fund-dry-powder-thesis-radar",
+      "expected_mcp": "scan_vc_fund_dry_powder_thesis",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_startup_breakout_diligence",
+        "scan_activist_13d_and_congress_flow"
+      ],
+      "prompt": "Profile VC investor Paradigm for fundraising thesis fit (seed, web3_infrastructure)—not vetting a startup or public 13D hedge fund. Combine FundMomentum fresh closes, Fundable investor search, Surf portfolio leads, YC partners and SEC Form D."
+    },
+    {
+      "id": "r45-second-direct",
+      "tool_slug": "vc-fund-dry-powder-thesis-radar",
+      "expected_mcp": "scan_vc_fund_dry_powder_thesis",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Identify actively deploying VC dry powder and lead deal cadence for Benchmark Capital in developer_tools seed fundraising using FundMomentum, Fundable, Surf portfolio, YC partners and SEC Form D."
+    },
+    {
+      "id": "r45-negative",
+      "tool_slug": "vc-fund-dry-powder-thesis-radar",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Outline the ten standard slides to include in a seed-stage fundraising pitch deck."
+    },
+    {
+      "id": "r46-direct",
+      "tool_slug": "auto-fleet-lease-vs-buy-tco",
+      "expected_mcp": "underwrite_auto_lease_vs_buy_tco",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Underwrite 36-month US auto lease vs buy TCO for EV VIN 5YJ3E1EA5PF512345 in CA ZIP 94107 with a $449 monthly lease quote: fuse CARFAX estimated payment and value, Edmunds price, Cars.com comps, AAA EV kWh charging rates and NHTSA recalls."
+    },
+    {
+      "id": "r46-colloquial",
+      "tool_slug": "auto-fleet-lease-vs-buy-tco",
+      "expected_mcp": "underwrite_auto_lease_vs_buy_tco",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Should our fleet lease at $520/mo or buy/finance this Ford F-150 (VIN 1FTFW1E85NFA12345) in TX ZIP 78701 over 36 months? Include CARFAX loan payment, Cars.com comps, AAA state gas prices and NHTSA recalls."
+    },
+    {
+      "id": "r46-confusable",
+      "tool_slug": "auto-fleet-lease-vs-buy-tco",
+      "expected_mcp": "underwrite_auto_lease_vs_buy_tco",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_used_car_value_and_recalls"
+      ],
+      "prompt": "Compare 36-month lease versus buy total cost of ownership for hybrid VIN 4T1B11HK5JU123456 in NY 10001 with $399 lease quote, factoring in CARFAX estimated payment, Cars.com comps and AAA state fuel costs."
+    },
+    {
+      "id": "r46-second-direct",
+      "tool_slug": "auto-fleet-lease-vs-buy-tco",
+      "expected_mcp": "underwrite_auto_lease_vs_buy_tco",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Calculate 36-month lease vs finance buy TCO delta for Tesla Model Y VIN 7SAYGDEE1PF123456 in WA 98101 using CARFAX payment/value, Edmunds, Cars.com listings, AAA EV charging prices and NHTSA recalls."
+    },
+    {
+      "id": "r46-negative",
+      "tool_slug": "auto-fleet-lease-vs-buy-tco",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain what money factor and residual percentage mean in an auto lease contract."
+    },
+    {
+      "id": "r47-direct",
+      "tool_slug": "crypto-narrative-mindshare-vs-tvl",
+      "expected_mcp": "detect_crypto_mindshare_tvl_bubble",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Detect whether crypto protocol pendle (@pendle_fi, category Yield) is in a narrative hype bubble by contrasting TwitterData X mindshare and bullish/bearish sentiment against DefiLlama TVL, 24h fees and Surf market cap."
+    },
+    {
+      "id": "r47-colloquial",
+      "tool_slug": "crypto-narrative-mindshare-vs-tvl",
+      "expected_mcp": "detect_crypto_mindshare_tvl_bubble",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Everyone on X is hyping @ethena_labs—check whether ethena's 30d X mindshare and bullish sentiment surge is backed by DefiLlama TVL and 24h fees or looks like a crypto narrative bubble."
+    },
+    {
+      "id": "r47-confusable",
+      "tool_slug": "crypto-narrative-mindshare-vs-tvl",
+      "expected_mcp": "detect_crypto_mindshare_tvl_bubble",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_defi_protocol_real_yield",
+        "audit_prediction_market_alpha"
+      ],
+      "prompt": "Score narrative bubble risk for hyperliquid (@hyperliquidX, category Derivatives) by comparing X mindshare velocity and user bullish/bearish sentiment against DefiLlama TVL, 24h fees and Surf MCap/TVL—not token unlock cliff emissions."
+    },
+    {
+      "id": "r47-second-direct",
+      "tool_slug": "crypto-narrative-mindshare-vs-tvl",
+      "expected_mcp": "detect_crypto_mindshare_tvl_bubble",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Compute the 0-100 crypto mindshare-vs-TVL bubble score for aave (@aave, Lending) fusing TwitterData mindshare, X sentiment, DefiLlama categories, live TVL/fees and Surf."
+    },
+    {
+      "id": "r47-negative",
+      "tool_slug": "crypto-narrative-mindshare-vs-tvl",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain what Total Value Locked (TVL) measures in decentralized finance."
+    },
+    {
+      "id": "r48-direct",
+      "tool_slug": "enterprise-cyber-supplychain-exposure",
+      "expected_mcp": "audit_enterprise_techstack_cve_exposure",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Run an external vendor cybersecurity exposure audit on okta.com (npm_packages: ['react', 'lodash']): fuse DataForSEO domain tech-stack detection, Strale SSL certificate expiry, Strale DNS SPF/DMARC lookup and live OSV.dev CVEs."
+    },
+    {
+      "id": "r48-colloquial",
+      "tool_slug": "enterprise-cyber-supplychain-exposure",
+      "expected_mcp": "audit_enterprise_techstack_cve_exposure",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Before approving a third-party SaaS vendor at datadoghq.com, scan their external tech stack via DataForSEO, check SSL/TLS validity and days remaining via Strale, DNS SPF/DMARC and OSV.dev dependency advisories."
+    },
+    {
+      "id": "r48-confusable",
+      "tool_slug": "enterprise-cyber-supplychain-exposure",
+      "expected_mcp": "audit_enterprise_techstack_cve_exposure",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_domain_acquisition_risk",
+        "audit_company_live_due_diligence"
+      ],
+      "prompt": "Perform a third-party enterprise external cyber posture and supply-chain CVE audit for cloudflare.com combining DataForSEO tech stack, Strale SSL/TLS check, Strale DNS records and OSV.dev advisories—not an expired SEO domain check."
+    },
+    {
+      "id": "r48-second-direct",
+      "tool_slug": "enterprise-cyber-supplychain-exposure",
+      "expected_mcp": "audit_enterprise_techstack_cve_exposure",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Score external tech-stack CVE and TLS/DNS cyber exposure for stripe.com with DataForSEO technologies, Strale SSL check, Strale DNS lookup and OSV.dev advisories."
+    },
+    {
+      "id": "r48-negative",
+      "tool_slug": "enterprise-cyber-supplychain-exposure",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Summarize the main sections of an ISO 27001 information security policy document."
+    },
+    {
+      "id": "r49-direct",
+      "tool_slug": "podcast-newsletter-sponsor-fit",
+      "expected_mcp": "audit_creator_newsletter_sponsor_fit",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Before booking a B2B SaaS sponsorship with Lenny Rachitsky (handle lennyspodcast, domain lennysnewsletter.com), audit podcast and newsletter sponsor fit across ScrapeCreators reach, YouTube episode transcript ad density, Exa press brand safety and SimilarWeb traffic."
+    },
+    {
+      "id": "r49-colloquial",
+      "tool_slug": "podcast-newsletter-sponsor-fit",
+      "expected_mcp": "audit_creator_newsletter_sponsor_fit",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Should we sponsor Lex Fridman's podcast (handle lexfridman, youtube) or newsletter? Check ScrapeCreators followers, sample episode transcript sponsor mentions, Exa controversy flags and SimilarWeb site readership."
+    },
+    {
+      "id": "r49-confusable",
+      "tool_slug": "podcast-newsletter-sponsor-fit",
+      "expected_mcp": "audit_creator_newsletter_sponsor_fit",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_youtube_sponsor_saturation",
+        "audit_creator_sponsorship_roi"
+      ],
+      "prompt": "Audit a single podcast and Substack newsletter publisher—Gergely Orosz (pragmaticengineer.com, handle pragmaticengineer)—for sponsor fit, episode transcript ad-read load, SimilarWeb readership and Exa brand-safety press."
+    },
+    {
+      "id": "r49-second-direct",
+      "tool_slug": "podcast-newsletter-sponsor-fit",
+      "expected_mcp": "audit_creator_newsletter_sponsor_fit",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Score podcast, long-form video and newsletter sponsorship fit for Stratechery / Ben Thompson (stratechery.com, handle benthompson) using ScrapeCreators, transcript sponsor cues, Exa press and SimilarWeb."
+    },
+    {
+      "id": "r49-negative",
+      "tool_slug": "podcast-newsletter-sponsor-fit",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Draft a 60-second podcast host-read advertisement script for a coffee subscription."
+    },
+    {
+      "id": "r50-direct",
+      "tool_slug": "global-commodity-freight-weather-risk",
+      "expected_mcp": "assess_freight_hub_weather_tariff_risk",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Assess port freight disruption risk for hub city Savannah (us_state_code GA, hs_code 8504.40) combining Open-Meteo wind/precip forecast, AccuWeather alerts, US NWS active alerts, AAA state diesel prices, GDELT port disruption news and USITC HTS tariff rate."
+    },
+    {
+      "id": "r50-colloquial",
+      "tool_slug": "global-commodity-freight-weather-risk",
+      "expected_mcp": "assess_freight_hub_weather_tariff_risk",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Are severe storms, high diesel costs or port strikes threatening shipments through Houston, TX (hs_code 8507.60)? Fuse Open-Meteo, AccuWeather, NWS alerts, AAA diesel, GDELT freight news and USITC HTS tariff exposure."
+    },
+    {
+      "id": "r50-confusable",
+      "tool_slug": "global-commodity-freight-weather-risk",
+      "expected_mcp": "assess_freight_hub_weather_tariff_risk",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_china_factory_export_truth_deep",
+        "analyze_amazon_asin_profit_compliance"
+      ],
+      "prompt": "Score logistics corridor weather, diesel and port disruption risk for Los Angeles (state CA, hs_code 9503.00) across Open-Meteo, AccuWeather, US NWS alerts, AAA state diesel and GDELT news—not a per-SKU landed-cost margin sheet."
+    },
+    {
+      "id": "r50-second-direct",
+      "tool_slug": "global-commodity-freight-weather-risk",
+      "expected_mcp": "assess_freight_hub_weather_tariff_risk",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Monitor freight hub weather delays, AAA diesel prices, US NWS severe alerts, GDELT disruption headlines and USITC HTS tariff rate for Rotterdam (5-day Open-Meteo and AccuWeather forecast)."
+    },
+    {
+      "id": "r50-negative",
+      "tool_slug": "global-commodity-freight-weather-risk",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain the difference between FOB and CIF Incoterms in maritime shipping contracts."
     }
   ]
 }

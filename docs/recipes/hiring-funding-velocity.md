@@ -1,6 +1,6 @@
 # R12: Hiring Velocity and SEC Form D Funding Signals
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/hiring-funding-velocity` · MCP `hiring_funding_velocity` · **20 credits (`$0.20`)** · Upstream Cost Cap `$0.0050` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 

@@ -1,0 +1,430 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Scans Amazon, Walmart, eBay, Google Shopping, Channel3 and 1688 to quantify undercut %, violating listings and leak risk. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/brand-counterfeit-channel-leak": {
+      "post": {
+        "operationId": "detect_brand_channel_price_leak",
+        "summary": "Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit",
+        "description": "Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Scans Amazon, Walmart, eBay, Google Shopping, Channel3 and 1688 to quantify undercut %, violating listings and leak risk. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.",
+        "tags": [
+          "recipes",
+          "pro",
+          "brand-protection",
+          "map-violation",
+          "amazon",
+          "walmart",
+          "ebay",
+          "1688"
+        ],
+        "x-unitcostlab-recipe-id": "R33",
+        "x-unitcostlab-credits": 50,
+        "x-unitcostlab-price-usd": 0.5,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.1,
+        "x-unitcostlab-monid-ingredients": [
+          "channel3_brands_search",
+          "walmart_search",
+          "ebay_search",
+          "google_shopping",
+          "alibaba1688_search",
+          "amazon_offers",
+          "amazon_search"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "brand_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80,
+                    "description": "Official brand name to audit for MAP policy enforcement and unauthorized sellers (e.g. \"Stanley\")."
+                  },
+                  "product_query": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "Specific SKU name or model string to scan for MAP violations (e.g. \"Stanley Quencher 40oz\")."
+                  },
+                  "map_price_usd": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 10000,
+                    "description": "Authorized Minimum Advertised Price (MAP) in USD used to compute channel undercut severity."
+                  },
+                  "asin": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9]{10}$",
+                    "description": "Optional 10-character Amazon US ASIN to pull live BuyBox and third-party seller offer counts."
+                  },
+                  "cn_wholesale_query": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "Optional Chinese 1688 search keyword to check for unauthorized factory overruns or knockoffs."
+                  }
+                },
+                "required": [
+                  "brand_name",
+                  "product_query",
+                  "map_price_usd"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "brand_name": "Stanley",
+                "product_query": "Stanley Quencher H2.0 40oz",
+                "map_price_usd": 45,
+                "cn_wholesale_query": "史丹利 保温杯 40oz"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "SEVERE_MAP_AND_GRAY_MARKET_LEAK",
+                        "UNAUTHORIZED_UNDERCUT_DETECTED",
+                        "MINOR_CHANNEL_DRIFT",
+                        "MAP_COMPLIANT_CLEAN",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "brand_name": {
+                      "type": "string"
+                    },
+                    "map_price_usd": {
+                      "type": "number"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "brand_registry": {
+                      "type": "object",
+                      "properties": {
+                        "channel3_brand_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "channel3_canonical_name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "amazon_third_party_sellers": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "channel3_brand_id",
+                        "channel3_canonical_name",
+                        "amazon_third_party_sellers"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "leak_metrics": {
+                      "type": "object",
+                      "properties": {
+                        "channels_with_data": {
+                          "type": "integer"
+                        },
+                        "total_map_violations": {
+                          "type": "integer"
+                        },
+                        "worst_undercut_channel": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "worst_undercut_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "worst_undercut_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "wholesale_1688_matches": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "channels_with_data",
+                        "total_map_violations",
+                        "worst_undercut_channel",
+                        "worst_undercut_price_usd",
+                        "worst_undercut_pct",
+                        "wholesale_1688_matches"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "channel_matrix": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "channel": {
+                            "type": "string",
+                            "enum": [
+                              "amazon",
+                              "walmart",
+                              "ebay",
+                              "google_shopping",
+                              "alibaba_1688"
+                            ]
+                          },
+                          "listings_checked": {
+                            "type": "integer"
+                          },
+                          "lowest_price_usd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "median_price_usd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "map_violations": {
+                            "type": "integer"
+                          },
+                          "max_undercut_pct": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "channel",
+                          "listings_checked",
+                          "lowest_price_usd",
+                          "median_price_usd",
+                          "map_violations",
+                          "max_undercut_pct"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 5
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "brand_name",
+                    "map_price_usd",
+                    "summary",
+                    "brand_registry",
+                    "leak_metrics",
+                    "channel_matrix",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

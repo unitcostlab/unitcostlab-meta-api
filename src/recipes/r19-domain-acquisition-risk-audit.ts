@@ -5,6 +5,7 @@ import { DomainNotFoundError } from '../tools/cn-us-landed-cost/service.js';
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   pickNumber,
   pickString,
@@ -115,8 +116,8 @@ export const r19 = defineRecipe({
   latencyTarget: '4–14s live multi-source',
   maxPayloadBytes: MAX_PAYLOAD_BYTES,
   tags: ['recipes', 'pro', 'seo', 'ahrefs', 'domains', 'wayback'],
-  requiredIngredients: ['ahrefs_domain_rating', 'ahrefs_backlinks_stats'],
-  optionalIngredients: ['ahrefs_anchors', 'similarweb_overview', 'dataforseo_domain_tech', 'google_search', 'google_ai_overview'],
+  requiredIngredients: ['ahrefs_domain_rating', 'ahrefs_backlinks_stats', 'similarweb_overview', 'google_search'],
+  optionalIngredients: ['ahrefs_anchors', 'dataforseo_domain_tech', 'google_ai_overview'],
   freeSources: ['Wayback Machine CDX archive history API', 'Deterministic PBN / link-decay / de-indexation risk model'],
   description: 'Crosses Ahrefs Domain Rating, live-vs-all-time backlink decay, top-5 anchor spam screening, Google indexation, Similarweb traffic, tech footprint and Wayback Machine history before buying a domain.',
   inputExample: {
@@ -158,17 +159,18 @@ export const r19 = defineRecipe({
     });
 
     const [drRes, blRes, anchorsRes, swRes, techRes, serpRes, aioRes, waybackRaw] = await Promise.all([
-      scope.callMonid('ahrefs_domain_rating', { target: cleanDomain, date: todayIso }, { required: true, label: 'ahrefs:dr' }),
-      scope.callMonid('ahrefs_backlinks_stats', { target: cleanDomain, date: todayIso }, { required: true, label: 'ahrefs:backlinks-stats' }),
+      scope.callMonid('ahrefs_domain_rating', { target: cleanDomain, date: todayIso }, { required: true }),
+      scope.callMonid('ahrefs_backlinks_stats', { target: cleanDomain, date: todayIso }, { required: true }),
       input.include_anchors
-        ? scope.callMonid('ahrefs_anchors', { target: cleanDomain, limit: 5 }, { required: false, label: 'ahrefs:anchors' })
+        ? scope.callMonid('ahrefs_anchors', { target: cleanDomain, limit: 5 }, { required: false })
         : Promise.resolve(null),
-      scope.callMonid('similarweb_overview', { domain: cleanDomain }, { required: false, label: 'anyapi:similarweb' }),
-      scope.callMonid('dataforseo_domain_tech', { target: cleanDomain }, { required: false, label: 'dataforseo:tech-stack' }),
-      scope.callMonid('google_search', { q: indexQuery, gl: 'us', num: 10 }, { required: false, label: 'litescrape:google-index' }),
-      scope.callMonid('google_ai_overview', { q: indexQuery, gl: 'us' }, { required: false, label: 'litescrape:google-aio' }),
+      scope.callMonid('similarweb_overview', { domain: cleanDomain }, { required: true }),
+      scope.callMonid('dataforseo_domain_tech', { target: cleanDomain }, { required: false }),
+      scope.callMonid('google_search', { q: indexQuery, gl: 'us', num: 10 }, { required: true }),
+      scope.callMonid('google_ai_overview', { q: indexQuery, gl: 'us' }, { required: false }),
       fetchWaybackHistory(fetcher, cleanDomain).catch(() => null),
     ]);
+    assertMultiSourceQuorum(scope, 2, 'R19 domain-acquisition-risk-audit');
 
     const waybackRes = waybackRaw;
     scope.recordSource({
@@ -214,21 +216,33 @@ export const r19 = defineRecipe({
     const serpRows = asArray(serpRoot?.organic_results ?? serpRoot?.results ?? serpRoot?.items ?? serpRoot?.data);
     const googleIndexedSampleCount = serpRes ? serpRows.length : null;
     const aioRoot = asRecord(aioRes?.value);
+    const aioInner = asRecord(aioRoot?.ai_overview) ?? aioRoot;
     const aioPresent = aioRes
-      ? Boolean(pickString(aioRoot, ['text', 'answer', 'overview', 'ai_overview']) || asArray(aioRoot?.references ?? aioRoot?.sources).length > 0)
+      ? Boolean(
+          pickString(aioInner, ['text', 'answer', 'overview', 'ai_overview']) ||
+            asArray(aioInner?.text_blocks ?? aioInner?.references ?? aioInner?.sources).length > 0,
+        )
       : null;
 
     // Similarweb & Tech
     const swRoot = asRecord(swRes?.value);
     const swNode = asRecord(swRoot?.data ?? swRoot?.overview ?? swRoot);
-    const monthlyVisits = pickNumber(swNode, ['monthly_visits', 'visits', 'total_visits']);
+    const monthlyVisits = pickNumber(swNode, ['monthly_visits', 'monthlyVisits', 'visits', 'total_visits', 'totalVisits']);
 
-    const techRoot = asRecord(techRes?.value);
-    const techInner = asRecord(techRoot?.technologies ?? techRoot?.data ?? techRoot);
+    const techRoot = Array.isArray(techRes?.value) ? asRecord(techRes.value[0]) : asRecord(techRes?.value);
+    const techFirstTask = asRecord(asArray(techRoot?.tasks)[0]);
+    const techNode = asRecord(asArray(techFirstTask?.result)[0]) ?? techRoot;
+    const techInner = asRecord(techNode?.technologies ?? techNode?.data ?? techNode);
     const detectedTechCount = techInner
       ? Object.values(techInner).reduce<number>((sum, val) => {
           if (Array.isArray(val)) return sum + val.length;
-          if (asRecord(val)) return sum + Object.keys(asRecord(val)!).length;
+          const subRec = asRecord(val);
+          if (subRec) {
+            return sum + Object.values(subRec).reduce<number>((subSum, subVal) => {
+              if (Array.isArray(subVal)) return subSum + subVal.length;
+              return subSum + 1;
+            }, 0);
+          }
           return sum;
         }, 0)
       : null;

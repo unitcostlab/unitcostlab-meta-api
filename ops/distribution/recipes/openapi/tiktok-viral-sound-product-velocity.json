@@ -1,0 +1,410 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "TikTok Viral Hashtag & Product Inflection Velocity Tracker | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when checking whether a TikTok product hashtag is accelerating into mainstream search demand or already plateauing. Requires hashtag and product_keyword (optional country, time_window, creator_handle, creator_user_id). Fuses TikTok hashtag posts, trending-board rank, Google Trends spillover and creator milestones into a velocity verdict. $0.40/call ($0 on errors). Not for single-creator fake-follower CPM audits or China 1688 factory cost sourcing.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/tiktok-viral-sound-product-velocity": {
+      "post": {
+        "operationId": "track_tiktok_viral_product_velocity",
+        "summary": "TikTok Viral Hashtag & Product Inflection Velocity Tracker",
+        "description": "Use when checking whether a TikTok product hashtag is accelerating into mainstream search demand or already plateauing. Requires hashtag and product_keyword (optional country, time_window, creator_handle, creator_user_id). Fuses TikTok hashtag posts, trending-board rank, Google Trends spillover and creator milestones into a velocity verdict. $0.40/call ($0 on errors). Not for single-creator fake-follower CPM audits or China 1688 factory cost sourcing.",
+        "tags": [
+          "recipes",
+          "pro",
+          "tiktok",
+          "hashtag",
+          "viral",
+          "google-trends",
+          "tikhub"
+        ],
+        "x-unitcostlab-recipe-id": "R34",
+        "x-unitcostlab-credits": 40,
+        "x-unitcostlab-price-usd": 0.4,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.08,
+        "x-unitcostlab-monid-ingredients": [
+          "tiktok_hashtag_posts",
+          "tiktok_trending_hashtags",
+          "google_trends_interest",
+          "tiktok_shop_creator",
+          "tikhub_creator_milestones"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "hashtag": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80,
+                    "pattern": "^#?[^\\s#/&?=]+$",
+                    "description": "TikTok product or viral trend hashtag with or without leading # (e.g. \"tiktokmademebuyit\" or \"ledfacemask\")."
+                  },
+                  "product_keyword": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80,
+                    "description": "Matching Google Trends consumer search keyword to measure off-platform spillover (e.g. \"led face mask\")."
+                  },
+                  "country": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$",
+                    "default": "US",
+                    "description": "Two-letter ISO market code for TikTok trending boards and Google Trends (default \"US\")."
+                  },
+                  "time_window": {
+                    "type": "string",
+                    "enum": [
+                      "7d",
+                      "30d",
+                      "90d"
+                    ],
+                    "default": "30d",
+                    "description": "TikTok trending hashtag ranking window: 7d, 30d or 90d (default \"30d\")."
+                  },
+                  "creator_handle": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60,
+                    "description": "Optional lead TikTok Shop creator handle (without @) pushing the trend."
+                  },
+                  "creator_user_id": {
+                    "type": "string",
+                    "pattern": "^\\d{3,25}$",
+                    "description": "Optional numeric TikTok creator user_id to pull historical follower milestones via TikHub."
+                  }
+                },
+                "required": [
+                  "hashtag",
+                  "product_keyword"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "hashtag": "ledfacemask",
+                "product_keyword": "led face mask",
+                "country": "US",
+                "time_window": "30d"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "INFLECTION_BREAKOUT_NOW",
+                        "GROWING_ORGANIC_MOMENTUM",
+                        "PLATEAU_OR_PEAKED",
+                        "NICHE_LOW_VELOCITY",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "hashtag": {
+                      "type": "string"
+                    },
+                    "product_keyword": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "tiktok_velocity": {
+                      "type": "object",
+                      "properties": {
+                        "hashtag_posts_sampled": {
+                          "type": "integer"
+                        },
+                        "median_post_views": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "median_engagement_rate_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "in_market_trending_board": {
+                          "type": "boolean"
+                        },
+                        "trending_board_rank": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "trending_board_total_sampled": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "hashtag_posts_sampled",
+                        "median_post_views",
+                        "median_engagement_rate_pct",
+                        "in_market_trending_board",
+                        "trending_board_rank",
+                        "trending_board_total_sampled"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "spillover_and_creator": {
+                      "type": "object",
+                      "properties": {
+                        "google_trends_latest": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "google_trends_avg": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "google_trends_acceleration": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "creator_shop_units_sold": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "creator_milestones_count": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "google_trends_latest",
+                        "google_trends_avg",
+                        "google_trends_acceleration",
+                        "creator_shop_units_sold",
+                        "creator_milestones_count"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "hashtag",
+                    "product_keyword",
+                    "summary",
+                    "tiktok_velocity",
+                    "spillover_and_creator",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

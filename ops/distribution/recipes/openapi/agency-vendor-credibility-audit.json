@@ -1,0 +1,408 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "B2B Agency & Outsourcing Vendor Credibility Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before signing a dev-shop or marketing agency retainer to cross-check Clutch vs Trustpilot and domain age. Requires clutch_slug and domain (optional linkedin_url, quoted_hourly_rate_usd). Fuses Clutch reviews, Trustpilot summary, Ahrefs DR and RDAP age into divergence flags and a vendor verdict. $0.50/call ($0 on errors). Not for SaaS renewals, factory audits, or contract law.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/agency-vendor-credibility-audit": {
+      "post": {
+        "operationId": "audit_b2b_agency_credibility",
+        "summary": "B2B Agency & Outsourcing Vendor Credibility Audit",
+        "description": "Use before signing a dev-shop or marketing agency retainer to cross-check Clutch vs Trustpilot and domain age. Requires clutch_slug and domain (optional linkedin_url, quoted_hourly_rate_usd). Fuses Clutch reviews, Trustpilot summary, Ahrefs DR and RDAP age into divergence flags and a vendor verdict. $0.50/call ($0 on errors). Not for SaaS renewals, factory audits, or contract law.",
+        "tags": [
+          "recipes",
+          "pro",
+          "procurement",
+          "clutch",
+          "trustpilot",
+          "ahrefs"
+        ],
+        "x-unitcostlab-recipe-id": "R26",
+        "x-unitcostlab-credits": 50,
+        "x-unitcostlab-price-usd": 0.5,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.11,
+        "x-unitcostlab-monid-ingredients": [
+          "clutch_company_profile",
+          "clutch_company_reviews",
+          "trustpilot_review_summary",
+          "linkedin_company",
+          "ahrefs_domain_rating",
+          "google_search"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "clutch_slug": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100,
+                    "description": "Clutch agency profile slug (e.g. \"simform\", \"bairesdev\", \"thoughtbot\")."
+                  },
+                  "domain": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$",
+                    "description": "Agency primary website domain for Trustpilot, Ahrefs DR and RDAP registration-age checks (e.g. \"simform.com\")."
+                  },
+                  "linkedin_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Optional LinkedIn company URL to cross-check claimed headcount vs verified staff count."
+                  },
+                  "quoted_hourly_rate_usd": {
+                    "type": "number",
+                    "minimum": 10,
+                    "maximum": 1500,
+                    "description": "Optional hourly rate quoted in the vendor proposal to test against Clutch published rate bands."
+                  }
+                },
+                "required": [
+                  "clutch_slug",
+                  "domain"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "clutch_slug": "simform",
+                "domain": "simform.com",
+                "quoted_hourly_rate_usd": 85
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "VERIFIED_CREDIBLE_AGENCY",
+                        "MIXED_VERIFY_REFERENCES",
+                        "REVIEW_OR_SIZE_DISCREPANCY",
+                        "HIGH_VENDOR_RISK",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "agency": {
+                      "type": "string"
+                    },
+                    "domain": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "clutch_signals": {
+                      "type": "object",
+                      "properties": {
+                        "rating": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "reviews_sampled": {
+                          "type": "integer"
+                        },
+                        "hourly_rate_band": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "min_project_size": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "claimed_employees": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "founded_year": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "rating",
+                        "reviews_sampled",
+                        "hourly_rate_band",
+                        "min_project_size",
+                        "claimed_employees",
+                        "founded_year"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "independent_corroboration": {
+                      "type": "object",
+                      "properties": {
+                        "trustpilot_rating": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "trustpilot_review_count": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "rating_gap_clutch_minus_tp": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "ahrefs_domain_rating": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "linkedin_headcount": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "domain_age_years": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "trustpilot_rating",
+                        "trustpilot_review_count",
+                        "rating_gap_clutch_minus_tp",
+                        "ahrefs_domain_rating",
+                        "linkedin_headcount",
+                        "domain_age_years"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "agency",
+                    "domain",
+                    "summary",
+                    "clutch_signals",
+                    "independent_corroboration",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}
