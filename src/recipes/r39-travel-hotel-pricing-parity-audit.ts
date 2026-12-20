@@ -58,17 +58,46 @@ const outputSchema = z.object({
   meta: RecipeMetaSchema,
 });
 
-function extractNightlyUsd(payload: unknown, nights: number): number[] {
+type RefundPolicyBucket = 'refundable' | 'non_refundable' | 'unknown';
+
+interface PricedRateSample {
+  price: number;
+  policy: RefundPolicyBucket;
+}
+
+const NON_REFUNDABLE_RE = /\b(non[- ]?refundable|no[- ]?refund|no free cancellation|strict cancellation)\b/i;
+const REFUNDABLE_RE = /\b(free cancellation|fully refundable|refundable|flexible cancellation)\b/i;
+
+function classifyRefundPolicy(obj: Record<string, unknown> | null): RefundPolicyBucket {
+  if (!obj) return 'unknown';
+  if (obj.non_refundable === true || obj.nonRefundable === true || obj.refundable === false || obj.is_refundable === false || obj.free_cancellation === false || obj.freeCancellation === false) {
+    return 'non_refundable';
+  }
+  if (obj.free_cancellation === true || obj.freeCancellation === true || obj.refundable === true || obj.is_refundable === true) {
+    return 'refundable';
+  }
+  const policyText = [
+    pickString(obj, ['cancellation_policy', 'cancellationPolicy', 'rate_type', 'rateType', 'cancellation', 'policy', 'title', 'name', 'hotel_name', 'description']) ?? '',
+    asArray(obj.tags).map(String).join(' '),
+    asArray(obj.badges).map(String).join(' '),
+  ].join(' ');
+  if (NON_REFUNDABLE_RE.test(policyText)) return 'non_refundable';
+  if (REFUNDABLE_RE.test(policyText)) return 'refundable';
+  return 'unknown';
+}
+
+function extractNightlySamples(payload: unknown, nights: number): PricedRateSample[] {
   const rec = asRecord(payload);
   const rows = asArray(
     rec?.properties ?? rec?.hotels ?? rec?.results ?? rec?.listings ?? rec?.items ?? rec?.data ?? payload,
   );
-  const out: number[] = [];
+  const out: PricedRateSample[] = [];
   for (const row of rows) {
     const obj = asRecord(row);
     const rateNight = asRecord(obj?.rate_per_night);
     const totalRate = asRecord(obj?.total_rate);
     const priceObj = asRecord(obj?.price);
+    const policy = classifyRefundPolicy(obj);
     const nightly = parseAnyNumber(
       rateNight?.extracted_lowest ??
         rateNight?.lowest ??
@@ -78,7 +107,7 @@ function extractNightlyUsd(payload: unknown, nights: number): number[] {
         priceObj?.rate,
     );
     if (nightly !== null && nightly > 15 && nightly < 10_000) {
-      out.push(round2(nightly));
+      out.push({ price: round2(nightly), policy });
       continue;
     }
     const total = parseAnyNumber(
@@ -86,7 +115,7 @@ function extractNightlyUsd(payload: unknown, nights: number): number[] {
     );
     if (total !== null && total > 15 && total < 50_000) {
       const normalized = total > 800 && nights > 1 ? total / nights : total;
-      out.push(round2(normalized));
+      out.push({ price: round2(normalized), policy });
     }
   }
   return out;
@@ -192,25 +221,82 @@ export const r39 = defineRecipe({
     }
     assertMultiSourceQuorum(scope, 2, 'R39 travel-hotel-pricing-parity-audit');
 
-    const ghPrices = extractNightlyUsd(ghRes?.value, nights);
-    const bkPrices = extractNightlyUsd(bkRes?.value, nights);
-    const abPrices = extractNightlyUsd(abRes?.value, nights);
+    const ghSamples = extractNightlySamples(ghRes?.value, nights);
+    const bkSamples = extractNightlySamples(bkRes?.value, nights);
+    const abSamples = extractNightlySamples(abRes?.value, nights);
+
+    const ghPrices = ghSamples.map((s) => s.price);
+    const bkPrices = bkSamples.map((s) => s.price);
+    const abPrices = abSamples.map((s) => s.price);
 
     const ghMed = medianPrice(ghPrices);
     const bkMed = medianPrice(bkPrices);
     const abMed = medianPrice(abPrices);
 
-    const medians: Array<{ ch: 'google_hotels' | 'booking' | 'airbnb'; val: number }> = [
-      ...(ghMed !== null ? [{ ch: 'google_hotels' as const, val: ghMed }] : []),
-      ...(bkMed !== null ? [{ ch: 'booking' as const, val: bkMed }] : []),
-      ...(abMed !== null ? [{ ch: 'airbnb' as const, val: abMed }] : []),
-    ].sort((a, b) => a.val - b.val);
+    const allSamples = [...ghSamples, ...bkSamples, ...abSamples];
+    const hasExplicitPolicy = allSamples.some((s) => s.policy !== 'unknown');
 
-    const cheapest = medians[0] ?? null;
-    const priciest = medians[medians.length - 1] ?? null;
-    const spreadPct = cheapest && priciest && medians.length >= 2 && cheapest.val > 0
-      ? round2(((priciest.val - cheapest.val) / cheapest.val) * 100)
-      : null;
+    type ChannelId = 'google_hotels' | 'booking' | 'airbnb';
+    const byChannel: Array<{ ch: ChannelId; samples: PricedRateSample[]; overallMed: number | null }> = [
+      { ch: 'google_hotels', samples: ghSamples, overallMed: ghMed },
+      { ch: 'booking', samples: bkSamples, overallMed: bkMed },
+      { ch: 'airbnb', samples: abSamples, overallMed: abMed },
+    ];
+
+    const buildPolicyCohort = (bucket: 'refundable' | 'non_refundable') =>
+      byChannel
+        .map(({ ch, samples }) => ({
+          ch,
+          val: medianPrice(samples.filter((s) => s.policy === bucket).map((s) => s.price)),
+        }))
+        .filter((entry): entry is { ch: ChannelId; val: number } => entry.val !== null)
+        .sort((a, b) => a.val - b.val);
+
+    const overallMedians = byChannel
+      .filter((entry): entry is { ch: ChannelId; samples: PricedRateSample[]; overallMed: number } => entry.overallMed !== null)
+      .map((entry) => ({ ch: entry.ch, val: entry.overallMed }))
+      .sort((a, b) => a.val - b.val);
+
+    let cheapest: { ch: ChannelId; val: number } | null = null;
+    let spreadPct: number | null = null;
+    let policyMismatchBlocked = false;
+    let comparedPolicyNote: string | null = null;
+
+    if (hasExplicitPolicy) {
+      const refCohort = buildPolicyCohort('refundable');
+      const nonRefCohort = buildPolicyCohort('non_refundable');
+      const cohortResults: Array<{ label: string; cohort: Array<{ ch: ChannelId; val: number }>; spread: number }> = [];
+      for (const [label, cohort] of [
+        ['refundable', refCohort],
+        ['non-refundable', nonRefCohort],
+      ] as const) {
+        if (cohort.length >= 2 && cohort[0]!.val > 0) {
+          const low = cohort[0]!;
+          const high = cohort[cohort.length - 1]!;
+          cohortResults.push({
+            label,
+            cohort,
+            spread: round2(((high.val - low.val) / low.val) * 100),
+          });
+        }
+      }
+      if (cohortResults.length === 0) {
+        policyMismatchBlocked = true;
+      } else {
+        cohortResults.sort((a, b) => b.spread - a.spread);
+        const primary = cohortResults[0]!;
+        cheapest = primary.cohort[0]!;
+        spreadPct = primary.spread;
+        comparedPolicyNote = cohortResults
+          .map((c) => `${c.label} spread ${c.spread}% (cheapest ${c.cohort[0]!.ch})`)
+          .join('; ');
+      }
+    } else if (overallMedians.length >= 2) {
+      const low = overallMedians[0]!;
+      const high = overallMedians[overallMedians.length - 1]!;
+      cheapest = low;
+      spreadPct = low.val > 0 ? round2(((high.val - low.val) / low.val) * 100) : null;
+    }
 
     const mapsRec = asRecord(mapsRes?.value);
     const revRows = asArray(mapsRec?.reviews ?? mapsRec?.results ?? mapsRec?.items ?? mapsRes?.value)
@@ -223,16 +309,25 @@ export const r39 = defineRecipe({
     const complaintRate = revRows.length > 0 ? round2((complaintHits / revRows.length) * 100) : 0;
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'BALANCED_OTA_PARITY';
-    if (medians.length === 0) {
-      verdict = 'LIMITED_EVIDENCE';
-    } else if (complaintRate >= 25 && complaintHits >= 2) {
+    if (complaintRate >= 25 && complaintHits >= 2) {
       verdict = 'HIDDEN_FEE_OR_COMPLAINT_RISK';
+    } else if (overallMedians.length < 2 || policyMismatchBlocked) {
+      verdict = 'LIMITED_EVIDENCE';
     } else if (spreadPct !== null && spreadPct >= 18) {
       verdict = 'STRONG_ARBITRAGE_OR_PARITY_GAP';
     }
 
     const limitations: string[] = [];
-    if (medians.length < 2) limitations.push('Fewer than 2 OTAs returned priced inventory for these dates.');
+    if (overallMedians.length < 2) {
+      limitations.push('Fewer than 2 OTAs returned priced inventory for these dates; cross-OTA parity cannot be certified from a single channel.');
+    }
+    if (policyMismatchBlocked) {
+      limitations.push('Refundable and non-refundable rates were kept strictly separate; fewer than 2 channels shared the same cancellation policy for like-for-like comparison.');
+    } else if (comparedPolicyNote) {
+      limitations.push(`Refundable and non-refundable rates were compared separately (${comparedPolicyNote}).`);
+    } else {
+      limitations.push('Upstream OTA feeds did not disclose cancellation/refundability tags; confirm refundable vs non-refundable parity before booking.');
+    }
     if (!input.google_maps_place_id) limitations.push('No google_maps_place_id provided; guest review hidden-fee scan skipped.');
     limitations.push('Displayed nightly rates may exclude local occupancy taxes, cleaning fees or resort fees added at checkout.');
 

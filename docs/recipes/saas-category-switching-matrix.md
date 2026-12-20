@@ -24,6 +24,7 @@ Use when building a SaaS competitor switching matrix comparing G2 alternatives, 
 | `g2_slug` | string | no | Optional exact G2 product slug (e.g. "hubspot-sales-hub") to skip catalog lookup. |
 | `capterra_product_id` | string | no | Optional numeric Capterra product ID to pull verified buyer reviews directly. |
 | `capterra_slug` | string | no | Optional Capterra URL slug matching capterra_product_id (e.g. "HubSpot-CRM"). |
+| `data_portability_blocked` | boolean | no | Optional flag indicating critical incumbent data cannot be exported/migrated; withdraws switching recommendation when true. |
 
 ## Monid Ingredients
 

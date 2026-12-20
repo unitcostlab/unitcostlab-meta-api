@@ -170,12 +170,16 @@ export const r34 = defineRecipe({
     const boardRows = asArray(boardRec?.results ?? boardRec?.hashtags ?? boardRec?.data ?? boardRes?.value)
       .map((r) => asRecord(r))
       .filter((r): r is Record<string, unknown> => Boolean(r));
-    const normalizedTag = cleanTag.toLowerCase();
+    const normalizedTag = cleanTag.toLowerCase().replace(/[^a-z0-9\p{L}\p{N}]+/gu, '');
     const boardHit = boardRows.find((r) => {
-      const name = pickString(r, ['hashtag_name', 'name', 'hashtag'])?.replace(/^#/, '').toLowerCase() ?? '';
-      return name === normalizedTag || name.includes(normalizedTag) || normalizedTag.includes(name);
+      const rawName = pickString(r, ['hashtag_name', 'name', 'hashtag'])?.replace(/^#/, '').trim().toLowerCase() ?? '';
+      if (!rawName) return false;
+      const normName = rawName.replace(/[^a-z0-9\p{L}\p{N}]+/gu, '');
+      if (!normName || !normalizedTag) return false;
+      if (normName === normalizedTag) return true;
+      return normName.length >= 4 && normalizedTag.length >= 4 && (normName.includes(normalizedTag) || normalizedTag.includes(normName));
     });
-    const boardRank = parseAnyNumber(boardHit?.rank);
+    const boardRank = boardHit ? parseAnyNumber(boardHit.rank) : null;
 
     const trendRec = asRecord(trendsRes?.value);
     const trendRows = asArray(trendRec?.results ?? trendRec?.data ?? trendRec?.timeline ?? trendsRes?.value)
@@ -197,7 +201,7 @@ export const r34 = defineRecipe({
     const milestones = asArray(mileRec?.milestones);
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'GROWING_ORGANIC_MOMENTUM';
-    if (items.length === 0 && boardRows.length === 0 && tVals.length === 0) {
+    if (items.length === 0 && !boardHit && tVals.length === 0) {
       verdict = 'LIMITED_EVIDENCE';
     } else if (
       (boardHit !== undefined || (medianViews ?? 0) >= 50_000) &&
@@ -212,13 +216,18 @@ export const r34 = defineRecipe({
     }
 
     const limitations: string[] = [];
+    if (shopUnits === null) {
+      limitations.push(
+        'No TikTok Shop unit-sales or order data observed; reporting content and search trend velocity only (commercial conversion unverified).',
+      );
+    }
     if (!postsRes) limitations.push('TikTok hashtag post sample unavailable.');
     if (!boardRes) limitations.push('TikTok market trending hashtag board unavailable.');
     if (!trendsRes) limitations.push('Google Trends spillover series unavailable.');
     limitations.push('Viral spikes can revert rapidly; verify landed unit economics before committing MOQ.');
 
     const summary = truncateStr(
-      `TikTok viral tracker (#${cleanTag} / "${input.product_keyword}"): ${verdict}. Posts=${items.length}${medianViews !== null ? `, median views=${Math.round(medianViews)}` : ''}${boardHit ? `, trending rank=#${boardRank ?? '?'}` : ''}${accel !== null ? `, Google Trends accel=${accel}x` : ''}.`,
+      `TikTok viral tracker (#${cleanTag} / "${input.product_keyword}"): ${verdict}${shopUnits === null ? ' (content trend only; no sales volume verified)' : ''}. Posts=${items.length}${medianViews !== null ? `, median views=${Math.round(medianViews)}` : ''}${boardHit ? `, trending rank=#${boardRank ?? '?'}` : ''}${accel !== null ? `, Google Trends accel=${accel}x` : ''}.`,
       360,
     );
 

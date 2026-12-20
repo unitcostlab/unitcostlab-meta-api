@@ -16,7 +16,10 @@ const CAP_USD = 0.09;
 const MAX_PAYLOAD_BYTES = 4096;
 
 const SPONSOR_CUE_RE = /\b(sponsored by|sponsor of today|today'?s video is sponsored|use code|promo code|link in the description|discount code|check out .{1,35} at)\b/gi;
-const BUYER_INTENT_RE = /\b(bought|ordered|use code|promo code|worth it|switched to|pricing|discount|link)\b/i;
+const BUYER_INTENT_RE =
+  /\b(bought|just ordered|ordered (?:one|this|it|mine)|purchas(?:ed|ing)|use code|promo code|worth (?:it|buying)|switched to|where (?:to|can i) buy|discount code|pricing|buy link|affiliate link)\b/i;
+const NEGATIVE_LINK_OR_NONBUY_RE =
+  /\b(broken link|dead link|bad link|wrong link|spam link|link (?:is )?(?:broken|dead|down|not working|doesn'?t work|404)|not worth it|wouldn'?t buy|don'?t buy|do not buy|never buy)\b/i;
 const FATIGUE_RE = /\b(skip sponsor|sponsorblock|another ad|tired of .{0,20} ads|too many sponsors|sellout|shill|scam)\b/i;
 
 const inputSchema = z.strictObject({
@@ -181,8 +184,9 @@ export const r32 = defineRecipe({
     assertMultiSourceQuorum(scope, 2, 'R32 youtube-sponsored-ad-saturation');
 
     const transcriptText = txRes ? collectTranscriptText(txRes.value) : '';
+    const hasTranscript = transcriptText.trim().length > 0;
     const sponsorMatches: string[] = [];
-    if (transcriptText) {
+    if (hasTranscript) {
       let m: RegExpExecArray | null;
       const re = new RegExp(SPONSOR_CUE_RE.source, 'gi');
       while ((m = re.exec(transcriptText)) !== null && sponsorMatches.length < 4) {
@@ -193,14 +197,14 @@ export const r32 = defineRecipe({
     }
 
     const brandLower = input.brand_name?.toLowerCase() ?? '';
-    const brandInTranscript = Boolean(brandLower && transcriptText.toLowerCase().includes(brandLower));
+    const brandInTranscript = Boolean(brandLower && hasTranscript && transcriptText.toLowerCase().includes(brandLower));
 
     const commentSet = new Set<string>([
       ...collectCommentTexts(scCommentsRes?.value),
       ...collectCommentTexts(dfsCommentsRes?.value),
     ]);
     const comments = [...commentSet];
-    const buyerIntentCount = comments.filter((c) => BUYER_INTENT_RE.test(c)).length;
+    const buyerIntentCount = comments.filter((c) => BUYER_INTENT_RE.test(c) && !NEGATIVE_LINK_OR_NONBUY_RE.test(c)).length;
     const fatigueCount = comments.filter((c) => FATIGUE_RE.test(c)).length;
     const brandCommentMentions = brandLower
       ? comments.filter((c) => c.toLowerCase().includes(brandLower)).length
@@ -209,10 +213,13 @@ export const r32 = defineRecipe({
     const fatigueRate = comments.length > 0 ? round2((fatigueCount / comments.length) * 100) : 0;
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'MODERATE_SATURATION';
-    if (!txRes && comments.length === 0) {
+    if (!hasTranscript && comments.length === 0) {
       verdict = 'LIMITED_EVIDENCE';
     } else if (fatigueRate >= 12 || (sponsorMatches.length >= 3 && fatigueCount >= 2)) {
       verdict = 'HIGH_AD_FATIGUE';
+    } else if (!hasTranscript) {
+      // Missing/unreadable transcript cannot be treated as zero sponsorships.
+      verdict = 'LIMITED_EVIDENCE';
     } else if (sponsorMatches.length === 0 && intentRate >= 15) {
       verdict = 'GREENFIELD_HIGH_INTENT';
     } else if (intentRate >= 15 && fatigueRate < 8) {
@@ -220,7 +227,11 @@ export const r32 = defineRecipe({
     }
 
     const limitations: string[] = [];
-    if (!txRes) limitations.push('Video transcript unavailable or captions disabled; sponsor-read scan incomplete.');
+    if (!hasTranscript) {
+      limitations.push(
+        'Video transcript unavailable or empty; sponsorship saturation is unknown (sponsor_read_hits=0 does not prove zero sponsorships).',
+      );
+    }
     if (comments.length === 0) limitations.push('No live viewer comments returned for the inspected video.');
     limitations.push('Transcript and comment signals reflect the primary target video; audit 3+ channels before scaling spend.');
 

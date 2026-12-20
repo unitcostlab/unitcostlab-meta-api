@@ -121,6 +121,25 @@ function change(rows: unknown, key: 'visits' | 'employee_count', now: number, cu
   return { latest, percent: round2((current - prior) * 100 / prior) };
 }
 
+const SUNSET_NOTICE_RE =
+  /\b(?:end[\s-]*of[\s-]*life|end[\s-]*of[\s-]*support|service\s+sunset|product\s+sunset|sunsetting|officially\s+deprecated|will\s+be\s+discontinued|being\s+discontinued|permanently\s+shutting\s+down|shutting\s+down\s+(?:this\s+)?(?:service|product|platform)|sunset\s+date)\b/i;
+
+const MATERIAL_DECLINE_PCT = -5;
+const RECENT_HISTORY_MONTHS = 12;
+
+function utcMonthIndex(ms: number) {
+  const d = new Date(ms);
+  return d.getUTCFullYear() * 12 + d.getUTCMonth();
+}
+
+function stripNonVisibleHtml(html: string) {
+  return html
+    .slice(0, 128 * 1024)
+    .replace(/<(script|style|noscript|template)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ');
+}
+
 function traffic(raw: unknown, domain: string, now: number) {
   const obj = record(raw);
   const visits = count(obj?.monthlyVisits);
@@ -128,8 +147,13 @@ function traffic(raw: unknown, domain: string, now: number) {
   const snapshot = month(obj.snapshotUtc, now);
   const delta = obj.snapshotUtc != null && !snapshot ? null : change(obj.visitsHistory, 'visits', now, visits, snapshot);
   const m = snapshot ?? delta?.latest;
-  return { monthly_visits: visits, month: m ? new Date(Date.UTC(Math.floor(m / 12), m % 12)).toISOString().slice(0, 7) : null,
-    change_pct: delta?.percent ?? null };
+  const recentChange = delta !== null && utcMonthIndex(now) - delta.latest <= RECENT_HISTORY_MONTHS;
+  return {
+    monthly_visits: visits,
+    month: m ? new Date(Date.UTC(Math.floor(m / 12), m % 12)).toISOString().slice(0, 7) : null,
+    change_pct: delta?.percent ?? null,
+    change_recent: recentChange,
+  };
 }
 
 function verifiedCompany(raw: unknown, domain: string) {
@@ -156,8 +180,14 @@ function team(profile: ReturnType<typeof verifiedCompany>, jobs: unknown, domain
     if ((typeof id === 'string' && /^[\w-]{1,80}$/.test(id)) || (typeof id === 'number' && Number.isSafeInteger(id) && id > 0))
       ids.add(String(id));
   }
-  return { employees, change_pct: change(company.employee_history, 'employee_count', now, employees)?.percent ?? null,
-    linkedin_job_sample: ids.size || null };
+  const headcountDelta = change(company.employee_history, 'employee_count', now, employees);
+  const recentChange = headcountDelta !== null && utcMonthIndex(now) - headcountDelta.latest <= RECENT_HISTORY_MONTHS;
+  return {
+    employees,
+    change_pct: headcountDelta?.percent ?? null,
+    change_recent: recentChange,
+    linkedin_job_sample: ids.size || null,
+  };
 }
 
 function discussion(raw: unknown, domain: string, now: number) {
@@ -187,15 +217,22 @@ async function statusPage(fetcher: typeof safePublicFetch, domain: string, scope
     const res = await fetcher(target, { timeoutMs: 3500, maxBytes: 32 * 1024, maxRedirects: 0 });
     if (!res.ok || res.truncated || res.finalUrl !== target) throw Error('Status unavailable');
     const value = record(JSON.parse(res.bodyText));
-    const indicator = pickString(asRecord(value?.status), ['indicator']);
+    const statusObj = asRecord(value?.status);
+    const indicator = pickString(statusObj, ['indicator']);
+    const description = pickString(statusObj, ['description']) ?? '';
+    const incidentsText = asArray(value?.incidents)
+      .slice(0, 8)
+      .map(i => pickString(asRecord(i), ['name', 'title', 'body']) ?? '')
+      .join(' ');
     const site = pickString(asRecord(value?.page), ['url']);
     if (!indicator || !['none', 'minor', 'major', 'critical', 'maintenance'].includes(indicator) ||
         (site && normalizePublicDomain(site) !== 'status.' + domain)) throw Error('Unconfirmed status');
+    const sunsetNotice = SUNSET_NOTICE_RE.test(`${description} ${incidentsText}`);
     scope.recordSource({ ...source, status: 'OK', fetched_at: new Date().toISOString() });
-    return indicator;
+    return { indicator, sunsetNotice };
   } catch {
     scope.recordSource({ ...source, status: 'UNAVAILABLE' });
-    return null;
+    return { indicator: null, sunsetNotice: false };
   }
 }
 
@@ -235,6 +272,7 @@ async function pricing(runtime: AppRuntime, domain: string, scope: RecipeCallSco
   const sameSite = (url: URL) => url.protocol === 'https:' && !url.username && !url.password && !url.port &&
     (url.hostname === domain || url.hostname === 'www.' + domain);
   let html = '';
+  let sunsetNotice = false;
   let plans: z.output<typeof outputSchema>['public_pricing'] = [];
   try {
     const res = await (runtime.recipePublicFetcher ?? safePublicFetch)('https://' + domain + '/pricing', {
@@ -244,6 +282,8 @@ async function pricing(runtime: AppRuntime, domain: string, scope: RecipeCallSco
     if (!res.ok || res.truncated || !sameSite(new URL(res.finalUrl))) throw Error('Pricing unavailable');
     const isHtml = /html/i.test(res.contentType);
     if (isHtml) html = res.bodyText;
+    const visibleText = isHtml ? stripNonVisibleHtml(res.bodyText) : res.bodyText.slice(0, 128 * 1024);
+    sunsetNotice = SUNSET_NOTICE_RE.test(visibleText);
     plans = extractPlansFromPageText(res.bodyText, isHtml)
       .filter(p => !p.capture_warning && (p.monthly_price_usd !== null || p.annual_price_usd !== null))
       .slice(0, 3).map(p => ({ plan: p.name, unit: p.billing_unit, monthly_usd: p.monthly_price_usd, annual_usd: p.annual_price_usd }));
@@ -251,7 +291,7 @@ async function pricing(runtime: AppRuntime, domain: string, scope: RecipeCallSco
   } catch {
     scope.recordSource({ ...source, status: 'UNAVAILABLE' });
   }
-  return { plans, script: await osv(runtime, html, scope) };
+  return { plans, script: await osv(runtime, html, scope), sunsetNotice };
 }
 
 export const r07 = defineRecipe({
@@ -293,20 +333,40 @@ export const r07 = defineRecipe({
     const matched = rating(profile?.value, domain, slug, linkedin?.name);
     if (!matched) throw new RecipeUpstreamError('No live G2 rating matched this vendor and product. Zero credits charged.');
     const { domainMatched, ...g2 } = matched;
-    const [page, status] = await Promise.all([
+    const [page, statusResult] = await Promise.all([
       pricing(runtime, domain, scope), statusPage(runtime.recipePublicFetcher ?? safePublicFetch, domain, scope),
     ]);
-    const web = traffic(visits?.value, domain, now);
-    const staff = team(linkedin, jobs?.value, domain, now);
+    const status = statusResult.indicator;
+    const sunsetDetected = statusResult.sunsetNotice || page.sunsetNotice;
+    const webRaw = traffic(visits?.value, domain, now);
+    const staffRaw = team(linkedin, jobs?.value, domain, now);
+    const web = webRaw ? { monthly_visits: webRaw.monthly_visits, month: webRaw.month, change_pct: webRaw.change_pct } : null;
+    const staff = staffRaw
+      ? { employees: staffRaw.employees, change_pct: staffRaw.change_pct, linkedin_job_sample: staffRaw.linkedin_job_sample }
+      : null;
     const reddit = discussion(posts?.value, domain, now);
-    if (!domainMatched && !staff && !web && !page.plans.length && !status)
+    if (!domainMatched && !staff && !web && !page.plans.length && !status && !sunsetDetected)
       throw new RecipeUpstreamError('No live vendor domain evidence corroborated the G2 product. Zero credits charged.');
     const limitations = ['Public signals cannot measure customer churn, private prices or SLA compliance.'];
     if (!web) limitations.push('No matched Similarweb traffic.');
     else if (web.change_pct === null) limitations.push('No comparable monthly traffic history.');
+    else if (web.change_pct < 0 && (!webRaw?.change_recent || web.change_pct > MATERIAL_DECLINE_PCT)) {
+      limitations.push(
+        !webRaw?.change_recent
+          ? `Traffic change (${web.change_pct}% in ${web.month ?? 'prior period'}) is >12 months old and ignored for renewal risk escalation.`
+          : `Sub-material monthly traffic movement (${web.change_pct}%) does not trigger major renewal risk (requires <= ${MATERIAL_DECLINE_PCT}%).`,
+      );
+    }
     if (!staff) limitations.push('LinkedIn vendor unverified. Staff and jobs excluded.');
     else {
       if (staff.change_pct === null) limitations.push('No verified monthly headcount history.');
+      else if (staff.change_pct < 0 && (!staffRaw?.change_recent || staff.change_pct > MATERIAL_DECLINE_PCT)) {
+        limitations.push(
+          !staffRaw?.change_recent
+            ? `Headcount change (${staff.change_pct}%) is >12 months old and ignored for renewal risk escalation.`
+            : `Sub-material headcount movement (${staff.change_pct}%) does not trigger major renewal risk.`,
+        );
+      }
       limitations.push(staff.linkedin_job_sample ? 'LinkedIn jobs cover one keyword page.' : 'No matched LinkedIn posting IDs.');
     }
     if (!reddit) limitations.push('No recent domain-matched Reddit posts.');
@@ -314,11 +374,16 @@ export const r07 = defineRecipe({
     if (!status) limitations.push('Vendor status unavailable.');
     limitations.push(page.script ? 'OSV covers one pricing-page script only.' : 'No checked pricing-page npm release.');
     const terms: string[] = [];
+    if (sunsetDetected) {
+      terms.push('Official vendor sunset or end-of-life notice detected; escalate immediately and negotiate migration/exit rights.');
+    }
     if (status && ['major', 'critical'].includes(status)) terms.push('Request incident history and SLA credits before signing.');
     if (page.script?.advisories) terms.push('Request remediation evidence for the pricing-page dependency.');
     if (g2.reviews >= 10 && g2.rating_5 < 3.5) terms.push('Request customer references and an early exit clause for low G2 ratings.');
     if (reddit?.switching_mentions) terms.push('Check switching discussions and negotiate export rights.');
-    if ((web?.change_pct ?? 0) < 0 || (staff?.change_pct ?? 0) < 0)
+    const hasMaterialRecentTrafficDrop = Boolean(webRaw?.change_recent && (webRaw.change_pct ?? 0) <= MATERIAL_DECLINE_PCT);
+    const hasMaterialRecentStaffDrop = Boolean(staffRaw?.change_recent && (staffRaw.change_pct ?? 0) <= MATERIAL_DECLINE_PCT);
+    if (hasMaterialRecentTrafficDrop || hasMaterialRecentStaffDrop)
       terms.push('Check the monthly decline with the vendor and request shorter terms.');
     const review = terms.length > 0;
     if (page.plans.length) terms.push('Compare the quote against the public billing unit and request a rate lock.');
@@ -327,10 +392,10 @@ export const r07 = defineRecipe({
       domain, summary: domain + ' G2 ' + g2.rating_5 + '/5 from ' + g2.reviews + ' reviews. ' +
         (terms[0] ?? 'Obtain a current quote and SLA before renewal.'),
       g2, traffic: web, team: staff, reddit, public_pricing: page.plans, status_indicator: status,
-      pricing_page_osv: page.script, renewal_leverage: terms,
+      pricing_page_osv: page.script, renewal_leverage: terms.slice(0, 6),
       data_freshness: { oldest_fetch: scope.receipts.flatMap(r => r.fetched_at ? [r.fetched_at] : []).sort()[0] ?? null,
         window: 'Reddit 30 days. Changes compare adjacent months. Pricing and status are point-in-time.' },
-      limitations, sources: scope.receipts.map(r => r.kind === 'monid' && r.note ? { ...r, note: 'Feed unavailable.' } : r),
+      limitations: limitations.slice(0, 9), sources: scope.receipts.map(r => r.kind === 'monid' && r.note ? { ...r, note: 'Feed unavailable.' } : r),
       meta: { recipe_id: 'R07', schema_version: '1.0', generated_at: new Date().toISOString(),
         latency_ms: Math.max(1, Math.round(performance.now() - started)), upstream_cost_usd: scope.upstreamCostUsd,
         upstream_cost_cap_usd: cap, cache_hits: scope.cacheHits, sources_total: scope.receipts.length,

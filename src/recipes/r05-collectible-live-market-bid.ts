@@ -399,8 +399,31 @@ export const r05CollectibleLiveMarketBid = defineRecipe({
     const askVsSoldPremiumPct =
       activeMedian !== null && p50 !== null && p50 > 0 ? round2(((activeMedian - p50) / p50) * 100) : null;
 
-    // Stage 2: Deterministic buy-side math anchored on clean sold P50
-    const expectedResale = cleanSold.length >= 3 && p50 !== null ? round2(p50) : null;
+    // Stage 2: Deterministic buy-side math anchored on clean sold P50,
+    // strictly capped by live same-grade active replacement inventory so stale sold history never justifies overpaying.
+    const activeReplacementCap =
+      cleanActivePrices.length >= 2 && activeMedian !== null && activeLowest !== null
+        ? round2(Math.min(activeMedian, activeLowest * 1.15))
+        : activeLowest !== null
+          ? round2(activeLowest)
+          : null;
+    const soldAnchored = cleanSold.length >= 3 && p50 !== null ? round2(p50) : null;
+    const activeCapped =
+      soldAnchored !== null && activeReplacementCap !== null && activeReplacementCap < soldAnchored;
+    const expectedResale =
+      soldAnchored !== null ? (activeCapped ? activeReplacementCap : soldAnchored) : null;
+    if (activeCapped && activeReplacementCap !== null && soldAnchored !== null) {
+      coverageGaps.push(
+        `Expected resale capped at $${activeReplacementCap.toFixed(2)} by live same-grade active replacement stock (below historical sold P50 $${soldAnchored.toFixed(2)}).`,
+      );
+    }
+    const datedAgesDays = cleanSold
+      .map((r) => (r.soldDate ? Math.floor((Date.now() - Date.parse(r.soldDate)) / 86_400_000) : null))
+      .filter((d): d is number => d !== null && Number.isFinite(d) && d >= 0);
+    if (datedAgesDays.length > 0 && datedAgesDays.every((d) => d > 365)) {
+      coverageGaps.push('All dated sold comps are >365 days old; treat historical P50 as stale when active supply is lower.');
+    }
+
     const feeFactor = 1 - (input.platform_fee_pct + input.return_loss_pct) / 100;
     const netResaleAfterFees =
       expectedResale !== null ? round2(Math.max(0, expectedResale * feeFactor - input.shipping_usd)) : null;
