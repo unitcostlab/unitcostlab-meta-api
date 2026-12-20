@@ -3,6 +3,7 @@ import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipe
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   pickNumber,
   pickString,
@@ -158,6 +159,7 @@ export const r30 = defineRecipe({
     if (liveOk === 0) {
       throw new RecipeUpstreamError('All live US relocation & cost-of-living Monid sources failed ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R30 us-neighborhood-relocation-cost-index');
 
     const zObj = asRecord(zillow?.value);
     const typicalHome = pickNumber(zObj, ['typicalHomeValue', 'medianHomeValue', 'zhvi']);

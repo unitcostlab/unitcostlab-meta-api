@@ -5,6 +5,7 @@ import { DomainNotFoundError } from '../tools/cn-us-landed-cost/service.js';
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   pickNumber,
   pickString,
@@ -67,8 +68,10 @@ function slugFromDomain(domain: string): string {
 function collectTechStack(raw: unknown): { technologies: string[]; categories: string[] } {
   const techs = new Set<string>();
   const cats = new Set<string>();
-  const root = asRecord(raw);
-  const stackNode = asRecord(root?.technologies ?? root?.data ?? root);
+  const root = Array.isArray(raw) ? asRecord(raw[0]) : asRecord(raw);
+  const firstTask = asRecord(asArray(root?.tasks)[0]);
+  const taskResult = asRecord(asArray(firstTask?.result)[0]) ?? root;
+  const stackNode = asRecord(taskResult?.technologies ?? taskResult?.data ?? taskResult);
 
   const walk = (node: unknown, categoryHint?: string, depth = 0): void => {
     if (depth > 4 || techs.size >= 40) return;
@@ -146,8 +149,8 @@ export const r18 = defineRecipe({
   latencyTarget: '4–14s live multi-source',
   maxPayloadBytes: MAX_PAYLOAD_BYTES,
   tags: ['recipes', 'pro', 'b2b', 'abm', 'technographics', 'funding'],
-  requiredIngredients: ['dataforseo_domain_tech', 'linkedin_company'],
-  optionalIngredients: ['fundable_company', 'ahrefs_domain_rating', 'linkedin_jobs', 'g2_profile', 'similarweb_overview'],
+  requiredIngredients: ['dataforseo_domain_tech', 'linkedin_company', 'similarweb_overview', 'g2_profile'],
+  optionalIngredients: ['fundable_company', 'ahrefs_domain_rating', 'linkedin_jobs'],
   freeSources: ['Deterministic enterprise buying-window & outbound displacement hook engine'],
   description: 'Fuses live DataForSEO tech stack, Fundable funding/valuation, LinkedIn headcount & department hiring, G2 buyer sentiment, Ahrefs DR and Similarweb traffic into a ready-to-pitch B2B account attack brief.',
   inputExample: {
@@ -189,29 +192,30 @@ export const r18 = defineRecipe({
     });
 
     const [techRes, liCompRes, fundRes, drRes, liJobsRes, g2Res, swRes] = await Promise.all([
-      scope.callMonid('dataforseo_domain_tech', { target: cleanDomain }, { required: true, label: 'dataforseo:tech-stack' }),
-      scope.callMonid('linkedin_company', { company: slug }, { required: true, label: 'litescrape:linkedin-company' }),
-      scope.callMonid('fundable_company', { domain: cleanDomain }, { required: false, label: 'fundable:company' }),
-      scope.callMonid('ahrefs_domain_rating', { target: cleanDomain, date: todayIso }, { required: false, label: 'ahrefs:dr' }),
-      scope.callMonid('linkedin_jobs', { q: companyName, page: 1 }, { required: false, label: 'litescrape:linkedin-jobs' }),
-      scope.callMonid('g2_profile', { url: slug }, { required: false, label: 'everyinfra:g2-profile' }),
-      scope.callMonid('similarweb_overview', { domain: cleanDomain }, { required: false, label: 'anyapi:similarweb' }),
+      scope.callMonid('dataforseo_domain_tech', { target: cleanDomain }, { required: true }),
+      scope.callMonid('linkedin_company', { company: slug }, { required: true }),
+      scope.callMonid('fundable_company', { domain: cleanDomain }, { required: false }),
+      scope.callMonid('ahrefs_domain_rating', { target: cleanDomain, date: todayIso }, { required: false }),
+      scope.callMonid('linkedin_jobs', { q: companyName, page: 1 }, { required: false }),
+      scope.callMonid('g2_profile', { url: slug }, { required: true }),
+      scope.callMonid('similarweb_overview', { domain: cleanDomain }, { required: true }),
     ]);
+    assertMultiSourceQuorum(scope, 2, 'R18 b2b-account-attack-brief');
 
     const tech = collectTechStack(techRes?.value);
 
     const liRoot = asRecord(liCompRes?.value);
     const liData = asRecord(liRoot?.company ?? liRoot?.data ?? liRoot);
-    const employees = pickNumber(liData, ['employee_count', 'employees', 'staff_count', 'company_size']);
+    const employees = pickNumber(liData, ['employee_count', 'employeeCount', 'employees', 'staff_count', 'staffCount', 'company_size']);
     const resolvedName = pickString(liData, ['name', 'company_name']) ?? companyName;
 
     const jobs = inferDepartments(liJobsRes?.value);
 
     const fundRoot = asRecord(fundRes?.value);
     const fundData = asRecord(fundRoot?.company ?? fundRoot?.data ?? fundRoot);
-    const totalFunding = pickNumber(fundData, ['total_funding_usd', 'total_funding', 'total_raised', 'funding_total']);
-    const latestRound = pickString(fundData, ['latest_round', 'last_funding_type', 'stage', 'funding_stage']);
-    const valuation = pickNumber(fundData, ['latest_valuation_usd', 'valuation', 'post_money_valuation']);
+    const totalFunding = pickNumber(fundData, ['total_funding_usd', 'totalFundingUsd', 'total_funding', 'total_raised', 'funding_total']);
+    const latestRound = pickString(fundData, ['latest_round', 'latest_stage', 'last_funding_type', 'stage', 'funding_stage']);
+    const valuation = pickNumber(fundData, ['latest_valuation_usd', 'latestValuationUsd', 'valuation', 'post_money_valuation']);
 
     const drRoot = asRecord(drRes?.value);
     const drInner = asRecord(drRoot?.domain_rating ?? drRoot?.data ?? drRoot);
@@ -219,7 +223,7 @@ export const r18 = defineRecipe({
 
     const swRoot = asRecord(swRes?.value);
     const swData = asRecord(swRoot?.data ?? swRoot?.overview ?? swRoot);
-    const monthlyVisits = pickNumber(swData, ['monthly_visits', 'visits', 'total_visits']);
+    const monthlyVisits = pickNumber(swData, ['monthly_visits', 'monthlyVisits', 'visits', 'total_visits', 'totalVisits']);
 
     const g2Root = asRecord(g2Res?.value);
     const g2Data = asRecord(g2Root?.data ?? g2Root?.product ?? g2Root);

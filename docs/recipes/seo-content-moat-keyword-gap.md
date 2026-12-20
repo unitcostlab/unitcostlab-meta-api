@@ -1,6 +1,6 @@
 # R40: AI-Resistant High-Value SEO Keyword Gap Blueprint
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/seo-content-moat-keyword-gap` · MCP `find_ai_resistant_seo_keyword_gaps` · **55 credits (`$0.55`)** · Upstream Cost Cap `$0.1100` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 

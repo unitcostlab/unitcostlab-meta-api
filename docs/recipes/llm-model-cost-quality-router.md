@@ -1,6 +1,6 @@
 # R23: Live LLM Cost-Quality-Latency Pareto Router
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/llm-model-cost-quality-router` · MCP `route_llm_cost_quality_pareto` · **40 credits (`$0.40`)** · Upstream Cost Cap `$0.0850` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -39,6 +39,7 @@ The recipe can use these sources when enabled. A missing required feed returns H
 
 ## Free Official Feeds & Local Engines
 
+- OpenRouter live public model pricing catalog (failover/cross-check)
 - Deterministic 3-objective (quality × $/1M × throughput) Pareto frontier solver
 
 ## Example Request

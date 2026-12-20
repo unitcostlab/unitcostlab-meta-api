@@ -1,0 +1,421 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "China Viral Trend to Global Retail Arbitrage Radar | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when scouting viral Chinese products on Xiaohongshu, Douyin Mall and 1688 for cross-border retail gaps on Walmart and Google Shopping. Requires cn_keyword (Chinese term) and en_keyword (English term). Fuses Xiaohongshu engagement, Douyin 30-day sales, 1688 wholesale quotes and overseas medians into an arbitrage multiple. $0.50/call ($0 on errors). Not for single-listing landed-cost audits or domestic spread checks.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/cn-to-global-product-arbitrage": {
+      "post": {
+        "operationId": "scan_cn_to_global_product_arbitrage",
+        "summary": "China Viral Trend to Global Retail Arbitrage Radar",
+        "description": "Use when scouting viral Chinese products on Xiaohongshu, Douyin Mall and 1688 for cross-border retail gaps on Walmart and Google Shopping. Requires cn_keyword (Chinese term) and en_keyword (English term). Fuses Xiaohongshu engagement, Douyin 30-day sales, 1688 wholesale quotes and overseas medians into an arbitrage multiple. $0.50/call ($0 on errors). Not for single-listing landed-cost audits or domestic spread checks.",
+        "tags": [
+          "recipes",
+          "pro",
+          "cross-border",
+          "xiaohongshu",
+          "douyin",
+          "1688"
+        ],
+        "x-unitcostlab-recipe-id": "R16",
+        "x-unitcostlab-credits": 50,
+        "x-unitcostlab-price-usd": 0.5,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.1,
+        "x-unitcostlab-monid-ingredients": [
+          "xiaohongshu_search",
+          "alibaba1688_search",
+          "amazon_search",
+          "douyin_product_search",
+          "walmart_search",
+          "google_shopping"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cn_keyword": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "description": "Chinese product or trend keyword (e.g. \"磁吸支架\" or \"便携咖啡机\") for Xiaohongshu, Douyin Mall and 1688 search."
+                  },
+                  "en_keyword": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "English global retail equivalent keyword (e.g. \"magnetic phone stand\") for Amazon, Walmart and Google Shopping."
+                  },
+                  "fx_cny_per_usd": {
+                    "type": "number",
+                    "minimum": 4,
+                    "maximum": 12,
+                    "default": 7.2,
+                    "description": "CNY per USD exchange rate used to convert 1688/Douyin factory prices to USD (default 7.2)."
+                  },
+                  "amazon_domain": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 40,
+                    "default": "amazon.com",
+                    "description": "Target Amazon marketplace domain (default \"amazon.com\")."
+                  }
+                },
+                "required": [
+                  "cn_keyword",
+                  "en_keyword"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "cn_keyword": "磁吸手机支架",
+                "en_keyword": "magnetic phone stand desk",
+                "fx_cny_per_usd": 7.2,
+                "amazon_domain": "amazon.com"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "HIGH_ARBITRAGE_OPPORTUNITY",
+                        "MODERATE_ARBITRAGE",
+                        "CROWDED_OR_THIN_MARGIN",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "cn_keyword": {
+                      "type": "string"
+                    },
+                    "en_keyword": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "china_demand_and_supply": {
+                      "type": "object",
+                      "properties": {
+                        "xiaohongshu_notes": {
+                          "type": "integer"
+                        },
+                        "xiaohongshu_total_engagement": {
+                          "type": "integer"
+                        },
+                        "xiaohongshu_commercial_share_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "douyin_products": {
+                          "type": "integer"
+                        },
+                        "douyin_median_cny": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "douyin_total_monthly_sales": {
+                          "type": "integer"
+                        },
+                        "factory_1688_offers": {
+                          "type": "integer"
+                        },
+                        "factory_1688_median_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "factory_1688_min_moq": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "xiaohongshu_notes",
+                        "xiaohongshu_total_engagement",
+                        "xiaohongshu_commercial_share_pct",
+                        "douyin_products",
+                        "douyin_median_cny",
+                        "douyin_total_monthly_sales",
+                        "factory_1688_offers",
+                        "factory_1688_median_usd",
+                        "factory_1688_min_moq"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "global_retail_gap": {
+                      "type": "object",
+                      "properties": {
+                        "amazon_results": {
+                          "type": "integer"
+                        },
+                        "amazon_median_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "amazon_avg_rating": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "walmart_results": {
+                          "type": "integer"
+                        },
+                        "walmart_median_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "google_shopping_median_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "retail_to_factory_multiple": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "est_gross_margin_after_35pct_ops_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "amazon_results",
+                        "amazon_median_usd",
+                        "amazon_avg_rating",
+                        "walmart_results",
+                        "walmart_median_usd",
+                        "google_shopping_median_usd",
+                        "retail_to_factory_multiple",
+                        "est_gross_margin_after_35pct_ops_pct"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "action_notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "cn_keyword",
+                    "en_keyword",
+                    "summary",
+                    "china_demand_and_supply",
+                    "global_retail_gap",
+                    "action_notes",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

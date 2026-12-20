@@ -1,6 +1,6 @@
 ---
 name: unitcostlab-company-live-due-diligence
-description: "Company & Supplier Live Multi-Source Due Diligence Recipe — Use when vetting a B2B supplier or company before wiring/onboarding: headcount, hiring, web traffic, customs trade, domain age, and sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses live LinkedIn, Similarweb, Tendata customs, DNS/RDAP & DHS/OFAC lists into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Does not guess live data or approve wires; $0 HTTP 503 if feeds fail."
+description: "Company & Supplier Live Multi-Source Due Diligence Recipe — Use when vetting a B2B supplier, vendor or counterparty for KYB before wiring a deposit: LinkedIn headcount/hiring, web traffic, domain age, DNS SPF/DMARC, customs and OFAC/UFLPA sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses LinkedIn, Similarweb, Tendata customs, RDAP & OFAC/UFLPA into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Not wire approval; $0 HTTP 503 if feeds fail."
 homepage: https://api.unitcostlab.com/recipes/company-live-due-diligence
 metadata:
   author: UnitCostLab
@@ -13,7 +13,7 @@ metadata:
 
 # Company & Supplier Live Multi-Source Due Diligence Recipe
 
-Use when vetting a B2B supplier or company before wiring/onboarding: headcount, hiring, web traffic, customs trade, domain age, and sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses live LinkedIn, Similarweb, Tendata customs, DNS/RDAP & DHS/OFAC lists into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Does not guess live data or approve wires; $0 HTTP 503 if feeds fail.
+Use when vetting a B2B supplier, vendor or counterparty for KYB before wiring a deposit: LinkedIn headcount/hiring, web traffic, domain age, DNS SPF/DMARC, customs and OFAC/UFLPA sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses LinkedIn, Similarweb, Tendata customs, RDAP & OFAC/UFLPA into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Not wire approval; $0 HTTP 503 if feeds fail.
 
 - **Audience**: Procurement agents, AP fraud teams, B2B marketplaces & KYB workflows
 - **Domain**: B2B Counterparty & Supplier Verification

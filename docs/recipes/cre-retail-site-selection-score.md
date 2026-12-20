@@ -1,6 +1,6 @@
 # R21: Commercial Retail Site Selection & Demographic Underwriting
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/cre-retail-site-selection-score` · MCP `score_cre_retail_site_selection` · **85 credits (`$0.85`)** · Upstream Cost Cap `$0.1800` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -28,6 +28,7 @@ Use before signing a US commercial retail lease or buying a storefront to score 
 | `sqft` | number | no | Optional retail space size in square feet to compute $/sqft rent vs local Crexi comps. |
 | `iqair_state_slug` | string | no | Optional IQAir state slug (e.g. "texas") for foot-traffic environmental quality check. |
 | `iqair_city_slug` | string | no | Optional IQAir city slug (e.g. "austin") paired with iqair_state_slug. |
+| `google_maps_place_id` | string | no | Optional Google Maps place ID or URL of a nearby anchor/competitor storefront to audit local review volume and average rating. |
 
 ## Monid Ingredients
 
@@ -41,6 +42,7 @@ The recipe can use these sources when enabled. A missing required feed returns H
 | `crexi_property_detail` | `everyinfra:/crexi/property_detail` | Optional | `$0.001389` | `default` | Crexi commercial real estate listing detail: asking price, subtypes, tenancy, occupancy and location |
 | `google_maps_reviews` | `crawl4ai:/google/maps-reviews` | Optional | `$0.00014` | `default` | Google Maps review sample for one place |
 | `iqair_city` | `iqair:/get_city_air_quality` | Optional | `$0.01` | `default` | IQAir city AQI, PM2.5/pollutant concentrations, weather and health livability ratings |
+| `homes_for_rent` | `homes.com:/search_properties_for_rent` | Optional | `$0.02` | `default` | Homes.com live US rental listings (up to 40/page) with rent, beds, baths and square footage by city |
 
 ## Free Official Feeds & Local Engines
 

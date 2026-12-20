@@ -39,6 +39,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `sqft` — Optional retail space size in square feet to compute $/sqft rent vs local Crexi comps.
 - `iqair_state_slug` — Optional IQAir state slug (e.g. "texas") for foot-traffic environmental quality check.
 - `iqair_city_slug` — Optional IQAir city slug (e.g. "austin") paired with iqair_state_slug.
+- `google_maps_place_id` — Optional Google Maps place ID or URL of a nearby anchor/competitor storefront to audit local review volume and average rating.
 
 ## Get an API Key
 

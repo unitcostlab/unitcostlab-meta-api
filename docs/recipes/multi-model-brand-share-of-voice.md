@@ -1,6 +1,6 @@
 # R27: Multi-Model AI Brand Share-of-Voice (ChatGPT × Gemini × Google AI × Bing AI)
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/multi-model-brand-share-of-voice` · MCP `measure_multi_model_ai_brand_sov` · **60 credits (`$0.60`)** · Upstream Cost Cap `$0.1200` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -25,7 +25,7 @@ Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mod
 | `brand_domain` | string | yes | Target brand root domain to verify citation URLs across engines (e.g. "shipbob.com"). |
 | `competitors` | array | no | Optional list of up to 4 competitor brand names to benchmark AI answer share-of-voice against. |
 | `country` | string | no | Uppercase ISO-3166 alpha-2 country code for logged-out consumer AI queries (default "US"). |
-| `include_google_aio` | boolean | no | Set true to also probe classic Google AI Overview alongside the 4 core conversational AI engines (ChatGPT, Gemini, Google AI Mode, Bing AI Mode). |
+| `include_google_aio` | boolean | no | When true (default), also probes live Google AI Overview via LiteScrape alongside the 4 conversational AI engines (ChatGPT, Gemini, Google AI Mode, Bing AI Mode) for cross-provider verification. |
 
 ## Monid Ingredients
 
@@ -37,7 +37,7 @@ The recipe can use these sources when enabled. A missing required feed returns H
 | `gemini_ask` | `cloro:/gemini/ask` | Required | `$0.0024` | `default` | Live Gemini consumer-app answer, citation pills, cited sources and searched pages for GEO brand audits |
 | `google_ai_mode` | `cloro:/google/ai-mode` | Required | `$0.0024` | `default` | Live Google AI Mode answer, cited sources, citation pills and inline product recommendations |
 | `bing_ai_mode` | `cloro:/bing/ai-mode` | Required | `$0.0024` | `default` | Live Bing AI Mode answer and source citations for cross-engine AI share-of-voice tracking |
-| `google_ai_overview` | `litescrape:/google/ai-overview` | Optional | `$0.00015` | `default` | Google AI Overview synthesized answer text & cited sources |
+| `google_ai_overview` | `litescrape:/google/ai-overview` | Required | `$0.00015` | `default` | Google AI Overview synthesized answer text & cited sources |
 
 ## Free Official Feeds & Local Engines
 

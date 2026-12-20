@@ -1,6 +1,6 @@
 # R15: Prediction Market Cross-Venue Arbitrage & Rule Risk Audit
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/prediction-market-alpha-audit` · MCP `audit_prediction_market_alpha` · **50 credits (`$0.50`)** · Upstream Cost Cap `$0.1000` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -34,8 +34,8 @@ The recipe can use these sources when enabled. A missing required feed returns H
 |---|---|---|---:|---|---|
 | `surf_pm_pairs` | `surf:/prediction-market/matching/pairs` | Required | `$0.024` | `default` | Surf cross-venue Polymarket vs Kalshi matched event pairs with live price spread |
 | `surf_polymarket_smart_money` | `surf:/prediction-market/polymarket/smart-money` | Required | `$0.024` | `default` | Surf Polymarket smart-wallet positioning and conviction direction per market |
+| `blockrun_uma_markets` | `blockrun.ai:/api/v1/pm/polymarket/uma/markets` | Required | `$0.0085` | `default` | BlockRun Polymarket UMA optimistic-oracle proposed and disputed resolution queue |
 | `surf_polymarket_markets` | `surf:/prediction-market/polymarket/markets` | Optional | `$0.024` | `default` | Surf Polymarket outcome details and condition_id lookup by market_slug |
-| `blockrun_uma_markets` | `blockrun.ai:/api/v1/pm/polymarket/uma/markets` | Optional | `$0.0085` | `default` | BlockRun Polymarket UMA optimistic-oracle proposed and disputed resolution queue |
 | `x_search_posts` | `scrapecreators:/twitter/search-posts` | Optional | `$0.00188` | `default` | Public X (Twitter) post search with text, views, likes and retweets for live sentiment |
 
 ## Free Official Feeds & Local Engines

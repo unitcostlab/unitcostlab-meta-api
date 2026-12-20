@@ -41,6 +41,20 @@ export const R02InputSchema = z
       .boolean()
       .default(true)
       .describe('Set true to probe zero-cost Tendata customs importer/exporter count when company_name is given.'),
+    declared_payee_name: z
+      .string()
+      .trim()
+      .min(2)
+      .max(160)
+      .optional()
+      .describe('Optional bank beneficiary / payee name on the invoice to cross-check against the contracting company.'),
+    declared_manufacturer_name: z
+      .string()
+      .trim()
+      .min(2)
+      .max(160)
+      .optional()
+      .describe('Optional claimed producing factory name when different from the contracting exporter.'),
   })
   .refine((v) => Boolean(v.domain || v.company_name), {
     message: 'Provide at least one of domain or company_name.',
@@ -71,6 +85,15 @@ export const R02OutputSchema = z.object({
   }),
   cross_source_conflicts: z.array(z.string()).max(8),
   coverage_gaps: z.array(z.string()).max(8),
+  counterparty_roles: z.object({
+    contracting_entity: z.string(),
+    declared_payee: z.string().nullable(),
+    payee_matches_contracting: z.boolean().nullable(),
+    exporter_verified_rows: z.number().int().nullable(),
+    declared_manufacturer: z.string().nullable(),
+    unresolved_links: z.array(z.string()).max(4),
+    conflict_veto: z.boolean(),
+  }).optional(),
   sources: z.array(RecipeSourceReceiptSchema),
   meta: RecipeMetaSchema,
 });
@@ -116,11 +139,11 @@ export const r02CompanyLiveDueDiligence = defineRecipe({
     slug: 'company-live-due-diligence',
     mcpName: 'audit_company_live_due_diligence',
     useWhen:
-      'Use when vetting a B2B supplier or company before wiring/onboarding: headcount, hiring, web traffic, customs trade, domain age, and sanctions.',
+      'Use when vetting a B2B supplier, vendor or counterparty for KYB before wiring a deposit: LinkedIn headcount/hiring, web traffic, domain age, DNS SPF/DMARC, customs and OFAC/UFLPA sanctions.',
     minimumInput: 'Supply domain and/or company_name (optional country, include_trade_signals).',
     valueAndOutput:
-      'Fuses live LinkedIn, Similarweb, Tendata customs, DNS/RDAP & DHS/OFAC lists into a PASS/VERIFY/HOLD verdict.',
-    scopeBoundary: 'Does not guess live data or approve wires; $0 HTTP 503 if feeds fail.',
+      'Fuses LinkedIn, Similarweb, Tendata customs, RDAP & OFAC/UFLPA into a PASS/VERIFY/HOLD verdict.',
+    scopeBoundary: 'Not wire approval; $0 HTTP 503 if feeds fail.',
     studioRouting: 'For ads use audit_competitor_ads_and_landing; for ASIN sourcing use analyze_amazon_asin_profit_compliance.',
     llmsRoutingTask: 'Live company & supplier due diligence: LinkedIn headcount/jobs, Similarweb traffic, customs & sanctions',
     registryTitle: 'Company & Supplier Live Due Diligence (LinkedIn + Traffic + Sanctions) | UnitCostLab',
@@ -174,7 +197,7 @@ export const r02CompanyLiveDueDiligence = defineRecipe({
               include_live_checks: true,
               include_website_probe: false,
               require_live_evidence: false,
-              payee_or_beneficiary_name: undefined,
+              payee_or_beneficiary_name: input.declared_payee_name,
               previous_verified_payee_name: undefined,
               previous_verified_domain: undefined,
               claimed_certifications: [],
@@ -277,8 +300,13 @@ export const r02CompanyLiveDueDiligence = defineRecipe({
     const customsTradeRows = typeof tradeRows === 'number' && Number.isSafeInteger(tradeRows) && tradeRows >= 0
       ? tradeRows : null;
 
-    // Sanctions screening (both input name and live LinkedIn name)
-    const namesToScreen = [input.company_name, linkedinName].filter((s): s is string => Boolean(s && s.length >= 2));
+    // Sanctions screening (contracting name, LinkedIn name, declared payee & manufacturer)
+    const namesToScreen = [
+      input.company_name,
+      linkedinName,
+      input.declared_payee_name,
+      input.declared_manufacturer_name,
+    ].filter((s): s is string => Boolean(s && s.length >= 2));
     const sanctionsLists = new Set<string>();
     if (namesToScreen.length > 0) {
       const hits = runtime.sanctionsStore.screen(namesToScreen);
@@ -345,12 +373,46 @@ export const r02CompanyLiveDueDiligence = defineRecipe({
       coverageGaps.push('Similarweb reports insufficient traffic (<5K monthly visits or unindexed domain).');
     if (cleanDomain && domainAgeDays === null) coverageGaps.push('Live RDAP registration age was unavailable.');
 
+    // 4-role counterparty verification (contracting entity, payee, exporter, manufacturer)
+    const contractingEntity = input.company_name ?? linkedinName ?? cleanDomain!;
+    const normTargets = [input.company_name, linkedinName]
+      .map((s) => (s ? normalizeEntityName(s) : ''))
+      .filter((s) => s.length >= 2);
+    const sameEntity = (candidate: string): boolean => {
+      const norm = normalizeEntityName(candidate);
+      if (!norm) return false;
+      return normTargets.some((t) => norm === t || (norm.length >= 4 && t.length >= 4 && (norm.includes(t) || t.includes(norm))));
+    };
+    const payeeMatchesContracting = input.declared_payee_name ? sameEntity(input.declared_payee_name) : null;
+    const manufacturerMatchesContracting = input.declared_manufacturer_name ? sameEntity(input.declared_manufacturer_name) : null;
+    const unresolvedLinks: string[] = [];
+    if (payeeMatchesContracting === false) {
+      unresolvedLinks.push('payee_mismatch_with_contracting_entity');
+      conflicts.push(
+        `Payee mismatch veto: declared payee "${truncateStr(input.declared_payee_name!, 60)}" differs from contracting entity "${truncateStr(contractingEntity, 60)}".`,
+      );
+    }
+    if (manufacturerMatchesContracting === false) {
+      unresolvedLinks.push('manufacturer_unlinked_to_exporter');
+      coverageGaps.push('Declared manufacturer differs from contracting entity; verify factory authorization and original BL.');
+    }
+    if (input.include_trade_signals && customsTradeRows === null) {
+      unresolvedLinks.push('exporter_customs_unverified');
+    }
+    const conflictVeto = sanctionsLists.size > 0 || payeeMatchesContracting === false;
+
     const sanctionsHit = sanctionsLists.size > 0;
     const verdict: z.output<typeof R02OutputSchema>['verdict'] =
-      sanctionsHit || (domainAgeDays !== null && domainAgeDays < 60 && mxValid === false)
+      sanctionsHit ||
+      (domainAgeDays !== null && domainAgeDays < 60 && (mxValid === false || payeeMatchesContracting === false))
         ? 'HIGH_RISK_HOLD'
-        : conflicts.length > 0 || !domainMatches || !linkedinName || domainAgeDays === null ||
-          mxValid === null || (employeeCount === null && monthlyWebVisits === null)
+        : conflicts.length > 0 ||
+          manufacturerMatchesContracting === false ||
+          !domainMatches ||
+          !linkedinName ||
+          domainAgeDays === null ||
+          mxValid === null ||
+          (employeeCount === null && monthlyWebVisits === null)
           ? 'VERIFY_CONFLICTS'
           : 'PASS_LOW_RISK';
 
@@ -383,6 +445,15 @@ export const r02CompanyLiveDueDiligence = defineRecipe({
       },
       cross_source_conflicts: conflicts.slice(0, 8),
       coverage_gaps: coverageGaps.slice(0, 8),
+      counterparty_roles: {
+        contracting_entity: truncateStr(contractingEntity, 80),
+        declared_payee: input.declared_payee_name ? truncateStr(input.declared_payee_name, 80) : null,
+        payee_matches_contracting: payeeMatchesContracting,
+        exporter_verified_rows: customsTradeRows,
+        declared_manufacturer: input.declared_manufacturer_name ? truncateStr(input.declared_manufacturer_name, 80) : null,
+        unresolved_links: unresolvedLinks.slice(0, 4),
+        conflict_veto: conflictVeto,
+      },
       sources: [...scope.receipts],
       meta: {
         recipe_id: 'R02',

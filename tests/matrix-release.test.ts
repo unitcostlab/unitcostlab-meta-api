@@ -52,7 +52,7 @@ const call = (id: string, index = 1) => {
   return rpc('tools/call', { name: t.mcpName, arguments: t.inputExample }, index);
 };
 
-test('release contains exactly the original 16 official IDs, R01–R40 and six separate monitors', () => {
+test('release contains exactly the original 16 official IDs, R01–R50 and six separate monitors', () => {
   const expectedIds = new Set(expected['/mcp/pack/data'].split(' '));
   assert.deepEqual(new Set(layerById.keys()), expectedIds);
   assert.deepEqual(new Set(layerById.values()), new Set(['OFFICIAL_DATA_BASE']));
@@ -66,9 +66,9 @@ test('release contains exactly the original 16 official IDs, R01–R40 and six s
   assert.equal(monitors.length, 6);
   assert.equal(catalog.flatMap(t => t.scenarios).length, 67);
   assert.equal(monitors.flatMap(m => m.scenarios).length, 11);
-  assert.deepEqual(RECIPES.map(r => r.id), Array.from({ length: 40 }, (_, i) => 'R' + String(i + 1).padStart(2, '0')));
-  assert.equal(RECIPES.at(-1)!.slug, 'seo-content-moat-keyword-gap');
-  for (const key of ['slug', 'mcpName', 'routePath'] as const) assert.equal(new Set([...RECIPES, ...catalog].map(t => t[key])).size, 56);
+  assert.deepEqual(RECIPES.map(r => r.id), Array.from({ length: 50 }, (_, i) => 'R' + String(i + 1).padStart(2, '0')));
+  assert.equal(RECIPES.at(-1)!.slug, 'global-commodity-freight-weather-risk');
+  for (const key of ['slug', 'mcpName', 'routePath'] as const) assert.equal(new Set([...RECIPES, ...catalog].map(t => t[key])).size, 66);
 });
 
 test('the data directory gives valid lookup examples for every default member without a customer upload', async t => {
@@ -119,7 +119,7 @@ test('collections isolate discovery, calls, batched calls, quote boundaries, OAu
   assert.equal(index.recommended, '/mcp/recipes');
   assert.equal(index.data_collection, '/mcp/pack/data');
   assert.equal(index.tools.length, 16);
-  assert.equal(index.recipes.length, 40);
+  assert.equal(index.recipes.length, 50);
   assert.deepEqual(index.studio_tools, [...RECIPES, ...catalog].map(t => t.mcpName));
   const picks = index.tools.filter((x: any) => x.priority);
   assert.deepEqual(new Set(picks.map((x: any) => x.id)), new Set(expected['/mcp/pack/data'].split(' ')));

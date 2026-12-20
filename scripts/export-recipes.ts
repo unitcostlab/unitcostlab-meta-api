@@ -44,7 +44,7 @@ function renderRecipeDoc(baseUrl: string, recipe: RecipeDefinition): string {
   return [
     `# ${recipe.id}: ${recipe.title}`,
     '',
-    '[Recipe index](./README.md) · [All tools](../tools/README.md)',
+    '[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)',
     '',
     `> **UnitCostLab Flagship Live-Data Recipe** · \`POST ${recipe.routePath}\` · MCP \`${recipe.mcpName}\` · **${recipe.creditsPerCall} credits (\`$${recipe.priceUsd.toFixed(2)}\`)** · Upstream Cost Cap \`$${recipe.upstreamCostCapUsd.toFixed(4)}\` · Errors (\`400/401/402/409/413/429/503\`) = **\`$0.00\`**`,
     '',
@@ -148,9 +148,9 @@ function main(): void {
     }
   }
   writeDeterministic(path.join(docs, 'README.md'), [
-    `# UnitCostLab live-data recipes · v${API_VERSION}`,
+    `# UnitCostLab · ${RECIPES.length} live-data recipes`,
     '',
-    `[All products](../tools/README.md) · [Recipe MCP](${PUBLIC_BASE}/mcp/recipes) · [OpenAPI](${PUBLIC_BASE}/openapi/recipes.json)`,
+    `[Supporting API reference](../tools/README.md) · [Recipe MCP](${PUBLIC_BASE}/mcp/recipes) · [OpenAPI](${PUBLIC_BASE}/openapi/recipes.json)`,
     '',
     'Each request uses one identifier and optional filters. A valid result costs the listed price. Missing required sources and other errors cost $0.00. Verify deployment and source availability before use.',
     '',

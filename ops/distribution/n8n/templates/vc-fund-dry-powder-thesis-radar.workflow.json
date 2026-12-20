@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — VC Fund Dry Powder, Recent Deals & Thesis Fit Radar",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-vc-fund-dry-powder-thesis-radar",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/vc-fund-dry-powder-thesis-radar",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"vc-fund-dry-powder-thesis-radar-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"investor_name\": \"a16z\",\n  \"stage\": \"seed\",\n  \"industry\": \"ai_ml\",\n  \"country\": \"United States\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-vc-fund-dry-powder-thesis-radar",
+      "name": "VC Dry Powder Radar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## VC Fund Dry Powder, Recent Deals & Thesis Fit Radar\n\nUse before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Fuses FundMomentum closes, Fundable investor profiles, Surf portfolio lead deals, YC partners and SEC Form D into a fundraising fit verdict. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.\n\n- **Pricing**: $0.75 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/vc-fund-dry-powder-thesis-radar",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-vc-fund-dry-powder-thesis-radar",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "VC Dry Powder Radar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "vc-fund-dry-powder-thesis-radar",
+    "unitcostlab_mcp_tool": "scan_vc_fund_dry_powder_thesis",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/vc-fund-dry-powder-thesis-radar"
+  }
+}

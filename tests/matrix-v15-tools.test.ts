@@ -506,8 +506,8 @@ describe('Matrix Expansion Official Tools (#13, #14, #17 and #18) — Engines, L
         task_count: number;
         tasks: Array<{ input: { tool: string; payload: Record<string, unknown> } }>;
       };
-      assert.equal(parsed.task_count, 107);
-      assert.equal(parsed.tasks.length, 107);
+      assert.equal(parsed.task_count, 117);
+      assert.equal(parsed.tasks.length, 117);
       const expectedByTool = [4, 5, 3, 7];
       for (const [i, item] of newToolCases.entries()) {
         const matching = parsed.tasks.filter((t) => t.input.tool === item.meta.mcpName);

@@ -1,6 +1,6 @@
 # R08: SEC Insider Trading, Filings & Sentiment Audit
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/sec-insider-filings-audit` · MCP `sec_insider_filings_audit` · **25 credits (`$0.25`)** · Upstream Cost Cap `$0.0200` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -22,6 +22,7 @@ Use when checking US executives or directors Form 4 buying and selling against S
 |---|---|---|---|
 | `ticker` | string | no | US ticker, e.g. AAPL or BRK-B. Give exactly one of ticker or cik. |
 | `cik` | string | no | Issuer SEC CIK, 1–10 decimal digits, with or without leading zeros. Omit when using ticker. |
+| `as_of_date` | string | no | Optional YYYY-MM-DD point-in-time cutoff; excludes SEC filings, Form 4 trades and posts published after this date. |
 
 ## Monid Ingredients
 

@@ -1,0 +1,434 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Podcast, Long-Form Video & Newsletter Sponsor Fit Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle (optional platform, domain, sample_youtube_url). Fuses ScrapeCreators reach, transcript sponsor cues, Exa press and SimilarWeb traffic into a 0-100 fit score. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/podcast-newsletter-sponsor-fit": {
+      "post": {
+        "operationId": "audit_creator_newsletter_sponsor_fit",
+        "summary": "Podcast, Long-Form Video & Newsletter Sponsor Fit Audit",
+        "description": "Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle (optional platform, domain, sample_youtube_url). Fuses ScrapeCreators reach, transcript sponsor cues, Exa press and SimilarWeb traffic into a 0-100 fit score. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.",
+        "tags": [
+          "recipes",
+          "pro",
+          "podcast",
+          "newsletter",
+          "sponsorship",
+          "scrapecreators",
+          "exa",
+          "similarweb"
+        ],
+        "x-unitcostlab-recipe-id": "R49",
+        "x-unitcostlab-credits": 40,
+        "x-unitcostlab-price-usd": 0.4,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.08,
+        "x-unitcostlab-monid-ingredients": [
+          "scrapecreators_social_profiles",
+          "exa_search",
+          "youtube_transcript",
+          "similarweb_overview"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "creator_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100,
+                    "description": "Podcast host, newsletter author or long-form YouTube creator name (e.g. \"Lenny Rachitsky\", \"Lex Fridman\")."
+                  },
+                  "handle": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60,
+                    "description": "Primary social handle (without @) for ScrapeCreators profile lookup (e.g. \"lennysan\", \"lexfridman\")."
+                  },
+                  "platform": {
+                    "type": "string",
+                    "enum": [
+                      "youtube",
+                      "tiktok",
+                      "instagram",
+                      "twitter"
+                    ],
+                    "default": "youtube",
+                    "description": "Social platform for ScrapeCreators profile check (default \"youtube\")."
+                  },
+                  "newsletter_or_site_domain": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$",
+                    "description": "Optional newsletter or podcast website root domain (e.g. \"lennysnewsletter.com\") for SimilarWeb readership volume."
+                  },
+                  "sample_youtube_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Optional long-form YouTube episode URL to measure real ad-read density inside the transcript."
+                  },
+                  "sponsor_category": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60,
+                    "description": "Optional advertiser category (e.g. \"B2B SaaS\", \"fintech\") to check historical sponsor overlap."
+                  }
+                },
+                "required": [
+                  "creator_name",
+                  "handle"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "creator_name": "Lenny Rachitsky",
+                "handle": "lennyspodcast",
+                "platform": "youtube",
+                "newsletter_or_site_domain": "lennysnewsletter.com",
+                "sponsor_category": "B2B SaaS"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "STRONG_SPONSOR_FIT",
+                        "MODERATE_FIT_VERIFY_EXCLUSIVITY",
+                        "OVERSATURATED_AD_LOAD",
+                        "BRAND_SAFETY_OR_REACH_CAUTION",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "creator_name": {
+                      "type": "string"
+                    },
+                    "fit_score_0_to_100": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "reach_and_sponsorship": {
+                      "type": "object",
+                      "properties": {
+                        "social_followers": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "newsletter_monthly_visits": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "transcript_word_count": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "transcript_sponsor_mentions": {
+                          "type": "integer"
+                        },
+                        "transcript_density_per_1k_words": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "exa_sponsor_and_press_hits": {
+                          "type": "integer"
+                        },
+                        "brand_safety_flags_count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "social_followers",
+                        "newsletter_monthly_visits",
+                        "transcript_word_count",
+                        "transcript_sponsor_mentions",
+                        "exa_sponsor_and_press_hits",
+                        "brand_safety_flags_count"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "decision_boundaries": {
+                      "type": "object",
+                      "properties": {
+                        "estimated_effective_reach": {
+                          "type": "integer"
+                        },
+                        "benchmark_cpm_usd": {
+                          "type": "number"
+                        },
+                        "max_recommended_sponsorship_usd": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "estimated_effective_reach",
+                        "benchmark_cpm_usd",
+                        "max_recommended_sponsorship_usd"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "stress_scenarios": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "scenario": {
+                            "type": "string",
+                            "enum": [
+                              "ctr_minus_30pct",
+                              "ad_skip_plus_25pct",
+                              "reach_minus_20pct"
+                            ]
+                          },
+                          "est_clicks": {
+                            "type": "integer"
+                          },
+                          "effective_cpc_usd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "max_fair_fee_usd": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "scenario",
+                          "est_clicks",
+                          "effective_cpc_usd",
+                          "max_fair_fee_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 3
+                    },
+                    "sponsor_signals": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 5
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "creator_name",
+                    "fit_score_0_to_100",
+                    "summary",
+                    "reach_and_sponsorship",
+                    "sponsor_signals",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

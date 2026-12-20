@@ -75,6 +75,16 @@ test('the 16 official tools keep their original IDs, with 34 numbered and 33 oth
     ['R38', 'china-factory-export-truth-deep'],
     ['R39', 'travel-hotel-pricing-parity-audit'],
     ['R40', 'seo-content-moat-keyword-gap'],
+    ['R41', 'b2b-decision-maker-verify-pack'],
+    ['R42', 'us-statute-industry-compliance-brief'],
+    ['R43', 'us-address-business-fraud-shield'],
+    ['R44', 'web3-talent-compensation-radar'],
+    ['R45', 'vc-fund-dry-powder-thesis-radar'],
+    ['R46', 'auto-fleet-lease-vs-buy-tco'],
+    ['R47', 'crypto-narrative-mindshare-vs-tvl'],
+    ['R48', 'enterprise-cyber-supplychain-exposure'],
+    ['R49', 'podcast-newsletter-sponsor-fit'],
+    ['R50', 'global-commodity-freight-weather-risk'],
   ]);
   assert.equal(products.length, 5);
   for (const product of products) {
@@ -85,7 +95,7 @@ test('the 16 official tools keep their original IDs, with 34 numbered and 33 oth
   }
   assert.deepEqual(getStudioToolCatalog(config), catalog);
   for (const key of ['slug', 'routePath', 'mcpName'] as const) {
-    assert.equal(new Set(allTools.map(t => t[key])).size, 56, key);
+    assert.equal(new Set(allTools.map(t => t[key])).size, 66, key);
   }
   const original = catalog.filter(t => t.index <= 20);
   assert.deepEqual(original.map(t => t.scenarios.filter(s => !s.id).length), [3, ...Array(10).fill(2)]);
@@ -107,13 +117,13 @@ test('the flagship lists 28 tools and the official Actor retains the flat landed
   assert.equal(payload.editor, 'json');
   assert.deepEqual(extra, {});
   assert.deepEqual(picker.enum, allTools.map(t => t.mcpName));
-  assert.equal(picker.enumTitles.length, 56);
+  assert.equal(picker.enumTitles.length, 66);
   const { tool: official, payload: editor, ...legacy } =
     json<Input>('ops/apify-matrix/official/.actor/input_schema.json').properties;
   assert.equal(official.default, 'calculate_cn_us_landed_cost');
   assert.equal(editor.editor, 'json');
   assert.deepEqual(official.enum, catalog.map(t => t.mcpName));
-  assert.deepEqual(official.enumTitles, picker.enumTitles.slice(40));
+  assert.deepEqual(official.enumTitles, picker.enumTitles.slice(50));
   assert.deepEqual(Object.keys(legacy).sort(), Object.keys(CnUsLandedCostInputBaseSchema.shape).sort());
   const { events } = json<{ events: { eventName: string; eventPriceUsd: number; eventDescription: string }[] }>(
     '.actor/pay_per_event.json');
@@ -138,10 +148,10 @@ test('all 79 Public Tasks retain their own input, price and matching Standby req
   assert.equal(manifest.base_actor, actor.name);
   assert.equal(manifest.ppe_event, APIFY_PPE_EVENT_NAME);
   assert.equal(manifest.ppe_unit_usd, CREDIT_UNIT_USD);
-  assert.equal(manifest.task_count, 107);
-  assert.equal(manifest.tasks.length, 107);
+  assert.equal(manifest.task_count, 117);
+  assert.equal(manifest.tasks.length, 117);
   const tasks = new Map(manifest.tasks.map(t => [t.task_slug, t]));
-  assert.equal(tasks.size, 107);
+  assert.equal(tasks.size, 117);
   const validator = new AjvJsonSchemaValidator();
   for (const t of allTools) {
     const op = spec.paths[t.routePath]!.post!;

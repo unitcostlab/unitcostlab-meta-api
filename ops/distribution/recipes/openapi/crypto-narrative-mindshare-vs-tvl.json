@@ -1,0 +1,396 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Crypto Narrative Mindshare vs On-Chain TVL/Fees Bubble Detector | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when testing whether a crypto token surge is backed by real on-chain TVL and fees or driven by an unsustainable X narrative bubble. Requires protocol slug and x_handle (optional DeFi category). Fuses X mindshare, X sentiment, DefiLlama category & live TVL/fees, and Surf valuation into a 0-100 bubble risk score. $0.50/call ($0 on errors). Not for token unlock cliff schedules, wallet tracing, or smart-contract security audits.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/crypto-narrative-mindshare-vs-tvl": {
+      "post": {
+        "operationId": "detect_crypto_mindshare_tvl_bubble",
+        "summary": "Crypto Narrative Mindshare vs On-Chain TVL/Fees Bubble Detector",
+        "description": "Use when testing whether a crypto token surge is backed by real on-chain TVL and fees or driven by an unsustainable X narrative bubble. Requires protocol slug and x_handle (optional DeFi category). Fuses X mindshare, X sentiment, DefiLlama category & live TVL/fees, and Surf valuation into a 0-100 bubble risk score. $0.50/call ($0 on errors). Not for token unlock cliff schedules, wallet tracing, or smart-contract security audits.",
+        "tags": [
+          "recipes",
+          "pro",
+          "crypto",
+          "mindshare",
+          "sentiment",
+          "defillama",
+          "surf",
+          "bubble"
+        ],
+        "x-unitcostlab-recipe-id": "R47",
+        "x-unitcostlab-credits": 50,
+        "x-unitcostlab-price-usd": 0.5,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.1,
+        "x-unitcostlab-monid-ingredients": [
+          "twitter_mindshare",
+          "twitter_user_sentiment",
+          "defillama_categories",
+          "surf_project_detail"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "protocol": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80,
+                    "description": "Crypto/DeFi protocol slug or name (e.g. \"aave\", \"hyperliquid\", \"pendle\", \"ethena\")."
+                  },
+                  "x_handle": {
+                    "type": "string",
+                    "pattern": "^@?[A-Za-z0-9_]{1,15}$",
+                    "description": "Protocol or founder X (Twitter) handle for TwitterData mindshare and sentiment telemetry (e.g. \"aave\", \"pendle_fi\")."
+                  },
+                  "category": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60,
+                    "description": "Optional DeFi sector name (e.g. \"Lending\", \"Derivatives\", \"Yield\", \"Liquid Staking\") for DefiLlama category share."
+                  }
+                },
+                "required": [
+                  "protocol",
+                  "x_handle"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "protocol": "aave",
+                "x_handle": "aave",
+                "category": "Lending"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "NARRATIVE_BUBBLE_WARNING",
+                        "UNDERHYPED_FUNDAMENTAL_VALUE",
+                        "ALIGNED_MOMENTUM_AND_TVL",
+                        "FADING_NARRATIVE_AND_TVL",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "protocol": {
+                      "type": "string"
+                    },
+                    "x_handle": {
+                      "type": "string"
+                    },
+                    "bubble_risk_score_0_to_100": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "narrative_signals": {
+                      "type": "object",
+                      "properties": {
+                        "mindshare_latest_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "mindshare_30d_change_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "bullish_sentiment_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "bearish_sentiment_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "net_sentiment_score": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "mindshare_latest_pct",
+                        "mindshare_30d_change_pct",
+                        "bullish_sentiment_pct",
+                        "bearish_sentiment_pct",
+                        "net_sentiment_score"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "onchain_fundamentals": {
+                      "type": "object",
+                      "properties": {
+                        "tvl_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "tvl_7d_change_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "fees_24h_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "market_cap_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "mcap_to_tvl_ratio": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "category_matched": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "category_protocol_count": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "tvl_usd",
+                        "tvl_7d_change_pct",
+                        "fees_24h_usd",
+                        "market_cap_usd",
+                        "mcap_to_tvl_ratio",
+                        "category_matched",
+                        "category_protocol_count"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "protocol",
+                    "x_handle",
+                    "bubble_risk_score_0_to_100",
+                    "summary",
+                    "narrative_signals",
+                    "onchain_fundamentals",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

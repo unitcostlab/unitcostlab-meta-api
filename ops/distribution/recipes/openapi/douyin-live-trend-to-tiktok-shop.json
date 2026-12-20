@@ -1,0 +1,448 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Douyin Live Breakout to TikTok Shop Arbitrage Scanner | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when spotting China Douyin live-stream breakout products to launch on TikTok Shop with 1688 costs and US search velocity. Requires cn_keyword and en_keyword (optional target_us_retail_usd, target_country, tiktok_creator_handle). Fuses live Douyin live SKUs, 1688 factory medians, Google Trends slope and creator reach into an arbitrage verdict. $0.55/call ($0 on errors). Not for Amazon ASIN FBA fee calculation or Xiaohongshu seeding audits.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/douyin-live-trend-to-tiktok-shop": {
+      "post": {
+        "operationId": "scan_douyin_live_to_tiktok_shop",
+        "summary": "Douyin Live Breakout to TikTok Shop Arbitrage Scanner",
+        "description": "Use when spotting China Douyin live-stream breakout products to launch on TikTok Shop with 1688 costs and US search velocity. Requires cn_keyword and en_keyword (optional target_us_retail_usd, target_country, tiktok_creator_handle). Fuses live Douyin live SKUs, 1688 factory medians, Google Trends slope and creator reach into an arbitrage verdict. $0.55/call ($0 on errors). Not for Amazon ASIN FBA fee calculation or Xiaohongshu seeding audits.",
+        "tags": [
+          "recipes",
+          "pro",
+          "douyin",
+          "tiktok-shop",
+          "1688",
+          "google-trends",
+          "arbitrage"
+        ],
+        "x-unitcostlab-recipe-id": "R31",
+        "x-unitcostlab-credits": 55,
+        "x-unitcostlab-price-usd": 0.55,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.11,
+        "x-unitcostlab-monid-ingredients": [
+          "douyin_live_product_search",
+          "alibaba1688_search",
+          "google_trends_interest",
+          "amazon_search",
+          "douyin_product_detail",
+          "tiktok_shop_creator"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cn_keyword": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "description": "Chinese Douyin live-commerce and 1688 search phrase (e.g. \"磁吸充电宝\" or \"筋膜枪\")."
+                  },
+                  "en_keyword": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80,
+                    "description": "English overseas demand keyword for Google Trends velocity check (e.g. \"magnetic power bank\")."
+                  },
+                  "target_us_retail_usd": {
+                    "type": "number",
+                    "minimum": 2,
+                    "maximum": 500,
+                    "default": 29.99,
+                    "description": "Target TikTok Shop US retail price in USD used for gross arbitrage margin calculation (default 29.99)."
+                  },
+                  "target_country": {
+                    "type": "string",
+                    "pattern": "^[a-z]{2}$",
+                    "default": "us",
+                    "description": "Two-letter lowercase ISO country code for Google Trends demand probe (default \"us\")."
+                  },
+                  "tiktok_creator_handle": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60,
+                    "description": "Optional TikTok Shop creator handle (without @) to benchmark live affiliate conversion capacity."
+                  }
+                },
+                "required": [
+                  "cn_keyword",
+                  "en_keyword"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "cn_keyword": "磁吸充电宝",
+                "en_keyword": "magnetic power bank",
+                "target_us_retail_usd": 34.99,
+                "target_country": "us"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "HIGH_ALPHA_ARBITRAGE",
+                        "EARLY_BREAKOUT_TEST",
+                        "MARGIN_COMPRESSED",
+                        "SATURATED_OR_WEAK_DEMAND",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "cn_keyword": {
+                      "type": "string"
+                    },
+                    "en_keyword": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "douyin_live": {
+                      "type": "object",
+                      "properties": {
+                        "live_products_found": {
+                          "type": "integer"
+                        },
+                        "median_live_price_cny": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "median_live_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "top_product_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "top_product_sold_count": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "top_shop_name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "live_products_found",
+                        "median_live_price_cny",
+                        "median_live_price_usd",
+                        "top_product_id",
+                        "top_product_sold_count",
+                        "top_shop_name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "factory_and_margin": {
+                      "type": "object",
+                      "properties": {
+                        "offers_1688_found": {
+                          "type": "integer"
+                        },
+                        "median_1688_fob_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "target_us_retail_usd": {
+                          "type": "number"
+                        },
+                        "amazon_us_median_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "estimated_gross_multiple": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "estimated_unit_margin_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "offers_1688_found",
+                        "median_1688_fob_usd",
+                        "target_us_retail_usd",
+                        "estimated_gross_multiple",
+                        "estimated_unit_margin_pct"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "overseas_momentum": {
+                      "type": "object",
+                      "properties": {
+                        "google_trends_latest_index": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "google_trends_period_avg": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "trend_acceleration_ratio": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "tiktok_creator_sold_units": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "tiktok_creator_avg_views": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "google_trends_latest_index",
+                        "google_trends_period_avg",
+                        "trend_acceleration_ratio",
+                        "tiktok_creator_sold_units",
+                        "tiktok_creator_avg_views"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "cn_keyword",
+                    "en_keyword",
+                    "summary",
+                    "douyin_live",
+                    "factory_and_margin",
+                    "overseas_momentum",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

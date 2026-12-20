@@ -1,6 +1,6 @@
 # R19: Domain Acquisition, SEO Penalty & PBN Risk Audit
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/domain-acquisition-risk-audit` · MCP `audit_domain_acquisition_risk` · **50 credits (`$0.50`)** · Upstream Cost Cap `$0.1000` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -32,10 +32,10 @@ The recipe can use these sources when enabled. A missing required feed returns H
 |---|---|---|---:|---|---|
 | `ahrefs_domain_rating` | `ahrefs:/site-explorer/domain-rating` | Required | `$0.00129` | `default` | Ahrefs Domain Rating (0-100) and global link-authority rank for a target domain |
 | `ahrefs_backlinks_stats` | `ahrefs:/site-explorer/backlinks-stats` | Required | `$0.00774` | `default` | Ahrefs live vs all-time backlinks and referring-domain totals for link-decay detection |
+| `similarweb_overview` | `anyapi:/similarweb.overview` | Required | `$0.00081` | `albatross` | Similarweb monthly visits, global rank & traffic footprint (locked route: albatross) |
+| `google_search` | `litescrape:/google/search` | Required | `$0.00015` | `default` | Google organic SERP top results & rank positions |
 | `ahrefs_anchors` | `ahrefs:/site-explorer/anchors` | Optional | `$0.005805` | `default` | Ahrefs top-5 backlink anchor texts (hard-capped at limit<=5) for spam/PBN risk checks |
-| `similarweb_overview` | `anyapi:/similarweb.overview` | Optional | `$0.00081` | `albatross` | Similarweb monthly visits, global rank & traffic footprint (locked route: albatross) |
 | `dataforseo_domain_tech` | `dataforseo:/domain/domain-technologies` | Optional | `$0.012` | `default` | DataForSEO detected domain technology stack tree (CMS, analytics, CRM, CDN, ecommerce, ads) |
-| `google_search` | `litescrape:/google/search` | Optional | `$0.00015` | `default` | Google organic SERP top results & rank positions |
 | `google_ai_overview` | `litescrape:/google/ai-overview` | Optional | `$0.00015` | `default` | Google AI Overview synthesized answer text & cited sources |
 
 ## Free Official Feeds & Local Engines

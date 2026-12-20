@@ -1,6 +1,6 @@
 # R01: Amazon ASIN Live Profit, FBA Cliff, Tariff & Compliance Recipe
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/amazon-asin-profit-compliance` · MCP `analyze_amazon_asin_profit_compliance` · **20 credits (`$0.20`)** · Upstream Cost Cap `$0.0150` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -30,6 +30,7 @@ Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA 
 | `target_margin_pct` | number | no | Target net contribution margin percentage used to reverse-solve max allowable FOB (default: 25). |
 | `referral_fee_pct` | number | no | Amazon marketplace referral fee percentage (default: 15). |
 | `include_reviews` | boolean | no | Set true to also fetch live Amazon customer reviews via Monid and cluster return/defect pain points. |
+| `pack_units` | integer | no | Optional number of identical units per retail pack (default 1) to normalize per-unit retail price and max FOB. |
 
 ## Monid Ingredients
 

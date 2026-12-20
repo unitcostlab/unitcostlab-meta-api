@@ -1,0 +1,393 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Early-Stage Startup Breakout & VC Diligence Pack | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when screening early-stage startups for VC diligence to fuse Vela Breakout growth signals, YC/Wellfound and traffic. Requires domain and company_name (optional yc_slug, wellfound_slug). Joins Vela Breakout percentiles, YC/Wellfound metadata, Fundable funding and SimilarWeb traffic into a 0-100 score. $0.75/call ($0 on errors). Not for public-equity SEC filings, cap-table audits, or background checks.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/startup-breakout-vc-diligence": {
+      "post": {
+        "operationId": "audit_startup_breakout_diligence",
+        "summary": "Early-Stage Startup Breakout & VC Diligence Pack",
+        "description": "Use when screening early-stage startups for VC diligence to fuse Vela Breakout growth signals, YC/Wellfound and traffic. Requires domain and company_name (optional yc_slug, wellfound_slug). Joins Vela Breakout percentiles, YC/Wellfound metadata, Fundable funding and SimilarWeb traffic into a 0-100 score. $0.75/call ($0 on errors). Not for public-equity SEC filings, cap-table audits, or background checks.",
+        "tags": [
+          "recipes",
+          "executive",
+          "venture-capital",
+          "velabreakout",
+          "ycombinator",
+          "wellfound",
+          "fundable"
+        ],
+        "x-unitcostlab-recipe-id": "R28",
+        "x-unitcostlab-credits": 75,
+        "x-unitcostlab-price-usd": 0.75,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.15,
+        "x-unitcostlab-monid-ingredients": [
+          "velabreakout_company",
+          "similarweb_overview",
+          "linkedin_jobs",
+          "yc_company",
+          "wellfound_company",
+          "fundable_company"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$",
+                    "description": "Startup primary web domain for Vela Breakout, SimilarWeb and Fundable lookup (e.g. \"supabase.com\")."
+                  },
+                  "company_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100,
+                    "description": "Startup display name for LinkedIn job velocity and cross-source matching (e.g. \"Supabase\")."
+                  },
+                  "yc_slug": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80,
+                    "description": "Optional Y Combinator directory slug (e.g. \"supabase\", \"posthog\") to pull batch, founders & team size."
+                  },
+                  "wellfound_slug": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80,
+                    "description": "Optional Wellfound company slug (e.g. \"supabase\") for startup stage & hiring badges."
+                  },
+                  "include_funding": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "When true (default), also queries Fundable for total raised, investors and latest valuation."
+                  }
+                },
+                "required": [
+                  "domain",
+                  "company_name"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "domain": "supabase.com",
+                "company_name": "Supabase",
+                "yc_slug": "supabase"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "CONFIRMED_BREAKOUT_MOMENTUM",
+                        "EARLY_TRACTION_WATCH",
+                        "FUNDING_WITHOUT_TRAFFIC_GAP",
+                        "STALLING_SIGNALS",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "company": {
+                      "type": "string"
+                    },
+                    "domain": {
+                      "type": "string"
+                    },
+                    "breakout_score_0_to_100": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "traction_and_growth": {
+                      "type": "object",
+                      "properties": {
+                        "vela_summary": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "vela_signals_count": {
+                          "type": "integer"
+                        },
+                        "vela_rising_signals": {
+                          "type": "integer"
+                        },
+                        "similarweb_monthly_visits": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "linkedin_open_roles": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "vela_summary",
+                        "vela_signals_count",
+                        "vela_rising_signals",
+                        "similarweb_monthly_visits",
+                        "linkedin_open_roles"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "venture_profile": {
+                      "type": "object",
+                      "properties": {
+                        "yc_batch": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "yc_team_size": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "wellfound_size": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "total_funding_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "latest_stage": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "yc_batch",
+                        "yc_team_size",
+                        "wellfound_size",
+                        "total_funding_usd",
+                        "latest_stage"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "highlights": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "company",
+                    "domain",
+                    "breakout_score_0_to_100",
+                    "summary",
+                    "traction_and_growth",
+                    "venture_profile",
+                    "highlights",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

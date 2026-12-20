@@ -1,6 +1,6 @@
 # R04: Live Google SERP, AI Overview & ChatGPT Brand Citation Recipe
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/geo-ai-search-visibility` · MCP `measure_geo_ai_search_visibility` · **25 credits (`$0.25`)** · Upstream Cost Cap `$0.0250` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 

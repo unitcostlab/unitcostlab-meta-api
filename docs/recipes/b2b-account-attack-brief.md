@@ -1,6 +1,6 @@
 # R18: B2B Enterprise Account Attack Brief (Tech Stack × Funding × Hiring × G2)
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/b2b-account-attack-brief` · MCP `build_b2b_account_attack_brief` · **60 credits (`$0.60`)** · Upstream Cost Cap `$0.1200` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -32,11 +32,11 @@ The recipe can use these sources when enabled. A missing required feed returns H
 |---|---|---|---:|---|---|
 | `dataforseo_domain_tech` | `dataforseo:/domain/domain-technologies` | Required | `$0.012` | `default` | DataForSEO detected domain technology stack tree (CMS, analytics, CRM, CDN, ecommerce, ads) |
 | `linkedin_company` | `litescrape:/linkedin/company` | Required | `$0.00015` | `default` | LinkedIn company profile, employee headcount, HQ & website consistency |
+| `similarweb_overview` | `anyapi:/similarweb.overview` | Required | `$0.00081` | `albatross` | Similarweb monthly visits, global rank & traffic footprint (locked route: albatross) |
+| `g2_profile` | `everyinfra:/g2/profile` | Required | `$0.001389` | `default` | G2 SaaS product rating, review count & category positioning |
 | `fundable_company` | `fundable:/company` | Optional | `$0.06` | `default` | Fundable company profile: funding rounds, total raised, latest valuation, investors and headcount |
 | `ahrefs_domain_rating` | `ahrefs:/site-explorer/domain-rating` | Optional | `$0.00129` | `default` | Ahrefs Domain Rating (0-100) and global link-authority rank for a target domain |
 | `linkedin_jobs` | `litescrape:/linkedin/jobs` | Optional | `$0.00015` | `default` | Active LinkedIn job postings as live operational hiring signal |
-| `g2_profile` | `everyinfra:/g2/profile` | Optional | `$0.001389` | `default` | G2 SaaS product rating, review count & category positioning |
-| `similarweb_overview` | `anyapi:/similarweb.overview` | Optional | `$0.00081` | `albatross` | Similarweb monthly visits, global rank & traffic footprint (locked route: albatross) |
 
 ## Free Official Feeds & Local Engines
 

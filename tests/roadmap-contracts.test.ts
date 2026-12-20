@@ -57,14 +57,14 @@ const request = (body: unknown, headers = {}) => ({
   method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body),
 });
 
-test('OpenAPI, Monid and x402 expose the same 56 synchronous operations and prices', () => {
+test('OpenAPI, Monid and x402 expose the same 66 synchronous operations and prices', () => {
   assert.equal(spec.openapi, '3.1.0');
   assert.equal(spec.info.version, '2.0.0');
   assert.equal(manifest.api_version, spec.info.version);
   assert.equal(catalog.length, 16);
-  assert.equal(RECIPES.length, 40);
+  assert.equal(RECIPES.length, 50);
   const paths = allTools.map(tool => tool.routePath).sort();
-  assert.equal(new Set(paths).size, 56);
+  assert.equal(new Set(paths).size, 66);
   assert.deepEqual(Object.keys(spec.paths).filter(p => spec.paths[p]?.post).sort(), paths);
   assert.deepEqual(manifest.endpoints.map(e => e.path).sort(), paths);
   assert.deepEqual(Object.keys(buildX402RoutesConfig(config)).sort(), paths.map(p => 'POST ' + p));

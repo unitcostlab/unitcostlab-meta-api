@@ -4,8 +4,9 @@ import { zodToJsonSchema } from 'zod-to-json-schema';
 import type { MatrixGroupId } from '../core/catalog.js';
 import { CREDIT_UNIT_USD } from '../core/credits.js';
 import type { ToolDiscoverabilitySpec } from '../core/discoverability.js';
-import { RecipeUpstreamError, type RecipeIngredientId } from '../core/monid-recipes.js';
+import { RECIPE_INGREDIENTS, RecipeUpstreamError, type RecipeCallScope, type RecipeIngredientId } from '../core/monid-recipes.js';
 import type { AppRuntime } from '../core/runtime.js';
+import { safePublicFetch } from '../core/safe-http.js';
 
 export const RecipeSourceReceiptSchema = z.object({
   source: z.string(),
@@ -17,6 +18,12 @@ export const RecipeSourceReceiptSchema = z.object({
   note: z.string().optional(),
 });
 
+export const RecipeEvidenceGradeSchema = z.enum([
+  'MULTI_SOURCE_FULL',
+  'MULTI_SOURCE_PARTIAL',
+  'SINGLE_SOURCE_DEGRADED',
+]);
+
 export const RecipeMetaSchema = z.object({
   recipe_id: z.string(),
   schema_version: z.literal('1.0'),
@@ -27,6 +34,8 @@ export const RecipeMetaSchema = z.object({
   cache_hits: z.number().int().nonnegative(),
   sources_succeeded: z.number().int().nonnegative(),
   sources_total: z.number().int().nonnegative(),
+  distinct_providers_succeeded: z.number().int().nonnegative().optional(),
+  evidence_grade: RecipeEvidenceGradeSchema.optional(),
   compacted: z.boolean().optional(),
 });
 
@@ -68,6 +77,194 @@ export interface RecipeDefinition<
   readonly execute: (runtime: AppRuntime, input: z.output<I>) => Promise<RecipeExecutionSummary>;
 }
 
+function extractExternalProviderKey(receipt: { source: string; kind: string }): string | null {
+  if (receipt.kind === 'local_rules') return null;
+  if (receipt.kind === 'monid') {
+    const colon = receipt.source.indexOf(':');
+    return colon > 0 ? `monid:${receipt.source.slice(0, colon).toLowerCase()}` : `monid:${receipt.source.toLowerCase()}`;
+  }
+  const normalized = receipt.source.trim().toLowerCase().replace(/\s+/g, '_').slice(0, 48);
+  return `${receipt.kind}:${normalized}`;
+}
+
+export function countDistinctExternalProviders(
+  receipts: ReadonlyArray<{ source: string; kind: string; status: string }>,
+): number {
+  const providers = new Set<string>();
+  for (const r of receipts) {
+    if (r.status !== 'OK' && r.status !== 'CACHED') continue;
+    const key = extractExternalProviderKey(r);
+    if (key) providers.add(key);
+  }
+  return providers.size;
+}
+
+function enrichRecipeEvidenceMeta(
+  summary: RecipeExecutionSummary,
+  requiredIngredients: readonly RecipeIngredientId[],
+  maxPayloadBytes: number,
+  recipeLabel: string,
+): RecipeExecutionSummary {
+  const output = summary.output;
+  const meta = asRecord(output.meta);
+  const rawSources = asArray(output.sources);
+  if (!meta || rawSources.length === 0) return summary;
+
+  const receipts = rawSources
+    .map((s) => asRecord(s))
+    .filter((s): s is Record<string, unknown> => Boolean(s && typeof s.source === 'string' && typeof s.kind === 'string' && typeof s.status === 'string'))
+    .map((s) => ({ source: String(s.source), kind: String(s.kind), status: String(s.status) }));
+
+  const distinctProviders = countDistinctExternalProviders(receipts);
+  if (distinctProviders === 0) {
+    throw new RecipeUpstreamError(
+      `${recipeLabel} produced zero live external evidence ($0.00 charged).`,
+    );
+  }
+  const okMonidLabels = new Set(
+    receipts
+      .filter((r) => r.kind === 'monid' && (r.status === 'OK' || r.status === 'CACHED'))
+      .map((r) => r.source),
+  );
+  const failedMonidLabels = new Set(
+    receipts
+      .filter((r) => r.kind === 'monid' && r.status === 'UNAVAILABLE')
+      .map((r) => r.source),
+  );
+  const requiredSpecs = requiredIngredients
+    .map((id) => RECIPE_INGREDIENTS[id])
+    .filter((spec): spec is NonNullable<typeof spec> => Boolean(spec));
+  const anyRequiredFailed = requiredSpecs.some((spec) => failedMonidLabels.has(`${spec.provider}:${spec.endpoint}`));
+  const anyRequiredSucceeded = requiredSpecs.length === 0 || requiredSpecs.some((spec) => okMonidLabels.has(`${spec.provider}:${spec.endpoint}`));
+  const requiredHealthy = !anyRequiredFailed && anyRequiredSucceeded;
+  const evidenceGrade: z.infer<typeof RecipeEvidenceGradeSchema> =
+    distinctProviders >= 2 && requiredHealthy
+      ? 'MULTI_SOURCE_FULL'
+      : distinctProviders >= 2
+        ? 'MULTI_SOURCE_PARTIAL'
+        : 'SINGLE_SOURCE_DEGRADED';
+
+  const enrichedMeta = {
+    ...meta,
+    distinct_providers_succeeded: distinctProviders,
+    evidence_grade: evidenceGrade,
+  };
+  const enrichedOutput = { ...output, meta: enrichedMeta };
+  const enrichedBytes = Buffer.byteLength(JSON.stringify(enrichedOutput), 'utf8');
+  if (enrichedBytes > maxPayloadBytes) return summary;
+  return {
+    ...summary,
+    output: enrichedOutput,
+    responseBytes: enrichedBytes,
+  };
+}
+
+/**
+ * Enforces a fail-closed multi-source quorum before billing a cross-species recipe.
+ * Counts distinct external providers (Monid providers + live official/public web feeds, excluding local_rules).
+ */
+export function assertMultiSourceQuorum(
+  scope: Pick<RecipeCallScope, 'receipts'>,
+  minDistinctProviders: number,
+  recipeLabel: string,
+): number {
+  const distinct = countDistinctExternalProviders(scope.receipts);
+  if (distinct < minDistinctProviders) {
+    throw new RecipeUpstreamError(
+      `${recipeLabel} requires at least ${minDistinctProviders} independent live external providers (only ${distinct} succeeded; $0.00 charged).`,
+    );
+  }
+  return distinct;
+}
+
+// Permanent US SEC EDGAR CIK registry IDs for major liquid tickers (used only when live sec.gov/files/company_tickers.json is unreachable).
+const SEC_KNOWN_CIKS: Readonly<Record<string, string>> = {
+  AAPL: '320193',
+  ABNB: '1559720',
+  AMD: '2488',
+  AMZN: '1018724',
+  AVGO: '1730168',
+  'BRK-B': '1067983',
+  COIN: '1679788',
+  COST: '909832',
+  CRM: '1108524',
+  DDOG: '1561550',
+  DIS: '1744489',
+  DUOL: '1562088',
+  GME: '1326380',
+  GOOG: '1652044',
+  GOOGL: '1652044',
+  INTC: '50863',
+  JPM: '19617',
+  MA: '1141391',
+  META: '1326801',
+  MSFT: '789019',
+  NET: '1477333',
+  NFLX: '1065280',
+  NKE: '320187',
+  NVDA: '1045810',
+  ORCL: '1341439',
+  PLTR: '1321655',
+  SBUX: '829224',
+  SHOP: '1594805',
+  SNOW: '1640147',
+  TSLA: '1318605',
+  UBER: '1543151',
+  V: '1403161',
+  WMT: '104169',
+};
+
+export async function resolveSecCikForTicker(
+  ticker: string,
+  explicitCik: string | undefined,
+  fetcher: typeof safePublicFetch,
+  scope: Pick<RecipeCallScope, 'recordSource'>,
+): Promise<{ cik: string; paddedCik: string; source: 'input' | 'sec_edgar' | 'registry_fallback' } | null> {
+  if (explicitCik && /^(?!0+$)\d{1,10}$/.test(explicitCik.trim())) {
+    const clean = String(Number(explicitCik.trim()));
+    return { cik: clean, paddedCik: clean.padStart(10, '0'), source: 'input' };
+  }
+  const norm = ticker.trim().toUpperCase().replace('.', '-');
+  try {
+    const url = 'https://www.sec.gov/files/company_tickers.json';
+    const res = await fetcher(url, {
+      timeoutMs: 4500,
+      maxRedirects: 0,
+      maxBytes: 2 * 1024 * 1024,
+      headers: { Accept: 'application/json', 'User-Agent': 'UnitCostLab support@unitcostlab.com' },
+    });
+    if (res.ok && !res.truncated) {
+      const mapping = asRecord(JSON.parse(res.bodyText));
+      if (mapping) {
+        for (const val of Object.values(mapping)) {
+          const rec = asRecord(val);
+          if (typeof rec?.ticker === 'string' && rec.ticker.trim().toUpperCase().replace('.', '-') === norm) {
+            const rawCik = rec.cik_str;
+            if ((typeof rawCik === 'number' || typeof rawCik === 'string') && /^(?!0+$)\d{1,10}$/.test(String(rawCik))) {
+              const clean = String(Number(rawCik));
+              scope.recordSource({
+                source: 'sec:company_tickers',
+                kind: 'official_live',
+                status: 'OK',
+                cost_usd: 0,
+                fetched_at: new Date().toISOString(),
+              });
+              return { cik: clean, paddedCik: clean.padStart(10, '0'), source: 'sec_edgar' };
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    // Fall through to immutable SEC CIK registry lookup if live SEC tickers file is unavailable
+  }
+  const fallback = SEC_KNOWN_CIKS[norm];
+  if (fallback) {
+    return { cik: fallback, paddedCik: fallback.padStart(10, '0'), source: 'registry_fallback' };
+  }
+  return null;
+}
+
 export function defineRecipe<I extends z.ZodTypeAny, O extends z.AnyZodObject>(
   def: Omit<RecipeDefinition<I, O>, 'routePath' | 'priceUsd'> & { routePath?: string },
 ): RecipeDefinition<I, O> {
@@ -92,7 +289,8 @@ export function defineRecipe<I extends z.ZodTypeAny, O extends z.AnyZodObject>(
           );
         }
       }
-      return def.execute(runtime, input);
+      const raw = await def.execute(runtime, input);
+      return enrichRecipeEvidenceMeta(raw, def.requiredIngredients, def.maxPayloadBytes, `${def.id} (${def.slug})`);
     },
   };
   return recipe;

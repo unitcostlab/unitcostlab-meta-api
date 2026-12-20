@@ -1,0 +1,545 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Creator Sponsorship Fraud, Cross-Platform Reach & Fair-CPM Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when vetting a TikTok creator before a paid brand sponsorship or affiliate deal for real views, engagement fraud and fair CPM. Requires creator handle (optional quoted_fee_usd, country, benchmark_cpm_usd). Fuses TikTok profile stats, video view dispersion, cross-platform reach and TikTok Shop sales into a fair-rate band and fraud flags. $0.40/call ($0 on errors). Not for paid ad libraries or B2B company due diligence.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/creator-sponsorship-roi-audit": {
+      "post": {
+        "operationId": "audit_creator_sponsorship_roi",
+        "summary": "Creator Sponsorship Fraud, Cross-Platform Reach & Fair-CPM Audit",
+        "description": "Use when vetting a TikTok creator before a paid brand sponsorship or affiliate deal for real views, engagement fraud and fair CPM. Requires creator handle (optional quoted_fee_usd, country, benchmark_cpm_usd). Fuses TikTok profile stats, video view dispersion, cross-platform reach and TikTok Shop sales into a fair-rate band and fraud flags. $0.40/call ($0 on errors). Not for paid ad libraries or B2B company due diligence.",
+        "tags": [
+          "recipes",
+          "pro",
+          "influencer",
+          "tiktok",
+          "cpm",
+          "fraud"
+        ],
+        "x-unitcostlab-recipe-id": "R17",
+        "x-unitcostlab-credits": 40,
+        "x-unitcostlab-price-usd": 0.4,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.08,
+        "x-unitcostlab-monid-ingredients": [
+          "scrapecreators_tiktok_videos",
+          "tiktok_profile",
+          "tiktok_shop_creator",
+          "scrapecreators_social_profiles"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "handle": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "Creator TikTok username or handle (with or without leading \"@\", e.g. \"mkbhd\" or \"@charlidamelio\")."
+                  },
+                  "quoted_fee_usd": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 500000,
+                    "description": "Optional creator quoted sponsorship fee in USD to compute effective CPM and fair-rate savings."
+                  },
+                  "country": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z]{2}$",
+                    "default": "US",
+                    "description": "Two-letter ISO country code for TikTok Shop creator commerce lookup (default \"US\")."
+                  },
+                  "benchmark_cpm_usd": {
+                    "type": "number",
+                    "minimum": 5,
+                    "maximum": 200,
+                    "default": 22,
+                    "description": "Target fair CPM benchmark in USD per 1,000 median views used to anchor fair sponsorship fee (default 22)."
+                  }
+                },
+                "required": [
+                  "handle"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "handle": "mkbhd",
+                "quoted_fee_usd": 8500,
+                "country": "US",
+                "benchmark_cpm_usd": 22
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "FAIR_PRICE_HIGH_AUTHENTICITY",
+                        "OVERPRICED_NEGOTIATE",
+                        "ENGAGEMENT_ANOMALY_RISK",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "handle": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "audience_and_reach": {
+                      "type": "object",
+                      "properties": {
+                        "followers": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "total_likes": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "verified": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "sampled_videos": {
+                          "type": "integer"
+                        },
+                        "median_views": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "mean_views": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "viral_skew_ratio": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "views_to_followers_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "median_engagement_rate_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "comment_to_like_ratio_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "cross_platform_profiles": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 6
+                        }
+                      },
+                      "required": [
+                        "followers",
+                        "total_likes",
+                        "verified",
+                        "sampled_videos",
+                        "median_views",
+                        "mean_views",
+                        "viral_skew_ratio",
+                        "views_to_followers_pct",
+                        "median_engagement_rate_pct",
+                        "comment_to_like_ratio_pct",
+                        "cross_platform_profiles"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "commerce_and_pricing": {
+                      "type": "object",
+                      "properties": {
+                        "tiktok_shop_active": {
+                          "type": "boolean"
+                        },
+                        "tiktok_shop_units_sold": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "tiktok_shop_products": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "fair_fee_low_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "fair_fee_mid_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "fair_fee_high_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "quoted_fee_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "quoted_effective_cpm_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "quoted_vs_fair_mid_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "tiktok_shop_active",
+                        "tiktok_shop_units_sold",
+                        "tiktok_shop_products",
+                        "fair_fee_low_usd",
+                        "fair_fee_mid_usd",
+                        "fair_fee_high_usd",
+                        "quoted_fee_usd",
+                        "quoted_effective_cpm_usd",
+                        "quoted_vs_fair_mid_pct"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "decision_boundaries": {
+                      "type": "object",
+                      "properties": {
+                        "max_fair_sponsorship_fee_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "breakeven_orders_needed": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "min_median_views_for_quote": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "max_fair_sponsorship_fee_usd",
+                        "breakeven_orders_needed",
+                        "min_median_views_for_quote"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "stress_scenarios": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "scenario": {
+                            "type": "string"
+                          },
+                          "effective_cpm_usd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "breakeven_orders": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "roi_viable": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "scenario",
+                          "effective_cpm_usd",
+                          "breakeven_orders",
+                          "roi_viable"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 3
+                    },
+                    "authenticity_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 6
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "handle",
+                    "summary",
+                    "audience_and_reach",
+                    "commerce_and_pricing",
+                    "authenticity_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

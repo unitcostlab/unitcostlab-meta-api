@@ -1,0 +1,475 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Deep China Factory Customs, 1688 & Sanctions Penetration Pack | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before wiring large deposits to a China factory to verify customs exports, middleman risk, 1688 pricing and UFLPA/OFAC sanctions. Requires supplier_name and product_keyword_cn (optional uscc, alibaba_1688_url). Fuses Tendata exports, 1688 wholesale medians, LinkedIn staff, USCC checksum and UFLPA/OFAC lists into a factory verdict. $0.85/call ($0 on errors). Not for general Western B2B due diligence or US retail MAP violation audits.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/china-factory-export-truth-deep": {
+      "post": {
+        "operationId": "audit_china_factory_export_truth_deep",
+        "summary": "Deep China Factory Customs, 1688 & Sanctions Penetration Pack",
+        "description": "Use before wiring large deposits to a China factory to verify customs exports, middleman risk, 1688 pricing and UFLPA/OFAC sanctions. Requires supplier_name and product_keyword_cn (optional uscc, alibaba_1688_url). Fuses Tendata exports, 1688 wholesale medians, LinkedIn staff, USCC checksum and UFLPA/OFAC lists into a factory verdict. $0.85/call ($0 on errors). Not for general Western B2B due diligence or US retail MAP violation audits.",
+        "tags": [
+          "recipes",
+          "executive",
+          "china-factory",
+          "customs",
+          "tendata",
+          "1688",
+          "uflpa",
+          "sanctions"
+        ],
+        "x-unitcostlab-recipe-id": "R38",
+        "x-unitcostlab-credits": 85,
+        "x-unitcostlab-price-usd": 0.85,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.18,
+        "x-unitcostlab-monid-ingredients": [
+          "tendata_company_list",
+          "tendata_row_count",
+          "alibaba1688_search",
+          "linkedin_company",
+          "alibaba1688_detail"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "supplier_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 160,
+                    "description": "English or Chinese legal name of the China supplier/factory (e.g. \"Shenzhen Anker Innovations Co., Ltd.\")."
+                  },
+                  "product_keyword_cn": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "Chinese product keyword to cross-check real 1688 factory wholesale listings (e.g. \"氮化镓充电器\")."
+                  },
+                  "uscc": {
+                    "type": "string",
+                    "pattern": "^[0-9A-Z]{18}$",
+                    "description": "Optional 18-character China Unified Social Credit Code (USCC) for checksum & province industrial-belt validation."
+                  },
+                  "alibaba_1688_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Optional specific 1688 offer URL to inspect exact tier pricing and MOQ."
+                  },
+                  "linkedin_slug": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100,
+                    "description": "Optional LinkedIn company slug override if different from supplier_name."
+                  },
+                  "declared_payee_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 160,
+                    "description": "Optional bank beneficiary / payee name on the proforma invoice to detect offshore or unrelated-payee wire risk."
+                  },
+                  "declared_manufacturer_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 160,
+                    "description": "Optional claimed producing factory name when different from the exporting supplier."
+                  }
+                },
+                "required": [
+                  "supplier_name",
+                  "product_keyword_cn"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "supplier_name": "Shenzhen Anker Innovations Co., Ltd.",
+                "product_keyword_cn": "氮化镓充电器",
+                "uscc": "914403005879045692"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "VERIFIED_EXPORT_FACTORY",
+                        "LIKELY_TRADING_MIDDLEMAN",
+                        "UNVERIFIED_THIN_FOOTPRINT",
+                        "SANCTIONS_OR_UFLPA_HOLD",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "supplier_name": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "customs_and_identity": {
+                      "type": "object",
+                      "properties": {
+                        "tendata_entity_matches": {
+                          "type": "integer"
+                        },
+                        "customs_export_rows_12m": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "uscc_valid_checksum": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "uscc_province_belt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "entity_type_signal": {
+                          "type": "string",
+                          "enum": [
+                            "factory_indicator",
+                            "trading_company_indicator",
+                            "mixed_or_unclear"
+                          ]
+                        },
+                        "linkedin_employees": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "tendata_entity_matches",
+                        "customs_export_rows_12m",
+                        "uscc_valid_checksum",
+                        "uscc_province_belt",
+                        "entity_type_signal",
+                        "linkedin_employees"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "factory_1688_footprint": {
+                      "type": "object",
+                      "properties": {
+                        "offers_1688_found": {
+                          "type": "integer"
+                        },
+                        "median_1688_price_cny": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "detail_moq": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "offers_1688_found",
+                        "median_1688_price_cny",
+                        "detail_moq"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "compliance_screening": {
+                      "type": "object",
+                      "properties": {
+                        "sanctions_hit": {
+                          "type": "boolean"
+                        },
+                        "matched_lists": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 6
+                        },
+                        "uflpa_region_flag": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "sanctions_hit",
+                        "matched_lists",
+                        "uflpa_region_flag"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "counterparty_roles": {
+                      "type": "object",
+                      "properties": {
+                        "contracting_entity": {
+                          "type": "string"
+                        },
+                        "declared_payee": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "payee_matches_supplier": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "exporter_entity_matched": {
+                          "type": "boolean"
+                        },
+                        "declared_manufacturer": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "unresolved_links": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "conflict_veto": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "contracting_entity",
+                        "declared_payee",
+                        "payee_matches_supplier",
+                        "exporter_entity_matched",
+                        "declared_manufacturer",
+                        "unresolved_links",
+                        "conflict_veto"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "supplier_name",
+                    "summary",
+                    "customs_and_identity",
+                    "factory_1688_footprint",
+                    "compliance_screening",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

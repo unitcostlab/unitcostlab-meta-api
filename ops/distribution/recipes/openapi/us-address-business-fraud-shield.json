@@ -1,0 +1,410 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "US Merchant Physical Address & Shell-Company Fraud Shield | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before onboarding a US merchant or extending B2B credit to detect virtual mailboxes (CMRA), vacant addresses, young domains and shell-company risk. Requires business_name, US primary_line/city/state/zip_code and domain. Fuses Lob USPS CMRA/DPV verification, SimilarWeb visits, Maps reviews, GLEIF LEI, RDAP age and OFAC screening into a 0-100 fraud score. $0.40/call ($0 on errors). Not for non-US postal addresses, consumer credit bureau scores, or personal identity KYC.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/us-address-business-fraud-shield": {
+      "post": {
+        "operationId": "shield_us_business_address_fraud",
+        "summary": "US Merchant Physical Address & Shell-Company Fraud Shield",
+        "description": "Use before onboarding a US merchant or extending B2B credit to detect virtual mailboxes (CMRA), vacant addresses, young domains and shell-company risk. Requires business_name, US primary_line/city/state/zip_code and domain. Fuses Lob USPS CMRA/DPV verification, SimilarWeb visits, Maps reviews, GLEIF LEI, RDAP age and OFAC screening into a 0-100 fraud score. $0.40/call ($0 on errors). Not for non-US postal addresses, consumer credit bureau scores, or personal identity KYC.",
+        "tags": [
+          "recipes",
+          "pro",
+          "kyb",
+          "fraud",
+          "lob",
+          "usps",
+          "cmra",
+          "gleif",
+          "ofac"
+        ],
+        "x-unitcostlab-recipe-id": "R43",
+        "x-unitcostlab-credits": 40,
+        "x-unitcostlab-price-usd": 0.4,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.08,
+        "x-unitcostlab-monid-ingredients": [
+          "lob_address_verify",
+          "similarweb_overview",
+          "google_maps_reviews"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "business_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 140,
+                    "description": "Legal or DBA name of the US merchant or counterparty being onboarded (e.g. \"Cloudflare Inc\")."
+                  },
+                  "primary_line": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 200,
+                    "description": "US street address line 1 to verify via USPS/Lob CASS (e.g. \"101 Townsend St\")."
+                  },
+                  "city": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80,
+                    "description": "US city name (e.g. \"San Francisco\")."
+                  },
+                  "state": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$",
+                    "description": "Two-letter uppercase US state code (e.g. \"CA\", \"DE\", \"WY\")."
+                  },
+                  "zip_code": {
+                    "type": "string",
+                    "pattern": "^\\d{5}(-\\d{4})?$",
+                    "description": "5-digit US ZIP or ZIP+4 code (e.g. \"94107\")."
+                  },
+                  "domain": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$",
+                    "description": "Merchant website root domain for SimilarWeb traffic and RDAP registration-age checks (e.g. \"cloudflare.com\")."
+                  },
+                  "google_maps_place": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 140,
+                    "description": "Optional Google Maps place query or place ID override for storefront review verification."
+                  }
+                },
+                "required": [
+                  "business_name",
+                  "primary_line",
+                  "city",
+                  "state",
+                  "zip_code",
+                  "domain"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "business_name": "Cloudflare Inc",
+                "primary_line": "101 Townsend St",
+                "city": "San Francisco",
+                "state": "CA",
+                "zip_code": "94107",
+                "domain": "cloudflare.com"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "VERIFIED_PHYSICAL_MERCHANT",
+                        "VIRTUAL_MAILBOX_OR_CMRA_CAUTION",
+                        "HIGH_SHELL_COMPANY_RISK",
+                        "SANCTIONS_HOLD",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "business_name": {
+                      "type": "string"
+                    },
+                    "fraud_risk_score_0_to_100": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "address_verification": {
+                      "type": "object",
+                      "properties": {
+                        "standardized_address": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "deliverability": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cmra_virtual_mailbox": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "vacant_flag": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "residential_or_commercial": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "standardized_address",
+                        "deliverability",
+                        "cmra_virtual_mailbox",
+                        "vacant_flag",
+                        "residential_or_commercial"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "digital_and_entity_footprint": {
+                      "type": "object",
+                      "properties": {
+                        "similarweb_monthly_visits": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "google_maps_reviews_sampled": {
+                          "type": "integer"
+                        },
+                        "rdap_domain_age_days": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "gleif_lei_found": {
+                          "type": "boolean"
+                        },
+                        "sanctions_hit": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "similarweb_monthly_visits",
+                        "google_maps_reviews_sampled",
+                        "rdap_domain_age_days",
+                        "gleif_lei_found",
+                        "sanctions_hit"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "business_name",
+                    "fraud_risk_score_0_to_100",
+                    "summary",
+                    "address_verification",
+                    "digital_and_entity_footprint",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

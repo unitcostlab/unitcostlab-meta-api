@@ -1,0 +1,411 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Prediction Market Cross-Venue Arbitrage & Rule Risk Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before placing Polymarket or Kalshi prediction market trades to check cross-venue arbitrage spread, smart-wallet positioning and UMA rule traps. Requires market_slug, polymarket_condition_id, kalshi_market_ticker, category, or query. Fuses Surf pair spreads, smart money wallets, BlockRun UMA disputes, Gamma rule text and X chatter into an edge and risk verdict. $0.50/call ($0 on errors). Not for crypto spot token prices, sports betting lines, or trade execution.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/prediction-market-alpha-audit": {
+      "post": {
+        "operationId": "audit_prediction_market_alpha",
+        "summary": "Prediction Market Cross-Venue Arbitrage & Rule Risk Audit",
+        "description": "Use before placing Polymarket or Kalshi prediction market trades to check cross-venue arbitrage spread, smart-wallet positioning and UMA rule traps. Requires market_slug, polymarket_condition_id, kalshi_market_ticker, category, or query. Fuses Surf pair spreads, smart money wallets, BlockRun UMA disputes, Gamma rule text and X chatter into an edge and risk verdict. $0.50/call ($0 on errors). Not for crypto spot token prices, sports betting lines, or trade execution.",
+        "tags": [
+          "recipes",
+          "pro",
+          "prediction-markets",
+          "polymarket",
+          "kalshi"
+        ],
+        "x-unitcostlab-recipe-id": "R15",
+        "x-unitcostlab-credits": 50,
+        "x-unitcostlab-price-usd": 0.5,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.1,
+        "x-unitcostlab-monid-ingredients": [
+          "surf_pm_pairs",
+          "surf_polymarket_smart_money",
+          "blockrun_uma_markets",
+          "surf_polymarket_markets",
+          "x_search_posts"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "market_slug": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 240,
+                    "description": "Optional Polymarket market slug (e.g. \"fed-rate-cut-in-march-2026\") for exact market & resolution rule lookup."
+                  },
+                  "polymarket_condition_id": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 120,
+                    "description": "Optional Polymarket condition_id for exact Polymarket-Kalshi pair and smart-wallet positioning lookup."
+                  },
+                  "kalshi_market_ticker": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "Optional Kalshi market ticker for cross-venue spread matching."
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "crypto",
+                      "culture",
+                      "economics",
+                      "financials",
+                      "politics",
+                      "stem",
+                      "sports"
+                    ],
+                    "description": "Optional prediction market category to scan highest-spread active cross-venue pairs."
+                  },
+                  "query": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "Optional event keyword for live X (Twitter) ground-truth chatter and UMA dispute matching."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "category": "economics",
+                "query": "Fed interest rate cut"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "ARBITRAGE_AND_SMART_ALIGNED",
+                        "RESOLUTION_TRAP_WARNING",
+                        "SMART_MONEY_SIGNAL",
+                        "NO_CLEAR_EDGE",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "subject": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "cross_venue_arbitrage": {
+                      "type": "object",
+                      "properties": {
+                        "matched_pairs_count": {
+                          "type": "integer"
+                        },
+                        "best_spread_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "net_spread_after_2pct_fee_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "top_pair_title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "polymarket_price": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "kalshi_price": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "matched_pairs_count",
+                        "best_spread_pct",
+                        "net_spread_after_2pct_fee_pct",
+                        "top_pair_title",
+                        "polymarket_price",
+                        "kalshi_price"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "smart_money": {
+                      "type": "object",
+                      "properties": {
+                        "markets_tracked": {
+                          "type": "integer"
+                        },
+                        "net_direction": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "smart_wallets_involved": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "smart_buy_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "smart_sell_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "markets_tracked",
+                        "net_direction",
+                        "smart_wallets_involved",
+                        "smart_buy_usd",
+                        "smart_sell_usd"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "resolution_audit": {
+                      "type": "object",
+                      "properties": {
+                        "uma_disputes_matched": {
+                          "type": "integer"
+                        },
+                        "rule_risk_flags": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 6
+                        },
+                        "x_posts_sampled": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "uma_disputes_matched",
+                        "rule_risk_flags",
+                        "x_posts_sampled"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "subject",
+                    "summary",
+                    "cross_venue_arbitrage",
+                    "smart_money",
+                    "resolution_audit",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # R26: B2B Agency & Outsourcing Vendor Credibility Audit
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/agency-vendor-credibility-audit` · MCP `audit_b2b_agency_credibility` · **50 credits (`$0.50`)** · Upstream Cost Cap `$0.1100` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -36,6 +36,7 @@ The recipe can use these sources when enabled. A missing required feed returns H
 | `trustpilot_review_summary` | `trustpilot:/get_company_review_summary` | Required | `$0.05` | `default` | Trustpilot company rating breakdown, review topics, AI complaint summary and recent review texts |
 | `linkedin_company` | `litescrape:/linkedin/company` | Optional | `$0.00015` | `default` | LinkedIn company profile, employee headcount, HQ & website consistency |
 | `ahrefs_domain_rating` | `ahrefs:/site-explorer/domain-rating` | Optional | `$0.00129` | `default` | Ahrefs Domain Rating (0-100) and global link-authority rank for a target domain |
+| `google_search` | `litescrape:/google/search` | Optional | `$0.00015` | `default` | Google organic SERP top results & rank positions |
 
 ## Free Official Feeds & Local Engines
 

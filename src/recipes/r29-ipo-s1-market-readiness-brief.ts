@@ -4,6 +4,7 @@ import { safePublicFetch } from '../core/safe-http.js';
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   pickNumber,
   pickString,
@@ -170,6 +171,7 @@ export const r29 = defineRecipe({
     if (liveOk === 0) {
       throw new RecipeUpstreamError('All live IPO calendar & market-reality Monid sources failed ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R29 ipo-s1-market-readiness-brief');
 
     const calObj = asRecord(ipoCal?.value);
     const allCalRows = [
@@ -189,10 +191,15 @@ export const r29 = defineRecipe({
       return (tickNeedle && s === tickNeedle) || (n && n.includes(nameNeedle));
     });
 
-    const swObj = asRecord(sw?.value);
-    const visits = pickNumber(swObj, ['monthlyVisits', 'visits', 'totalVisits', 'monthly_visits'])
-      ?? pickNumber(asRecord(swObj?.engagments ?? swObj?.engagement), ['visits', 'monthlyVisits']);
-    const g2Rating = pickNumber(asRecord(g2?.value), ['rating', 'stars', 'overall_rating', 'score']);
+    const swOuter = asRecord(sw?.value);
+    const swObj = asRecord(swOuter?.data) ?? swOuter;
+    const swFound = swOuter?.found !== false && swObj?.found !== false;
+    const visits = swFound
+      ? (pickNumber(swObj, ['monthlyVisits', 'visits', 'totalVisits', 'monthly_visits'])
+        ?? pickNumber(asRecord(swObj?.engagements ?? swObj?.engagments ?? swObj?.engagement), ['visits', 'monthlyVisits']))
+      : null;
+    const g2Rec = asRecord(asRecord(g2?.value)?.data) ?? asRecord(g2?.value);
+    const g2Rating = pickNumber(g2Rec, ['rating', 'stars', 'overall_rating', 'score']);
 
     const appObj = asRecord(appRev?.value);
     const appRows = asArray(appObj?.reviews ?? appObj?.results ?? appRev?.value)

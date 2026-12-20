@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — US Auto Lease vs Buy 36-Month Total Cost Underwriter",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-auto-fleet-lease-vs-buy-tco",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/auto-fleet-lease-vs-buy-tco",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"auto-fleet-lease-vs-buy-tco-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"vin\": \"5YJ3E1EA5PF512345\",\n  \"state_code\": \"CA\",\n  \"zip\": \"94107\",\n  \"make\": \"tesla\",\n  \"model\": \"model-3\",\n  \"powertrain\": \"ev\",\n  \"monthly_lease_quote_usd\": 449\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-auto-fleet-lease-vs-buy-tco",
+      "name": "Auto Lease vs Buy TCO",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## US Auto Lease vs Buy 36-Month Total Cost Underwriter\n\nUse when comparing 36-month US auto lease vs buy TCO including state gas or EV charging costs. Requires 17-char vin, US state_code and 5-digit zip (optional make, model, powertrain). Fuses CARFAX payment/value, Edmunds, Cars.com comps, AAA fuel/EV rates and NHTSA recalls into a 36m verdict. $0.40/call ($0 on errors). Not for auto insurance quotes, standalone accident title checks, or non-US vehicles.\n\n- **Pricing**: $0.40 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/auto-fleet-lease-vs-buy-tco",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-auto-fleet-lease-vs-buy-tco",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Auto Lease vs Buy TCO",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "auto-fleet-lease-vs-buy-tco",
+    "unitcostlab_mcp_tool": "underwrite_auto_lease_vs_buy_tco",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/auto-fleet-lease-vs-buy-tco"
+  }
+}
