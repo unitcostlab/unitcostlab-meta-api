@@ -120,9 +120,16 @@
                       "type": "string"
                     },
                     "bubble_risk_score_0_to_100": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "summary": {
                       "type": "string"
@@ -137,6 +144,12 @@
                           ]
                         },
                         "mindshare_30d_change_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "mindshare_7d_change_pct": {
                           "type": [
                             "number",
                             "null"
@@ -164,6 +177,7 @@
                       "required": [
                         "mindshare_latest_pct",
                         "mindshare_30d_change_pct",
+                        "mindshare_7d_change_pct",
                         "bullish_sentiment_pct",
                         "bearish_sentiment_pct",
                         "net_sentiment_score"
@@ -186,6 +200,12 @@
                           ]
                         },
                         "fees_24h_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "fees_7d_usd": {
                           "type": [
                             "number",
                             "null"
@@ -224,6 +244,7 @@
                         "tvl_usd",
                         "tvl_7d_change_pct",
                         "fees_24h_usd",
+                        "fees_7d_usd",
                         "market_cap_usd",
                         "mcap_to_tvl_ratio",
                         "category_matched",

@@ -3,7 +3,7 @@
   "info": {
     "title": "Xiaohongshu Seeding Authenticity & Taobao Price-Band Audit | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when auditing China Xiaohongshu seeding authenticity, store buyer reviews and Taobao/Tmall price-band leakage for a consumer product. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Fuses Xiaohongshu notes, store SKU details, buyer reviews and Taobao prices into seeding ratio, review risk and ROI verdict. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling.",
+    "description": "Use when auditing China Xiaohongshu seeding authenticity, store buyer reviews and Taobao/Tmall price-band leakage for a consumer product. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Reports seeding, reviews and price gaps. Organic conversion requires attributed orders and impressions. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "audit_xiaohongshu_seeding_roi",
         "summary": "Xiaohongshu Seeding Authenticity & Taobao Price-Band Audit",
-        "description": "Use when auditing China Xiaohongshu seeding authenticity, store buyer reviews and Taobao/Tmall price-band leakage for a consumer product. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Fuses Xiaohongshu notes, store SKU details, buyer reviews and Taobao prices into seeding ratio, review risk and ROI verdict. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling.",
+        "description": "Use when auditing China Xiaohongshu seeding authenticity, store buyer reviews and Taobao/Tmall price-band leakage for a consumer product. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Reports seeding, reviews and price gaps. Organic conversion requires attributed orders and impressions. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling.",
         "tags": [
           "recipes",
           "pro",
@@ -182,6 +182,12 @@
                             }
                           ]
                         },
+                        "attributed_organic_conversion_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "reviews_sampled": {
                           "type": "integer"
                         },
@@ -200,6 +206,7 @@
                         "inspected_product_id",
                         "xhs_median_price_cny",
                         "inspected_sold_count",
+                        "attributed_organic_conversion_pct",
                         "reviews_sampled",
                         "avg_review_rating",
                         "negative_review_ratio_pct"

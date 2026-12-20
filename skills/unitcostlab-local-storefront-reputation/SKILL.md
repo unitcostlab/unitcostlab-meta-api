@@ -1,6 +1,6 @@
 ---
 name: unitcostlab-local-storefront-reputation
-description: "Local Storefront Reputation, Hours & Review Inflection — Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id. Add yelp_place_id or the branch URL, name and date for hours. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting."
+description: "Local Storefront Reputation, Hours & Review Inflection — Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id and either yelp_place_id or official_url, business_name and target_date for the same branch. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting."
 homepage: https://api.unitcostlab.com/recipes/local-storefront-reputation
 metadata:
   author: UnitCostLab
@@ -13,7 +13,7 @@ metadata:
 
 # Local Storefront Reputation, Hours & Review Inflection
 
-Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id. Add yelp_place_id or the branch URL, name and date for hours. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.
+Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id and either yelp_place_id or official_url, business_name and target_date for the same branch. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.
 
 - **Audience**: Branch managers, local search teams and visit planners
 - **Domain**: Local business operations
@@ -53,14 +53,18 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/local-storefront-reputa
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
-  -d '{"place_id":"ChIJN1t_tDeuEmsRUsoyG83frY4"}'
+  -d '{"place_id":"ChIJaXQRs6lZwokRY6EFpJnhNNE","business_name":"Empire State Building","official_url":"https://www.esbnyc.com/visit","target_date":"2027-01-01","country_code":"US"}'
 ```
 
 ### Example Input JSON
 
 ```json
 {
-  "place_id": "ChIJN1t_tDeuEmsRUsoyG83frY4"
+  "place_id": "ChIJaXQRs6lZwokRY6EFpJnhNNE",
+  "business_name": "Empire State Building",
+  "official_url": "https://www.esbnyc.com/visit",
+  "target_date": "2027-01-01",
+  "country_code": "US"
 }
 ```
 

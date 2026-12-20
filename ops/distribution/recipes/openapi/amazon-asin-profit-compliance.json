@@ -3,7 +3,7 @@
   "info": {
     "title": "Amazon ASIN Live Profit, FBA Cliff, Tariff & Compliance Recipe | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Fuses live Amazon product/offers/reviews with USITC tariffs, FBA cliffs & compliance into a GO/NEGOTIATE/HOLD verdict. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage.",
+    "description": "Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Returns max FOB. Test orders need package data, confirmed FOB, 10-digit HTS and target margins under stress. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "analyze_amazon_asin_profit_compliance",
         "summary": "Amazon ASIN Live Profit, FBA Cliff, Tariff & Compliance Recipe",
-        "description": "Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Fuses live Amazon product/offers/reviews with USITC tariffs, FBA cliffs & compliance into a GO/NEGOTIATE/HOLD verdict. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage.",
+        "description": "Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Returns max FOB. Test orders need package data, confirmed FOB, 10-digit HTS and target margins under stress. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage.",
         "tags": [
           "amazon",
           "asin",
@@ -92,7 +92,7 @@
                     "type": "number",
                     "exclusiveMinimum": 0,
                     "maximum": 100000,
-                    "description": "Optional known factory FOB cost per unit in USD. Omit to compute max allowable FOB or pull from alibaba_1688_url."
+                    "description": "Confirmed factory FOB cost per unit in USD. Omit for a conditional ceiling. A 1688 listing alone cannot qualify a test order."
                   },
                   "alibaba_1688_url": {
                     "type": "string",
@@ -369,6 +369,18 @@
                             "null"
                           ]
                         },
+                        "stress_fba_fee_per_pack_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "stress_duty_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "top_sensitivity_driver": {
                           "type": "string",
                           "enum": [
@@ -383,6 +395,8 @@
                         "max_allowable_fob_usd",
                         "max_tolerable_freight_per_unit_usd",
                         "breakeven_retail_price_usd",
+                        "stress_fba_fee_per_pack_usd",
+                        "stress_duty_pct",
                         "top_sensitivity_driver"
                       ],
                       "additionalProperties": false

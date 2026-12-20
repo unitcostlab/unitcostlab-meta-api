@@ -6,11 +6,11 @@
 
 ## Overview
 
-Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors. Requires prompt, brand and brand_domain (optional competitors, country). Probes 4 live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots. $0.60/call ($0 on errors). Not for classic SEO backlinks, paid ads, or site crawl checks.
+Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors. Requires prompt, brand and brand_domain (optional competitors, country). Probes five live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots. $0.60/call ($0 on errors). Not for classic SEO backlinks, paid ads, or site crawl checks.
 
 - **Domain**: GEO & Multi-Model AI Search Analytics
 - **Built For**: CMOs, GEO growth teams, PR agencies, and category marketing leads
-- **Latency Target**: 10–28s parallel 4-engine live probe
+- **Latency Target**: 10–28s parallel 5-engine live probe
 - **Portal Page**: https://api.unitcostlab.com/recipes/multi-model-brand-share-of-voice
 - **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/multi-model-brand-share-of-voice`
 - **Bundle Remote MCP**: `https://api.unitcostlab.com/mcp/recipes`
@@ -25,11 +25,11 @@ Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mod
 | `brand_domain` | string | yes | Target brand root domain to verify citation URLs across engines (e.g. "shipbob.com"). |
 | `competitors` | array | no | Optional list of up to 4 competitor brand names to benchmark AI answer share-of-voice against. |
 | `country` | string | no | Uppercase ISO-3166 alpha-2 country code for logged-out consumer AI queries (default "US"). |
-| `include_google_aio` | boolean | no | When true (default), also probes live Google AI Overview via LiteScrape alongside the 4 conversational AI engines (ChatGPT, Gemini, Google AI Mode, Bing AI Mode) for cross-provider verification. |
+| `include_google_aio` | boolean | no | Omit or pass true. Google AI Overview supplies the second independent provider required for this comparison. |
 
 ## Monid Ingredients
 
-The recipe can use these sources when enabled. A missing required feed returns HTTP 503 at zero charge. Check the source receipts on each successful result.
+Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
 
 | Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
 |---|---|---|---:|---|---|

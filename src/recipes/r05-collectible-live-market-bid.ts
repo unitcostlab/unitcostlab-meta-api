@@ -253,11 +253,11 @@ export const r05CollectibleLiveMarketBid = defineRecipe({
   latencyTarget: '2–5s live multi-source',
   maxPayloadBytes: 4096,
   tags: ['collectibles', 'ebay', 'trading-cards', 'psa', 'comps', 'resale-bid', 'monid-recipe'],
-  requiredIngredients: ['ebay_accepted_offers'],
-  optionalIngredients: ['ebay_search'],
+  requiredIngredients: ['ebay_accepted_offers', 'ebay_search'],
+  optionalIngredients: [],
   freeSources: ['Deterministic Noise/Proxy/Grade Filter & IQR Outlier Stripper', 'Net Resale Max-Safe-Buy Calculator'],
   description:
-    'Live collectible pricing & buy-side bid decision fusing verified eBay real sold/accepted offers and active ask listings, deterministically stripping proxies, wrong grades, non-USD & IQR outliers to compute exact max safe buy.',
+    'Compare eBay accepted offers with current asking prices for the same collectible and grade. Filters proxies, wrong grades, non-USD prices and outliers before estimating a maximum bid.',
   inputExample: {
     item_query: '1999 Pokemon Base Set Charizard Holo',
     grade: 'PSA 8',
@@ -276,7 +276,7 @@ export const r05CollectibleLiveMarketBid = defineRecipe({
     minimumInput: 'Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct).',
     valueAndOutput:
       'Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy.',
-    scopeBoundary: 'Does not guess comps or grade items; $0 HTTP 503 on outage.',
+    scopeBoundary: 'Bids require matching sales and current listings.',
     studioRouting: 'For ASIN sourcing use analyze_amazon_asin_profit_compliance; for KYB use audit_company_live_due_diligence.',
     llmsRoutingTask: 'Live collectible eBay real accepted-offer comps, noise/grade filtering & max safe buy / counter-offer bid',
     registryTitle: 'Collectible Live eBay Sold Comps & Max Safe Bid | UnitCostLab',
@@ -295,16 +295,13 @@ export const r05CollectibleLiveMarketBid = defineRecipe({
         ? `${input.item_query} ${input.grade}`
         : input.item_query;
 
-    // Stage 1: Parallel live eBay accepted offers (required) + active search listings (optional companion)
+    // Both the accepted offers and independent active replacement feed are required.
     const [soldRes, activeRes] = await Promise.all([
       scope.callMonid('ebay_accepted_offers', { query: fullQuery, limit: 40 }, { required: true }),
-      scope.callMonid('ebay_search', { _nkw: fullQuery, ebay_domain: 'ebay.com' }, { required: false }),
+      scope.callMonid('ebay_search', { _nkw: fullQuery, ebay_domain: 'ebay.com' }, { required: true }),
     ]);
 
     const coverageGaps: string[] = [];
-    if (!activeRes) {
-      coverageGaps.push('Live eBay active listings feed unavailable; active ask premium could not be computed.');
-    }
 
     const rawSold = extractRecords(soldRes?.value).slice(0, 120).map(parseRawComp);
     const terms = itemTokens(input.item_query.replace(GRADED_TOKEN_RE, ' '));
@@ -380,7 +377,7 @@ export const r05CollectibleLiveMarketBid = defineRecipe({
     const maxSold = soldPricesAsc.length ? soldPricesAsc[soldPricesAsc.length - 1]! : null;
 
     // Filter active listings with the same grade/noise discipline
-    const rawActive = activeRes ? extractRecords(activeRes.value).slice(0, 80).map(parseRawComp) : [];
+    const rawActive = extractRecords(activeRes?.value).slice(0, 80).map(parseRawComp);
     const cleanActivePrices = distinctItems(rawActive)
       .filter(
         (item) =>
@@ -394,6 +391,8 @@ export const r05CollectibleLiveMarketBid = defineRecipe({
       .map((item) => item.priceUsd!)
       .sort((a, b) => a - b);
 
+    if (!cleanActivePrices.length)
+      throw new RecipeUpstreamError('No same-grade active listing. Historical sales alone cannot support a current bid.');
     const activeMedian = percentile(cleanActivePrices, 0.5);
     const activeLowest = cleanActivePrices.length ? cleanActivePrices[0]! : null;
     const askVsSoldPremiumPct =
@@ -407,7 +406,14 @@ export const r05CollectibleLiveMarketBid = defineRecipe({
         : activeLowest !== null
           ? round2(activeLowest)
           : null;
-    const soldAnchored = cleanSold.length >= 3 && p50 !== null ? round2(p50) : null;
+    const now = Date.now();
+    const recentSales = cleanSold.filter(r => {
+      const soldMs = Date.parse(r.soldDate ?? '');
+      return soldMs <= now && now - soldMs <= 365 * 86_400_000;
+    }).map(r => r.priceUsd).sort((a, b) => a - b);
+    const recentMedian = recentSales.length >= 3 ? percentile(recentSales, 0.5) : null;
+    const usableMedian = recentMedian ?? p50;
+    const soldAnchored = cleanSold.length >= 3 && usableMedian !== null ? round2(usableMedian) : null;
     const activeCapped =
       soldAnchored !== null && activeReplacementCap !== null && activeReplacementCap < soldAnchored;
     const expectedResale =
@@ -417,11 +423,8 @@ export const r05CollectibleLiveMarketBid = defineRecipe({
         `Expected resale capped at $${activeReplacementCap.toFixed(2)} by live same-grade active replacement stock (below historical sold P50 $${soldAnchored.toFixed(2)}).`,
       );
     }
-    const datedAgesDays = cleanSold
-      .map((r) => (r.soldDate ? Math.floor((Date.now() - Date.parse(r.soldDate)) / 86_400_000) : null))
-      .filter((d): d is number => d !== null && Number.isFinite(d) && d >= 0);
-    if (datedAgesDays.length > 0 && datedAgesDays.every((d) => d > 365)) {
-      coverageGaps.push('All dated sold comps are >365 days old; treat historical P50 as stale when active supply is lower.');
+    if (recentMedian === null) {
+      coverageGaps.push('Fewer than three dated sales within 365 days. Historical P50 alone cannot support a bid.');
     }
 
     const feeFactor = 1 - (input.platform_fee_pct + input.return_loss_pct) / 100;

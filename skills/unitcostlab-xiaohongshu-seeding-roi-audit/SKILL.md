@@ -1,6 +1,6 @@
 ---
 name: unitcostlab-xiaohongshu-seeding-roi-audit
-description: "Xiaohongshu Seeding Authenticity & Taobao Price-Band Audit — Use when auditing China Xiaohongshu seeding authenticity, store buyer reviews and Taobao/Tmall price-band leakage for a consumer product. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Fuses Xiaohongshu notes, store SKU details, buyer reviews and Taobao prices into seeding ratio, review risk and ROI verdict. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling."
+description: "Xiaohongshu Seeding Authenticity & Taobao Price-Band Audit — Use when auditing China Xiaohongshu seeding authenticity, store buyer reviews and Taobao/Tmall price-band leakage for a consumer product. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Reports seeding, reviews and price gaps. Organic conversion requires attributed orders and impressions. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling."
 homepage: https://api.unitcostlab.com/recipes/xiaohongshu-seeding-roi-audit
 metadata:
   author: UnitCostLab
@@ -13,7 +13,7 @@ metadata:
 
 # Xiaohongshu Seeding Authenticity & Taobao Price-Band Audit
 
-Use when auditing China Xiaohongshu seeding authenticity, store buyer reviews and Taobao/Tmall price-band leakage for a consumer product. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Fuses Xiaohongshu notes, store SKU details, buyer reviews and Taobao prices into seeding ratio, review risk and ROI verdict. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling.
+Use when auditing China Xiaohongshu seeding authenticity, store buyer reviews and Taobao/Tmall price-band leakage for a consumer product. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Reports seeding, reviews and price gaps. Organic conversion requires attributed orders and impressions. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling.
 
 - **Audience**: China consumer brands, Xiaohongshu growth agencies, and retail investors
 - **Domain**: China Consumer & Social Commerce Intel

@@ -1,6 +1,6 @@
 ---
 name: unitcostlab-brand-counterfeit-channel-leak
-description: "Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit — Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Scans Amazon, Walmart, eBay, Google Shopping, Channel3 and 1688 to quantify undercut %, violating listings and leak risk. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings."
+description: "Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit — Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings."
 homepage: https://api.unitcostlab.com/recipes/brand-counterfeit-channel-leak
 metadata:
   author: UnitCostLab
@@ -13,7 +13,7 @@ metadata:
 
 # Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit
 
-Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Scans Amazon, Walmart, eBay, Google Shopping, Channel3 and 1688 to quantify undercut %, violating listings and leak risk. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.
+Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.
 
 - **Audience**: DTC brand operators, MAP enforcement leads, and IP counsel
 - **Domain**: Brand Protection & Channel Compliance

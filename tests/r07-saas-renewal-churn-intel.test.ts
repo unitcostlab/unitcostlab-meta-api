@@ -15,7 +15,7 @@ const defaultPage = '<h2>Pro</h2><p>$29 per seat per month</p>' +
   '<script src="https://cdn.jsdelivr.net/npm/acme-library@1.0.0/main.js"></script>';
 type Sources = Partial<Record<RecipeIngredientId, unknown>>;
 
-function fixture(t: TestContext, sources: Sources, html = defaultPage, redirect = false) {
+function fixture(t: TestContext, sources: Sources, html = defaultPage, redirect = false, statusDescription?: string) {
   const urls: string[] = [], packages: string[] = [];
   const rt = createAppRuntime({
     configOverrides: { ledgerDbPath: ':memory:', htsDbPath: ':memory:' },
@@ -31,7 +31,8 @@ function fixture(t: TestContext, sources: Sources, html = defaultPage, redirect 
       if (!status && url !== 'https://acme.test/pricing') throw Error('unexpected target');
       return { ok: true, status: 200, contentType: status ? 'application/json' : 'text/html', truncated: false,
         finalUrl: redirect ? 'https://other.test/pricing' : url,
-        bodyText: status ? JSON.stringify({ page: { url: 'https://status.acme.test' }, status: { indicator: 'major' } }) : html };
+        bodyText: status ? JSON.stringify({ page: { url: 'https://status.acme.test' },
+          status: { indicator: statusDescription ? 'none' : 'major', description: statusDescription } }) : html };
     },
     ossRegistryFetcher: async (_ecosystem, name, version) => {
       packages.push(name + '@' + version);
@@ -131,6 +132,7 @@ test('R07 joins vendor pricing, OSV, scoped discussion, adjacent visits and matc
 test('R07 missing secondary sources, unsafe redirects and conflicting employers do not imply zero risk', async t => {
   const { run, packages } = fixture(t, {
     g2_profile: { ...g2, website: 'https://acme.test' },
+    reddit_search: { data: { posts: [{ ...post, title: 'Learning acme.test' }] } },
     linkedin_company: { name: 'Acme', website: 'https://notacme.test', employee_count: 999 },
     linkedin_jobs: { jobs: [job] }, similarweb_overview: { data: { domain: 'other.test', monthlyVisits: 7 } },
   }, defaultPage, true);
@@ -138,7 +140,7 @@ test('R07 missing secondary sources, unsafe redirects and conflicting employers 
   assert.equal(out.verdict, 'LIMITED_EVIDENCE');
   assert.equal(out.team, null);
   assert.equal(out.traffic, null);
-  assert.equal(out.reddit, null);
+  assert.equal(out.reddit?.switching_mentions, 0);
   assert.equal(out.status_indicator, null);
   assert.deepEqual(out.public_pricing, []);
   assert.equal(out.pricing_page_osv, null);
@@ -146,6 +148,21 @@ test('R07 missing secondary sources, unsafe redirects and conflicting employers 
   assert.ok(out.limitations.some(v => /unverified/i.test(v)));
   assert.ok(out.sources.some(s => s.status === 'UNAVAILABLE'));
   assert.ok(!JSON.stringify(out).includes('secret'));
+});
+
+test('R07 requires an affirmative, dated, product-specific sunset notice', async t => {
+  const sources = { g2_profile: { ...g2, website: 'https://acme.test' } };
+  for (const status of ['No service sunset is planned.', 'Our product will not be discontinued on June 30, 2027.',
+    'If our service is sunsetting on June 30, 2027, customers will receive notice.',
+    'OtherTool will be discontinued on June 30, 2027.', 'Our service sunset policy starts June 30, 2027.',
+    'Acme will be discontinued on February 31, 2027.']) {
+    const result = await fixture(t, sources, '<p>Acme</p>', false, status).run();
+    assert.notEqual(result.verdict, 'REVIEW_BEFORE_RENEWAL');
+    assert.doesNotMatch(result.renewal_leverage.join(' '), /sunset/i);
+  }
+  const result = await fixture(t, sources, '<p>Acme</p>', false, 'Acme will be discontinued on May 30, 2027.').run();
+  assert.equal(result.verdict, 'REVIEW_BEFORE_RENEWAL');
+  assert.match(result.renewal_leverage.join(' '), /sunset/i);
 });
 
 test('R07 rejects a slug-only G2 coincidence when no source confirms the requested domain', async t => {

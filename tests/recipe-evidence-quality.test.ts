@@ -87,8 +87,11 @@ test('R02 cannot pass or charge for an unrelated company profile or a lone job h
   const query = { company_name: 'Example Industries Ltd' };
   await send(query, { linkedin_company: { name: 'Unrelated LLC', employee_count: 20 } });
   await send(query, { linkedin_jobs: { total: 2 } });
-  const result = r02CompanyLiveDueDiligence.outputSchema.parse(await send(query, {
-    linkedin_company: { name: 'EXAMPLE Industries, Ltd.', employee_count: 35 },
+  const profile = { name: 'EXAMPLE Industries, Ltd.', employee_count: 35 };
+  await send(query, { linkedin_company: profile });
+  const result = r02CompanyLiveDueDiligence.outputSchema.parse(await send({ ...query, domain: 'example.test' }, {
+    linkedin_company: { ...profile, website: 'https://example.test' },
+    similarweb_overview: { domain: 'example.test', monthlyVisits: 55 },
   }, 200));
   assert.equal(result.verdict, 'VERIFY_CONFLICTS');
   assert.equal(result.entity_profile.employee_count, 35);
@@ -125,16 +128,19 @@ test('R05 filters mismatched items and duplicate sales before making a bid', asy
   const sources = (items: unknown[]) => ({ ebay_accepted_offers: { items }, ebay_search: { items: other } });
   await send(query, sources(other));
   await send(query, sources([item, item, item]));
-  const thin = r05CollectibleLiveMarketBid.outputSchema.parse(await send(query, sources([item]), 200));
+  await send(query, sources([item]));
+  const live = (items: unknown[]) => ({ ...sources(items), ebay_search: { items: [...other,
+    { title: item.title, price: 700, currency: 'USD', item_id: 'active-1' }] } });
+  const thin = r05CollectibleLiveMarketBid.outputSchema.parse(await send(query, live([item]), 200));
   assert.equal(thin.verdict, 'HOLD_THIN_COMPS');
   assert.equal(thin.bid_decision.max_safe_buy_usd, null);
-  assert.equal(thin.active_market.clean_listings_count, 0);
+  assert.equal(thin.active_market.clean_listings_count, 1);
   const correct = [1, 2, 3].map(i => ({ ...item, item_id: 'good' + i, price: 100 * i }));
   const ready = r05CollectibleLiveMarketBid.outputSchema.parse(
-    await send(query, sources([...other, ...correct, correct[0], correct[0]]), 200));
+    await send(query, live([...other, ...correct, correct[0], correct[0]]), 200));
   assert.equal(ready.sold_comps.clean_comps_count, 3);
   assert.equal(ready.sold_comps.median_p50_usd, 200);
-  assert.equal(ready.active_market.active_median_usd, null);
+  assert.equal(ready.active_market.active_median_usd, 700);
 });
 
 test('all 50 recipes fail closed with HTTP 503 and 0 credits on {}, wrapper shells and error shells', async t => {
@@ -163,6 +169,15 @@ test('all 50 recipes fail closed with HTTP 503 and 0 credits on {}, wrapper shel
 
   const shells: Array<{ name: string; payload: unknown }> = [
     { name: 'empty-object', payload: {} },
+    { name: 'unrelated-object', payload: { unrelated_field: 'unrelated' } },
+    { name: 'unscoped-rating', payload: { rating: 4.5 } },
+    { name: 'unscoped-price', payload: { price: 100 } },
+    { name: 'generic-list-price', payload: { data: [{ id: 1, price: 49, brand: 'Hello', title: 'Unrelated' }] } },
+    { name: 'same-boilerplate', payload: { text: 'Unknown response' } },
+    { name: 'unscoped-zero', payload: { total: 0 } },
+    { name: 'foreign-list', payload: { items: [{ id: 'other', name: 'other', title: 'unrelated' }] } },
+    { name: 'input-echo', payload: { input: { price: 42, rating: 4.5 }, ok: true } },
+    { name: 'nested-error', payload: { data: { error: 'invalid', price: 42, rating: 4.5 } } },
     { name: 'success-wrapper-shell', payload: { status: 'success', ok: true, data: {}, meta: { request_id: 'shell' } } },
     { name: 'empty-data-array-shell', payload: { status: 'ok', data: [] } },
     { name: 'error-shell', payload: { error: 'upstream rate limit', message: 'try again', code: 429 } },
@@ -263,6 +278,7 @@ test('R02 and R38 enforce 4-role payee/manufacturer conflict veto and unlinked c
   const unlinked = r38.outputSchema.parse(await sendR38(
     { supplier_name: 'Shenzhen GaN Manufacturing Factory Co., Ltd.', product_keyword_cn: '氮化镓充电器' },
     {
+      tendata_company_list: { results: [{ company_name: 'Other Exporter Ltd' }] },
       tendata_row_count: { total: 14 },
       alibaba1688_search: { results: [{ price_cny: 42 }, { price_cny: 45 }] },
       linkedin_company: { name: 'Shenzhen GaN Manufacturing Factory Co., Ltd.', employee_count: 160 },
@@ -276,7 +292,7 @@ test('R02 and R38 enforce 4-role payee/manufacturer conflict veto and unlinked c
   const trader = r38.outputSchema.parse(await sendR38(
     { supplier_name: 'Shenzhen Apex Import Export Trading Co., Ltd.', product_keyword_cn: '氮化镓充电器' },
     {
-      tendata_company_list: { results: [{ name: 'Shenzhen Apex Import Export Trading Co., Ltd.' }] },
+      tendata_company_list: { results: [{ company_name: 'Shenzhen Apex Import Export Trading Co., Ltd.' }] },
       tendata_row_count: { total: 40 },
       alibaba1688_search: { results: [{ price_cny: 42 }] },
       linkedin_company: { name: 'Shenzhen Apex Import Export Trading Co., Ltd.', employee_count: 180 },
@@ -292,7 +308,7 @@ test('R02 and R38 enforce 4-role payee/manufacturer conflict veto and unlinked c
       declared_payee_name: 'Hong Kong Shell Holdings Limited',
     },
     {
-      tendata_company_list: { results: [{ name: 'Shenzhen GaN Manufacturing Factory Co., Ltd.' }] },
+      tendata_company_list: { results: [{ company_name: 'Shenzhen GaN Manufacturing Factory Co., Ltd.' }] },
       tendata_row_count: { total: 28 },
       alibaba1688_search: { results: [{ price_cny: 42 }] },
       linkedin_company: { name: 'Shenzhen GaN Manufacturing Factory Co., Ltd.', employee_count: 160 },
@@ -514,6 +530,7 @@ test('R09 rejects equivalent out-of-stock signals and flags NO_SPREAD when shipp
     {
       amazon_search: amzSearch,
       amazon_product: amzProduct,
+      amazon_offers: { asin: 'B000999999', offers: [{ price: 100, seller_name: 'Shop A' }] },
       walmart_search: {
         search_parameters: { query: '012345678905' },
         products: [{ title: 'Apex Widget 012345678905', price: 99.99, shipping_cost: 15, currency: 'USD', condition: 'New', in_stock: true }],
@@ -591,6 +608,7 @@ test('Step 4 underwriting recipes R01/R13/R17/R21/R46/R49 emit reverse-solved bo
   const dR21 = r21.outputSchema.parse(await sendR21(
     { city_state: 'Austin, TX', state_code: 'TX', annual_rent_usd: 72_000, sqft: 1800 },
     {
+      crexi_search: { results: [{ city: 'Dallas', area_sqft: 2100, annual_rent_usd: 77000 }] },
       census_query: { raw_data: [{ median_household_income: 120_000, total_population: 980_000 }] },
       zillow_neighborhood: { typicalHomeValue: 560_000, typicalRent: 2_600, oneYearChange: 4.5 },
     },
@@ -607,6 +625,7 @@ test('Step 4 underwriting recipes R01/R13/R17/R21/R46/R49 emit reverse-solved bo
   const dR46 = r46.outputSchema.parse(await sendR46(
     { vin: '5YJ3E1EA5PF512345', state_code: 'CA', zip: '94107', powertrain: 'ev', annual_miles: 12_000, monthly_lease_quote_usd: 499 },
     {
+      carfax_estimated_payment: { monthly_payment: 690 },
       carfax_value: { onePrice: 38_000 },
       edmunds_vehicle: { price: 38_000, make: 'Tesla', model: 'Model 3', year: 2024 },
       aaa_state_price_details: { data: { prices: { Regular: '$4.85' } } },
@@ -615,14 +634,14 @@ test('Step 4 underwriting recipes R01/R13/R17/R21/R46/R49 emit reverse-solved bo
     200,
   ));
   assert.ok(dR46.decision_boundaries && dR46.decision_boundaries.breakeven_monthly_lease_usd > 0);
-  assert.ok(dR46.decision_boundaries.breakeven_36m_residual_pct > 0);
+  assert.ok(dR46.decision_boundaries.breakeven_36m_residual_pct !== null && dR46.decision_boundaries.breakeven_36m_residual_pct > 0);
   assert.equal(dR46.stress_scenarios?.length, 3);
   const mileScenario = dR46.stress_scenarios?.find(s => s.scenario === 'mileage_plus_25pct');
   const energyScenario = dR46.stress_scenarios?.find(s => s.scenario === 'energy_plus_25pct');
   assert.ok(mileScenario && energyScenario && mileScenario.lease_36m_net_cost_usd > energyScenario.lease_36m_net_cost_usd);
   assertBytes(dR46, 'R46');
 
-  // R49: missing transcript keeps transcript_density_per_1k_words === null (never 0) + boundaries + 3 scenarios
+  // R49: reach alone cannot support a quote. Add a linked episode to exercise all three scenarios.
   const sendR49 = fixture(t, 'R49');
   const dR49 = r49.outputSchema.parse(await sendR49(
     { creator_name: 'Lenny Rachitsky', handle: 'lennyspodcast', newsletter_or_site_domain: 'lennysnewsletter.com' },
@@ -636,7 +655,51 @@ test('Step 4 underwriting recipes R01/R13/R17/R21/R46/R49 emit reverse-solved bo
   assert.equal(dR49.reach_and_sponsorship.transcript_word_count, null);
   assert.equal(dR49.reach_and_sponsorship.transcript_density_per_1k_words, null);
   assert.match(dR49.summary, /transcript ad cues=n\/a/);
-  assert.ok(dR49.decision_boundaries && dR49.decision_boundaries.max_recommended_sponsorship_usd > 0);
-  assert.equal(dR49.stress_scenarios?.length, 3);
+  assert.equal(dR49.decision_boundaries, undefined);
+  assert.equal(dR49.stress_scenarios, undefined);
   assertBytes(dR49, 'R49');
+  const quoted = r49.outputSchema.parse(await sendR49(
+    { creator_name: 'Lenny Rachitsky', handle: 'lennyspodcast', newsletter_or_site_domain: 'lennysnewsletter.com',
+      sample_youtube_url: 'https://www.youtube.com/watch?v=abc123def45', sponsor_category: 'B2B SaaS' },
+    {
+      scrapecreators_social_profiles: { handle: 'lennyspodcast', followerCount: 150_000, audience_interests: ['B2B SaaS'] },
+      similarweb_overview: { visits: 240_000 },
+      exa_search: { results: [{ title: 'Lenny Podcast B2B SaaS sponsor profile', text: 'Great product management audience' }] },
+      youtube_transcript: { channel_handle: 'lennyspodcast', view_count: 15_000,
+        text: 'Today we discuss B2B SaaS pricing with a product manager who built a new tool for enterprise procurement and reviewed the payment experience.' },
+    }, 200,
+  ));
+  assert.ok(quoted.decision_boundaries && quoted.decision_boundaries.max_recommended_sponsorship_usd > 0);
+  assert.equal(quoted.stress_scenarios?.length, 3);
+  assertBytes(quoted, 'R49');
+});
+
+test('a missing required source blocks both REST and MCP charges even with two other providers', async t => {
+  const recipe = RECIPES.find(r => r.id === 'R48')!;
+  const rt = createAppRuntime({
+    configOverrides: { htsDbPath: ':memory:', ledgerDbPath: ':memory:',
+      auth: { required: true, adminApiToken: '', stripeWebhookSecret: '' } },
+    recipePublicFetcher: async () => { throw Error('offline'); },
+    recipeRunner: async id => {
+      const spec = RECIPE_INGREDIENTS[id];
+      if (id === 'strale_dns_lookup') throw Error('offline');
+      const value = id === 'strale_ssl_check' ? { valid: true, days_remaining: 90 }
+        : { technologies: { web_servers: ['Nginx'] } };
+      return { ingredientId: id, provider: spec.provider, endpoint: spec.endpoint, usd: spec.unitUsd,
+        fetchedAt: new Date().toISOString(), cached: false, value };
+    },
+  });
+  t.after(() => rt.close());
+  const app = createHttpApp(rt);
+  const { rawKey } = rt.creditLedger.createAccount({ label: 'required-source', initialCredits: 500 });
+  const headers = { Authorization: 'Bearer ' + rawKey, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' };
+  const input = { domain: 'example.org' };
+  const rest = await app.request(recipe.routePath, { method: 'POST', headers, body: JSON.stringify(input) });
+  assert.equal(rest.status, 503);
+  assert.match(await rest.text(), /strale_dns_lookup/);
+  const mcp = await app.request('/mcp/recipes/' + recipe.slug, { method: 'POST', headers, body: JSON.stringify({
+    jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: recipe.mcpName, arguments: input },
+  }) });
+  assert.match(await mcp.text(), /"isError":true/);
+  assert.equal(rt.creditLedger.getBalanceByRawKey(rawKey).creditsRemaining, 500);
 });

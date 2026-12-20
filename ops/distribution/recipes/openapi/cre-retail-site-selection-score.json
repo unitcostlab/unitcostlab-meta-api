@@ -176,6 +176,12 @@
                             "null"
                           ]
                         },
+                        "median_rent_per_sqft_yr": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "median_sqft": {
                           "type": [
                             "number",
@@ -201,6 +207,7 @@
                       "required": [
                         "crexi_listings_sampled",
                         "median_asking_price_usd",
+                        "median_rent_per_sqft_yr",
                         "median_sqft",
                         "subject_price_usd",
                         "subject_rent_per_sqft_yr",

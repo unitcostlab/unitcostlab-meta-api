@@ -154,26 +154,31 @@ export const r24 = defineRecipe({
     };
     let excludedPostCutoff = 0;
 
-    const f13dObj = asRecord(f13d?.value);
-    const d13Matched = asArray(f13dObj?.filings ?? f13dObj?.data ?? f13d?.value)
+    const cutoff = asOfDate ?? new Date().toISOString().slice(0, 10);
+    const matchesIssuer = (row: Record<string, unknown>) => {
+      const symbols = ['ticker', 'symbol', 'issuer_ticker', 'issuer_symbol'].map(k => pickString(row, [k])?.toUpperCase()).filter(Boolean);
+      const cik = String(row.issuer_cik ?? row.issuerCik ?? row.subject_cik ?? '').replace(/^0+/, '');
+      if (symbols.some(symbol => symbol !== tUpper)) return false;
+      if (cik && resolvedIssuerCik && cik !== String(resolvedIssuerCik.cik).replace(/^0+/, '')) return false;
+      return symbols.length > 0 || Boolean(cik && resolvedIssuerCik);
+    };
+    const disclosed = (rows: unknown, dateKeys: string[]) => asArray(rows)
       .map(asRecord)
-      .filter((r): r is Record<string, unknown> => {
-        if (!r) return false;
-        const sym = (pickString(r, ['ticker', 'symbol', 'issuer_ticker']) ?? '').toUpperCase();
-        const issuer = (pickString(r, ['issuer', 'company', 'subject']) ?? '').toUpperCase();
-        return sym === tUpper || issuer.includes(`(${tUpper})`);
+      .filter((row): row is Record<string, unknown> => {
+        if (!row) return false;
+        const published = extractIsoDay(pickString(row, dateKeys));
+        if (!published) return false;
+        if (published > cutoff) {
+          excludedPostCutoff += 1;
+          return false;
+        }
+        return matchesIssuer(row);
       });
-    const d13Rows = d13Matched.filter((r) => {
-      if (!asOfDate) return true;
-      const pubDay = extractIsoDay(r.filing_date) ?? extractIsoDay(r.filed_at) ?? extractIsoDay(r.filed) ?? extractIsoDay(r.date);
-      if (pubDay && pubDay > asOfDate) {
-        excludedPostCutoff += 1;
-        return false;
-      }
-      return true;
-    });
+    const filingKeys = ['filing_date', 'filingDate', 'filed_at', 'filed', 'published_date'];
+    const f13dObj = asRecord(f13d?.value);
+    const d13Rows = disclosed(f13dObj?.filings ?? f13dObj?.data ?? f13d?.value, filingKeys);
     const d13FilingDates = d13Rows
-      .map((r) => extractIsoDay(r.filing_date) ?? extractIsoDay(r.filed_at) ?? extractIsoDay(r.filed) ?? extractIsoDay(r.date))
+      .map((r) => extractIsoDay(pickString(r, filingKeys)))
       .filter((d): d is string => Boolean(d))
       .sort();
     const d13EventDates = d13Rows
@@ -187,24 +192,8 @@ export const r24 = defineRecipe({
     )].slice(0, 5);
 
     const congObj = asRecord(congress?.value);
-    const congRows = asArray(congObj?.trades ?? congObj?.items ?? congObj?.data ?? congress?.value)
-      .map(asRecord)
-      .filter((r): r is Record<string, unknown> => {
-        if (!r) return false;
-        if (!asOfDate) return true;
-        const pubDay =
-          extractIsoDay(r.disclosure_date) ??
-          extractIsoDay(r.filing_date) ??
-          extractIsoDay(r.published_date) ??
-          extractIsoDay(r.reported_date) ??
-          extractIsoDay(r.transaction_date) ??
-          extractIsoDay(r.date);
-        if (pubDay && pubDay > asOfDate) {
-          excludedPostCutoff += 1;
-          return false;
-        }
-        return true;
-      });
+    const congRows = disclosed(congObj?.trades ?? congObj?.items ?? congObj?.data ?? congress?.value,
+      ['disclosure_date', 'disclosureDate', 'reported_date', ...filingKeys]);
     let congBuys = 0;
     let congSells = 0;
     const pols = new Set<string>();
@@ -217,22 +206,7 @@ export const r24 = defineRecipe({
     }
 
     const insObj = asRecord(insiders?.value);
-    const insRows = asArray(insObj?.transactions ?? insObj?.trades ?? insObj?.data ?? insiders?.value)
-      .map(asRecord)
-      .filter((r): r is Record<string, unknown> => {
-        if (!r) return false;
-        if (!asOfDate) return true;
-        const pubDay =
-          extractIsoDay(r.filing_date) ??
-          extractIsoDay(r.filed_at) ??
-          extractIsoDay(r.filed) ??
-          extractIsoDay(r.transaction_date);
-        if (pubDay && pubDay > asOfDate) {
-          excludedPostCutoff += 1;
-          return false;
-        }
-        return true;
-      });
+    const insRows = disclosed(insObj?.transactions ?? insObj?.trades ?? insObj?.data ?? insiders?.value, filingKeys);
     let insBuys = 0;
     let insSells = 0;
     let netInsUsd = 0;
@@ -251,12 +225,10 @@ export const r24 = defineRecipe({
       }
     }
 
-    let hfHolds: boolean | null = null;
-    if (hfPort) {
-      const text = JSON.stringify(hfPort.value ?? '').toUpperCase();
-      hfHolds = text.includes(`"${tUpper}"`) || text.includes(`>${tUpper}<`) || text.includes(`(${tUpper})`);
-    }
-    const consensus = pickString(asRecord(ratings?.value), ['consensus', 'consensusRating', 'rating', 'recommendation']);
+    const portfolio = asRecord(hfPort?.value);
+    const positions = asArray(portfolio?.holdings ?? portfolio?.positions ?? portfolio?.data ?? hfPort?.value).map(asRecord);
+    const hfHolds = !asOfDate && positions.length ? positions.some(r => r && matchesIssuer(r)) : null;
+    const consensus = asOfDate ? null : pickString(asRecord(ratings?.value), ['consensus', 'consensusRating', 'rating', 'recommendation']);
 
     const signals: string[] = [];
     if (d13Rows.length > 0) signals.push(`${d13Rows.length} recent Schedule 13D activist filing(s) matched for ${tUpper}.`);
@@ -271,7 +243,7 @@ export const r24 = defineRecipe({
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'NEUTRAL_FLOW';
     if (d13Rows.length === 0 && congRows.length === 0 && insRows.length === 0) {
       verdict = 'LIMITED_EVIDENCE';
-    } else if ((d13Rows.length > 0 || hfHolds === true) && congBuys > congSells && insBuys > 0 && insBuys > insSells) {
+    } else if (d13Rows.length > 0 && congBuys > congSells && insBuys > 0 && insBuys > insSells) {
       verdict = 'TRIPLE_SMART_MONEY_CONVERGENCE';
     } else if (insSells >= insBuys + 3 && (congBuys > congSells || /buy/i.test(consensus ?? ''))) {
       verdict = 'INSIDER_DISTRIBUTION_DIVERGENCE';
@@ -280,6 +252,7 @@ export const r24 = defineRecipe({
     }
 
     const limitations: string[] = [];
+    limitations.push('Rows without a matching issuer and a verified filing or disclosure date are excluded.');
     if (!resolvedIssuerCik) limitations.push(`SEC CIK could not be resolved for ${tUpper}; pass issuer_cik to query Form 4 insider trading.`);
     if (!input.hedge_fund_cik) limitations.push('Pass hedge_fund_cik (e.g. "1067983") to cross-check a specific fund 13F portfolio.');
     limitations.push('Schedule 13D filing date differs from underlying acquisition event date (5 business-day window); STOCK Act carries up to 45-day lag.');

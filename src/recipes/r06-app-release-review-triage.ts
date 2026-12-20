@@ -122,6 +122,14 @@ function parseRows(payload: Obj | null, id: string, country: string, android: bo
   return { rows, excluded: raw.length - rows.length };
 }
 
+// Monid inspect requires both a storefront and language for each DataForSEO app endpoint.
+const storefrontNames = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' });
+function storefront(country: string) {
+  const name = storefrontNames.of(country.toUpperCase());
+  if (!name) throw new RecipeUpstreamError('Unknown App Store country.');
+  return country === 'us' ? { location_code: 2840 } : { location_name: name };
+}
+
 function parseDataForSeoReviews(raw: unknown, id: string, country: string, android: boolean) {
   const root = asRecord(raw);
   if (!root || !aligned(root, id, country, android) || (root.search_parameters !== undefined && !aligned(asRecord(root.search_parameters), id, country, android))) {
@@ -144,10 +152,20 @@ function parseDataForSeoReviews(raw: unknown, id: string, country: string, andro
     return { rows: [] as Review[], excluded: 0 };
   }
   const items = asArray(res0?.items ?? root.items ?? root.reviews ?? root.data ?? raw);
+  const region = storefrontNames.of(country.toUpperCase())?.toLowerCase();
+  const matchesStorefront = (record: Obj) =>
+    (record.location_code === undefined || (country === 'us' && String(record.location_code) === '2840')) &&
+    (record.location_name === undefined || String(record.location_name).trim().toLowerCase() === region);
+  const echoesStorefront = (record: Obj) =>
+    [record.country, record.gl, record.location_name, record.location_code].some(v => v !== undefined);
+  const envelopes = [root, asRecord(root.search_parameters), task0, asRecord(task0?.data), res0]
+    .filter((r): r is Obj => r !== null);
+  if (!envelopes.every(matchesStorefront)) return { rows: [] as Review[], excluded: items.length };
+  const confirmed = envelopes.some(echoesStorefront);
   const seen = new Map<string, Review | null>();
   for (const item of items.slice(0, 25)) {
     const r = asRecord(item);
-    if (!r || !aligned(r, id, country, android)) continue;
+    if (!r || !aligned(r, id, country, android) || !matchesStorefront(r) || (!confirmed && !echoesStorefront(r))) continue;
     const ratingObj = asRecord(r.rating);
     const stars = ratingObj?.value ?? r.rating ?? r.score;
     if (!(typeof stars === 'number' || typeof stars === 'string') || !/^[1-5]$/.test(String(stars))) continue;
@@ -215,7 +233,7 @@ export const r06 = defineRecipe({
   requiredIngredients: ['app_store_reviews'],
   optionalIngredients: ['app_store_product', 'google_play_product', 'google_play_reviews', 'dataforseo_app_store_reviews', 'dataforseo_google_play_reviews'],
   freeSources: ['Apple iTunes Lookup', 'Version-specific rating and complaint counts'],
-  description: 'Compare recent Apple App Store reviews across releases, check the version against Apple Lookup and optionally compare Google Play feedback in a separate sample.',
+  description: 'Compare recent Apple App Store reviews across releases and optionally check Google Play separately. Requires two live sources, normally Apple Lookup plus the review feed.',
   inputExample: { app_id: '570060128', country: 'us', google_play_id: 'com.duolingo' },
   inputSchema, outputSchema,
   discoverability: {
@@ -247,9 +265,12 @@ export const r06 = defineRecipe({
     const app = appleDetail?.id === undefined || String(appleDetail.id) === id ? appleDetail : null;
     const listed = latest(app);
     let sample = parseRows(page(reviews?.value, id, country), id, country, false);
-    if (!reviews) {
+    const unusable = new Set<string>();
+    if (!sample.rows.some(r => r.version)) {
+      if (reviews) unusable.add('litescrape:/app-store/reviews');
       const dfsApple = await scope.callMonid('dataforseo_app_store_reviews', {
         app_id: id,
+        ...storefront(country),
         language_code: 'en',
         depth: 25,
         sort_by: 'most_recent',
@@ -260,7 +281,7 @@ export const r06 = defineRecipe({
       }
     }
     if (!sample.rows.some(r => r.version) || !(lookup || listed))
-      throw new RecipeUpstreamError('Missing aligned live App Store version or versioned reviews.');
+      throw new RecipeUpstreamError('Missing aligned live App Store version or versioned reviews for the confirmed storefront.');
     const limitations = [
       'One page per store. Crash and billing counts are keyword mentions in 1–2 star reviews, not incident rates.',
       'Baseline is the closest lower version in history or the sample. Deltas need three reviews per version.',
@@ -272,23 +293,26 @@ export const r06 = defineRecipe({
     if (lookup && listed && lookup !== listed) limitations.push('Store versions disagree. Apple Lookup takes precedence.');
     const ios = report(id, sample, lookup ?? listed, app);
     if (ios.rating_delta === null) limitations.push('Insufficient matched iOS reviews for a release delta.');
-    const unusable = new Set<string>();
     if (product && !listed) unusable.add('litescrape:/app-store/product');
     let android = null;
     if (play) {
       const detail = page(playProduct && playProduct.value, play, country, true);
       let feedback = parseRows(page(playReviews && playReviews.value, play, country, true), play, country, true);
-      if (!playReviews) {
+      if (!feedback.rows.length) {
+        if (playReviews) unusable.add('litescrape:/google-play/reviews');
         const dfsPlay = await scope.callMonid('dataforseo_google_play_reviews', {
           app_id: play,
+          ...storefront(country),
           language_code: 'en',
           depth: 25,
           sort_by: 'newest',
         });
-        if (dfsPlay) feedback = parseDataForSeoReviews(dfsPlay.value, play, country, true);
+        if (dfsPlay) {
+          feedback = parseDataForSeoReviews(dfsPlay.value, play, country, true);
+          if (!feedback.rows.length) unusable.add('dataforseo:/google-play/app-reviews');
+        }
       }
       if (playProduct && !detail) unusable.add('litescrape:/google-play/product');
-      if (playReviews && !feedback.rows.length) unusable.add('litescrape:/google-play/reviews');
       if (feedback.rows.length) android = report(play, feedback, latest(detail), detail);
       if (!android) limitations.push('Google Play reviews unavailable or mismatched. Android excluded.');
       else {

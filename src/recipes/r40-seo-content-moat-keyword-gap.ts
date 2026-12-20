@@ -32,8 +32,8 @@ const KeywordOpportunitySchema = z.object({
   keyword_difficulty: z.number().nullable(),
   cpc_usd: z.number().nullable(),
   traffic_potential: z.number().int().nullable(),
-  winnable_for_domain: z.boolean(),
-  ai_cannibalization_risk: z.enum(['low', 'medium', 'high']),
+  winnable_for_domain: z.boolean().nullable(),
+  ai_cannibalization_risk: z.enum(['low', 'medium', 'high']).nullable(),
 });
 
 const outputSchema = z.object({
@@ -49,7 +49,7 @@ const outputSchema = z.object({
   domain_authority: z.object({
     ahrefs_domain_rating: z.number().nullable(),
     ahrefs_rank: z.number().int().nullable(),
-    primary_keyword_ai_overview_present: z.boolean(),
+    primary_keyword_ai_overview_present: z.boolean().nullable(),
     trends_latest_index: z.number().nullable(),
     trends_period_avg: z.number().nullable(),
     trends_momentum_ratio: z.number().nullable(),
@@ -115,21 +115,17 @@ export const r40 = defineRecipe({
     const parseAioPresent = (payload: unknown): boolean | null => {
       if (payload === undefined || payload === null) return null;
       const rec = asRecord(payload);
-      if (!rec) return false;
+      if (!rec) return null;
       const nested = asRecord(rec.ai_overview);
       const text =
         pickString(rec, ['text', 'markdown', 'answer', 'ai_overview']) ??
         pickString(nested, ['text', 'markdown', 'answer']) ??
         '';
-      const blocks = asArray(
-        nested?.text_blocks ??
-          nested?.references ??
-          nested?.citations ??
-          rec.text_blocks ??
-          rec.references ??
-          rec.citations,
-      );
-      return Boolean(text.length > 40 || blocks.length > 0 || rec.has_ai_overview === true);
+      const blocks = [nested?.text_blocks, nested?.references, nested?.citations, rec.text_blocks, rec.references, rec.citations];
+      const present = !!text || blocks.some((arr) => asArray(arr).length > 0);
+      if (rec.has_ai_overview === false) return present ? null : false;
+      if (rec.has_ai_overview === true || present) return true;
+      return blocks.some(Array.isArray) ? false : null;
     };
 
     const [kwRes, drRes, trendsRes, ...aioResponses] = await Promise.all([
@@ -166,7 +162,7 @@ export const r40 = defineRecipe({
     const aioPresencePerKeyword: Array<boolean | null> = boundedKeywords.map((_kw, idx) =>
       aioResponses[idx] ? parseAioPresent(aioResponses[idx]?.value) : null,
     );
-    const primaryAioPresent = aioPresencePerKeyword[0] === true;
+    const primaryAioPresent = aioPresencePerKeyword[0] ?? null;
 
     const trendRec = asRecord(trendsRes?.value);
     const trendRows = asArray(trendRec?.results ?? trendRec?.data ?? trendRec?.timeline ?? trendsRes?.value)
@@ -214,12 +210,11 @@ export const r40 = defineRecipe({
       const cpcUsd = rawCpc !== null ? round2(rawCpc > 80 ? rawCpc / 100 : rawCpc) : null;
       const tp = parseAnyNumber(row?.traffic_potential ?? row?.trafficPotential);
 
-      const drThreshold = domainRating !== null ? domainRating + 12 : 45;
-      const winnable = kd !== null ? kd <= drThreshold : false;
+      const kwAioPresent = aioPresencePerKeyword[idx] ?? null;
+      const winnable = kd !== null && domainRating !== null && kwAioPresent !== null ? kd <= domainRating + 12 : null;
       const informational = /\b(what is|how to|meaning|definition|why does)\b/i.test(kw);
       // Per-keyword AI Overview only — never extrapolate keyword[0]'s AI Overview to other keywords
-      const kwAioPresent = aioPresencePerKeyword[idx] === true;
-      const aiRisk: 'low' | 'medium' | 'high' =
+      const aiRisk: 'low' | 'medium' | 'high' | null = kwAioPresent === null ? null :
         (kwAioPresent && informational) || (kwAioPresent && cpcUsd !== null && cpcUsd < 0.8)
           ? 'high'
           : kwAioPresent || informational
@@ -243,7 +238,7 @@ export const r40 = defineRecipe({
     const unprobedAioCount = aioPresencePerKeyword.filter((v) => v === null).length;
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'MIXED_SELECTIVE_TARGETS';
-    if (!hasMetrics) {
+    if (!hasMetrics || unprobedAioCount > 0 || !blueprint.some((b) => b.winnable_for_domain !== null)) {
       verdict = 'LIMITED_EVIDENCE';
     } else if (winnableCount > 0 && highAiRiskCount === 0 && (momentum ?? 1) >= 0.9) {
       verdict = 'HIGH_MOAT_WINNABLE_GAP';
@@ -258,13 +253,13 @@ export const r40 = defineRecipe({
     if (unmatchedKeywordRows > 0) {
       limitations.push(`${unmatchedKeywordRows} seed keyword(s) had no exact match in Ahrefs response; positional backfill is disabled.`);
     }
-    if (!drRes) limitations.push('Ahrefs Domain Rating unavailable; winnability used default DR=33 baseline.');
+    if (!drRes) limitations.push('Ahrefs Domain Rating unavailable. Domain-specific winnability is unknown.');
     if (unprobedAioCount > 0) {
       limitations.push(`Google AI Overview probe unavailable for ${unprobedAioCount}/${boundedKeywords.length} keyword(s); primary keyword AIO is never extrapolated.`);
     }
 
     const summary = truncateStr(
-      `SEO gap blueprint (${cleanDomain}, DR=${domainRating ?? '?'}): ${verdict}. Winnable=${winnableCount}/${blueprint.length}, primary AI Overview=${primaryAioPresent ? 'present' : 'absent'} (probed per keyword),${momentum !== null ? ` Trends momentum=${momentum}x` : ''}.`,
+      `SEO gap blueprint (${cleanDomain}, DR=${domainRating ?? '?'}): ${verdict}. Winnable=${winnableCount}/${blueprint.length}, primary AI Overview=${primaryAioPresent === null ? 'unknown' : primaryAioPresent ? 'present' : 'absent'} (probed per keyword),${momentum !== null ? ` Trends momentum=${momentum}x` : ''}.`,
       360,
     );
 

@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { hasIngredientEvidence } from './recipe-evidence.js';
 import { BoundedTtlCache } from './cache.js';
 import { dataFetch, type MonidRunResult } from './monid-data.js';
 import { DomainNotFoundError } from '../tools/cn-us-landed-cost/service.js';
@@ -225,7 +226,7 @@ export const RECIPE_INGREDIENTS = {
     unitUsd: 0.00015,
     maxCostUsd: 0.0002,
     defaultTtlMs: 6 * HOUR,
-    timeoutMs: 25_000,
+    timeoutMs: 65_000,
     summary: 'Google SERP sponsored ads snapshot by query & location',
   },
   google_search: {
@@ -237,7 +238,7 @@ export const RECIPE_INGREDIENTS = {
     unitUsd: 0.00015,
     maxCostUsd: 0.0002,
     defaultTtlMs: 4 * HOUR,
-    timeoutMs: 25_000,
+    timeoutMs: 35_000,
     summary: 'Google organic SERP top results & rank positions',
   },
   google_ai_overview: {
@@ -1473,7 +1474,7 @@ export const RECIPE_INGREDIENTS = {
     unitUsd: 0.0015,
     maxCostUsd: 0.002,
     defaultTtlMs: 6 * HOUR,
-    timeoutMs: 18_000,
+    timeoutMs: 42_000,
     summary: 'DataForSEO Apple App Store user reviews by app_id (stable cross-provider failover for litescrape)',
   },
   dataforseo_google_play_reviews: {
@@ -1485,7 +1486,7 @@ export const RECIPE_INGREDIENTS = {
     unitUsd: 0.0015,
     maxCostUsd: 0.002,
     defaultTtlMs: 6 * HOUR,
-    timeoutMs: 18_000,
+    timeoutMs: 30_000,
     summary: 'DataForSEO Google Play user reviews by app_id (stable cross-provider failover for litescrape)',
   },
   // ---------------------------------------------------------------------------
@@ -1498,7 +1499,7 @@ export const RECIPE_INGREDIENTS = {
     inputMode: 'body',
     pricingModel: 'PER_RESULT',
     unitUsd: 0.0245,
-    maxCostUsd: 0.03,
+    maxCostUsd: 0.026,
     maxLimit: 10,
     defaultTtlMs: 12 * HOUR,
     timeoutMs: 18_000,
@@ -1511,7 +1512,7 @@ export const RECIPE_INGREDIENTS = {
     inputMode: 'queryParams',
     pricingModel: 'PER_CALL',
     unitUsd: 0.026,
-    maxCostUsd: 0.03,
+    maxCostUsd: 0.028,
     defaultTtlMs: 12 * HOUR,
     timeoutMs: 14_000,
     summary: 'Apollo B2B organization enrichment: headcount, industry, revenue range, funding and HQ address',
@@ -1992,7 +1993,7 @@ export function createMonidRecipeRunner(options: {
     const cacheKey = stableCacheKey(ingredientId, canonical);
     if (cache) {
       const hit = cache.get(cacheKey);
-      if (hit) {
+      if (hit && hasIngredientEvidence(ingredientId, hit.value)) {
         return {
           ingredientId,
           provider: spec.provider,
@@ -2076,7 +2077,7 @@ export function createMonidRecipeRunner(options: {
       }
 
       const fetchedAt = new Date().toISOString();
-      if (cache && isSubstantiveUpstreamPayload(result.output)) {
+      if (cache && hasIngredientEvidence(ingredientId, result.output)) {
         cache.set(cacheKey, { value: result.output, fetchedAt }, spec.defaultTtlMs);
       }
 
@@ -2141,79 +2142,6 @@ export function configuredRecipeRunner(
     return (await runnerPromise)(ingredientId, params);
   };
   return Object.assign(runner, { enabledIngredients });
-}
-
-const ENVELOPE_META_KEYS = new Set([
-  'status', 'status_code', 'statusCode', 'code', 'ok', 'success',
-  'message', 'msg', 'error', 'errors', 'detail', 'details',
-  'warning', 'warnings', 'meta', 'metadata',
-  'request_id', 'requestId', 'run_id', 'runId',
-  'timestamp', 'fetched_at', 'fetchedAt', 'source', 'provider',
-  'credits_used', 'cost_usd', 'cached',
-  'pagination', 'next_cursor', 'cursor', 'page', 'limit', 'offset',
-]);
-
-const TRANSPORT_WRAPPER_KEYS = new Set([
-  'data', 'result', 'payload', 'body', 'output', 'response',
-]);
-
-/**
- * Checks whether an upstream Monid payload contains at least one substantive domain field
- * rather than an empty object `{}`, bare empty list `[]`, error envelope, or wrapper-only shell
- * (such as `{ status: 'success', ok: true, data: {} }`). Preserves valid structured zero-result
- * domain responses (e.g. `{ total: 0 }`, `{ ads: [] }`, `{ data: { posts: [] } }`) so individual
- * recipes can apply domain-specific quorum/evidence rules and cache legitimate zero-hit lookups.
- * Bounded in depth and width so malformed large objects remain O(1).
- */
-export function isSubstantiveUpstreamPayload(value: unknown, depth = 0): boolean {
-  if (value === null || value === undefined) return false;
-  if (typeof value === 'number') return Number.isFinite(value);
-  if (typeof value === 'string') return value.trim().length > 0;
-  if (typeof value === 'boolean') return depth > 0;
-  if (Array.isArray(value)) {
-    if (value.length === 0) return false;
-    const scanLimit = Math.min(value.length, 20);
-    for (let i = 0; i < scanLimit; i++) {
-      if (isSubstantiveUpstreamPayload(value[i], depth + 1)) return true;
-    }
-    return false;
-  }
-  if (typeof value !== 'object') return false;
-
-  const obj = value as Record<string, unknown>;
-  const keys = Object.keys(obj);
-  if (keys.length === 0) return false;
-
-  // Reject explicit transport/provider error envelopes regardless of other metadata keys.
-  if (
-    obj.success === false ||
-    obj.ok === false ||
-    (typeof obj.error === 'string' && obj.error.trim().length > 0) ||
-    (obj.error !== null && typeof obj.error === 'object') ||
-    (typeof obj.status === 'string' && /^(?:error|failed|failure|timeout|unavailable)$/i.test(obj.status.trim()))
-  ) {
-    return false;
-  }
-
-  if (depth >= 4) return true;
-
-  const scanLimit = Math.min(keys.length, 64);
-  for (let i = 0; i < scanLimit; i++) {
-    const key = keys[i]!;
-    if (ENVELOPE_META_KEYS.has(key)) continue;
-    const val = obj[key];
-    if (val === null || val === undefined) continue;
-    if (TRANSPORT_WRAPPER_KEYS.has(key)) {
-      if (isSubstantiveUpstreamPayload(val, depth + 1)) return true;
-      continue;
-    }
-    if (Array.isArray(val)) return true;
-    if (typeof val === 'boolean') return true;
-    if (typeof val === 'number' && Number.isFinite(val)) return true;
-    if (typeof val === 'string' && val.trim().length > 0) return true;
-    if (typeof val === 'object' && isSubstantiveUpstreamPayload(val, depth + 1)) return true;
-  }
-  return false;
 }
 
 export interface RecipeSourceReceipt {
@@ -2284,7 +2212,7 @@ export function createRecipeCallScope(options: {
       const { canonical } = sanitizeParams(spec, params);
       const cacheKey = stableCacheKey(ingredientId, canonical);
       const cached = cache?.get(cacheKey);
-      if (cached) {
+      if (cached && hasIngredientEvidence(ingredientId, cached.value)) {
         cacheHits += 1;
         receipts.push({
           source: label,
@@ -2354,7 +2282,7 @@ export function createRecipeCallScope(options: {
       const actualMicro = Math.round(res.usd * 1e6);
       settledMicroUsd += actualMicro;
       reservedMicroUsd = reservedMicroUsd - callCapMicroUsd + actualMicro;
-      if (!isSubstantiveUpstreamPayload(res.value)) {
+      if (!hasIngredientEvidence(ingredientId, res.value)) {
         receipts.push({
           source: label,
           kind: 'monid',
@@ -2362,11 +2290,11 @@ export function createRecipeCallScope(options: {
           cost_usd: Number(res.usd.toFixed(6)),
           fetched_at: res.fetchedAt,
           route: res.route ?? spec.lockedRoute,
-          note: 'Upstream returned empty payload (excluded from evidence quorum).',
+          note: 'Upstream returned empty or unrecognized payload (excluded from evidence quorum).',
         });
         if (required) {
           throw new RecipeUpstreamError(
-            `Required live ingredient "${ingredientId}" returned an empty payload.`,
+            `Required live ingredient "${ingredientId}" returned an empty or unrecognized payload.`,
           );
         }
         return null;

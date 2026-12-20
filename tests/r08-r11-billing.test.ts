@@ -11,6 +11,9 @@ import { createHttpApp } from '../src/shells/http-server.js';
 process.env.LOG_SILENT = '1';
 const today = new Date().toISOString().slice(0, 10);
 const fetcher: NonNullable<AppRuntime['recipePublicFetcher']> = async url => {
+  if (url.startsWith('https://api.crossref.org/works?')) return { ok: true, status: 200, finalUrl: url,
+    contentType: 'application/json', truncated: false, bodyText: JSON.stringify({ message: {
+      items: [{ DOI: '10.1234/charging', title: ['Wireless charging study'] }] } }) };
   if (!url.startsWith('https://data.sec.gov/')) throw Error('offline');
   return { ok: true, status: 200, finalUrl: url, contentType: 'application/json', truncated: false,
     bodyText: JSON.stringify({ cik: '0000320193', name: 'Example', tickers: ['AAPL'],

@@ -327,6 +327,9 @@ function normalizePlatformAds(
     const { iso, activeDays } = parseStartDate(startRaw, nowMs);
     const combinedText = `${headline} ${body} ${cta ?? ''}`.trim();
     if (!combinedText && !landingUrl) continue;
+    if (!landingUrl && !body && !cta && !iso &&
+        !pickString(row, ['advertiser_name', 'advertiserName', 'page_name', 'pageName', 'brand_name', 'brandName']) &&
+        !pickString(row, ['ad_archive_id', 'ad_id', 'adId', 'creative_id', 'creativeId', 'archive_id'])) continue;
 
     out.push({
       platform,
@@ -374,11 +377,11 @@ export const r03CompetitorAdAndLandingIntel = defineRecipe({
     slug: 'competitor-ad-and-landing-intel',
     mcpName: 'audit_competitor_ads_and_landing',
     useWhen:
-      'Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking winning creative hooks, and checking landing-page price, promo, or stock drift.',
+      'Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking long-running creatives, and checking landing-page price, promo, or stock drift.',
     minimumInput: 'Supply brand_or_domain (optional country, platforms, verify_landing_pages).',
     valueAndOutput:
-      'Fuses live Meta/Google/TikTok ad libraries with landing-page drift QA into one scaling & mismatch verdict.',
-    scopeBoundary: 'Does not guess live ads; $0 HTTP 503 if all ad feeds fail.',
+      'Returns the current ad inventory, creative age, common hooks and verified landing-page mismatches.',
+    scopeBoundary: 'One snapshot cannot prove spend growth. HTTP 503 costs $0.',
     studioRouting: 'For GEO/AI citations use measure_geo_ai_search_visibility; for company KYB use audit_company_live_due_diligence.',
     llmsRoutingTask: 'Live competitor ad spy (Meta/Google/TikTok) + longest-running hooks + landing-page offer drift audit',
     registryTitle: 'Competitor Live Ad Spy (Meta/Google/TikTok) & Landing QA | UnitCostLab',
@@ -418,7 +421,7 @@ export const r03CompetitorAdAndLandingIntel = defineRecipe({
       uniquePlatforms.includes('google')
         ? scope.callMonid(
             'google_ads_serp',
-            { q: brandQuery, location: countryLocation, timeout: 20 },
+            { q: brandQuery, location: countryLocation, timeout: 50 },
             { required: false },
           )
         : Promise.resolve(null),
@@ -443,6 +446,8 @@ export const r03CompetitorAdAndLandingIntel = defineRecipe({
       coverageGaps.push(domain
         ? 'Google Ads Transparency and Google Paid Search SERP unavailable. Omitted from totals.'
         : 'Google Paid Search SERP unavailable; brand-only query skipped Google Ads Transparency.');
+    } else if (uniquePlatforms.includes('google') && !googleRes && domain) {
+      coverageGaps.push('Google Ads Transparency unavailable. Only paid search SERP ads were observable for Google.');
     } else if (uniquePlatforms.includes('google') && !googleRes && !domain) {
       coverageGaps.push('Brand-only query used Google Paid Search SERP; supply a domain to also query Google Ads Transparency.');
     }
@@ -616,22 +621,13 @@ export const r03CompetitorAdAndLandingIntel = defineRecipe({
         a.verdict === 'CRITICAL_AD_WASTE_STOP' ||
         a.verdict === 'LANDING_FETCH_NON_200',
     );
-    const hasMultiPeriodRunHistory = longestRunningDays !== null && longestRunningDays >= 14;
-    const isAggressiveScaling = hasMultiPeriodRunHistory && (totalAds >= 8 || longestRunningDays >= 30);
-
-    let verdict: z.output<typeof R03OutputSchema>['verdict'];
-    if (isAggressiveScaling && hasDrift) {
-      verdict = 'AGGRESSIVE_SCALING_WITH_DRIFT';
-    } else if (isAggressiveScaling && landingAudits.length > 0) {
-      verdict = 'AGGRESSIVE_SCALING_CLEAN';
-    } else {
-      verdict = 'ACTIVE_TESTING';
-    }
+    // One inventory snapshot establishes duration but cannot measure changes in reach or spend.
+    const verdict = 'ACTIVE_TESTING';
 
     const topAngle = creativeThemes[0]?.angle ?? 'none';
     const caveatParts: string[] = [];
     if (excludedOffBrand > 0) caveatParts.push(`excluded ${excludedOffBrand} off-brand ad(s)`);
-    if (!hasMultiPeriodRunHistory) caveatParts.push('single-snapshot sample (<14d active history); scaling verdict withheld');
+    caveatParts.push('single-snapshot sample; scaling verdict withheld');
     const caveatSuffix = caveatParts.length ? ` Note: ${caveatParts.join('; ')}.` : '';
     const summary = truncateStr(
       `Found ${totalAds} unique active ads for ${input.brand_or_domain} (${input.country}; longest ${longestRunningDays ?? 'n/a'}d; top hook: ${topAngle}). Verified ${landingAudits.length} landing page(s): ${hasDrift ? 'offer/availability drift detected' : 'no confirmed offer drift'}.${caveatSuffix}`,

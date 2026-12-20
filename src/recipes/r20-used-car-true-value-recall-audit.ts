@@ -65,7 +65,7 @@ const outputSchema = z.object({
     owner_count: z.number().int().nullable(),
     service_records_count: z.number().int().nullable(),
     commercial_or_fleet_use: z.boolean().nullable(),
-    nhtsa_recalls_count: z.number().int(),
+    nhtsa_recalls_count: z.number().int().nullable(),
     top_recalls: z.array(z.string()).max(4),
   }),
   risk_flags: z.array(z.string()).max(6),
@@ -151,6 +151,8 @@ export const r20 = defineRecipe({
         if (!res.ok) return null;
         const parsed = JSON.parse(res.bodyText) as Record<string, unknown>;
         const row = asRecord(asArray(parsed.Results)[0]);
+        if (!pickString(row, ['Make']) || !pickString(row, ['Model']) || !pickNumber(row, ['ModelYear']) ||
+            (row?.VIN && String(row.VIN).toUpperCase() !== input.vin)) throw Error('Incomplete or mismatched VIN decode');
         scope.recordSource({ source: 'nhtsa:vpic_vin_decode', kind: 'official_live', status: 'OK', cost_usd: 0 });
         return row;
       })
@@ -182,6 +184,21 @@ export const r20 = defineRecipe({
     const mileageRaw = pickNumber(cfListObj, ['mileage', 'odometer']) ?? pickNumber(edmObj, ['mileage', 'odometer']);
     const mileage = mileageRaw !== null ? Math.round(mileageRaw) : null;
 
+    const vehicleKey = (value: string) => value.toLowerCase().replace(/[\s-]/g, '');
+    const vinRows = [vpicRow, cfListObj, edmObj].filter((r): r is Record<string, unknown> => Boolean(r));
+    const vehicleMatched = vinRows.some(r =>
+      pickString(r, ['Make', 'make']) && pickString(r, ['Model', 'model']) && pickNumber(r, ['ModelYear', 'year'])) &&
+      vinRows.every(row => {
+        const make = pickString(row, ['Make', 'make']);
+        const model = pickString(row, ['Model', 'model']);
+        const year = pickNumber(row, ['ModelYear', 'year']);
+        const vin = pickString(row, ['VIN', 'vin']);
+        return (!vin || vin.toUpperCase() === input.vin) &&
+          (!make || vehicleKey(make) === vehicleKey(decodedMake ?? '')) &&
+          (!model || vehicleKey(model) === vehicleKey(decodedModel ?? '')) &&
+          (!year || year === decodedYear);
+      });
+
     const [edmInv, recallsResult] = await Promise.all([
       input.zip && decodedMake && decodedModel
         ? scope.callMonid('edmunds_inventory', {
@@ -193,7 +210,7 @@ export const r20 = defineRecipe({
             radius: 75,
           })
         : Promise.resolve(null),
-      decodedMake && decodedModel && decodedYear
+      vehicleMatched && decodedMake && decodedModel && decodedYear
         ? fetcher(
             `https://api.nhtsa.gov/recalls/recallsByVehicle?make=${encodeURIComponent(decodedMake)}&model=${encodeURIComponent(decodedModel)}&modelYear=${decodedYear}`,
             { timeoutMs: 5500, headers: { Accept: 'application/json' } },
@@ -204,8 +221,19 @@ export const r20 = defineRecipe({
                 return { verified: false, rows: [] as Record<string, unknown>[] };
               }
               const parsed = JSON.parse(res.bodyText) as Record<string, unknown>;
+              const raw = parsed.results ?? parsed.Results;
+              const count = parsed.Count ?? parsed.count;
+              const rows = asArray(raw).map(asRecord).filter((r): r is Record<string, unknown> => r !== null);
+              const same = (a: string | null, b: string) => vehicleKey(a ?? '') === vehicleKey(b);
+              if (res.truncated || !Array.isArray(raw) || rows.length !== raw.length ||
+                  !/^\d+$/.test(String(count)) || Number(count) !== rows.length ||
+                  rows.some(r => !same(pickString(r, ['Make', 'make']), decodedMake)
+                    || !same(pickString(r, ['Model', 'model']), decodedModel)
+                    || String(r.ModelYear ?? r.modelYear ?? r.year) !== String(decodedYear)
+                    || !pickString(r, ['NHTSACampaignNumber', 'campaignNumber']))) {
+                throw Error('Incomplete or mismatched NHTSA recall results');
+              }
               scope.recordSource({ source: 'nhtsa:recalls_api', kind: 'official_live', status: 'OK', cost_usd: 0 });
-              const rows = asArray(parsed.results).map(asRecord).filter((r): r is Record<string, unknown> => r !== null);
               return { verified: true, rows };
             })
             .catch(() => {
@@ -247,7 +275,7 @@ export const r20 = defineRecipe({
     const serviceCount = serviceCountRaw !== null ? Math.round(serviceCountRaw) : null;
     const fleetUse = pickBool(cfHistObj, ['isFleet', 'commercialUse', 'rentalUse', 'fleetUse']);
 
-    // Check explicit VIN-level open/unremedied recall flags from CARFAX history or NHTSA rows
+    // The model-level NHTSA results alone cannot establish repair status for an individual VIN.
     const cfOpenRecallsNum = pickNumber(cfHistObj, ['openRecalls', 'open_recalls', 'unremediedRecalls', 'openRecallCount']);
     const cfOpenRecallsBool = pickBool(cfHistObj, ['hasOpenRecall', 'recallOpen', 'unremediedRecall']);
     const cfRecallList = asArray(cfHistObj?.recalls).map(asRecord).filter((r): r is Record<string, unknown> => Boolean(r));
@@ -256,25 +284,21 @@ export const r20 = defineRecipe({
       const status = (pickString(r, ['status', 'remedyStatus']) ?? '').toLowerCase();
       return remedied === false || /open|incomplete|unremedied|pending/.test(status);
     }).length;
-    const nhtsaUnremedied = recallsRaw.filter((r) => {
-      const remedied = pickBool(r, ['remedied', 'completed']);
-      const status = (pickString(r, ['status', 'remedyStatus']) ?? '').toLowerCase();
-      if (remedied === true || status === 'remedied' || status === 'completed') return false;
-      return true;
-    }).length;
-    const unremediedRecallCount = Math.max(
-      cfOpenRecallsNum !== null ? Math.round(cfOpenRecallsNum) : 0,
-      cfOpenRecallsBool === true ? 1 : 0,
-      cfOpenInList,
-      nhtsaUnremedied,
+    const unremediedRecallCount = Math.max(cfOpenRecallsNum ?? 0, cfOpenRecallsBool === true ? 1 : 0, cfOpenInList);
+    const reportedVin = pickString(cfHistObj, ['vin', 'VIN']);
+    const vinRepairStatusChecked = (!reportedVin || reportedVin.toUpperCase() === input.vin) && (
+      cfOpenRecallsNum === 0 || cfOpenRecallsBool === false ||
+      (cfRecallList.length > 0 && cfRecallList.length === asArray(cfHistObj?.recalls).length &&
+        recallsRaw.every(campaign => cfRecallList.some(history =>
+          pickString(history, ['NHTSACampaignNumber', 'campaignNumber', 'campaign_number']) ===
+          pickString(campaign, ['NHTSACampaignNumber', 'campaignNumber']))) && cfRecallList.every(r =>
+          r.remedied === true || r.completed === true || r.fixed === true ||
+          /^(remedied|completed|fixed)$/i.test(pickString(r, ['status', 'remedyStatus']) ?? '')))
     );
-    const vinRepairStatusChecked = Boolean(cfHistObj && (
-      cfOpenRecallsNum !== null || cfOpenRecallsBool !== null || cfRecallList.length > 0 || cfHistObj.recalls !== undefined
-    ));
 
     const topRecalls = recallsRaw.slice(0, 4).map((r) => {
       const comp = pickString(r, ['Component', 'component']) ?? 'Safety component';
-      const summary = pickString(r, ['Summary', 'Consequence']) ?? 'Open NHTSA safety recall';
+      const summary = pickString(r, ['Summary', 'Consequence']) ?? 'NHTSA model recall campaign';
       return truncateStr(`${comp}: ${summary}`, 150);
     });
 
@@ -297,11 +321,9 @@ export const r20 = defineRecipe({
     // 1. Any confirmed open/unremedied recall pauses buy recommendation (WALK_AWAY_HISTORY_OR_RECALL).
     // 2. Missing vehicle decode or failed NHTSA recall check blocks BUY_GOOD_DEAL and never certifies recall-clear.
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'FAIR_MARKET';
-    if (fairValue === null && accidents === null) {
-      verdict = 'LIMITED_EVIDENCE';
-    } else if (unremediedRecallCount > 0 || (accidents === true && (markupPct ?? 0) > 0)) {
+    if (unremediedRecallCount > 0 || (accidents === true && (markupPct ?? 0) > 0)) {
       verdict = 'WALK_AWAY_HISTORY_OR_RECALL';
-    } else if (!recallsVerified) {
+    } else if (!recallsVerified || !vinRepairStatusChecked || fairValue === null || accidents === null) {
       verdict = markupPct !== null && markupPct >= 7 ? 'NEGOTIATE_OVERPRICED' : 'LIMITED_EVIDENCE';
     } else if (markupPct !== null && markupPct >= 7) {
       verdict = 'NEGOTIATE_OVERPRICED';
@@ -344,7 +366,7 @@ export const r20 = defineRecipe({
         owner_count: ownerCount,
         service_records_count: serviceCount,
         commercial_or_fleet_use: fleetUse,
-        nhtsa_recalls_count: recallsRaw.length,
+        nhtsa_recalls_count: recallsVerified ? recallsRaw.length : null,
         top_recalls: topRecalls,
       },
       risk_flags: riskFlags.slice(0, 6),

@@ -155,12 +155,14 @@ export const r34 = defineRecipe({
     for (const item of items) {
       const stats = asRecord(item.stats ?? item.statistics ?? item.statsV2) ?? item;
       const views = parseAnyNumber(stats.playCount ?? stats.views ?? stats.play_count);
-      const likes = parseAnyNumber(stats.diggCount ?? stats.likes ?? stats.like_count) ?? 0;
-      const comments = parseAnyNumber(stats.commentCount ?? stats.comments ?? stats.comment_count) ?? 0;
-      const shares = parseAnyNumber(stats.shareCount ?? stats.shares ?? stats.share_count) ?? 0;
+      const likes = parseAnyNumber(stats.diggCount ?? stats.likes ?? stats.like_count);
+      const comments = parseAnyNumber(stats.commentCount ?? stats.comments ?? stats.comment_count);
+      const shares = parseAnyNumber(stats.shareCount ?? stats.shares ?? stats.share_count);
       if (views !== null && views > 0) {
         viewCounts.push(views);
-        engRates.push(((likes + comments + shares) / views) * 100);
+        if (likes !== null && comments !== null && shares !== null && Math.min(likes, comments, shares) >= 0) {
+          engRates.push(((likes + comments + shares) / views) * 100);
+        }
       }
     }
     const medianViews = medianNum(viewCounts);
@@ -170,15 +172,9 @@ export const r34 = defineRecipe({
     const boardRows = asArray(boardRec?.results ?? boardRec?.hashtags ?? boardRec?.data ?? boardRes?.value)
       .map((r) => asRecord(r))
       .filter((r): r is Record<string, unknown> => Boolean(r));
-    const normalizedTag = cleanTag.toLowerCase().replace(/[^a-z0-9\p{L}\p{N}]+/gu, '');
-    const boardHit = boardRows.find((r) => {
-      const rawName = pickString(r, ['hashtag_name', 'name', 'hashtag'])?.replace(/^#/, '').trim().toLowerCase() ?? '';
-      if (!rawName) return false;
-      const normName = rawName.replace(/[^a-z0-9\p{L}\p{N}]+/gu, '');
-      if (!normName || !normalizedTag) return false;
-      if (normName === normalizedTag) return true;
-      return normName.length >= 4 && normalizedTag.length >= 4 && (normName.includes(normalizedTag) || normalizedTag.includes(normName));
-    });
+    const normalizedTag = cleanTag.normalize('NFKC').toLowerCase();
+    const boardHit = boardRows.find((r) =>
+      pickString(r, ['hashtag_name', 'name', 'hashtag'])?.normalize('NFKC').replace(/^#/, '').trim().toLowerCase() === normalizedTag);
     const boardRank = boardHit ? parseAnyNumber(boardHit.rank) : null;
 
     const trendRec = asRecord(trendsRes?.value);
@@ -201,12 +197,12 @@ export const r34 = defineRecipe({
     const milestones = asArray(mileRec?.milestones);
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'GROWING_ORGANIC_MOMENTUM';
-    if (items.length === 0 && !boardHit && tVals.length === 0) {
+    if (medianEng === null || (items.length === 0 && !boardHit && tVals.length === 0)) {
       verdict = 'LIMITED_EVIDENCE';
     } else if (
       (boardHit !== undefined || (medianViews ?? 0) >= 50_000) &&
       (accel ?? 1) >= 1.2 &&
-      (medianEng ?? 5) >= 4
+      medianEng !== null && medianEng >= 4
     ) {
       verdict = 'INFLECTION_BREAKOUT_NOW';
     } else if (accel !== null && accel < 0.8) {
@@ -216,6 +212,7 @@ export const r34 = defineRecipe({
     }
 
     const limitations: string[] = [];
+    if (medianEng === null) limitations.push('No post has complete views, likes, comments and shares. Engagement is unknown.');
     if (shopUnits === null) {
       limitations.push(
         'No TikTok Shop unit-sales or order data observed; reporting content and search trend velocity only (commercial conversion unverified).',
