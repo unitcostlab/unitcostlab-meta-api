@@ -1,0 +1,18 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "Monitor examples",
+  "properties": {
+    "results": {
+      "type": "string",
+      "title": "Examples",
+      "description": "Selected sample inputs, results and client setup links.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    },
+    "summary": {
+      "type": "string",
+      "title": "Run summary",
+      "description": "Source, report count and UnitCostLab credits used.",
+      "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/OUTPUT"
+    }
+  }
+}

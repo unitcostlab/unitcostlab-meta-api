@@ -9,6 +9,12 @@
 > **Target Audience:** Sales intelligence and government contracting teams  
 > **Input Policy:** Authorized, de-identified caller-supplied snapshots only
 
+[Free sample report](https://api.unitcostlab.com/monitors/funded-hiring-velocity-monitor) · [Monitor OpenAPI](https://api.unitcostlab.com/monitors/funded-hiring-velocity-monitor/openapi.json) · [Workflows](../../ops/monitor-distribution/README.md)
+
+**Streamable HTTP MCP** `https://api.unitcostlab.com/mcp/monitors/funded-hiring-velocity-monitor`
+
+Anonymous tool discovery is free. This endpoint exposes `analyze_funded_hiring_velocity_monitor` and seven job tools. [See the MCP guide](../monitor-mcp.md) for authorization, pricing and retries.
+
 ## Overview
 
 Track net openings, returning roles, regional moves and sustained additions after funding or an award. Supply authorized Greenhouse or Ashby field projections or stable scoped job IDs.

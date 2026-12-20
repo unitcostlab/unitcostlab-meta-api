@@ -1,0 +1,2086 @@
+[
+  {
+    "slug": "geo-vs-seo-visibility-monitor",
+    "credits": 12,
+    "title": "AI citations & search rankings",
+    "summary": "Find top search results that AI answers repeatedly omit or cite only in the background.",
+    "scenarios": [
+      {
+        "id": "B001",
+        "input": {
+          "site_domain": "guide.example",
+          "samples": [
+            {
+              "query_id": "carry-on",
+              "observed_at": "2026-06-01T09:00:00Z",
+              "model": "answer-v1",
+              "market": "US-en",
+              "source_id": "anyapi.bright-data",
+              "organic_urls": [
+                "https://shop.example/bags",
+                "https://guide.example/bags"
+              ],
+              "visible_citations": [
+                "https://shop.example/bags"
+              ],
+              "background_links": [
+                "https://guide.example/bags"
+              ]
+            },
+            {
+              "query_id": "carry-on",
+              "observed_at": "2026-06-01T12:00:00Z",
+              "model": "answer-v1",
+              "market": "US-en",
+              "source_id": "anyapi.bright-data",
+              "organic_urls": [
+                "https://shop.example/bags",
+                "https://guide.example/bags"
+              ],
+              "visible_citations": [],
+              "background_links": [
+                "https://guide.example/bags"
+              ]
+            },
+            {
+              "query_id": "carry-on",
+              "observed_at": "2026-06-02T09:00:00Z",
+              "model": "answer-v1",
+              "market": "US-en",
+              "source_id": "anyapi.bright-data",
+              "organic_urls": [
+                "https://shop.example/bags",
+                "https://guide.example/bags"
+              ],
+              "visible_citations": [
+                "https://shop.example/bags"
+              ],
+              "background_links": [
+                "https://guide.example/bags"
+              ]
+            },
+            {
+              "query_id": "daypack",
+              "observed_at": "2026-06-02T10:00:00Z",
+              "model": "answer-v1",
+              "market": "US-en",
+              "source_id": "anyapi.bright-data",
+              "organic_urls": [
+                "https://shop.example/bags",
+                "https://guide.example/bags"
+              ],
+              "visible_citations": [
+                "https://guide.example/bags"
+              ],
+              "background_links": []
+            }
+          ]
+        },
+        "title": "Which high-ranking page repeatedly appears only in background links?",
+        "result": {
+          "decision": {
+            "recurring_gaps": 1,
+            "action": "REVIEW_PAGE",
+            "focus": {
+              "query_id": "carry-on",
+              "model": "answer-v1",
+              "market": "US-en",
+              "source_id": "anyapi.bright-data",
+              "page": "https://guide.example/bags",
+              "reason": "RETRIEVED_NOT_CITED",
+              "gap_days": 2,
+              "last_rank": 2,
+              "last_cited": null,
+              "retrieved_on_gap_days": 2,
+              "retrieval_measured_days": 2,
+              "comparison_page": "https://shop.example/bags",
+              "comparison_days": 2,
+              "comparison_domain": "shop.example"
+            },
+            "next": "Compare the answer, dated evidence and sources on both pages. Retest the same question after one edit."
+          },
+          "site_domain": "guide.example",
+          "as_of": "2026-06-02T10:00:00.000Z",
+          "low_backlink_max": null,
+          "groups": [
+            {
+              "query_id": "carry-on",
+              "model": "answer-v1",
+              "market": "US-en",
+              "source_id": "anyapi.bright-data",
+              "samples": 3,
+              "comparison_basis": "SEARCH_SURFACE",
+              "visible": {
+                "observed": 3,
+                "hits": 0,
+                "rate": 0
+              },
+              "background": {
+                "observed": 3,
+                "hits": 3,
+                "rate": 1
+              },
+              "organic": {
+                "observed": 3,
+                "hits": 3,
+                "rate": 1,
+                "best_rank": 2
+              },
+              "paired": {
+                "organic_only": 3,
+                "citation_only": 0,
+                "both": 0,
+                "neither": 0
+              },
+              "cross_day": {
+                "measured_days": 2,
+                "pairs": 2,
+                "agreement": 1,
+                "status": "CONSISTENTLY_UNCITED"
+              },
+              "gap_page_count": 1,
+              "gap_pages": [
+                {
+                  "url": "https://guide.example/bags",
+                  "best_rank": 2,
+                  "missed_samples": 3,
+                  "gap_days": 2,
+                  "cited_samples": 0
+                }
+              ]
+            },
+            {
+              "query_id": "daypack",
+              "model": "answer-v1",
+              "market": "US-en",
+              "source_id": "anyapi.bright-data",
+              "samples": 1,
+              "comparison_basis": "SEARCH_SURFACE",
+              "visible": {
+                "observed": 1,
+                "hits": 1,
+                "rate": 1
+              },
+              "background": {
+                "observed": 1,
+                "hits": 0,
+                "rate": 0
+              },
+              "organic": {
+                "observed": 1,
+                "hits": 1,
+                "rate": 1,
+                "best_rank": 2
+              },
+              "paired": {
+                "organic_only": 0,
+                "citation_only": 0,
+                "both": 1,
+                "neither": 0
+              },
+              "cross_day": {
+                "measured_days": 1,
+                "pairs": 0,
+                "agreement": null,
+                "status": "INSUFFICIENT_DAYS"
+              },
+              "gap_page_count": 0,
+              "gap_pages": []
+            }
+          ],
+          "omitted_groups": 0,
+          "backlinks": [
+            {
+              "model": "answer-v1",
+              "market": "US-en",
+              "source_id": "anyapi.bright-data",
+              "compared_queries": 0,
+              "retested_queries": 0,
+              "three_queries_retested": false,
+              "daily_count": 2,
+              "daily": [
+                {
+                  "day": "2026-06-01",
+                  "status": "MISSING",
+                  "count": null,
+                  "samples": 2,
+                  "compared_queries": 0,
+                  "cited_queries": null,
+                  "low_backlink_pages": null
+                },
+                {
+                  "day": "2026-06-02",
+                  "status": "MISSING",
+                  "count": null,
+                  "samples": 2,
+                  "compared_queries": 0,
+                  "cited_queries": null,
+                  "low_backlink_pages": null
+                }
+              ]
+            }
+          ],
+          "omitted_backlink_scopes": 0,
+          "limitation": "UTC days. Agreement measures domain presence. Gaps compare exact top-ten pages. Null means unavailable. Samples do not establish causation."
+        }
+      },
+      {
+        "id": "B073",
+        "input": {
+          "site_domain": "guide.example",
+          "low_backlink_max": 5,
+          "samples": [
+            {
+              "observed_at": "2026-06-01T09:00:00Z",
+              "query_id": "carry-on",
+              "market": "US-en",
+              "model": "google-overview",
+              "coverage_complete": false,
+              "organic_results": [
+                {
+                  "position": 1,
+                  "link": "https://shop.example/bags"
+                },
+                {
+                  "position": 2,
+                  "link": "https://guide.example/bags"
+                }
+              ],
+              "answer": {
+                "source": "litescrape",
+                "ai_overview": {
+                  "references": [
+                    {
+                      "link": "https://guide.example/bags"
+                    }
+                  ]
+                }
+              },
+              "ahrefs": {
+                "target": "guide.example",
+                "date": "2026-06-01",
+                "mode": "subdomains",
+                "protocol": "both",
+                "metrics": {
+                  "live": 0
+                }
+              }
+            },
+            {
+              "observed_at": "2026-06-01T09:00:00Z",
+              "query_id": "daypack",
+              "market": "US-en",
+              "model": "google-overview",
+              "coverage_complete": false,
+              "organic_results": [
+                {
+                  "position": 1,
+                  "link": "https://shop.example/bags"
+                },
+                {
+                  "position": 2,
+                  "link": "https://guide.example/bags"
+                }
+              ],
+              "answer": {
+                "source": "litescrape",
+                "ai_overview": {
+                  "references": [
+                    {
+                      "link": "https://guide.example/bags"
+                    }
+                  ]
+                }
+              },
+              "ahrefs": {
+                "target": "guide.example",
+                "date": "2026-06-01",
+                "mode": "subdomains",
+                "protocol": "both",
+                "metrics": {
+                  "live": 0
+                }
+              }
+            },
+            {
+              "observed_at": "2026-06-01T09:00:00Z",
+              "query_id": "duffel",
+              "market": "US-en",
+              "model": "google-overview",
+              "coverage_complete": false,
+              "organic_results": [
+                {
+                  "position": 1,
+                  "link": "https://shop.example/bags"
+                },
+                {
+                  "position": 2,
+                  "link": "https://guide.example/bags"
+                }
+              ],
+              "answer": {
+                "source": "litescrape",
+                "ai_overview": {
+                  "references": [
+                    {
+                      "link": "https://shop.example/bags"
+                    }
+                  ]
+                }
+              },
+              "ahrefs": {
+                "target": "guide.example",
+                "date": "2026-06-01",
+                "mode": "subdomains",
+                "protocol": "both",
+                "metrics": {
+                  "live": 0
+                }
+              }
+            },
+            {
+              "observed_at": "2026-06-02T09:00:00Z",
+              "query_id": "carry-on",
+              "market": "US-en",
+              "model": "google-overview",
+              "coverage_complete": false,
+              "organic_results": [
+                {
+                  "position": 1,
+                  "link": "https://shop.example/bags"
+                },
+                {
+                  "position": 2,
+                  "link": "https://guide.example/bags"
+                }
+              ],
+              "answer": {
+                "source": "litescrape",
+                "ai_overview": {
+                  "references": [
+                    {
+                      "link": "https://guide.example/bags"
+                    }
+                  ]
+                }
+              },
+              "ahrefs": {
+                "target": "guide.example",
+                "date": "2026-06-02",
+                "mode": "subdomains",
+                "protocol": "both",
+                "metrics": {
+                  "live": 3
+                }
+              }
+            },
+            {
+              "observed_at": "2026-06-02T09:00:00Z",
+              "query_id": "daypack",
+              "market": "US-en",
+              "model": "google-overview",
+              "coverage_complete": false,
+              "organic_results": [
+                {
+                  "position": 1,
+                  "link": "https://shop.example/bags"
+                },
+                {
+                  "position": 2,
+                  "link": "https://guide.example/bags"
+                }
+              ],
+              "answer": {
+                "source": "litescrape",
+                "ai_overview": {
+                  "references": [
+                    {
+                      "link": "https://guide.example/bags"
+                    }
+                  ]
+                }
+              },
+              "ahrefs": {
+                "target": "guide.example",
+                "date": "2026-06-02",
+                "mode": "subdomains",
+                "protocol": "both",
+                "metrics": {
+                  "live": 3
+                }
+              }
+            },
+            {
+              "observed_at": "2026-06-02T09:00:00Z",
+              "query_id": "duffel",
+              "market": "US-en",
+              "model": "google-overview",
+              "coverage_complete": false,
+              "organic_results": [
+                {
+                  "position": 1,
+                  "link": "https://shop.example/bags"
+                },
+                {
+                  "position": 2,
+                  "link": "https://guide.example/bags"
+                }
+              ],
+              "answer": {
+                "source": "litescrape",
+                "ai_overview": {
+                  "references": [
+                    {
+                      "link": "https://shop.example/bags"
+                    }
+                  ]
+                }
+              },
+              "ahrefs": {
+                "target": "guide.example",
+                "date": "2026-06-02",
+                "mode": "subdomains",
+                "protocol": "both",
+                "metrics": {
+                  "live": 3
+                }
+              }
+            }
+          ]
+        },
+        "title": "Which pages earn visible citations despite few measured backlinks?",
+        "result": {
+          "decision": {
+            "recurring_gaps": 1,
+            "low_backlink_example": {
+              "page": "https://guide.example/bags",
+              "model": "google-overview",
+              "market": "US-en",
+              "source_id": "litescrape.google-overview",
+              "source": "ahrefs",
+              "retested_queries": 2,
+              "tested_queries": 3,
+              "query_ids": [
+                "carry-on",
+                "daypack"
+              ],
+              "ready": true
+            },
+            "action": "STUDY_CITED_PAGE",
+            "comparison_query_id": "duffel",
+            "next": "Compare questions that cite this page with the same-day top-ten miss. Test one edit for that question."
+          },
+          "site_domain": "guide.example",
+          "as_of": "2026-06-02T09:00:00.000Z",
+          "low_backlink_max": 5,
+          "groups": [
+            {
+              "query_id": "carry-on",
+              "model": "google-overview",
+              "market": "US-en",
+              "source_id": "litescrape.google-overview",
+              "samples": 2,
+              "comparison_basis": "SEARCH_SURFACE",
+              "visible": {
+                "observed": 2,
+                "hits": 2,
+                "rate": 1
+              },
+              "background": {
+                "observed": 0,
+                "hits": null,
+                "rate": null
+              },
+              "organic": {
+                "observed": 2,
+                "hits": 2,
+                "rate": 1,
+                "best_rank": 2
+              },
+              "paired": {
+                "organic_only": 0,
+                "citation_only": 0,
+                "both": 2,
+                "neither": 0
+              },
+              "cross_day": {
+                "measured_days": 2,
+                "pairs": 1,
+                "agreement": 1,
+                "status": "CONSISTENTLY_CITED"
+              },
+              "gap_page_count": 0,
+              "gap_pages": []
+            },
+            {
+              "query_id": "daypack",
+              "model": "google-overview",
+              "market": "US-en",
+              "source_id": "litescrape.google-overview",
+              "samples": 2,
+              "comparison_basis": "SEARCH_SURFACE",
+              "visible": {
+                "observed": 2,
+                "hits": 2,
+                "rate": 1
+              },
+              "background": {
+                "observed": 0,
+                "hits": null,
+                "rate": null
+              },
+              "organic": {
+                "observed": 2,
+                "hits": 2,
+                "rate": 1,
+                "best_rank": 2
+              },
+              "paired": {
+                "organic_only": 0,
+                "citation_only": 0,
+                "both": 2,
+                "neither": 0
+              },
+              "cross_day": {
+                "measured_days": 2,
+                "pairs": 1,
+                "agreement": 1,
+                "status": "CONSISTENTLY_CITED"
+              },
+              "gap_page_count": 0,
+              "gap_pages": []
+            },
+            {
+              "query_id": "duffel",
+              "model": "google-overview",
+              "market": "US-en",
+              "source_id": "litescrape.google-overview",
+              "samples": 2,
+              "comparison_basis": "SEARCH_SURFACE",
+              "visible": {
+                "observed": 2,
+                "hits": 0,
+                "rate": 0
+              },
+              "background": {
+                "observed": 0,
+                "hits": null,
+                "rate": null
+              },
+              "organic": {
+                "observed": 2,
+                "hits": 2,
+                "rate": 1,
+                "best_rank": 2
+              },
+              "paired": {
+                "organic_only": 2,
+                "citation_only": 0,
+                "both": 0,
+                "neither": 0
+              },
+              "cross_day": {
+                "measured_days": 2,
+                "pairs": 1,
+                "agreement": 1,
+                "status": "CONSISTENTLY_UNCITED"
+              },
+              "gap_page_count": 1,
+              "gap_pages": [
+                {
+                  "url": "https://guide.example/bags",
+                  "best_rank": 2,
+                  "missed_samples": 2,
+                  "gap_days": 2,
+                  "cited_samples": 0
+                }
+              ]
+            }
+          ],
+          "omitted_groups": 0,
+          "backlinks": [
+            {
+              "model": "google-overview",
+              "market": "US-en",
+              "source_id": "litescrape.google-overview",
+              "source": "ahrefs",
+              "compared_queries": 3,
+              "retested_queries": 3,
+              "low_retested_queries": 3,
+              "conflicting_days": 0,
+              "three_queries_retested": true,
+              "daily_count": 2,
+              "daily": [
+                {
+                  "day": "2026-06-01",
+                  "status": "MATCHED",
+                  "count": 0,
+                  "samples": 3,
+                  "compared_queries": 3,
+                  "cited_queries": 2,
+                  "low_backlink_pages": [
+                    "https://guide.example/bags"
+                  ]
+                },
+                {
+                  "day": "2026-06-02",
+                  "status": "MATCHED",
+                  "count": 3,
+                  "samples": 3,
+                  "compared_queries": 3,
+                  "cited_queries": 2,
+                  "low_backlink_pages": [
+                    "https://guide.example/bags"
+                  ]
+                }
+              ]
+            }
+          ],
+          "omitted_backlink_scopes": 0,
+          "limitation": "UTC days. Agreement measures domain presence. Gaps compare exact top-ten pages. Null means unavailable. Samples do not establish causation."
+        }
+      }
+    ]
+  },
+  {
+    "slug": "funded-hiring-velocity-monitor",
+    "credits": 8,
+    "title": "Hiring after funding or an award",
+    "summary": "Compare open positions before and after financing or a public contract, excluding duplicate listings.",
+    "scenarios": [
+      {
+        "id": "B009",
+        "input": {
+          "event": {
+            "company_id": "company-17",
+            "employer_domain": "orbit.example",
+            "region": "US-WA",
+            "kind": "funding",
+            "funding_id": "round-08",
+            "occurred_at": "2026-05-03T09:00:00-07:00"
+          },
+          "samples": [
+            {
+              "company_id": "company-17",
+              "employer_domain": "orbit.example",
+              "region": "US-WA",
+              "observed_at": "2026-05-02T18:00:00Z",
+              "complete": true,
+              "job_ids": [
+                "R1",
+                "R2"
+              ]
+            },
+            {
+              "company_id": "company-17",
+              "employer_domain": "orbit.example",
+              "region": "US-WA",
+              "observed_at": "2026-05-04T18:00:00Z",
+              "complete": false,
+              "job_ids": []
+            },
+            {
+              "company_id": "company-17",
+              "employer_domain": "orbit.example",
+              "region": "US-WA",
+              "observed_at": "2026-05-05T18:00:00Z",
+              "complete": true,
+              "job_ids": [
+                "R2",
+                "R2",
+                "R3",
+                "R4"
+              ]
+            },
+            {
+              "company_id": "subsidiary-1",
+              "employer_domain": "orbit.example",
+              "region": "US-WA",
+              "observed_at": "2026-05-06T18:00:00Z",
+              "complete": true,
+              "job_ids": [
+                "S1"
+              ]
+            }
+          ]
+        },
+        "title": "Compare openings after a funding round without counting duplicates or a subsidiary",
+        "result": {
+          "event": {
+            "kind": "funding",
+            "funding_id": "round-08",
+            "occurred_at": "2026-05-03T09:00:00-07:00",
+            "company_id": "company-17",
+            "employer_domain": "orbit.example",
+            "region": "US-WA"
+          },
+          "as_of": "2026-05-06T18:00:00.000Z",
+          "excluded": {
+            "other_employer": 1,
+            "other_region": 0,
+            "incomplete": 1,
+            "at_event": 0
+          },
+          "coverage_gap": true,
+          "before": {
+            "observed_at": "2026-05-02T18:00:00.000Z",
+            "postings": 2,
+            "source": "normalized",
+            "collapsed_posts": 0,
+            "excluded_unlisted": 0
+          },
+          "after": {
+            "observed_at": "2026-05-05T18:00:00.000Z",
+            "postings": 3,
+            "source": "normalized",
+            "collapsed_posts": 1,
+            "excluded_unlisted": 0
+          },
+          "limitation": "Observed openings only. First publication can be a repost. No inference of hires, a freeze or event causality.",
+          "status": "COMPARABLE",
+          "action": "VERIFY_NEW_OPENINGS",
+          "qualification": {
+            "action": "HOLD",
+            "required": "MORE_DATED_NET_OPENINGS",
+            "threshold": 1,
+            "department": null,
+            "max_gap_hours": 168,
+            "sustained_dated": 0,
+            "removed": 1,
+            "qualified_net": -1,
+            "additional_needed": 2,
+            "earliest_recheck_at": null,
+            "recheck_ids": [],
+            "qualified_ids": [],
+            "removed_ids": [
+              "R1"
+            ],
+            "additions": [
+              {
+                "id": "R3",
+                "reason": "undated",
+                "first_listed_at": null,
+                "run_start": "2026-05-05T18:00:00.000Z",
+                "qualified": false
+              },
+              {
+                "id": "R4",
+                "reason": "undated",
+                "first_listed_at": null,
+                "run_start": "2026-05-05T18:00:00.000Z",
+                "qualified": false
+              }
+            ],
+            "omitted_additions": 0
+          },
+          "added": 2,
+          "removed": 1,
+          "net_postings": 1,
+          "added_id_examples": [
+            "R3",
+            "R4"
+          ],
+          "removed_id_examples": [
+            "R1"
+          ],
+          "additions": {
+            "returning": 0,
+            "region_entered": 0,
+            "published_after_event": 0,
+            "already_published": 0,
+            "undated": 2
+          },
+          "moved_out_of_region": 0,
+          "trend": {
+            "peak_net_postings": 1,
+            "first_increase_at": "2026-05-05T18:00:00.000Z",
+            "hours_to_first_observed_increase": 50,
+            "sustained_additions_24h": 0,
+            "sustained_published_after_event": 0,
+            "net_change_pct": 50
+          },
+          "department_changes": []
+        }
+      },
+      {
+        "id": "B010",
+        "input": {
+          "event": {
+            "kind": "federal_award",
+            "company_id": "company-32",
+            "employer_domain": "field.example",
+            "time_zone": "America/New_York",
+            "usaspending": {
+              "piid": "DEMO-26-04",
+              "date_signed": "2026-06-12",
+              "recipient": {
+                "recipient_uei": "M4NT9Q8J7K2P"
+              },
+              "place_of_performance": {
+                "location_country_code": "USA",
+                "state_code": "VA"
+              }
+            }
+          },
+          "samples": [
+            {
+              "company_id": "company-32",
+              "employer_domain": "field.example",
+              "region": "US-VA",
+              "uei": "M4NT9Q8J7K2P",
+              "observed_at": "2026-06-11T18:00:00Z",
+              "complete": true,
+              "board": {
+                "provider": "greenhouse",
+                "board_id": "field",
+                "total": 1,
+                "jobs": [
+                  {
+                    "id": 101,
+                    "internal_job_id": "A1"
+                  }
+                ]
+              }
+            },
+            {
+              "company_id": "company-32",
+              "employer_domain": "field.example",
+              "region": "US-VA",
+              "uei": "M4NT9Q8J7K2P",
+              "observed_at": "2026-06-13T18:00:00Z",
+              "complete": true,
+              "board": {
+                "provider": "greenhouse",
+                "board_id": "field",
+                "total": 3,
+                "jobs": [
+                  {
+                    "id": 101,
+                    "internal_job_id": "A1"
+                  },
+                  {
+                    "id": 102,
+                    "internal_job_id": "A1"
+                  },
+                  {
+                    "id": 103,
+                    "internal_job_id": "A2",
+                    "first_published": "2026-06-13T14:00:00Z",
+                    "department": "Operations"
+                  }
+                ]
+              }
+            },
+            {
+              "company_id": "company-32",
+              "employer_domain": "field.example",
+              "region": "US-MD",
+              "uei": "M4NT9Q8J7K2P",
+              "observed_at": "2026-06-14T18:00:00Z",
+              "complete": true,
+              "job_ids": [
+                "B1"
+              ]
+            },
+            {
+              "company_id": "company-32",
+              "employer_domain": "field.example",
+              "region": "US-VA",
+              "uei": "N4NT9Q8J7K2P",
+              "observed_at": "2026-06-15T18:00:00Z",
+              "complete": true,
+              "job_ids": []
+            }
+          ]
+        },
+        "title": "Check award recipient openings in the contract performance region",
+        "result": {
+          "event": {
+            "kind": "federal_award",
+            "company_id": "company-32",
+            "employer_domain": "field.example",
+            "time_zone": "America/New_York",
+            "contract_id": "DEMO-26-04",
+            "occurred_on": "2026-06-12",
+            "uei": "M4NT9Q8J7K2P",
+            "region": "US-VA"
+          },
+          "as_of": "2026-06-15T18:00:00.000Z",
+          "excluded": {
+            "other_employer": 1,
+            "other_region": 1,
+            "incomplete": 0,
+            "at_event": 0
+          },
+          "coverage_gap": false,
+          "before": {
+            "observed_at": "2026-06-11T18:00:00.000Z",
+            "postings": 1,
+            "source": "greenhouse:field",
+            "collapsed_posts": 0,
+            "excluded_unlisted": 0
+          },
+          "after": {
+            "observed_at": "2026-06-13T18:00:00.000Z",
+            "postings": 2,
+            "source": "greenhouse:field",
+            "collapsed_posts": 1,
+            "excluded_unlisted": 0
+          },
+          "limitation": "Observed openings only. First publication can be a repost. No inference of hires, a freeze or event causality.",
+          "status": "COMPARABLE",
+          "action": "VERIFY_NEW_OPENINGS",
+          "qualification": {
+            "action": "HOLD",
+            "required": "RECHECK_SAME_IDS",
+            "threshold": 1,
+            "department": null,
+            "max_gap_hours": 168,
+            "sustained_dated": 0,
+            "removed": 0,
+            "qualified_net": 0,
+            "additional_needed": 1,
+            "earliest_recheck_at": "2026-06-14T18:00:00.000Z",
+            "recheck_ids": [
+              "A2"
+            ],
+            "qualified_ids": [],
+            "removed_ids": [],
+            "additions": [
+              {
+                "id": "A2",
+                "reason": "published_after_event",
+                "first_listed_at": "2026-06-13T14:00:00.000Z",
+                "run_start": "2026-06-13T18:00:00.000Z",
+                "qualified": false
+              }
+            ],
+            "omitted_additions": 0
+          },
+          "added": 1,
+          "removed": 0,
+          "net_postings": 1,
+          "added_id_examples": [
+            "A2"
+          ],
+          "removed_id_examples": [],
+          "additions": {
+            "returning": 0,
+            "region_entered": 0,
+            "published_after_event": 1,
+            "already_published": 0,
+            "undated": 0
+          },
+          "moved_out_of_region": 0,
+          "trend": {
+            "peak_net_postings": 1,
+            "first_increase_at": "2026-06-13T18:00:00.000Z",
+            "hours_to_first_observed_increase": null,
+            "sustained_additions_24h": 0,
+            "sustained_published_after_event": 0,
+            "net_change_pct": 100
+          },
+          "department_changes": [
+            {
+              "department": "Operations",
+              "added": 1,
+              "removed": 0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "slug": "sec-rumor-earnings-clock",
+    "credits": 6,
+    "title": "SEC filings & earnings calendar",
+    "summary": "Check rumors and corrections against filing timestamps, reporting periods and revised earnings dates.",
+    "scenarios": [
+      {
+        "id": "B067",
+        "input": {
+          "ciks": [
+            "0001000001"
+          ],
+          "time_zone": "America/New_York",
+          "samples": [
+            {
+              "observed_at": "2026-04-06T21:00:00Z",
+              "filings": [
+                {
+                  "cik": "0001000001",
+                  "subject": {
+                    "event_id": "deal-7",
+                    "event_date": "2026-04-06"
+                  },
+                  "accession": "0001000001-26-000021",
+                  "accepted_at": "2026-04-06T19:00:00Z"
+                }
+              ],
+              "news": [
+                {
+                  "cik": "0001000001",
+                  "origin_id": "wire-1",
+                  "article_id": "wire-1",
+                  "subject": {
+                    "event_id": "deal-7",
+                    "event_date": "2026-04-06"
+                  },
+                  "published_at": "2026-04-06T18:00:00Z"
+                },
+                {
+                  "cik": "0001000001",
+                  "origin_id": "wire-2",
+                  "article_id": "wire-2",
+                  "subject": {
+                    "event_id": "deal-7",
+                    "event_date": "2026-04-05"
+                  },
+                  "published_at": "2026-04-06T17:00:00Z"
+                }
+              ]
+            },
+            {
+              "observed_at": "2026-04-08T21:00:00Z",
+              "news": [
+                {
+                  "cik": "0001000001",
+                  "origin_id": "wire-1",
+                  "article_id": "copy-1",
+                  "subject": {
+                    "event_id": "deal-7",
+                    "event_date": "2026-04-06"
+                  },
+                  "published_at": "2026-04-07T12:00:00Z"
+                }
+              ],
+              "filings": [
+                {
+                  "cik": "0001000001",
+                  "subject": {
+                    "event_id": "deal-7",
+                    "event_date": "2026-04-06"
+                  },
+                  "accession": "0001000001-26-000022",
+                  "accepted_at": "2026-04-08T16:00:00Z",
+                  "corrects_accession": "0001000001-26-000021"
+                }
+              ]
+            }
+          ]
+        },
+        "title": "Trace a syndicated report, a formal correction and an unverified event",
+        "result": {
+          "as_of": "2026-04-08T21:00:00.000Z",
+          "coverage_gap": false,
+          "unique_stories": 2,
+          "reposts": 1,
+          "unverified": 1,
+          "unlinked_corrections": 0,
+          "freshness_hours": 24,
+          "conflicting_stories": 0,
+          "conflicting_filings": 0,
+          "excluded_filings": 0,
+          "stories": [
+            {
+              "cik": "0001000001",
+              "subject": {
+                "event_id": "deal-7",
+                "event_date": "2026-04-06"
+              },
+              "origin_id": "wire-1",
+              "reposts": 1,
+              "latest_article_id": "copy-1",
+              "origin_published_at": "2026-04-06T18:00:00Z",
+              "origin_timing": "BEFORE_FILING",
+              "published_at": "2026-04-07T12:00:00Z",
+              "timing": "FRESH_FILING",
+              "lag_seconds": 61200,
+              "action": "REVIEW_CORRECTION",
+              "publication": {
+                "action": "HOLD",
+                "reason": "REVIEW_CORRECTION",
+                "valid_until": "2026-04-07T19:00:00.000Z",
+                "issuer_release_id": null,
+                "issuer_published_at": null,
+                "origin_minus_issuer_seconds": null,
+                "origin_minus_sec_seconds": -3600,
+                "reference": "https://www.sec.gov/Archives/edgar/data/1000001/000100000126000021/0001000001-26-000021-index.html"
+              },
+              "timing_accession": "0001000001-26-000021",
+              "disclosure": "CORRECTED",
+              "accession": "0001000001-26-000021",
+              "accepted_at": "2026-04-06T19:00:00Z",
+              "form": null,
+              "correction": {
+                "accession": "0001000001-26-000022",
+                "accepted_at": "2026-04-08T16:00:00Z"
+              }
+            },
+            {
+              "cik": "0001000001",
+              "subject": {
+                "event_id": "deal-7",
+                "event_date": "2026-04-05"
+              },
+              "origin_id": "wire-2",
+              "reposts": 0,
+              "latest_article_id": "wire-2",
+              "origin_published_at": "2026-04-06T17:00:00Z",
+              "origin_timing": "UNKNOWN",
+              "published_at": "2026-04-06T17:00:00Z",
+              "timing": "UNKNOWN",
+              "lag_seconds": null,
+              "action": "VERIFY_SOURCE",
+              "publication": {
+                "action": "HOLD",
+                "reason": "MATCH_ACCESSION",
+                "valid_until": null,
+                "issuer_release_id": null,
+                "issuer_published_at": null,
+                "origin_minus_issuer_seconds": null,
+                "origin_minus_sec_seconds": null,
+                "reference": null
+              },
+              "timing_accession": null,
+              "disclosure": "UNVERIFIED",
+              "accession": null,
+              "accepted_at": null,
+              "form": null,
+              "correction": null
+            }
+          ],
+          "omitted_stories": 0,
+          "calendar": {
+            "time_zone": "America/New_York",
+            "reported_quarters": 0,
+            "estimated_quarters": 0,
+            "rescheduled_quarters": 0,
+            "compared": 0,
+            "date_hits": 0,
+            "initial_date_hits": 0,
+            "mean_absolute_error_days": null,
+            "range_compared": 0,
+            "within_range": 0,
+            "elapsed_unverified": 0,
+            "conflicting_forecasts": 0,
+            "late_or_backdated_quarters": 0,
+            "changes": [],
+            "pending": [],
+            "omitted_pending": 0,
+            "possible_windows": [],
+            "actual_clusters": [],
+            "estimated_clusters": [],
+            "omitted_clusters": 0
+          },
+          "limitation": "A subject match cannot prove a claim. Absence cannot establish falsity. SEC acceptance may follow first public release. Estimated dates may move."
+        }
+      },
+      {
+        "id": "B046",
+        "input": {
+          "ciks": [
+            "0001000001"
+          ],
+          "time_zone": "America/New_York",
+          "freshness_hours": 24,
+          "samples": [
+            {
+              "observed_at": "2026-04-23T01:00:00Z",
+              "filings": [
+                {
+                  "cik": "0001000001",
+                  "subject": {
+                    "fiscal_quarter": "2026-Q1"
+                  },
+                  "form": "8-K",
+                  "items": "2.02,9.01",
+                  "reportDate": "2026-04-22",
+                  "accessionNumber": "0001000001-26-000023",
+                  "acceptanceDateTime": "2026-04-23T00:05:00Z"
+                }
+              ],
+              "news": [
+                {
+                  "cik": "0001000001",
+                  "origin_id": "wire-1",
+                  "article_id": "wire-1",
+                  "subject": {
+                    "fiscal_quarter": "2026-Q1"
+                  },
+                  "accession": "0001000001-26-000023",
+                  "published_at": "2026-04-22T20:10:00-04:00"
+                }
+              ]
+            },
+            {
+              "observed_at": "2026-04-26T16:00:00Z",
+              "news": [
+                {
+                  "cik": "0001000001",
+                  "origin_id": "recap",
+                  "article_id": "recap",
+                  "subject": {
+                    "fiscal_quarter": "2026-Q1"
+                  },
+                  "published_at": "2026-04-26T09:00:00Z"
+                },
+                {
+                  "cik": "0001000001",
+                  "origin_id": "prior",
+                  "article_id": "prior",
+                  "subject": {
+                    "fiscal_quarter": "2025-Q4"
+                  },
+                  "published_at": "2026-04-26T10:00:00Z"
+                }
+              ]
+            }
+          ]
+        },
+        "title": "Separate a cross-midnight earnings alert from an old recap and a quarter mismatch",
+        "result": {
+          "as_of": "2026-04-26T16:00:00.000Z",
+          "coverage_gap": false,
+          "unique_stories": 3,
+          "reposts": 0,
+          "unverified": 1,
+          "unlinked_corrections": 0,
+          "freshness_hours": 24,
+          "conflicting_stories": 0,
+          "conflicting_filings": 0,
+          "excluded_filings": 0,
+          "stories": [
+            {
+              "cik": "0001000001",
+              "subject": {
+                "fiscal_quarter": "2026-Q1"
+              },
+              "origin_id": "wire-1",
+              "reposts": 0,
+              "latest_article_id": "wire-1",
+              "origin_published_at": "2026-04-22T20:10:00-04:00",
+              "origin_timing": "FRESH_FILING",
+              "published_at": "2026-04-22T20:10:00-04:00",
+              "timing": "FRESH_FILING",
+              "lag_seconds": 300,
+              "action": "REVIEW_ORIGINAL",
+              "publication": {
+                "action": "SUPPRESS_DUPLICATE_ALERT",
+                "reason": "EXPIRED",
+                "valid_until": "2026-04-24T00:05:00.000Z",
+                "issuer_release_id": null,
+                "issuer_published_at": null,
+                "origin_minus_issuer_seconds": null,
+                "origin_minus_sec_seconds": 300,
+                "reference": "https://www.sec.gov/Archives/edgar/data/1000001/000100000126000023/0001000001-26-000023-index.html"
+              },
+              "timing_accession": "0001000001-26-000023",
+              "disclosure": "MATCHED",
+              "accession": "0001000001-26-000023",
+              "accepted_at": "2026-04-23T00:05:00Z",
+              "form": "8-K",
+              "correction": null
+            },
+            {
+              "cik": "0001000001",
+              "subject": {
+                "fiscal_quarter": "2026-Q1"
+              },
+              "origin_id": "recap",
+              "reposts": 0,
+              "latest_article_id": "recap",
+              "origin_published_at": "2026-04-26T09:00:00Z",
+              "origin_timing": "STALE_REHASH",
+              "published_at": "2026-04-26T09:00:00Z",
+              "timing": "STALE_REHASH",
+              "lag_seconds": 291300,
+              "action": "SUPPRESS_STALE_ALERT",
+              "publication": {
+                "action": "SUPPRESS_DUPLICATE_ALERT",
+                "reason": "EXPIRED",
+                "valid_until": "2026-04-24T00:05:00.000Z",
+                "issuer_release_id": null,
+                "issuer_published_at": null,
+                "origin_minus_issuer_seconds": null,
+                "origin_minus_sec_seconds": 291300,
+                "reference": "https://www.sec.gov/Archives/edgar/data/1000001/000100000126000023/0001000001-26-000023-index.html"
+              },
+              "timing_accession": "0001000001-26-000023",
+              "disclosure": "MATCHED",
+              "accession": "0001000001-26-000023",
+              "accepted_at": "2026-04-23T00:05:00Z",
+              "form": "8-K",
+              "correction": null
+            },
+            {
+              "cik": "0001000001",
+              "subject": {
+                "fiscal_quarter": "2025-Q4"
+              },
+              "origin_id": "prior",
+              "reposts": 0,
+              "latest_article_id": "prior",
+              "origin_published_at": "2026-04-26T10:00:00Z",
+              "origin_timing": "UNKNOWN",
+              "published_at": "2026-04-26T10:00:00Z",
+              "timing": "UNKNOWN",
+              "lag_seconds": null,
+              "action": "VERIFY_SOURCE",
+              "publication": {
+                "action": "HOLD",
+                "reason": "MATCH_ACCESSION",
+                "valid_until": null,
+                "issuer_release_id": null,
+                "issuer_published_at": null,
+                "origin_minus_issuer_seconds": null,
+                "origin_minus_sec_seconds": null,
+                "reference": null
+              },
+              "timing_accession": null,
+              "disclosure": "UNVERIFIED",
+              "accession": null,
+              "accepted_at": null,
+              "form": null,
+              "correction": null
+            }
+          ],
+          "omitted_stories": 0,
+          "calendar": {
+            "time_zone": "America/New_York",
+            "reported_quarters": 1,
+            "estimated_quarters": 0,
+            "rescheduled_quarters": 0,
+            "compared": 0,
+            "date_hits": 0,
+            "initial_date_hits": 0,
+            "mean_absolute_error_days": null,
+            "range_compared": 0,
+            "within_range": 0,
+            "elapsed_unverified": 0,
+            "conflicting_forecasts": 0,
+            "late_or_backdated_quarters": 0,
+            "changes": [],
+            "pending": [],
+            "omitted_pending": 0,
+            "possible_windows": [],
+            "actual_clusters": [],
+            "estimated_clusters": [],
+            "omitted_clusters": 0
+          },
+          "limitation": "A subject match cannot prove a claim. Absence cannot establish falsity. SEC acceptance may follow first public release. Estimated dates may move."
+        }
+      },
+      {
+        "id": "B098",
+        "input": {
+          "ciks": [
+            "0001000001",
+            "0001000002",
+            "0001000003"
+          ],
+          "time_zone": "America/New_York",
+          "samples": [
+            {
+              "observed_at": "2026-04-15T12:00:00Z",
+              "calendar": [
+                {
+                  "cik": "0001000001",
+                  "fiscal_quarter": "2026-Q1",
+                  "report_date": "2026-04-21",
+                  "date_status": "estimated",
+                  "max_drift_days": 2
+                },
+                {
+                  "cik": "0001000002",
+                  "fiscal_quarter": "2026-Q1",
+                  "expected_date": "2026-04-22"
+                },
+                {
+                  "cik": "0001000003",
+                  "fiscal_quarter": "2026-Q1",
+                  "expected_date": "2026-04-22"
+                }
+              ]
+            },
+            {
+              "observed_at": "2026-04-20T12:00:00Z",
+              "calendar": [
+                {
+                  "cik": "0001000001",
+                  "fiscal_quarter": "2026-Q1",
+                  "expected_date": "2026-04-22"
+                }
+              ]
+            },
+            {
+              "observed_at": "2026-04-24T12:00:00Z",
+              "filings": [
+                {
+                  "cik": "0001000001",
+                  "subject": {
+                    "fiscal_quarter": "2026-Q1"
+                  },
+                  "accession": "0001000001-26-000023",
+                  "accepted_at": "2026-04-23T00:05:00Z"
+                },
+                {
+                  "cik": "0001000002",
+                  "subject": {
+                    "fiscal_quarter": "2026-Q1"
+                  },
+                  "accession": "0001000002-26-000012",
+                  "accepted_at": "2026-04-22T17:00:00-04:00"
+                }
+              ]
+            }
+          ]
+        },
+        "title": "Compare a revised peer calendar with SEC acceptance dates in New York",
+        "result": {
+          "as_of": "2026-04-24T12:00:00.000Z",
+          "coverage_gap": false,
+          "unique_stories": 0,
+          "reposts": 0,
+          "unverified": 0,
+          "unlinked_corrections": 0,
+          "freshness_hours": 24,
+          "conflicting_stories": 0,
+          "conflicting_filings": 0,
+          "excluded_filings": 0,
+          "stories": [],
+          "omitted_stories": 0,
+          "calendar": {
+            "time_zone": "America/New_York",
+            "reported_quarters": 2,
+            "estimated_quarters": 3,
+            "rescheduled_quarters": 1,
+            "compared": 2,
+            "date_hits": 2,
+            "initial_date_hits": 1,
+            "mean_absolute_error_days": 0,
+            "range_compared": 0,
+            "within_range": 0,
+            "elapsed_unverified": 1,
+            "conflicting_forecasts": 0,
+            "late_or_backdated_quarters": 0,
+            "changes": [
+              {
+                "cik": "0001000001",
+                "fiscal_quarter": "2026-Q1",
+                "from": "2026-04-21",
+                "to": "2026-04-22",
+                "actual": "2026-04-22"
+              }
+            ],
+            "pending": [
+              {
+                "cik": "0001000003",
+                "fiscal_quarter": "2026-Q1",
+                "expected_date": "2026-04-22",
+                "source": "calendar",
+                "status": "ELAPSED_UNVERIFIED"
+              }
+            ],
+            "omitted_pending": 0,
+            "possible_windows": [],
+            "actual_clusters": [
+              {
+                "date": "2026-04-22",
+                "issuer_count": 2,
+                "ciks": [
+                  "0001000001",
+                  "0001000002"
+                ]
+              }
+            ],
+            "estimated_clusters": [],
+            "omitted_clusters": 0
+          },
+          "limitation": "A subject match cannot prove a claim. Absence cannot establish falsity. SEC acceptance may follow first public release. Estimated dates may move."
+        }
+      }
+    ]
+  },
+  {
+    "slug": "competitor-ad-angle-tracker",
+    "credits": 8,
+    "title": "Competitor ads & brand searches",
+    "summary": "Compare selling points across ad snapshots and identify outside domains that recur in brand searches.",
+    "scenarios": [
+      {
+        "id": "B016",
+        "input": {
+          "mode": "creative",
+          "platform": "meta",
+          "advertiser_id": "page-7",
+          "region": "US",
+          "samples": [
+            {
+              "observed_at": "2026-05-01T12:00:00Z",
+              "complete": true,
+              "comments": [],
+              "ads": [
+                {
+                  "ad_id": "a",
+                  "status": "active",
+                  "video_id": "v1",
+                  "angles": [
+                    "free shipping"
+                  ]
+                }
+              ]
+            },
+            {
+              "observed_at": "2026-05-04T12:00:00Z",
+              "complete": false,
+              "ads": [],
+              "comments": []
+            },
+            {
+              "observed_at": "2026-05-08T12:00:00Z",
+              "complete": true,
+              "ads": [
+                {
+                  "ad_id": "a",
+                  "status": "active",
+                  "video_id": "v2",
+                  "angles": [
+                    "two-day delivery"
+                  ]
+                },
+                {
+                  "ad_id": "b",
+                  "status": "active",
+                  "landing_url": "https://shop.example/kit",
+                  "angles": [
+                    "bundle"
+                  ]
+                }
+              ],
+              "comments": [
+                {
+                  "comment_id": "c1",
+                  "video_id": "v2",
+                  "objection": "late arrival"
+                },
+                {
+                  "comment_id": "c2",
+                  "video_id": "unrelated",
+                  "objection": "size"
+                }
+              ]
+            }
+          ]
+        },
+        "title": "Which angles changed and which comments can be linked?",
+        "result": {
+          "mode": "creative",
+          "platform": "meta",
+          "advertiser_id": "page-7",
+          "region": "US",
+          "as_of": "2026-05-08T12:00:00Z",
+          "incomplete_samples": 1,
+          "compared_from": "2026-05-01T12:00:00Z",
+          "last_complete": "2026-05-08T12:00:00Z",
+          "limitation": "Only complete snapshots are compared. Absence cannot confirm a stop. Comment links require a unique match and do not establish ad performance.",
+          "action": "REVIEW_NEW_CLAIM",
+          "status": "COMPARABLE",
+          "active_ads": 2,
+          "changes": {
+            "first_observed": 1,
+            "confirmed_new": 0,
+            "reappeared": 0,
+            "creative_changed": 1,
+            "not_observed": 0,
+            "confirmed_stopped": 0
+          },
+          "inactive_unconfirmed": 0,
+          "added_angles": {
+            "count": 2,
+            "items": [
+              "bundle",
+              "two-day delivery"
+            ]
+          },
+          "removed_angles": {
+            "count": 1,
+            "items": [
+              "free shipping"
+            ]
+          },
+          "creative_counts_by_angle": {
+            "count": 3,
+            "items": [
+              {
+                "angle": "bundle",
+                "before": 0,
+                "now": 1,
+                "change": "NEW"
+              },
+              {
+                "angle": "two-day delivery",
+                "before": 0,
+                "now": 1,
+                "change": "NEW"
+              },
+              {
+                "angle": "free shipping",
+                "before": 1,
+                "now": 0,
+                "change": "ABSENT"
+              }
+            ]
+          },
+          "linked_objections": {
+            "count": 1,
+            "items": [
+              {
+                "ad_id": "a",
+                "angles": [
+                  "two-day delivery"
+                ],
+                "objection": "late arrival",
+                "comments": 1
+              }
+            ]
+          },
+          "comment_evidence": {
+            "direct": 1,
+            "landing_only": 0,
+            "ambiguous": 0,
+            "outside_window": 0,
+            "unlinked": 1
+          },
+          "direct_new_claim_link": true,
+          "unmatched_comments": 1,
+          "ads_without_comments": {
+            "count": 1,
+            "items": [
+              "b"
+            ]
+          }
+        }
+      },
+      {
+        "id": "B091",
+        "input": {
+          "mode": "brand_search",
+          "keyword": "Sample Loom",
+          "region": "GB",
+          "owned_domains": [
+            "loom.example"
+          ],
+          "authorized_domains": [
+            "dealer.example"
+          ],
+          "authorized_advertiser_ids": [
+            "agency-12"
+          ],
+          "samples": [
+            {
+              "observed_at": "2026-05-01T09:00:00Z",
+              "complete": true,
+              "results": [
+                {
+                  "placement": "sponsored",
+                  "landing_url": "https://shop.loom.example/"
+                },
+                {
+                  "placement": "sponsored",
+                  "landing_url": "https://dealer.example/sale"
+                },
+                {
+                  "placement": "sponsored",
+                  "landing_url": "https://compare.example/loom"
+                },
+                {
+                  "placement": "sponsored",
+                  "landing_url": "https://once.example/"
+                }
+              ]
+            },
+            {
+              "observed_at": "2026-05-02T09:00:00Z",
+              "complete": true,
+              "results": [
+                {
+                  "placement": "sponsored",
+                  "landing_url": "https://compare.example/new"
+                },
+                {
+                  "placement": "sponsored",
+                  "landing_url": "https://dealer.example/offer"
+                },
+                {
+                  "placement": "sponsored",
+                  "advertiser_id": "agency-12",
+                  "landing_url": "https://agency.example/"
+                },
+                {
+                  "placement": "organic",
+                  "landing_url": "https://once.example/"
+                }
+              ]
+            }
+          ]
+        },
+        "title": "Which non-owned domains recurred after excluding authorized partners?",
+        "result": {
+          "mode": "brand_search",
+          "region": "GB",
+          "keyword": "Sample Loom",
+          "as_of": "2026-05-02T09:00:00Z",
+          "excluded": {
+            "incomplete_samples": 0,
+            "organic": 1,
+            "owned": 1,
+            "authorized": 3
+          },
+          "action": "CHECK_PARTNER",
+          "unmatched_library_rows": 0,
+          "status": "REVIEW",
+          "repeated": {
+            "count": 1,
+            "items": [
+              {
+                "domain": "compare.example",
+                "advertiser_id": null,
+                "example_url": "https://compare.example/loom",
+                "first_seen": "2026-05-01T09:00:00Z",
+                "last_seen": "2026-05-02T09:00:00Z",
+                "distinct_hours": 2
+              }
+            ]
+          },
+          "single_window_count": 1,
+          "coverage": {
+            "complete_utc_hours": 2,
+            "complete_utc_days": 2,
+            "spanning_24h": 1,
+            "lead_days_seen": 2
+          },
+          "limitation": "Group sponsored results by advertiser ID, otherwise by host. A domain is only a lead. Two UTC hours can be minutes apart. No inference of bid terms or infringement."
+        }
+      }
+    ]
+  },
+  {
+    "slug": "saas-churn-trigger-digest",
+    "credits": 8,
+    "title": "SaaS churn & switching reasons",
+    "summary": "Separate reported switches between products from complaints and identify recurring reasons for leaving.",
+    "scenarios": [
+      {
+        "id": "B008",
+        "input": {
+          "products": [
+            "board-a",
+            "board-b"
+          ],
+          "samples": [
+            {
+              "observed_at": "2026-05-01T09:00:00Z",
+              "reports": [
+                {
+                  "case_id": "r1",
+                  "source": "reddit",
+                  "status": "switched",
+                  "from": "board-a",
+                  "to": "board-b",
+                  "triggers": [
+                    "price"
+                  ]
+                },
+                {
+                  "case_id": "r2",
+                  "source": "capterra",
+                  "status": "complaint",
+                  "from": "board-a",
+                  "triggers": [
+                    "support"
+                  ]
+                }
+              ]
+            },
+            {
+              "observed_at": "2026-05-08T09:00:00Z",
+              "reports": [
+                {
+                  "case_id": "repost",
+                  "origin_id": "r1",
+                  "source": "hacker_news",
+                  "status": "switched",
+                  "from": "board-a",
+                  "to": "board-b",
+                  "triggers": [
+                    "price"
+                  ]
+                },
+                {
+                  "case_id": "r3",
+                  "source": "reddit",
+                  "status": "considering",
+                  "from": "board-a",
+                  "to": "board-b",
+                  "triggers": [
+                    "export"
+                  ]
+                }
+              ],
+              "reviews": [
+                {
+                  "id": "r4",
+                  "source": "capterra",
+                  "product": "board-a",
+                  "switchedFrom": [
+                    {
+                      "slug": "board-b"
+                    }
+                  ],
+                  "reason_tags": [
+                    "integration"
+                  ],
+                  "incentivized": true
+                },
+                {
+                  "id": "r5",
+                  "source": "g2",
+                  "productSlug": "board-b",
+                  "switchedFrom": true
+                }
+              ]
+            }
+          ]
+        },
+        "title": "Which issues led to a reported move between two tools?",
+        "result": {
+          "action": "SEEK_CORROBORATION",
+          "as_of": "2026-05-08T09:00:00.000Z",
+          "unique_cases": 4,
+          "repeat_reports": 1,
+          "reviews_without_pair": 1,
+          "g2_switches_without_origin": 1,
+          "switches_without_reason": 0,
+          "incentivized_switches": 1,
+          "reported_switches": 2,
+          "priorities": [
+            {
+              "from": "board-a",
+              "to": "board-b",
+              "trigger": "price",
+              "unflagged_cases": 1,
+              "incentivized_cases": 0,
+              "reverse_cases": 0,
+              "open_intent_cases": 0,
+              "single_source_channels": 1,
+              "evidence": "SINGLE_CASE"
+            },
+            {
+              "from": "board-b",
+              "to": "board-a",
+              "trigger": "integration",
+              "unflagged_cases": 0,
+              "incentivized_cases": 1,
+              "reverse_cases": 0,
+              "open_intent_cases": 0,
+              "single_source_channels": 0,
+              "evidence": "INCENTIVIZED_ONLY"
+            }
+          ],
+          "top_reason_examples": [
+            {
+              "source": "reddit",
+              "case_id": "r1"
+            }
+          ],
+          "excluded": {
+            "complaints_only": 1,
+            "considering": 1,
+            "incomplete_switches": 0,
+            "conflicting_paths": 0
+          },
+          "paths": [
+            {
+              "from": "board-a",
+              "to": "board-b",
+              "cases": 1,
+              "triggers": [
+                {
+                  "trigger": "price",
+                  "cases": 1
+                }
+              ],
+              "sources": [
+                "reddit"
+              ],
+              "example_case_ids": [
+                "r1"
+              ]
+            },
+            {
+              "from": "board-b",
+              "to": "board-a",
+              "cases": 1,
+              "triggers": [
+                {
+                  "trigger": "integration",
+                  "cases": 1
+                }
+              ],
+              "sources": [
+                "capterra"
+              ],
+              "example_case_ids": [
+                "capterra.r4"
+              ]
+            }
+          ],
+          "limitation": "Top reasons by cases without a reported incentive. Unflagged incentives may be unknown. Self-reports cannot establish churn rates."
+        }
+      }
+    ]
+  },
+  {
+    "slug": "patent-prior-art-timeline",
+    "credits": 12,
+    "title": "Patents & prior art",
+    "summary": "Order sources by verified public disclosure date and flag records that still need the original document.",
+    "scenarios": [
+      {
+        "id": "B036",
+        "input": {
+          "topic": "Example optical alignment mechanism",
+          "cutoff_on": "2026-03-15",
+          "required_features": [
+            "sensor",
+            "feedback"
+          ],
+          "samples": [
+            {
+              "observed_at": "2026-04-15T10:00:00Z",
+              "records": [
+                {
+                  "kind": "patent",
+                  "family_id": "F1",
+                  "publication_id": "US20260000001A1",
+                  "priority_on": "2023-08-10",
+                  "filed_on": "2024-08-09",
+                  "published_on": "2026-04-02"
+                },
+                {
+                  "kind": "arxiv",
+                  "arxiv_id": "2602.00001v2",
+                  "published_on": "2026-03-20",
+                  "features": [
+                    "sensor",
+                    "feedback"
+                  ]
+                },
+                {
+                  "kind": "news",
+                  "url": "https://press.example/story?utm_source=feed",
+                  "published_on": "2026-02-21"
+                }
+              ]
+            },
+            {
+              "observed_at": "2026-04-22T10:00:00Z",
+              "records": [
+                {
+                  "kind": "patent",
+                  "family_id": "F1",
+                  "publication_id": "EP1234567A1",
+                  "priority_on": "2023-08-10",
+                  "filed_on": "2024-08-09",
+                  "published_on": "2026-03-01",
+                  "features": [
+                    "sensor",
+                    "feedback"
+                  ],
+                  "locator": "Claim 2"
+                },
+                {
+                  "kind": "arxiv",
+                  "arxiv_id": "2602.00001v1",
+                  "submitted_on": "2026-02-01",
+                  "published_on": "2026-02-03",
+                  "features": [
+                    "sensor"
+                  ]
+                },
+                {
+                  "kind": "news",
+                  "url": "https://press.example/story",
+                  "published_on": "2026-02-21"
+                },
+                {
+                  "kind": "patent",
+                  "family_id": "F2",
+                  "publication_id": "WO2025000001A1",
+                  "priority_on": "2021-02-01",
+                  "filed_on": "2022-01-10"
+                }
+              ]
+            }
+          ]
+        },
+        "title": "Which public document appeared first for a prototype?",
+        "result": {
+          "topic": "Example optical alignment mechanism",
+          "as_of": "2026-04-22T10:00:00.000Z",
+          "earliest_public_on": "2026-02-03",
+          "review": {
+            "action": "COMPARE_EARLIER_DISCLOSURE",
+            "cutoff_on": "2026-03-15",
+            "earlier_documents": 3,
+            "same_day_documents": 0,
+            "matching_documents": 1,
+            "focus": {
+              "kind": "patent",
+              "published_on": "2026-03-01",
+              "verify_url": "https://patents.google.com/patent/EP1234567A1",
+              "locator": "Claim 2",
+              "matched_features": [
+                "sensor",
+                "feedback"
+              ],
+              "missing_features": []
+            }
+          },
+          "timeline": [
+            {
+              "kind": "arxiv",
+              "reference": "2602.00001v1",
+              "published_on": "2026-02-03"
+            },
+            {
+              "kind": "news",
+              "reference": "https://press.example/story",
+              "published_on": "2026-02-21"
+            },
+            {
+              "kind": "patent",
+              "reference": "EP1234567A1",
+              "published_on": "2026-03-01",
+              "priority_on": "2023-08-10",
+              "filed_on": "2024-08-09",
+              "family_id": "F1"
+            }
+          ],
+          "unique_disclosures": 3,
+          "omitted_later_entries": 0,
+          "additional_family_members_or_versions": 2,
+          "repeated_documents": 1,
+          "excluded": {
+            "undated_records": 1,
+            "future_records": 0,
+            "conflicting_documents": 0
+          },
+          "limitation": "Supplied evidence only. Review counts individual documents, timeline groups families and versions. Same-day order is unknown. No legal conclusion."
+        }
+      }
+    ]
+  }
+]

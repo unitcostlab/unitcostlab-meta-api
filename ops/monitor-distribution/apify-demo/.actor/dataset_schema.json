@@ -1,0 +1,76 @@
+{
+  "actorSpecification": 1,
+  "fields": {
+    "type": "object",
+    "properties": {
+      "product": {
+        "type": "string",
+        "title": "Monitor"
+      },
+      "scenario": {
+        "type": "string",
+        "title": "Scenario"
+      },
+      "question": {
+        "type": "string",
+        "title": "Question"
+      },
+      "source": {
+        "type": "string",
+        "title": "Source"
+      },
+      "credits_charged": {
+        "type": "integer",
+        "title": "Credits used"
+      },
+      "guide": {
+        "type": "string",
+        "title": "Guide"
+      }
+    }
+  },
+  "views": {
+    "overview": {
+      "title": "Sample reports",
+      "transformation": {
+        "fields": [
+          "product",
+          "scenario",
+          "question",
+          "source",
+          "credits_charged",
+          "guide"
+        ]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "product": {
+            "label": "Monitor",
+            "format": "text"
+          },
+          "scenario": {
+            "label": "Scenario",
+            "format": "text"
+          },
+          "question": {
+            "label": "Question",
+            "format": "text"
+          },
+          "source": {
+            "label": "Source",
+            "format": "text"
+          },
+          "credits_charged": {
+            "label": "Credits used",
+            "format": "number"
+          },
+          "guide": {
+            "label": "Guide",
+            "format": "link"
+          }
+        }
+      }
+    }
+  }
+}

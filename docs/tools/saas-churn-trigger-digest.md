@@ -9,6 +9,12 @@
 > **Target Audience:** SaaS product and competitive research teams  
 > **Input Policy:** Authorized, de-identified caller-supplied snapshots only
 
+[Free sample report](https://api.unitcostlab.com/monitors/saas-churn-trigger-digest) · [Monitor OpenAPI](https://api.unitcostlab.com/monitors/saas-churn-trigger-digest/openapi.json) · [Workflows](../../ops/monitor-distribution/README.md)
+
+**Streamable HTTP MCP** `https://api.unitcostlab.com/mcp/monitors/saas-churn-trigger-digest`
+
+Anonymous tool discovery is free. This endpoint exposes `analyze_saas_churn_trigger_digest` and seven job tools. [See the MCP guide](../monitor-mcp.md) for authorization, pricing and retries.
+
 ## Overview
 
 Compare switches in both directions. Link reposts to original cases, separate incentives and open intent, and rank reasons supported by distinct moves. Accepts de-identified G2 and Capterra fields.

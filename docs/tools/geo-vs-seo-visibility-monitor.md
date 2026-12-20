@@ -9,6 +9,12 @@
 > **Target Audience:** SEO agencies, editors and brand growth teams  
 > **Input Policy:** Authorized, de-identified caller-supplied snapshots only
 
+[Free sample report](https://api.unitcostlab.com/monitors/geo-vs-seo-visibility-monitor) · [Monitor OpenAPI](https://api.unitcostlab.com/monitors/geo-vs-seo-visibility-monitor/openapi.json) · [Workflows](../../ops/monitor-distribution/README.md)
+
+**Streamable HTTP MCP** `https://api.unitcostlab.com/mcp/monitors/geo-vs-seo-visibility-monitor`
+
+Anonymous tool discovery is free. This endpoint exposes `analyze_geo_vs_seo_visibility_monitor` and seven job tools. [See the MCP guide](../monitor-mcp.md) for authorization, pricing and retries.
+
 ## Overview
 
 Find a current top-ten page repeatedly skipped in favor of another source, or a cited page worth studying across low-backlink days. Supply authorized snapshots only.

@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "title": "UnitCostLab sample reports",
+  "type": "object",
+  "description": "Examples only. Do not supply credentials, custom URLs or private data.",
+  "properties": {
+    "example": {
+      "title": "Example",
+      "description": "Browse the catalog, a monitor, or one scenario.",
+      "type": "string",
+      "editor": "select",
+      "enum": [
+        "all",
+        "geo-vs-seo-visibility-monitor",
+        "funded-hiring-velocity-monitor",
+        "sec-rumor-earnings-clock",
+        "competitor-ad-angle-tracker",
+        "saas-churn-trigger-digest",
+        "patent-prior-art-timeline",
+        "B001",
+        "B073",
+        "B009",
+        "B010",
+        "B067",
+        "B046",
+        "B098",
+        "B016",
+        "B091",
+        "B008",
+        "B036"
+      ],
+      "enumTitles": [
+        "All sample reports",
+        "AI citations & search rankings",
+        "Hiring after funding or an award",
+        "SEC filings & earnings calendar",
+        "Competitor ads & brand searches",
+        "SaaS churn & switching reasons",
+        "Patents & prior art",
+        "B001 — Which high-ranking page repeatedly appears only in background links?",
+        "B073 — Which pages earn visible citations despite few measured backlinks?",
+        "B009 — Compare openings after a funding round without counting duplicates or a subsidiary",
+        "B010 — Check award recipient openings in the contract performance region",
+        "B067 — Trace a syndicated report, a formal correction and an unverified event",
+        "B046 — Separate a cross-midnight earnings alert from an old recap and a quarter mismatch",
+        "B098 — Compare a revised peer calendar with SEC acceptance dates in New York",
+        "B016 — Which angles changed and which comments can be linked?",
+        "B091 — Which non-owned domains recurred after excluding authorized partners?",
+        "B008 — Which issues led to a reported move between two tools?",
+        "B036 — Which public document appeared first for a prototype?"
+      ],
+      "default": "all"
+    },
+    "source": {
+      "title": "Source",
+      "description": "Use bundled examples or read the selected public JSON examples over HTTPS.",
+      "type": "string",
+      "editor": "select",
+      "enum": [
+        "bundled",
+        "published"
+      ],
+      "enumTitles": [
+        "Bundled examples (offline)",
+        "Public examples (GET only)"
+      ],
+      "default": "bundled"
+    }
+  }
+}

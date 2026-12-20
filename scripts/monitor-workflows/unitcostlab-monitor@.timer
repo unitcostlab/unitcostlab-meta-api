@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily UnitCostLab observation upload for %i
+
+[Timer]
+OnCalendar=*-*-* 09:00:00 UTC
+RandomizedDelaySec=10m
+Persistent=true
+Unit=unitcostlab-monitor@%i.service
+
+[Install]
+WantedBy=timers.target

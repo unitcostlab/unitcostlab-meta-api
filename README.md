@@ -7,7 +7,7 @@ UnitCostLab is the umbrella brand for all our Meta-APIs across industries. Each 
 [![Live API](https://img.shields.io/badge/API-api.unitcostlab.com-f2a33f?style=flat-square)](https://api.unitcostlab.com/healthz)
 [![Tool Docs](https://img.shields.io/badge/Tool%20Docs-44%20Standalone%20Pages-0969da?style=flat-square)](docs/tools/README.md)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1.0-2ea44f?style=flat-square)](https://api.unitcostlab.com/openapi.json)
-[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-38%20Active%20Servers-6f42c1?style=flat-square)](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.unitcostlab.api)
+[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-44%20Active%20Servers-6f42c1?style=flat-square)](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.unitcostlab.api)
 [![x402](https://img.shields.io/badge/x402-Base%20USDC-0052ff?style=flat-square)](https://api.unitcostlab.com/)
 [![Apify Store](https://img.shields.io/badge/Apify%20Store-5%20Actors%20%C2%B7%2050%20Tasks%20(38%2F38)-00c853?style=flat-square)](https://apify.com/unitcostlab)
 [![Glama MCP](https://img.shields.io/badge/Glama%20MCP-100%25%20Profile-8957e5?style=flat-square)](https://glama.ai/mcp/connectors?query=namespace%3Acom.unitcostlab.api)
@@ -65,9 +65,13 @@ Designed for AI agents, compliance automation, CI/CD release gates, pricing engi
 | **#37** | [Music Split Audit](docs/tools/music-catalog-split-audit.md) | `POST /v1/music-catalog-split-audit` | `music_catalog_split_audit` | `5 cr` (`$0.05`) | [Live](https://api.unitcostlab.com/tools/music-catalog-split-audit) · Music recording ISRC identity, duplicate redelivery & artist page split audit. |
 | **#38** | [Venue Weather Guard](docs/tools/outdoor-event-weather-guard.md) | `POST /v1/outdoor-event-weather-guard` | `outdoor_event_weather_guard` | `4 cr` (`$0.04`) | [Live](https://api.unitcostlab.com/tools/outdoor-event-weather-guard) · US venue weather alert polygon, zone code & timezone overlap guard. |
 
-### Asynchronous Monitors (`6 Products · 11 Scenarios`, Prepaid Key Only)
+### Monitors (`6 Products · 11 Scenarios`)
 
-Mounted under `GET /v1/monitors`, `POST /v1/monitors/preview`, `POST /v1/monitors/jobs`, `POST /v1/monitors/jobs/:jobId/samples`, and `POST /v1/monitors/jobs/:jobId/reports/:version/claim` on the hosted gateway (prepaid `Bearer ama_live_...` key only; `6–12 credits` per preview or first claim of each report version; repeat claims cost `$0.00`):
+[**Explore 6 monitors and 11 free reports**](https://api.unitcostlab.com/monitors) · [**Download 33 workflows**](ops/monitor-distribution/README.md) · [OpenAPI](https://api.unitcostlab.com/openapi/monitors.json)
+
+Use `https://api.unitcostlab.com/mcp/monitors` for six analyses and seven job tools. A product-specific MCP URL exposes its own analysis and seven job tools. Connecting and listing tools are free. Use only authorized, de-identified observations. Creating or updating a job is free. A successful `POST /v1/monitors/preview` or the first claim of a report version costs 6, 8 or 12 credits. Claiming the same version again costs zero. The hosted service analyzes supplied snapshots. Your workflow controls data collection.
+
+Free catalog at [`GET /v1/monitors`](https://api.unitcostlab.com/v1/monitors). The following routes require prepaid credentials. `POST /v1/monitors/preview`, `POST /v1/monitors/jobs`, `POST /v1/monitors/jobs/:jobId/samples`, and `POST /v1/monitors/jobs/:jobId/reports/:version/claim` on the hosted gateway (prepaid `Bearer ama_live_...` key only; `6–12 credits` per preview or first claim of each report version; repeat claims cost `$0.00`):
 
 - [**`geo-vs-seo-visibility-monitor`**](docs/tools/geo-vs-seo-visibility-monitor.md) (`12 cr` / `$0.12`) — AI citations vs. organic search visibility (`2` scenarios)
 - [**`funded-hiring-velocity-monitor`**](docs/tools/funded-hiring-velocity-monitor.md) (`8 cr` / `$0.08`) — Post-funding & federal award hiring monitor (`2` scenarios)
@@ -76,9 +80,10 @@ Mounted under `GET /v1/monitors`, `POST /v1/monitors/preview`, `POST /v1/monitor
 - [**`saas-churn-trigger-digest`**](docs/tools/saas-churn-trigger-digest.md) (`8 cr` / `$0.08`) — SaaS switch & churn trigger digest (`1` scenario)
 - [**`patent-prior-art-timeline`**](docs/tools/patent-prior-art-timeline.md) (`12 cr` / `$0.12`) — Patent public disclosure timeline (`1` scenario)
 
-### Distribution Channels & Multi-Platform Matrix (`38` MCP Servers · `50` Apify Tasks)
+### Distribution Channels & Multi-Platform Matrix (`44` MCP Servers · `50` Apify Tasks)
 
-- **Official MCP Registry (`38` Active Live Servers, `v1.6.0`):** [Browse all 38 `com.unitcostlab.api/*` servers](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.unitcostlab.api) — `com.unitcostlab.api/cn-us-landed-cost` exposes the full 38-tool studio (`/mcp`), while `#2–#38` each have their own dedicated single-tool MCP server (`https://api.unitcostlab.com/mcp/<slug>`) and single-tool OpenAPI 3.1 spec (`https://api.unitcostlab.com/openapi/<slug>.json`).
+- **Official MCP Registry (`44` Active Live Servers, `v1.6.0`):** [Browse all 44 `com.unitcostlab.api/*` servers](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.unitcostlab.api) — `com.unitcostlab.api/cn-us-landed-cost` exposes the full 38-tool studio (`/mcp`), while `#2–#38` each have their own dedicated single-tool MCP server (`https://api.unitcostlab.com/mcp/<slug>`) and single-tool OpenAPI 3.1 spec (`https://api.unitcostlab.com/openapi/<slug>.json`).
+  - [Six monitor entries](ops/monitor-distribution/mcp-registry/) each expose a product analysis and seven job tools at `https://api.unitcostlab.com/mcp/monitors/<slug>`.
 - **Apify Store (Pay-Per-Event, 5 Actors · 50 Ready-to-Run Public Tasks covering `38/38` sync tools):**
   - [Full Studio — All 38 MCP APIs](https://apify.com/unitcostlab/unitcostlab-meta-api) (`10` Public Tasks)
   - [Trade, Tariffs & Sourcing — 10 MCP APIs](https://apify.com/unitcostlab/unitcostlab-trade-sourcing-mcp) (`10` Public Tasks)

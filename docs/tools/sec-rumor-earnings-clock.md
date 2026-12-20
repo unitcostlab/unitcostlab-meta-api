@@ -9,6 +9,12 @@
 > **Target Audience:** Financial news desks, corporate researchers and investor relations teams  
 > **Input Policy:** Authorized, de-identified caller-supplied snapshots only
 
+[Free sample report](https://api.unitcostlab.com/monitors/sec-rumor-earnings-clock) · [Monitor OpenAPI](https://api.unitcostlab.com/monitors/sec-rumor-earnings-clock/openapi.json) · [Workflows](../../ops/monitor-distribution/README.md)
+
+**Streamable HTTP MCP** `https://api.unitcostlab.com/mcp/monitors/sec-rumor-earnings-clock`
+
+Anonymous tool discovery is free. This endpoint exposes `analyze_sec_rumor_earnings_clock` and seven job tools. [See the MCP guide](../monitor-mcp.md) for authorization, pricing and retries.
+
 ## Overview
 
 Match SEC acceptance times by CIK, event or fiscal quarter. Flag corrections, reposts and stale alerts. Compare issuer guidance and model estimates with first eligible filings.

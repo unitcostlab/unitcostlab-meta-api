@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.unitcostlab.api/funded-hiring-velocity-monitor",
+  "title": "UnitCostLab — Hiring after funding or an award",
+  "description": "Track hiring changes after a funding round or federal award using workforce snapshots.",
+  "websiteUrl": "https://api.unitcostlab.com/monitors/funded-hiring-velocity-monitor",
+  "repository": {
+    "url": "https://github.com/unitcostlab/unitcostlab-meta-api",
+    "source": "github"
+  },
+  "version": "1.6.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.unitcostlab.com/mcp/monitors/funded-hiring-velocity-monitor",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer prepaid key from https://api.unitcostlab.com/pricing. Required to call tools.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

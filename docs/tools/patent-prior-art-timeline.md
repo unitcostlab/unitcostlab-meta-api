@@ -9,6 +9,12 @@
 > **Target Audience:** R&D and patent search teams  
 > **Input Policy:** Authorized, de-identified caller-supplied snapshots only
 
+[Free sample report](https://api.unitcostlab.com/monitors/patent-prior-art-timeline) · [Monitor OpenAPI](https://api.unitcostlab.com/monitors/patent-prior-art-timeline/openapi.json) · [Workflows](../../ops/monitor-distribution/README.md)
+
+**Streamable HTTP MCP** `https://api.unitcostlab.com/mcp/monitors/patent-prior-art-timeline`
+
+Anonymous tool discovery is free. This endpoint exposes `analyze_patent_prior_art_timeline` and seven job tools. [See the MCP guide](../monitor-mcp.md) for authorization, pricing and retries.
+
 ## Overview
 
 Verify patent index leads against publication records. Compare features in one version before a cutoff, then collapse families, arXiv versions and syndicated news for the timeline.

@@ -1,0 +1,31 @@
+[Unit]
+Description=Append authorized UnitCostLab observations for %i
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+LoadCredential=UNITCOSTLAB_API_KEY:/etc/unitcostlab/monitors/%i/api-key
+LoadCredential=UNITCOSTLAB_JOB_ID:/etc/unitcostlab/monitors/%i/job-id
+LoadCredential=monitor.py:/etc/unitcostlab/monitors/%i/monitor.py
+LoadCredential=job.json:/etc/unitcostlab/monitors/%i/job.json
+LoadCredential=source.json:/etc/unitcostlab/monitors/%i/source.json
+EnvironmentFile=-/etc/unitcostlab/monitors/%i/source.env
+ExecStart=/usr/bin/python3 -I -B %d/monitor.py tick --config %d/job.json --source %d/source.json --authorized
+TimeoutStartSec=150
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=128M
+TasksMax=8
+StandardOutput=null
+StandardError=journal

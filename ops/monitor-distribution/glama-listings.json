@@ -1,0 +1,162 @@
+{
+  "purpose": "Directory submission worksheet. Check each remote and listing before reporting availability.",
+  "version": "1.6.0",
+  "aggregate": "https://api.unitcostlab.com/mcp/monitors",
+  "listings": [
+    {
+      "name": "com.unitcostlab.api/geo-vs-seo-visibility-monitor",
+      "title": "AI citations & search rankings",
+      "description": "Compare AI citations against organic search rankings across authorized snapshots.",
+      "repository": "https://github.com/unitcostlab/unitcostlab-meta-api",
+      "websiteUrl": "https://api.unitcostlab.com/monitors/geo-vs-seo-visibility-monitor",
+      "remote": {
+        "type": "streamable-http",
+        "url": "https://api.unitcostlab.com/mcp/monitors/geo-vs-seo-visibility-monitor",
+        "headers": [
+          {
+            "name": "Authorization",
+            "description": "Bearer prepaid key from https://api.unitcostlab.com/pricing. Required to call tools.",
+            "isRequired": false,
+            "isSecret": true
+          }
+        ]
+      },
+      "analysisTool": "analyze_geo_vs_seo_visibility_monitor",
+      "creditsPerAnalysisOrFirstReportClaim": 12,
+      "scenarios": [
+        "B001",
+        "B073"
+      ],
+      "sample": "https://api.unitcostlab.com/monitors/geo-vs-seo-visibility-monitor?format=json&scenario=B001"
+    },
+    {
+      "name": "com.unitcostlab.api/funded-hiring-velocity-monitor",
+      "title": "Hiring after funding or an award",
+      "description": "Track hiring changes after a funding round or federal award using workforce snapshots.",
+      "repository": "https://github.com/unitcostlab/unitcostlab-meta-api",
+      "websiteUrl": "https://api.unitcostlab.com/monitors/funded-hiring-velocity-monitor",
+      "remote": {
+        "type": "streamable-http",
+        "url": "https://api.unitcostlab.com/mcp/monitors/funded-hiring-velocity-monitor",
+        "headers": [
+          {
+            "name": "Authorization",
+            "description": "Bearer prepaid key from https://api.unitcostlab.com/pricing. Required to call tools.",
+            "isRequired": false,
+            "isSecret": true
+          }
+        ]
+      },
+      "analysisTool": "analyze_funded_hiring_velocity_monitor",
+      "creditsPerAnalysisOrFirstReportClaim": 8,
+      "scenarios": [
+        "B009",
+        "B010"
+      ],
+      "sample": "https://api.unitcostlab.com/monitors/funded-hiring-velocity-monitor?format=json&scenario=B009"
+    },
+    {
+      "name": "com.unitcostlab.api/sec-rumor-earnings-clock",
+      "title": "SEC filings & earnings calendar",
+      "description": "Check rumors, earnings dates and revisions against time-stamped SEC disclosure snapshots.",
+      "repository": "https://github.com/unitcostlab/unitcostlab-meta-api",
+      "websiteUrl": "https://api.unitcostlab.com/monitors/sec-rumor-earnings-clock",
+      "remote": {
+        "type": "streamable-http",
+        "url": "https://api.unitcostlab.com/mcp/monitors/sec-rumor-earnings-clock",
+        "headers": [
+          {
+            "name": "Authorization",
+            "description": "Bearer prepaid key from https://api.unitcostlab.com/pricing. Required to call tools.",
+            "isRequired": false,
+            "isSecret": true
+          }
+        ]
+      },
+      "analysisTool": "analyze_sec_rumor_earnings_clock",
+      "creditsPerAnalysisOrFirstReportClaim": 6,
+      "scenarios": [
+        "B067",
+        "B046",
+        "B098"
+      ],
+      "sample": "https://api.unitcostlab.com/monitors/sec-rumor-earnings-clock?format=json&scenario=B067"
+    },
+    {
+      "name": "com.unitcostlab.api/competitor-ad-angle-tracker",
+      "title": "Competitor ads & brand searches",
+      "description": "Compare ad claims and sponsored brand-search appearances in supplied snapshots.",
+      "repository": "https://github.com/unitcostlab/unitcostlab-meta-api",
+      "websiteUrl": "https://api.unitcostlab.com/monitors/competitor-ad-angle-tracker",
+      "remote": {
+        "type": "streamable-http",
+        "url": "https://api.unitcostlab.com/mcp/monitors/competitor-ad-angle-tracker",
+        "headers": [
+          {
+            "name": "Authorization",
+            "description": "Bearer prepaid key from https://api.unitcostlab.com/pricing. Required to call tools.",
+            "isRequired": false,
+            "isSecret": true
+          }
+        ]
+      },
+      "analysisTool": "analyze_competitor_ad_angle_tracker",
+      "creditsPerAnalysisOrFirstReportClaim": 8,
+      "scenarios": [
+        "B016",
+        "B091"
+      ],
+      "sample": "https://api.unitcostlab.com/monitors/competitor-ad-angle-tracker?format=json&scenario=B016"
+    },
+    {
+      "name": "com.unitcostlab.api/saas-churn-trigger-digest",
+      "title": "SaaS churn & switching reasons",
+      "description": "Track why customers switch SaaS products using de-identified reports.",
+      "repository": "https://github.com/unitcostlab/unitcostlab-meta-api",
+      "websiteUrl": "https://api.unitcostlab.com/monitors/saas-churn-trigger-digest",
+      "remote": {
+        "type": "streamable-http",
+        "url": "https://api.unitcostlab.com/mcp/monitors/saas-churn-trigger-digest",
+        "headers": [
+          {
+            "name": "Authorization",
+            "description": "Bearer prepaid key from https://api.unitcostlab.com/pricing. Required to call tools.",
+            "isRequired": false,
+            "isSecret": true
+          }
+        ]
+      },
+      "analysisTool": "analyze_saas_churn_trigger_digest",
+      "creditsPerAnalysisOrFirstReportClaim": 8,
+      "scenarios": [
+        "B008"
+      ],
+      "sample": "https://api.unitcostlab.com/monitors/saas-churn-trigger-digest?format=json&scenario=B008"
+    },
+    {
+      "name": "com.unitcostlab.api/patent-prior-art-timeline",
+      "title": "Patents & prior art",
+      "description": "Check potential prior art against public disclosure dates using supplied evidence.",
+      "repository": "https://github.com/unitcostlab/unitcostlab-meta-api",
+      "websiteUrl": "https://api.unitcostlab.com/monitors/patent-prior-art-timeline",
+      "remote": {
+        "type": "streamable-http",
+        "url": "https://api.unitcostlab.com/mcp/monitors/patent-prior-art-timeline",
+        "headers": [
+          {
+            "name": "Authorization",
+            "description": "Bearer prepaid key from https://api.unitcostlab.com/pricing. Required to call tools.",
+            "isRequired": false,
+            "isSecret": true
+          }
+        ]
+      },
+      "analysisTool": "analyze_patent_prior_art_timeline",
+      "creditsPerAnalysisOrFirstReportClaim": 12,
+      "scenarios": [
+        "B036"
+      ],
+      "sample": "https://api.unitcostlab.com/monitors/patent-prior-art-timeline?format=json&scenario=B036"
+    }
+  ]
+}

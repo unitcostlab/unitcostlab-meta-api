@@ -2,11 +2,11 @@
 
 [← Back to Main README](../../README.md) · [Live Interactive Portal](https://api.unitcostlab.com/tools) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json) · [Glama MCP](https://glama.ai/mcp/connectors?query=namespace%3Acom.unitcostlab.api) · [Official MCP Registry (38 Servers)](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.unitcostlab.api)
 
-Every UnitCostLab Meta-API has a dedicated documentation page below with full OpenAPI / JSON Schema parameters, dedicated single-tool `/mcp/:slug` and `/openapi/:slug.json` URLs, Official MCP Registry listings, scenarios, REST `curl` examples, x402 Base Mainnet USDC pricing, and direct Apify Public Task links.
+Each synchronous tool has a dedicated MCP URL and OpenAPI file. The six monitors also provide free sample reports, product-specific MCP access and downloadable workflows.
 
 - **38 Synchronous REST & MCP APIs** (`160` scenarios, `$0.03–$0.24` per valid result, `$0.00` on errors; **38/38** isolated `/mcp/:slug` endpoints, **38/38** Official MCP Registry servers, **38/38** Apify Public Task landing pages)
 - **6 Asynchronous Monitors** (`11` scenarios, `$0.06–$0.12` per preview or first report claim, prepaid Bearer key only)
-- **Total:** **44 products · 171 scenarios** · **38 Official MCP Registry Servers** · **5 Apify Store Actors · 50 live Apify Public Tasks (100% sync tool coverage)**
+- **Total:** **44 products · 171 scenarios** · **44 Official MCP Registry Servers** · **5 Apify Store Actors · 50 live Apify Public Tasks (100% sync tool coverage)**
 
 ## Trade, Tariffs & Sourcing (10 APIs)
 
@@ -84,7 +84,9 @@ _Shopify catalog diffs, SaaS pricing hikes, B2B vendor RDAP checks, store hours,
 
 ## Asynchronous Scheduled Monitors (6 Products · 11 Scenarios)
 
-> Mounted at [`GET https://api.unitcostlab.com/v1/monitors`](https://api.unitcostlab.com/v1/monitors) — prepaid Bearer API key only (`$0.00` on repeat claims and errors).
+[Free samples](https://api.unitcostlab.com/monitors) · [MCP and workflows](../../ops/monitor-distribution/README.md) · [OpenAPI](https://api.unitcostlab.com/openapi/monitors.json)
+
+> The [catalog](https://api.unitcostlab.com/v1/monitors) is free. Use a prepaid key to run an analysis or manage a job. Only a successful analysis and the first claim of each report version incur charges.
 
 | # | Standalone Doc Page | Product Slug | Scenarios | Price | Target Audience |
 | :-: | :--- | :--- | :---: | :---: | :--- |

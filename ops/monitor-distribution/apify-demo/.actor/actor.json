@@ -1,0 +1,15 @@
+{
+  "actorSpecification": 1,
+  "name": "unitcostlab-monitor-examples",
+  "title": "UnitCostLab Monitor Examples — SEO, Hiring, SEC, Ads, SaaS and Patents",
+  "description": "Explore six monitors and eleven sample reports. Get example requests and MCP links. No UnitCostLab credits required. Apify may charge for compute or storage.",
+  "version": "1.6",
+  "buildTag": "latest",
+  "input": "./input_schema.json",
+  "output": "./output_schema.json",
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  },
+  "dockerfile": "../Dockerfile",
+  "readme": "./README.md"
+}

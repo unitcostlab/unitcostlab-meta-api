@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.unitcostlab.api/geo-vs-seo-visibility-monitor",
+  "title": "UnitCostLab — AI citations & search rankings",
+  "description": "Compare AI citations against organic search rankings across authorized snapshots.",
+  "websiteUrl": "https://api.unitcostlab.com/monitors/geo-vs-seo-visibility-monitor",
+  "repository": {
+    "url": "https://github.com/unitcostlab/unitcostlab-meta-api",
+    "source": "github"
+  },
+  "version": "1.6.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.unitcostlab.com/mcp/monitors/geo-vs-seo-visibility-monitor",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer prepaid key from https://api.unitcostlab.com/pricing. Required to call tools.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

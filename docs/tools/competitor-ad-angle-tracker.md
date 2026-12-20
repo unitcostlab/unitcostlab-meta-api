@@ -9,6 +9,12 @@
 > **Target Audience:** Creative strategists and brand search teams  
 > **Input Policy:** Authorized, de-identified caller-supplied snapshots only
 
+[Free sample report](https://api.unitcostlab.com/monitors/competitor-ad-angle-tracker) · [Monitor OpenAPI](https://api.unitcostlab.com/monitors/competitor-ad-angle-tracker/openapi.json) · [Workflows](../../ops/monitor-distribution/README.md)
+
+**Streamable HTTP MCP** `https://api.unitcostlab.com/mcp/monitors/competitor-ad-angle-tracker`
+
+Anonymous tool discovery is free. This endpoint exposes `analyze_competitor_ad_angle_tracker` and seven job tools. [See the MCP guide](../monitor-mcp.md) for authorization, pricing and retries.
+
 ## Overview
 
 Compare the last two complete ad inventories by claim and distinct asset (creative, video, then ad ID). Audit linked objections or rank recurring sponsored search results after partner exclusions.
