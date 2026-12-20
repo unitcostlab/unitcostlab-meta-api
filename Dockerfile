@@ -21,6 +21,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8787
 ENV HOST=0.0.0.0
+ENV UNITCOSTLAB_MATRIX_GROUP=ecommerce-intel
+ENV UNITCOSTLAB_ENABLED_TOOLS=check_entity_domain_consistency,diff_shopify_catalog,diff_saas_pricing,check_local_hours_holiday
 
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
