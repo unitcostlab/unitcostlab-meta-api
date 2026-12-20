@@ -1,25 +1,46 @@
 # Async Monitor #3: SEC disclosure and earnings clock
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Monitors Catalog](https://api.unitcostlab.com/v1/monitors)
+[← All UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Monitors Catalog](https://api.unitcostlab.com/v1/monitors)
 
-> **Product Slug:** `sec-rumor-earnings-clock`  
-> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`  
-> **Price:** `6 credits` (`$0.06` per preview or first claim of each report version; repeat claims cost `$0.00`)  
-> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ama_live_...`)  
-> **Target Audience:** Financial news desks, corporate researchers and investor relations teams  
-> **Input Policy:** Authorized, de-identified caller-supplied snapshots only
-
-[Free sample report](https://api.unitcostlab.com/monitors/sec-rumor-earnings-clock) · [Monitor OpenAPI](https://api.unitcostlab.com/monitors/sec-rumor-earnings-clock/openapi.json) · [Workflows](../../ops/monitor-distribution/README.md)
-
-**Streamable HTTP MCP** `https://api.unitcostlab.com/mcp/monitors/sec-rumor-earnings-clock`
-
-Anonymous tool discovery is free. This endpoint exposes `analyze_sec_rumor_earnings_clock` and seven job tools. [See the MCP guide](../monitor-mcp.md) for authorization, pricing and retries.
+> **Product Slug:** `sec-rumor-earnings-clock`
+> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`
+> **Recipe runs** 25 credits ($0.25) per successful run. **Snapshot mode** 6 credits ($0.06) per preview or first report claim.
+> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ${UNITCOSTLAB_API_KEY}`)
+> **Target Audience:** Financial news desks, corporate researchers and investor relations teams
 
 ## Overview
 
 Match SEC acceptance times by CIK, event or fiscal quarter. Flag corrections, reposts and stale alerts. Compare issuer guidance and model estimates with first eligible filings.
 
-Unlike synchronous single-shot endpoints (`#1–#38`), asynchronous monitors evaluate multi-day or multi-snapshot series over time, store versioned diff reports (`all_updates` or `changes_only`), accept incremental sample uploads (`POST /v1/monitors/jobs/:jobId/samples`), and let callers claim each report version on demand.
+## Scheduled recipe · [R08 SEC Insider Trading, Filings & Sentiment Audit](../recipes/sec-insider-filings-audit.md)
+
+**Verified call**. Reddit sentiment is optional and may be unavailable. Required source failures may return HTTP 503 at no charge. Optional evidence can be missing.
+
+Supply one ticker or SEC CIK.
+
+No investment advice, RSU coverage or 10b5-1 classification.
+
+Submit the following JSON to `POST /v1/monitors/jobs` with a prepaid Bearer key to authorize recurring charges. Check the deployed source configuration first.
+
+```json
+{
+  "product": "sec-rumor-earnings-clock",
+  "source": "recipe",
+  "input": {
+    "ticker": "AAPL"
+  },
+  "interval_hours": 24,
+  "retention_days": 14,
+  "confirm_credits": 25,
+  "max_credits": 75
+}
+```
+
+Successful runs cost 25 credits each, including runs with no changes. The job pauses at its credit limit. Creation, failed runs, status checks and report claims in recipe mode cost $0.00.
+
+## Snapshot mode
+
+Use authorized, de-identified snapshots for the workflows below. These jobs analyze supplied samples only.
 
 ## Supported Scenarios (3 Built-In Presets)
 
@@ -38,7 +59,7 @@ Unlike synchronous single-shot endpoints (`#1–#38`), asynchronous monitors eva
 | `wire_order` | object ({ budget_minor, currency, embargo_until, quote, dispatch_log }) | No | — | Nonrefundable syndication quote and the actual channel log for a single attributed filing notice. |
 | `samples` | array<object ({ observed_at, coverage_complete, news, filings, calendar, ... })> | **Yes** | minItems: `1`, maxItems: `64` | List of items containing: `observed_at`, `coverage_complete`, `news`, `filings`, `calendar`, `edgar`, `articles`, `unlinked_news`. |
 
-## Workflow & Usage Examples
+## Snapshot workflow and examples
 
 ### 1. Run an Immediate Stateless Preview (`POST /v1/monitors/preview`)
 
@@ -46,7 +67,7 @@ Evaluates your snapshot series immediately and charges `6 credits` (`$0.06`) on 
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/preview" \
-  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
+  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "sec-rumor-earnings-clock",
@@ -130,7 +151,7 @@ Creates a persistent monitor job with an explicit `max_credits` hard ceiling (`1
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
-  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
+  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "sec-rumor-earnings-clock",
@@ -220,7 +241,7 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
 - Pause, resume, or delete a job: `POST /v1/monitors/jobs/:jobId/pause` · `/resume` · `DELETE /v1/monitors/jobs/:jobId`
 - Claim a generated report version: `POST /v1/monitors/jobs/:jobId/reports/:version/claim` (**first claim charges credits; repeated claims of the same version cost `$0.00`**)
 
-## Limits & Billing Contract
+## Snapshot limits and billing
 
 - **Per Preview / First Report Claim:** `6 credits` (`$0.06`).
 - **Repeat Claims & Errors:** Re-reading an already-claimed report version and any `400/401/402/413/429` error cost **`$0.00`**.

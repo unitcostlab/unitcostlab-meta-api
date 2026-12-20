@@ -1,25 +1,46 @@
 # Async Monitor #2: Post-funding and federal award hiring monitor
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Monitors Catalog](https://api.unitcostlab.com/v1/monitors)
+[← All UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Monitors Catalog](https://api.unitcostlab.com/v1/monitors)
 
-> **Product Slug:** `funded-hiring-velocity-monitor`  
-> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`  
-> **Price:** `8 credits` (`$0.08` per preview or first claim of each report version; repeat claims cost `$0.00`)  
-> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ama_live_...`)  
-> **Target Audience:** Sales intelligence and government contracting teams  
-> **Input Policy:** Authorized, de-identified caller-supplied snapshots only
-
-[Free sample report](https://api.unitcostlab.com/monitors/funded-hiring-velocity-monitor) · [Monitor OpenAPI](https://api.unitcostlab.com/monitors/funded-hiring-velocity-monitor/openapi.json) · [Workflows](../../ops/monitor-distribution/README.md)
-
-**Streamable HTTP MCP** `https://api.unitcostlab.com/mcp/monitors/funded-hiring-velocity-monitor`
-
-Anonymous tool discovery is free. This endpoint exposes `analyze_funded_hiring_velocity_monitor` and seven job tools. [See the MCP guide](../monitor-mcp.md) for authorization, pricing and retries.
+> **Product Slug:** `funded-hiring-velocity-monitor`
+> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`
+> **Recipe runs** 20 credits ($0.20) per successful run. **Snapshot mode** 8 credits ($0.08) per preview or first report claim.
+> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ${UNITCOSTLAB_API_KEY}`)
+> **Target Audience:** Sales intelligence and government contracting teams
 
 ## Overview
 
 Track net openings, returning roles, regional moves and sustained additions after funding or an award. Supply authorized Greenhouse or Ashby field projections or stable scoped job IDs.
 
-Unlike synchronous single-shot endpoints (`#1–#38`), asynchronous monitors evaluate multi-day or multi-snapshot series over time, store versioned diff reports (`all_updates` or `changes_only`), accept incremental sample uploads (`POST /v1/monitors/jobs/:jobId/samples`), and let callers claim each report version on demand.
+## Scheduled recipe · [R12 Hiring Velocity and SEC Form D Funding Signals](../recipes/hiring-funding-velocity.md)
+
+**Verified call**. SEC Form D records are optional and may be unavailable. Required source failures may return HTTP 503 at no charge. Optional evidence can be missing.
+
+Supply the company domain.
+
+Open jobs cannot prove hires. Form D cannot prove a closed round.
+
+Submit the following JSON to `POST /v1/monitors/jobs` with a prepaid Bearer key to authorize recurring charges. Check the deployed source configuration first.
+
+```json
+{
+  "product": "funded-hiring-velocity-monitor",
+  "source": "recipe",
+  "input": {
+    "domain": "cloudflare.com"
+  },
+  "interval_hours": 24,
+  "retention_days": 14,
+  "confirm_credits": 20,
+  "max_credits": 60
+}
+```
+
+Successful runs cost 20 credits each, including runs with no changes. The job pauses at its credit limit. Creation, failed runs, status checks and report claims in recipe mode cost $0.00.
+
+## Snapshot mode
+
+Use authorized, de-identified snapshots for the workflows below. These jobs analyze supplied samples only.
 
 ## Supported Scenarios (2 Built-In Presets)
 
@@ -34,7 +55,7 @@ Unlike synchronous single-shot endpoints (`#1–#38`), asynchronous monitors eva
 | `qualification` | object ({ min_sustained_net, department, board_id, lead_order, decision_at, ... }) | No | — | Minimum sustained new roles after subtracting removed roles, before allocating sales effort. |
 | `samples` | array<object ({ observed_at, company_id, employer_domain, region, uei, ... })> | **Yes** | minItems: `1`, maxItems: `64` | List of items containing: `observed_at`, `company_id`, `employer_domain`, `region`, `uei`, `complete`, `job_ids`, `board`. |
 
-## Workflow & Usage Examples
+## Snapshot workflow and examples
 
 ### 1. Run an Immediate Stateless Preview (`POST /v1/monitors/preview`)
 
@@ -42,7 +63,7 @@ Evaluates your snapshot series immediately and charges `8 credits` (`$0.08`) on 
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/preview" \
-  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
+  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "funded-hiring-velocity-monitor",
@@ -109,7 +130,7 @@ Creates a persistent monitor job with an explicit `max_credits` hard ceiling (`1
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
-  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
+  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "funded-hiring-velocity-monitor",
@@ -182,7 +203,7 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
 - Pause, resume, or delete a job: `POST /v1/monitors/jobs/:jobId/pause` · `/resume` · `DELETE /v1/monitors/jobs/:jobId`
 - Claim a generated report version: `POST /v1/monitors/jobs/:jobId/reports/:version/claim` (**first claim charges credits; repeated claims of the same version cost `$0.00`**)
 
-## Limits & Billing Contract
+## Snapshot limits and billing
 
 - **Per Preview / First Report Claim:** `8 credits` (`$0.08`).
 - **Repeat Claims & Errors:** Re-reading an already-claimed report version and any `400/401/402/413/429` error cost **`$0.00`**.

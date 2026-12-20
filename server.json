@@ -1,22 +1,22 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "com.unitcostlab.api/cn-us-landed-cost",
-  "title": "China to US Landed Cost, HTSUS Tariff & Freight Calculator | UnitCostLab",
-  "description": "Calculate CN/HK-to-US HTSUS 2026 tariffs, Sec 301/232, CBP fees, freight & margin ($0.12/call).",
-  "websiteUrl": "https://api.unitcostlab.com/tools/cn-us-landed-cost",
+  "name": "com.unitcostlab.api/live-data-recipes",
+  "title": "Live Data Recipes for Product, Company & Market Research | UnitCostLab",
+  "description": "Check 12 live data recipes from one ID. $0.15–$0.25/call, $0 on errors.",
+  "websiteUrl": "https://api.unitcostlab.com/recipes",
   "repository": {
     "url": "https://github.com/unitcostlab/unitcostlab-meta-api",
     "source": "github"
   },
-  "version": "1.6.1",
+  "version": "2.0.0",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://api.unitcostlab.com/mcp/cn-us-landed-cost",
+      "url": "https://api.unitcostlab.com/mcp/recipes",
       "headers": [
         {
           "name": "Authorization",
-          "description": "Prepaid API key header (Bearer ama_live_...) from https://api.unitcostlab.com/pricing",
+          "description": "Bearer prepaid key from https://api.unitcostlab.com/pricing. Required for calls.",
           "isRequired": false,
           "isSecret": true
         }

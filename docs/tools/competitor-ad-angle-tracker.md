@@ -1,25 +1,52 @@
 # Async Monitor #4: Competitor ad angles and brand search
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Monitors Catalog](https://api.unitcostlab.com/v1/monitors)
+[← All UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Monitors Catalog](https://api.unitcostlab.com/v1/monitors)
 
-> **Product Slug:** `competitor-ad-angle-tracker`  
-> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`  
-> **Price:** `8 credits` (`$0.08` per preview or first claim of each report version; repeat claims cost `$0.00`)  
-> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ama_live_...`)  
-> **Target Audience:** Creative strategists and brand search teams  
-> **Input Policy:** Authorized, de-identified caller-supplied snapshots only
-
-[Free sample report](https://api.unitcostlab.com/monitors/competitor-ad-angle-tracker) · [Monitor OpenAPI](https://api.unitcostlab.com/monitors/competitor-ad-angle-tracker/openapi.json) · [Workflows](../../ops/monitor-distribution/README.md)
-
-**Streamable HTTP MCP** `https://api.unitcostlab.com/mcp/monitors/competitor-ad-angle-tracker`
-
-Anonymous tool discovery is free. This endpoint exposes `analyze_competitor_ad_angle_tracker` and seven job tools. [See the MCP guide](../monitor-mcp.md) for authorization, pricing and retries.
+> **Product Slug:** `competitor-ad-angle-tracker`
+> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`
+> **Recipe runs** 20 credits ($0.20) per successful run. **Snapshot mode** 8 credits ($0.08) per preview or first report claim.
+> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ${UNITCOSTLAB_API_KEY}`)
+> **Target Audience:** Creative strategists and brand search teams
 
 ## Overview
 
 Compare the last two complete ad inventories by claim and distinct asset (creative, video, then ad ID). Audit linked objections or rank recurring sponsored search results after partner exclusions.
 
-Unlike synchronous single-shot endpoints (`#1–#38`), asynchronous monitors evaluate multi-day or multi-snapshot series over time, store versioned diff reports (`all_updates` or `changes_only`), accept incremental sample uploads (`POST /v1/monitors/jobs/:jobId/samples`), and let callers claim each report version on demand.
+## Scheduled recipe · [R03 Competitor Live Ad Library & Landing-Page Offer Drift Recipe](../recipes/competitor-ad-and-landing-intel.md)
+
+**Verified call**. Required source failures may return HTTP 503 at no charge. Optional evidence can be missing.
+
+Supply brand_or_domain (optional country, platforms, verify_landing_pages).
+
+Does not guess live ads; $0 HTTP 503 if all ad feeds fail.
+
+Submit the following JSON to `POST /v1/monitors/jobs` with a prepaid Bearer key to authorize recurring charges. Check the deployed source configuration first.
+
+```json
+{
+  "product": "competitor-ad-angle-tracker",
+  "source": "recipe",
+  "input": {
+    "brand_or_domain": "ridge.com",
+    "country": "US",
+    "platforms": [
+      "meta",
+      "google"
+    ],
+    "verify_landing_pages": true
+  },
+  "interval_hours": 24,
+  "retention_days": 14,
+  "confirm_credits": 20,
+  "max_credits": 60
+}
+```
+
+Successful runs cost 20 credits each, including runs with no changes. The job pauses at its credit limit. Creation, failed runs, status checks and report claims in recipe mode cost $0.00.
+
+## Snapshot mode
+
+Use authorized, de-identified snapshots for the workflows below. These jobs analyze supplied samples only.
 
 ## Supported Scenarios (2 Built-In Presets)
 
@@ -36,7 +63,7 @@ Unlike synchronous single-shot endpoints (`#1–#38`), asynchronous monitors eva
 | `platform` | enum (`meta`, `google`) | **Yes** | — | — |
 | `advertiser_id` | string | **Yes** | — | — |
 | `region` | string | **Yes** | — | — |
-| `samples` | array<object ({ observed_at, scope_id, complete, truncated, ads, ... })> | **Yes** | minItems: `1`, maxItems: `64` | List of items containing: `observed_at`, `scope_id`, `complete`, `truncated`, `ads`, `comments`. |
+| `samples` | array<object ({ observed_at, scope_id, complete, truncated, ads, ... })> | **Yes** | minItems: `1`, maxItems: `64` | List of items containing: `observed_at`, `scope_id`, `complete`, `truncated`, `ads`, `comments`, `native_account`, `unconfirmed_comment_ids`. |
 
 ### Mode `brand_search`
 
@@ -62,7 +89,7 @@ Unlike synchronous single-shot endpoints (`#1–#38`), asynchronous monitors eva
 | `pilot` | object ({ sku, region, commit_at, currency, spend_minor, ... }) | No | — | Optional single-SKU calendar-day delivery test. Check this draft before reserving spend. |
 | `samples` | array<object ({ observed_at, scope_id, page_id, region, since, ... })> | **Yes** | minItems: `1`, maxItems: `64` | List of items containing: `observed_at`, `scope_id`, `page_id`, `region`, `since`, `until`, `complete`, `total`. |
 
-## Workflow & Usage Examples
+## Snapshot workflow and examples
 
 ### 1. Run an Immediate Stateless Preview (`POST /v1/monitors/preview`)
 
@@ -70,7 +97,7 @@ Evaluates your snapshot series immediately and charges `8 credits` (`$0.08`) on 
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/preview" \
-  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
+  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "competitor-ad-angle-tracker",
@@ -146,7 +173,7 @@ Creates a persistent monitor job with an explicit `max_credits` hard ceiling (`1
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
-  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
+  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "competitor-ad-angle-tracker",
@@ -228,7 +255,7 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
 - Pause, resume, or delete a job: `POST /v1/monitors/jobs/:jobId/pause` · `/resume` · `DELETE /v1/monitors/jobs/:jobId`
 - Claim a generated report version: `POST /v1/monitors/jobs/:jobId/reports/:version/claim` (**first claim charges credits; repeated claims of the same version cost `$0.00`**)
 
-## Limits & Billing Contract
+## Snapshot limits and billing
 
 - **Per Preview / First Report Claim:** `8 credits` (`$0.08`).
 - **Repeat Claims & Errors:** Re-reading an already-claimed report version and any `400/401/402/413/429` error cost **`$0.00`**.

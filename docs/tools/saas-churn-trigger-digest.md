@@ -1,25 +1,46 @@
 # Async Monitor #5: SaaS switch triggers
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Monitors Catalog](https://api.unitcostlab.com/v1/monitors)
+[← All UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Monitors Catalog](https://api.unitcostlab.com/v1/monitors)
 
-> **Product Slug:** `saas-churn-trigger-digest`  
-> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`  
-> **Price:** `8 credits` (`$0.08` per preview or first claim of each report version; repeat claims cost `$0.00`)  
-> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ama_live_...`)  
-> **Target Audience:** SaaS product and competitive research teams  
-> **Input Policy:** Authorized, de-identified caller-supplied snapshots only
-
-[Free sample report](https://api.unitcostlab.com/monitors/saas-churn-trigger-digest) · [Monitor OpenAPI](https://api.unitcostlab.com/monitors/saas-churn-trigger-digest/openapi.json) · [Workflows](../../ops/monitor-distribution/README.md)
-
-**Streamable HTTP MCP** `https://api.unitcostlab.com/mcp/monitors/saas-churn-trigger-digest`
-
-Anonymous tool discovery is free. This endpoint exposes `analyze_saas_churn_trigger_digest` and seven job tools. [See the MCP guide](../monitor-mcp.md) for authorization, pricing and retries.
+> **Product Slug:** `saas-churn-trigger-digest`
+> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`
+> **Recipe runs** 25 credits ($0.25) per successful run. **Snapshot mode** 8 credits ($0.08) per preview or first report claim.
+> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ${UNITCOSTLAB_API_KEY}`)
+> **Target Audience:** SaaS product and competitive research teams
 
 ## Overview
 
 Compare switches in both directions. Link reposts to original cases, separate incentives and open intent, and rank reasons supported by distinct moves. Accepts de-identified G2 and Capterra fields.
 
-Unlike synchronous single-shot endpoints (`#1–#38`), asynchronous monitors evaluate multi-day or multi-snapshot series over time, store versioned diff reports (`all_updates` or `changes_only`), accept incremental sample uploads (`POST /v1/monitors/jobs/:jobId/samples`), and let callers claim each report version on demand.
+## Scheduled recipe · [R07 SaaS Renewal Leverage and Churn Risk Signals](../recipes/saas-renewal-churn-intel.md)
+
+**Verified call**. Reddit evidence is optional and may be unavailable. Required source failures may return HTTP 503 at no charge. Optional evidence can be missing.
+
+Supply the vendor domain.
+
+No measured churn rate, guaranteed savings or security clearance.
+
+Submit the following JSON to `POST /v1/monitors/jobs` with a prepaid Bearer key to authorize recurring charges. Check the deployed source configuration first.
+
+```json
+{
+  "product": "saas-churn-trigger-digest",
+  "source": "recipe",
+  "input": {
+    "domain": "slack.com"
+  },
+  "interval_hours": 24,
+  "retention_days": 14,
+  "confirm_credits": 25,
+  "max_credits": 75
+}
+```
+
+Successful runs cost 25 credits each, including runs with no changes. The job pauses at its credit limit. Creation, failed runs, status checks and report claims in recipe mode cost $0.00.
+
+## Snapshot mode
+
+Use authorized, de-identified snapshots for the workflows below. These jobs analyze supplied samples only.
 
 ## Supported Scenarios (1 Built-In Presets)
 
@@ -33,9 +54,9 @@ Unlike synchronous single-shot endpoints (`#1–#38`), asynchronous monitors eva
 | `pilot` | object ({ from, trigger, min_excess_cases, currency, spend_minor, ... }) | No | — | Optional buyer threshold. Matched cancellations minus opposing unflagged reports in this sample only. |
 | `lookback_days` | integer | No | min: `1`, max: `90` | Ledger event window, default 30 days. |
 | `join_days` | integer | No | min: `0`, max: `30` | Maximum ticket-to-termination distance, default 7 days. |
-| `samples` | array<object ({ observed_at, reports, reviews, ledger, complete })> | **Yes** | minItems: `1`, maxItems: `64` | List of items containing: `observed_at`, `reports`, `reviews`, `ledger`, `complete`. |
+| `samples` | array<object ({ observed_at, reports, reviews, ledger, complete, ... })> | **Yes** | minItems: `1`, maxItems: `64` | List of items containing: `observed_at`, `reports`, `reviews`, `ledger`, `complete`, `discussion`. |
 
-## Workflow & Usage Examples
+## Snapshot workflow and examples
 
 ### 1. Run an Immediate Stateless Preview (`POST /v1/monitors/preview`)
 
@@ -43,7 +64,7 @@ Evaluates your snapshot series immediately and charges `8 credits` (`$0.08`) on 
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/preview" \
-  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
+  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "saas-churn-trigger-digest",
@@ -136,7 +157,7 @@ Creates a persistent monitor job with an explicit `max_credits` hard ceiling (`1
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
-  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
+  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "saas-churn-trigger-digest",
@@ -235,7 +256,7 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
 - Pause, resume, or delete a job: `POST /v1/monitors/jobs/:jobId/pause` · `/resume` · `DELETE /v1/monitors/jobs/:jobId`
 - Claim a generated report version: `POST /v1/monitors/jobs/:jobId/reports/:version/claim` (**first claim charges credits; repeated claims of the same version cost `$0.00`**)
 
-## Limits & Billing Contract
+## Snapshot limits and billing
 
 - **Per Preview / First Report Claim:** `8 credits` (`$0.08`).
 - **Repeat Claims & Errors:** Re-reading an already-claimed report version and any `400/401/402/413/429` error cost **`$0.00`**.

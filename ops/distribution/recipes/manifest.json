@@ -1,0 +1,752 @@
+{
+  "api_version": "2.0.0",
+  "base_url": "https://api.unitcostlab.com",
+  "pricing_currency": "USD",
+  "endpoints": [
+    {
+      "id": "R01",
+      "slug": "amazon-asin-profit-compliance",
+      "title": "ASIN Profit & Compliance",
+      "method": "POST",
+      "path": "/v1/recipes/amazon-asin-profit-compliance",
+      "mcp_name": "analyze_amazon_asin_profit_compliance",
+      "price_usd": 0.2,
+      "credits_per_call": 20,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "asin": {
+            "type": "string",
+            "description": "10-character Amazon ASIN to evaluate (e.g. B0F3PQHWTZ)."
+          },
+          "amazon_domain": {
+            "type": "string",
+            "enum": [
+              "amazon.com",
+              "amazon.ca",
+              "amazon.co.uk",
+              "amazon.de",
+              "amazon.co.jp"
+            ],
+            "default": "amazon.com",
+            "description": "Target Amazon marketplace domain (default: amazon.com)."
+          },
+          "origin_country": {
+            "type": "string",
+            "enum": [
+              "CN",
+              "HK"
+            ],
+            "default": "CN",
+            "description": "Manufacturing/export origin country for 2026 US tariff stacking (CN or HK)."
+          },
+          "unit_fob_usd": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "description": "Optional known factory FOB cost per unit in USD. Omit to compute max allowable FOB or pull from alibaba_1688_url."
+          },
+          "alibaba_1688_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional 1688.com product URL to fetch live Chinese factory tier pricing via Monid."
+          },
+          "hts_code": {
+            "type": "string",
+            "pattern": "^\\d{4}(?:\\.?\\d{2}){1,3}$",
+            "description": "Optional 6/8/10-digit USITC HTSUS tariff code. If omitted, inferred from live Amazon product title."
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500000,
+            "default": 500,
+            "description": "Planned purchase order quantity for landed duty and CBP MPF/HMF modeling (default: 500)."
+          },
+          "target_margin_pct": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 85,
+            "default": 25,
+            "description": "Target net contribution margin percentage used to reverse-solve max allowable FOB (default: 25)."
+          },
+          "referral_fee_pct": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 45,
+            "default": 15,
+            "description": "Amazon marketplace referral fee percentage (default: 15)."
+          },
+          "include_reviews": {
+            "type": "boolean",
+            "default": false,
+            "description": "Set true to also fetch live Amazon customer reviews via Monid and cluster return/defect pain points."
+          }
+        },
+        "required": [
+          "asin"
+        ],
+        "additionalProperties": false,
+        "description": "Evaluate a live Amazon ASIN for real-time competition, 2026 FBA cliffs, US tariffs, compliance flags, and max allowable FOB."
+      },
+      "input_example": {
+        "asin": "B0F3PQHWTZ",
+        "amazon_domain": "amazon.com",
+        "origin_country": "CN",
+        "quantity": 500,
+        "target_margin_pct": 25,
+        "include_reviews": false
+      },
+      "mcp_url": "https://api.unitcostlab.com/mcp/recipes/amazon-asin-profit-compliance",
+      "openapi_url": "https://api.unitcostlab.com/openapi/recipes/amazon-asin-profit-compliance.json",
+      "recipe_id": "R01",
+      "status": "Verified call",
+      "availability_note": "",
+      "description": "Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Fuses live Amazon product/offers/reviews with USITC tariffs, FBA cliffs & compliance into a GO/NEGOTIATE/HOLD verdict. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage."
+    },
+    {
+      "id": "R02",
+      "slug": "company-live-due-diligence",
+      "title": "Company Due Diligence",
+      "method": "POST",
+      "path": "/v1/recipes/company-live-due-diligence",
+      "mcp_name": "audit_company_live_due_diligence",
+      "price_usd": 0.25,
+      "credits_per_call": 25,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 180,
+            "description": "Public company website domain to audit (e.g. cloudflare.com). Provide domain and/or company_name."
+          },
+          "company_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "description": "Legal or trade name of the supplier/counterparty to verify across LinkedIn, sanctions & trade logs."
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "description": "Optional 2-letter ISO country code (e.g. CN, US, DE) for context and trade lookup."
+          },
+          "include_trade_signals": {
+            "type": "boolean",
+            "default": true,
+            "description": "Set true to probe zero-cost Tendata customs importer/exporter count when company_name is given."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Run live multi-source supplier/counterparty due diligence fusing LinkedIn, Similarweb, customs trade probes, DNS/RDAP, and DHS/OFAC sanctions."
+      },
+      "input_example": {
+        "domain": "cloudflare.com",
+        "company_name": "Cloudflare",
+        "country": "US",
+        "include_trade_signals": true
+      },
+      "mcp_url": "https://api.unitcostlab.com/mcp/recipes/company-live-due-diligence",
+      "openapi_url": "https://api.unitcostlab.com/openapi/recipes/company-live-due-diligence.json",
+      "recipe_id": "R02",
+      "status": "Verified call",
+      "availability_note": "",
+      "description": "Use when vetting a B2B supplier or company before wiring/onboarding: headcount, hiring, web traffic, customs trade, domain age, and sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses live LinkedIn, Similarweb, Tendata customs, DNS/RDAP & DHS/OFAC lists into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Does not guess live data or approve wires; $0 HTTP 503 if feeds fail."
+    },
+    {
+      "id": "R03",
+      "slug": "competitor-ad-and-landing-intel",
+      "title": "Competitor Ads & Landing Audit",
+      "method": "POST",
+      "path": "/v1/recipes/competitor-ad-and-landing-intel",
+      "mcp_name": "audit_competitor_ads_and_landing",
+      "price_usd": 0.2,
+      "credits_per_call": 20,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "brand_or_domain": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "Competitor brand name or public domain to audit across live ad libraries (e.g. \"ridge.com\" or \"Ridge Wallet\")."
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "default": "US",
+            "description": "Two-letter ISO country code for live ad library filtering (default: US)."
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "meta",
+                "google",
+                "tiktok"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 3,
+            "default": [
+              "meta",
+              "google"
+            ],
+            "description": "Ad libraries to query in parallel via Monid: meta, google, and/or tiktok (default: [\"meta\", \"google\"])."
+          },
+          "verify_landing_pages": {
+            "type": "boolean",
+            "default": true,
+            "description": "Set true to fetch up to 2 unique public ad landing pages and audit live price, stock, and promo drift."
+          }
+        },
+        "required": [
+          "brand_or_domain"
+        ],
+        "additionalProperties": false,
+        "description": "Audit a competitor’s live Meta, Google & TikTok ads, extract winning hooks, and verify landing-page offer drift."
+      },
+      "input_example": {
+        "brand_or_domain": "ridge.com",
+        "country": "US",
+        "platforms": [
+          "meta",
+          "google"
+        ],
+        "verify_landing_pages": true
+      },
+      "mcp_url": "https://api.unitcostlab.com/mcp/recipes/competitor-ad-and-landing-intel",
+      "openapi_url": "https://api.unitcostlab.com/openapi/recipes/competitor-ad-and-landing-intel.json",
+      "recipe_id": "R03",
+      "status": "Verified call",
+      "availability_note": "",
+      "description": "Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking winning creative hooks, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Fuses live Meta/Google/TikTok ad libraries with landing-page drift QA into one scaling & mismatch verdict. $0.20/call ($0 on errors). Does not guess live ads; $0 HTTP 503 if all ad feeds fail."
+    },
+    {
+      "id": "R04",
+      "slug": "geo-ai-search-visibility",
+      "title": "GEO & AI Search Visibility",
+      "method": "POST",
+      "path": "/v1/recipes/geo-ai-search-visibility",
+      "mcp_name": "measure_geo_ai_search_visibility",
+      "price_usd": 0.25,
+      "credits_per_call": 25,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "brand_domain": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120,
+            "description": "Target brand root domain to measure in Google organic, Google AI Overview, and ChatGPT Search (e.g. \"linear.app\")."
+          },
+          "queries": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 160
+            },
+            "minItems": 1,
+            "maxItems": 3,
+            "description": "1 to 3 high-intent buyer search queries to probe live across Google SERP, AI Overview, and ChatGPT."
+          },
+          "brand_aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 60
+            },
+            "maxItems": 5,
+            "description": "Optional brand name aliases or product names (e.g. [\"Linear\", \"Linear App\"]) used for text mention matching."
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "default": "US",
+            "description": "Two-letter ISO country code for Google and ChatGPT localization (default: US)."
+          },
+          "check_site_crawler_access": {
+            "type": "boolean",
+            "default": true,
+            "description": "Set true to fetch live https://<brand_domain>/robots.txt and /llms.txt and flag blocked AI crawlers."
+          }
+        },
+        "required": [
+          "brand_domain",
+          "queries"
+        ],
+        "additionalProperties": false,
+        "description": "Measure live brand visibility across Google organic SERP, Google AI Overview, ChatGPT citations, and site AI crawler readiness."
+      },
+      "input_example": {
+        "brand_domain": "linear.app",
+        "queries": [
+          "best issue tracker for software teams",
+          "jira alternatives for startups"
+        ],
+        "brand_aliases": [
+          "Linear"
+        ],
+        "country": "US",
+        "check_site_crawler_access": true
+      },
+      "mcp_url": "https://api.unitcostlab.com/mcp/recipes/geo-ai-search-visibility",
+      "openapi_url": "https://api.unitcostlab.com/openapi/recipes/geo-ai-search-visibility.json",
+      "recipe_id": "R04",
+      "status": "Verified call",
+      "availability_note": "",
+      "description": "Use when measuring brand citations in Google AI Overview and ChatGPT Search vs organic SERP, rival cited domains, and robots.txt AI crawler blocks. Supply brand_domain and 1–3 queries (optional brand_aliases, country, check_site_crawler_access). Runs live Google SERP, AI Overview & ChatGPT Search probes plus robots.txt/llms.txt checks into a 0–100 GEO score. $0.25/call ($0 on errors). Does not guess citations; $0 HTTP 503 if all probes fail."
+    },
+    {
+      "id": "R05",
+      "slug": "collectible-live-market-bid",
+      "title": "Collectible Live Comps & Bid",
+      "method": "POST",
+      "path": "/v1/recipes/collectible-live-market-bid",
+      "mcp_name": "price_collectible_live_market_bid",
+      "price_usd": 0.15,
+      "credits_per_call": 15,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "item_query": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 160,
+            "description": "Exact collectible, trading card, sneaker, watch, or vintage SKU query (e.g. \"1999 Pokemon Base Set Charizard Holo\")."
+          },
+          "grade": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Optional grading requirement to filter comps strictly (e.g. \"PSA 9\", \"BGS 9.5\", \"CGC 9.8\", \"raw\")."
+          },
+          "exclude_terms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 40
+            },
+            "maxItems": 8,
+            "description": "Optional additional keywords to reject from comparable sales (e.g. [\"japanese\", \"shadowless\", \"celebrations\"])."
+          },
+          "asking_price_usd": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 500000,
+            "description": "Optional seller asking price in USD to evaluate against max safe buy and compute counter-offer delta."
+          },
+          "platform_fee_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 40,
+            "default": 13.25,
+            "description": "Resale marketplace final-value fee percentage (default: 13.25 for eBay standard collectibles)."
+          },
+          "shipping_usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500,
+            "default": 12,
+            "description": "Estimated insured outbound shipping + grading/packaging cost per unit in USD (default: 12)."
+          },
+          "return_loss_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 25,
+            "default": 2,
+            "description": "Expected return/chargeback/damage reserve percentage (default: 2)."
+          },
+          "safety_margin_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60,
+            "default": 15,
+            "description": "Required net profit safety margin percentage below expected net resale proceeds (default: 15)."
+          }
+        },
+        "required": [
+          "item_query"
+        ],
+        "additionalProperties": false,
+        "description": "Price a collectible from live verified eBay accepted offers & active listings, strip noise/wrong grades, and compute max safe bid."
+      },
+      "input_example": {
+        "item_query": "1999 Pokemon Base Set Charizard Holo",
+        "grade": "PSA 8",
+        "asking_price_usd": 540,
+        "platform_fee_pct": 13.25,
+        "shipping_usd": 12,
+        "safety_margin_pct": 15
+      },
+      "mcp_url": "https://api.unitcostlab.com/mcp/recipes/collectible-live-market-bid",
+      "openapi_url": "https://api.unitcostlab.com/openapi/recipes/collectible-live-market-bid.json",
+      "recipe_id": "R05",
+      "status": "Verified call",
+      "availability_note": "",
+      "description": "Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Does not guess comps or grade items; $0 HTTP 503 on outage."
+    },
+    {
+      "id": "R06",
+      "slug": "app-release-review-triage",
+      "title": "App Release Review Triage",
+      "method": "POST",
+      "path": "/v1/recipes/app-release-review-triage",
+      "mcp_name": "app_release_review_triage",
+      "price_usd": 0.15,
+      "credits_per_call": 15,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "app_id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,19}$",
+            "description": "Numeric Apple App Store ID as a string, e.g. 570060128. Required even for a cross-store comparison."
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[a-z]{2}$",
+            "default": "us",
+            "description": "Two-letter ISO storefront country for both stores, e.g. us or gb. Defaults to us."
+          },
+          "google_play_id": {
+            "type": "string",
+            "maxLength": 180,
+            "pattern": "^[a-zA-Z][\\w]*(?:\\.[a-zA-Z][\\w]*)+$",
+            "description": "Optional matching Android package ID, e.g. com.duolingo. Omit for Apple only. Never inferred from an iOS ID."
+          }
+        },
+        "required": [
+          "app_id"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "app_id": "570060128",
+        "country": "us",
+        "google_play_id": "com.duolingo"
+      },
+      "mcp_url": "https://api.unitcostlab.com/mcp/recipes/app-release-review-triage",
+      "openapi_url": "https://api.unitcostlab.com/openapi/recipes/app-release-review-triage.json",
+      "recipe_id": "R06",
+      "status": "Verified call",
+      "availability_note": "",
+      "description": "Use when App Store ratings drop after an iOS update or users report crashes and billing issues. Supply numeric Apple app_id and optionally google_play_id for Android. Checks Apple Lookup and recent reviews for version rating changes and low-star complaint counts by store. $0.15/call ($0 on errors). Review samples only. No crash telemetry or causal diagnosis."
+    },
+    {
+      "id": "R07",
+      "slug": "saas-renewal-churn-intel",
+      "title": "SaaS Renewal",
+      "method": "POST",
+      "path": "/v1/recipes/saas-renewal-churn-intel",
+      "mcp_name": "saas_renewal_churn_intel",
+      "price_usd": 0.25,
+      "credits_per_call": 25,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 180,
+            "pattern": "^[a-z0-9.-]+$",
+            "description": "Public SaaS vendor domain only, e.g. slack.com. Used for pricing, traffic and vendor identity checks."
+          },
+          "g2_slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,99}$",
+            "description": "Optional G2 product slug if it differs from the domain brand. The vendor must still match."
+          }
+        },
+        "required": [
+          "domain"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "domain": "slack.com"
+      },
+      "mcp_url": "https://api.unitcostlab.com/mcp/recipes/saas-renewal-churn-intel",
+      "openapi_url": "https://api.unitcostlab.com/openapi/recipes/saas-renewal-churn-intel.json",
+      "recipe_id": "R07",
+      "status": "Verified call",
+      "availability_note": "Reddit evidence is optional and may be unavailable.",
+      "description": "Use before a SaaS contract renewal to assess churn signals, public pricing and negotiation leverage. Supply the vendor domain. Checks G2 reputation, Similarweb traffic, LinkedIn hiring, vendor status and optional Reddit evidence to suggest renewal terms. $0.25/call ($0 on errors). No measured churn rate, guaranteed savings or security clearance."
+    },
+    {
+      "id": "R08",
+      "slug": "sec-insider-filings-audit",
+      "title": "SEC Insider Filings",
+      "method": "POST",
+      "path": "/v1/recipes/sec-insider-filings-audit",
+      "mcp_name": "sec_insider_filings_audit",
+      "price_usd": 0.25,
+      "credits_per_call": 25,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ticker": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]{0,5}(?:[.-][A-Z0-9]{1,3})?$",
+            "description": "US ticker, e.g. AAPL or BRK-B. Give exactly one of ticker or cik."
+          },
+          "cik": {
+            "type": "string",
+            "pattern": "^(?!0+$)\\d{1,10}$",
+            "description": "Issuer SEC CIK, 1–10 decimal digits, with or without leading zeros. Omit when using ticker."
+          }
+        },
+        "additionalProperties": false
+      },
+      "input_example": {
+        "ticker": "AAPL"
+      },
+      "mcp_url": "https://api.unitcostlab.com/mcp/recipes/sec-insider-filings-audit",
+      "openapi_url": "https://api.unitcostlab.com/openapi/recipes/sec-insider-filings-audit.json",
+      "recipe_id": "R08",
+      "status": "Verified call",
+      "availability_note": "Reddit sentiment is optional and may be unavailable.",
+      "description": "Use when checking US insider buying or selling against SEC EDGAR Form 4, 8-K, 10-Q and 10-K disclosures. Supply one ticker or SEC CIK. Returns sampled 90-day net USD, insider clusters, filing links and, when available, Reddit sentiment divergence. $0.25/call ($0 on errors). No investment advice, RSU coverage or 10b5-1 classification."
+    },
+    {
+      "id": "R09",
+      "slug": "retail-channel-arbitrage",
+      "title": "US Retail Arbitrage",
+      "method": "POST",
+      "path": "/v1/recipes/retail-channel-arbitrage",
+      "mcp_name": "retail_channel_arbitrage",
+      "price_usd": 0.2,
+      "credits_per_call": 20,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "upc_or_model": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._/-]*[A-Za-z0-9]$",
+            "description": "One UPC/GTIN including check digit or exact alphanumeric model, e.g. fx-991CW. US retail only."
+          },
+          "hts_code": {
+            "type": "string",
+            "pattern": "^\\d{4}(?:\\.?\\d{2}){3}$",
+            "description": "Optional 10-digit US HTS for a China-origin scenario. Otherwise only unique local product hints qualify."
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000,
+            "default": 500,
+            "description": "Number of individual items to import for 1688 tiers and US customs fees. Defaults to 500."
+          },
+          "freight_usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5000000,
+            "description": "Total ocean LCL freight in USD for the order. Required for a conditional FOB ceiling."
+          },
+          "target_margin_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 65,
+            "default": 25,
+            "description": "Target contribution as a percentage of the lowest matched unit ask. Defaults to 25%."
+          },
+          "selling_fee_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 34,
+            "default": 15,
+            "description": "Selling and payment fees as a percentage of revenue. Defaults to 15%."
+          },
+          "fulfillment_per_unit_usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000,
+            "default": 0,
+            "description": "USD fulfillment and other non-import costs per unit. Defaults to zero, so omitted costs reduce headroom."
+          },
+          "alibaba_1688_url": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^https:\\/\\/(?:detail|m)\\.1688\\.com\\/offer\\/(\\d{6,20})\\.html$",
+            "description": "Optional canonical https://detail.1688.com/offer/123456789.html product URL without query or fragment."
+          }
+        },
+        "required": [
+          "upc_or_model"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "upc_or_model": "fx-991CW"
+      },
+      "mcp_url": "https://api.unitcostlab.com/mcp/recipes/retail-channel-arbitrage",
+      "openapi_url": "https://api.unitcostlab.com/openapi/recipes/retail-channel-arbitrage.json",
+      "recipe_id": "R09",
+      "status": "Verified call",
+      "availability_note": "Walmart offers are optional. An independent retailer match is still required.",
+      "description": "Use when comparing US retail arbitrage across Amazon and other retailers, including Walmart when available, before sourcing. Supply one UPC or exact model number. Returns matched USD unit asks, price spread, landed budget and conditional USITC FOB ceiling vs 1688. $0.20/call ($0 on errors). No guaranteed profit. Requires Amazon plus one independent retailer."
+    },
+    {
+      "id": "R10",
+      "slug": "local-storefront-reputation",
+      "title": "Local Storefront Reputation",
+      "method": "POST",
+      "path": "/v1/recipes/local-storefront-reputation",
+      "mcp_name": "local_storefront_reputation",
+      "price_usd": 0.15,
+      "credits_per_call": 15,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "place_id": {
+            "type": "string",
+            "maxLength": 180,
+            "pattern": "^(?:[A-Za-z0-9_-]{8,180}|0x[\\da-fA-F]{1,16}:0x[\\da-fA-F]{1,16})$",
+            "description": "Exact Google Maps place ID for one branch, e.g. ChIJN1t_tDeuEmsRUsoyG83frY4. Do not send URLs or names."
+          },
+          "yelp_place_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{3,128}$",
+            "description": "Optional encoded Yelp business ID for that same location. Omit to check Google Maps only."
+          },
+          "official_url": {
+            "type": "string",
+            "maxLength": 500,
+            "format": "uri",
+            "description": "Optional official HTTPS page with JSON-LD hours. Requires business_name and target_date."
+          },
+          "business_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Exact venue name on the official page. Required with official_url."
+          },
+          "branch_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Optional branchCode or JSON-LD identifier to distinguish branches on official_url."
+          },
+          "target_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Local visit date in YYYY-MM-DD format. Required with official_url."
+          },
+          "country_code": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "default": "US",
+            "description": "Two-letter ISO venue country for the holiday check. Defaults to US."
+          },
+          "subdivision_code": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}-[A-Z0-9]{1,3}$",
+            "description": "Optional matching ISO region such as GB-ENG for a regional holiday calendar."
+          }
+        },
+        "required": [
+          "place_id"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "place_id": "ChIJN1t_tDeuEmsRUsoyG83frY4"
+      },
+      "mcp_url": "https://api.unitcostlab.com/mcp/recipes/local-storefront-reputation",
+      "openapi_url": "https://api.unitcostlab.com/openapi/recipes/local-storefront-reputation.json",
+      "recipe_id": "R10",
+      "status": "Verified call",
+      "availability_note": "",
+      "description": "Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id. Add yelp_place_id or the branch URL, name and date for hours. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting."
+    },
+    {
+      "id": "R11",
+      "slug": "patent-prior-art-landscape",
+      "title": "Patent Prior Art",
+      "method": "POST",
+      "path": "/v1/recipes/patent-prior-art-landscape",
+      "mcp_name": "patent_prior_art_landscape",
+      "price_usd": 0.2,
+      "credits_per_call": 20,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "pattern": "[\\p{L}\\p{N}]{2}",
+            "description": "Invention keywords or one patent publication number including kind code, e.g. wireless charging or US11303135B2."
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "description": "Optional two-letter patent office code, e.g. US, EP or WO. Filters patent hits only."
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "query": "wireless charging"
+      },
+      "mcp_url": "https://api.unitcostlab.com/mcp/recipes/patent-prior-art-landscape",
+      "openapi_url": "https://api.unitcostlab.com/openapi/recipes/patent-prior-art-landscape.json",
+      "recipe_id": "R11",
+      "status": "Verified call",
+      "availability_note": "The first release check returned HTTP 503. A repeat request succeeded.",
+      "description": "Use when scouting patent prior art, invention claims or competing assignees before filing. Supply invention keywords or a publication number, optionally a patent office. Returns Google Patents leads, priority dates, CPC clusters, claim term hits and related papers by DOI. $0.20/call ($0 on errors). Screening only. No patentability, novelty or freedom-to-operate opinion."
+    },
+    {
+      "id": "R12",
+      "slug": "hiring-funding-velocity",
+      "title": "Hiring & Funding",
+      "method": "POST",
+      "path": "/v1/recipes/hiring-funding-velocity",
+      "mcp_name": "hiring_funding_velocity",
+      "price_usd": 0.2,
+      "credits_per_call": 20,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 180,
+            "pattern": "^[a-z0-9.-]+$",
+            "description": "Company website domain only, e.g. cloudflare.com. Used to verify the LinkedIn employer and locate its careers page."
+          },
+          "linkedin_slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,99}$",
+            "description": "Optional public LinkedIn company slug if it differs from the first domain label. The website must match."
+          }
+        },
+        "required": [
+          "domain"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "domain": "cloudflare.com"
+      },
+      "mcp_url": "https://api.unitcostlab.com/mcp/recipes/hiring-funding-velocity",
+      "openapi_url": "https://api.unitcostlab.com/openapi/recipes/hiring-funding-velocity.json",
+      "recipe_id": "R12",
+      "status": "Verified call",
+      "availability_note": "SEC Form D records are optional and may be unavailable.",
+      "description": "Use when qualifying B2B leads by hiring velocity, job openings or recent US funding disclosures. Supply the company domain. Matches LinkedIn to the employer, compares two 30-day ATS posting windows and checks SEC Form D sales when available. $0.20/call ($0 on errors). Open jobs cannot prove hires. Form D cannot prove a closed round."
+    }
+  ],
+  "provider": "unitcostlab-recipes",
+  "mcp_endpoint": "https://api.unitcostlab.com/mcp/recipes"
+}

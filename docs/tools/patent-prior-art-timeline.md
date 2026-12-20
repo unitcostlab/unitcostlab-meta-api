@@ -1,25 +1,46 @@
 # Async Monitor #6: Public disclosure timeline
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Monitors Catalog](https://api.unitcostlab.com/v1/monitors)
+[← All UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Monitors Catalog](https://api.unitcostlab.com/v1/monitors)
 
-> **Product Slug:** `patent-prior-art-timeline`  
-> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`  
-> **Price:** `12 credits` (`$0.12` per preview or first claim of each report version; repeat claims cost `$0.00`)  
-> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ama_live_...`)  
-> **Target Audience:** R&D and patent search teams  
-> **Input Policy:** Authorized, de-identified caller-supplied snapshots only
-
-[Free sample report](https://api.unitcostlab.com/monitors/patent-prior-art-timeline) · [Monitor OpenAPI](https://api.unitcostlab.com/monitors/patent-prior-art-timeline/openapi.json) · [Workflows](../../ops/monitor-distribution/README.md)
-
-**Streamable HTTP MCP** `https://api.unitcostlab.com/mcp/monitors/patent-prior-art-timeline`
-
-Anonymous tool discovery is free. This endpoint exposes `analyze_patent_prior_art_timeline` and seven job tools. [See the MCP guide](../monitor-mcp.md) for authorization, pricing and retries.
+> **Product Slug:** `patent-prior-art-timeline`
+> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`
+> **Recipe runs** 20 credits ($0.20) per successful run. **Snapshot mode** 12 credits ($0.12) per preview or first report claim.
+> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ${UNITCOSTLAB_API_KEY}`)
+> **Target Audience:** R&D and patent search teams
 
 ## Overview
 
 Verify patent index leads against publication records. Compare features in one version before a cutoff, then collapse families, arXiv versions and syndicated news for the timeline.
 
-Unlike synchronous single-shot endpoints (`#1–#38`), asynchronous monitors evaluate multi-day or multi-snapshot series over time, store versioned diff reports (`all_updates` or `changes_only`), accept incremental sample uploads (`POST /v1/monitors/jobs/:jobId/samples`), and let callers claim each report version on demand.
+## Scheduled recipe · [R11 Patent Prior Art, Claims & Academic Overlap](../recipes/patent-prior-art-landscape.md)
+
+**Verified call**. The first release check returned HTTP 503. A repeat request succeeded. Required source failures may return HTTP 503 at no charge. Optional evidence can be missing.
+
+Supply invention keywords or a publication number, optionally a patent office.
+
+Screening only. No patentability, novelty or freedom-to-operate opinion.
+
+Submit the following JSON to `POST /v1/monitors/jobs` with a prepaid Bearer key to authorize recurring charges. Check the deployed source configuration first.
+
+```json
+{
+  "product": "patent-prior-art-timeline",
+  "source": "recipe",
+  "input": {
+    "query": "wireless charging"
+  },
+  "interval_hours": 24,
+  "retention_days": 14,
+  "confirm_credits": 20,
+  "max_credits": 60
+}
+```
+
+Successful runs cost 20 credits each, including runs with no changes. The job pauses at its credit limit. Creation, failed runs, status checks and report claims in recipe mode cost $0.00.
+
+## Snapshot mode
+
+Use authorized, de-identified snapshots for the workflows below. These jobs analyze supplied samples only.
 
 ## Supported Scenarios (1 Built-In Presets)
 
@@ -35,7 +56,7 @@ Unlike synchronous single-shot endpoints (`#1–#38`), asynchronous monitors eva
 | `required_features` | array<string> | No | minItems: `1`, maxItems: `8` | Short IDs to compare within each document. |
 | `samples` | array<object ({ observed_at, leads, records })> | **Yes** | minItems: `1`, maxItems: `64` | List of items containing: `observed_at`, `leads`, `records`. |
 
-## Workflow & Usage Examples
+## Snapshot workflow and examples
 
 ### 1. Run an Immediate Stateless Preview (`POST /v1/monitors/preview`)
 
@@ -43,7 +64,7 @@ Evaluates your snapshot series immediately and charges `12 credits` (`$0.12`) on
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/preview" \
-  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
+  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "patent-prior-art-timeline",
@@ -132,7 +153,7 @@ Creates a persistent monitor job with an explicit `max_credits` hard ceiling (`1
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
-  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
+  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "patent-prior-art-timeline",
@@ -227,7 +248,7 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
 - Pause, resume, or delete a job: `POST /v1/monitors/jobs/:jobId/pause` · `/resume` · `DELETE /v1/monitors/jobs/:jobId`
 - Claim a generated report version: `POST /v1/monitors/jobs/:jobId/reports/:version/claim` (**first claim charges credits; repeated claims of the same version cost `$0.00`**)
 
-## Limits & Billing Contract
+## Snapshot limits and billing
 
 - **Per Preview / First Report Claim:** `12 credits` (`$0.12`).
 - **Repeat Claims & Errors:** Re-reading an already-claimed report version and any `400/401/402/413/429` error cost **`$0.00`**.
