@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-vc-fund-dry-powder-thesis-radar-v1",
+    "name": "UnitCostLab — VC Fund Dry Powder, Recent Deals & Thesis Fit Radar",
+    "description": "Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Returns fresh fund closes, SEC Form D filings, lead-deal pace, sector thesis fit and pitch-readiness verdict. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/vc-fund-dry-powder-thesis-radar`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/vc-fund-dry-powder-thesis-radar`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/vc-fund-dry-powder-thesis-radar\n- **Pricing**: 75 credits ($0.75 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "VC Dry Powder Radar (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "vc-fund-dry-powder-thesis-radar-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"investor_name\": \"a16z\",\n  \"stage\": \"seed\",\n  \"industry\": \"ai_ml\",\n  \"country\": \"United States\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/vc-fund-dry-powder-thesis-radar",
+        "description": "Primary example payload for VC Fund Dry Powder, Recent Deals & Thesis Fit Radar."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/vc-fund-dry-powder-thesis-radar",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

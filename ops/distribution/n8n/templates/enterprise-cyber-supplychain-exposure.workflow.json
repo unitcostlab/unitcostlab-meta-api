@@ -26,6 +26,10 @@
               "value": "application/json"
             },
             {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
               "name": "Idempotency-Key",
               "value": "={{ \"enterprise-cyber-supplychain-exposure-\" + $execution.id }}"
             }
@@ -33,7 +37,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"domain\": \"cloudflare.com\",\n  \"npm_packages\": [\n    \"react\"\n  ]\n}",
+        "jsonBody": "{\n  \"domain\": \"cloudflare.com\",\n  \"npm_packages\": [\n    \"react@18.3.1\"\n  ]\n}",
         "options": {
           "timeout": 60000
         }
@@ -49,7 +53,7 @@
     },
     {
       "parameters": {
-        "content": "## Enterprise External Tech-Stack CVE & Supply-Chain Exposure Audit\n\nUse when auditing third-party vendor external tech stacks, TLS certificate expiry, DNS SPF/DMARC and OSV.dev CVEs. Requires enterprise domain (optional up to 3 npm_packages). Fuses DataForSEO tech stack, Strale SSL/DNS checks and OSV.dev advisories into a 0-100 exposure score. $0.55/call ($0 on errors). Not for active penetration testing, port scanning, or private-repo SBOM audits.\n\n- **Pricing**: $0.55 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/enterprise-cyber-supplychain-exposure",
+        "content": "## Enterprise External Tech-Stack CVE & Supply-Chain Exposure Audit\n\nUse when auditing third-party vendor external tech stacks, TLS certificate expiry, DNS SPF/DMARC and OSV.dev CVEs. Requires enterprise domain (optional up to 3 npm_packages). Fuses live tech-stack detection, TLS/DNS security checks and OSV.dev advisories into a 0-100 exposure score. $0.55/call ($0 on errors). Not for active penetration testing, port scanning, or private-repo SBOM audits.\n\n- **Pricing**: $0.55 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/enterprise-cyber-supplychain-exposure",
         "height": 260,
         "width": 440
       },

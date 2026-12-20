@@ -26,6 +26,10 @@
               "value": "application/json"
             },
             {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
               "name": "Idempotency-Key",
               "value": "={{ \"crypto-narrative-mindshare-vs-tvl-\" + $execution.id }}"
             }

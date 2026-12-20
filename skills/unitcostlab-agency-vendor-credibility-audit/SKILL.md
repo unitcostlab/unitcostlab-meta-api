@@ -5,7 +5,7 @@ homepage: https://api.unitcostlab.com/recipes/agency-vendor-credibility-audit
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: trade-sourcing
+  category: b2b-revops
   pricing_usd: "0.50"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/agency-vendor-credibility-audit
   openapi_url: https://api.unitcostlab.com/openapi/recipes/agency-vendor-credibility-audit.json
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-agency-vendor-credibility-audit": {
       "url": "https://api.unitcostlab.com/mcp/recipes/agency-vendor-credibility-audit",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/agency-vendor-credibility-audit" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"clutch_slug":"simform","domain":"simform.com","quoted_hourly_rate_usd":85}'

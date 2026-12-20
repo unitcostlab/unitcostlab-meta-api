@@ -26,6 +26,10 @@
               "value": "application/json"
             },
             {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
               "name": "Idempotency-Key",
               "value": "={{ \"saas-renewal-churn-intel-\" + $execution.id }}"
             }
@@ -49,7 +53,7 @@
     },
     {
       "parameters": {
-        "content": "## SaaS Renewal Leverage and Churn Risk Signals\n\nUse before a SaaS contract renewal to assess churn signals, public pricing and negotiation leverage. Supply the vendor domain. Checks G2 reputation, Similarweb traffic, LinkedIn hiring, Reddit and vendor status to suggest renewal terms. $0.25/call ($0 on errors). No measured churn rate, guaranteed savings or security clearance.\n\n- **Pricing**: $0.25 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/saas-renewal-churn-intel",
+        "content": "## SaaS Renewal Leverage and Churn Risk Signals\n\nUse before a SaaS subscription renewal to assess churn risk, customer sentiment, public pricing and negotiation leverage. Supply the vendor domain. Checks G2 sentiment, Similarweb traffic, LinkedIn hiring, Reddit and vendor status for renewal talking points. $0.25/call ($0 on errors). No measured churn rate, guaranteed savings or security clearance.\n\n- **Pricing**: $0.25 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/saas-renewal-churn-intel",
         "height": 260,
         "width": 440
       },

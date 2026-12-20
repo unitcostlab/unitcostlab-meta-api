@@ -3,7 +3,7 @@
   "info": {
     "title": "US Federal/State Statute & Live Recall Compliance Brief | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when verifying US federal or state Bluebook statute/CFR citations alongside live CPSC/FDA recalls and recent enforcement actions. Requires 1–4 Bluebook citations and product_or_topic (optional state, agency_focus). Fuses Vaquill statutory text resolution, Exa regulatory guidance and CPSC/openFDA recall APIs into a cited compliance brief. $0.55/call ($0 on errors). Not for formal legal representation, non-US statutory codes, or patent prior-art searches.",
+    "description": "Use when verifying US statute/CFR citations alongside live CPSC/FDA recalls and enforcement alerts. Requires product_or_topic (citations auto-inferred if omitted; optional citations, state, agency_focus). Fuses US statutory text, Exa regulatory guidance and CPSC/openFDA recall APIs into a cited compliance brief. $0.55/call ($0 on errors). Not for formal legal representation, non-US statutory codes, or patent prior-art searches.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,13 +30,13 @@
       "post": {
         "operationId": "audit_us_statute_compliance_brief",
         "summary": "US Federal/State Statute & Live Recall Compliance Brief",
-        "description": "Use when verifying US federal or state Bluebook statute/CFR citations alongside live CPSC/FDA recalls and recent enforcement actions. Requires 1–4 Bluebook citations and product_or_topic (optional state, agency_focus). Fuses Vaquill statutory text resolution, Exa regulatory guidance and CPSC/openFDA recall APIs into a cited compliance brief. $0.55/call ($0 on errors). Not for formal legal representation, non-US statutory codes, or patent prior-art searches.",
+        "description": "Use when verifying US statute/CFR citations alongside live CPSC/FDA recalls and enforcement alerts. Requires product_or_topic (citations auto-inferred if omitted; optional citations, state, agency_focus). Fuses US statutory text, Exa regulatory guidance and CPSC/openFDA recall APIs into a cited compliance brief. $0.55/call ($0 on errors). Not for formal legal representation, non-US statutory codes, or patent prior-art searches.",
         "tags": [
           "recipes",
           "pro",
           "legal",
           "statutes",
-          "vaquill",
+          "cfr",
           "exa",
           "cpsc",
           "fda",
@@ -45,10 +45,11 @@
         "x-unitcostlab-recipe-id": "R42",
         "x-unitcostlab-credits": 55,
         "x-unitcostlab-price-usd": 0.55,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.11,
-        "x-unitcostlab-monid-ingredients": [
-          "vaquill_us_statutes",
-          "exa_search"
+        "x-unitcostlab-data-sources": [
+          "U.S. Federal Statutes & CFR Index",
+          "Semantic Web Research Index",
+          "CPSC SaferProducts Official Recalls API",
+          "openFDA Enforcement Reports API"
         ],
         "security": [
           {
@@ -71,7 +72,7 @@
                     },
                     "minItems": 1,
                     "maxItems": 4,
-                    "description": "1 to 4 US federal or state Bluebook statutory/CFR citations to resolve via Vaquill (e.g. [\"16 C.F.R. 1213\", \"15 U.S.C. 2063\"])."
+                    "description": "Optional 1 to 4 US federal or state Bluebook statutory/CFR citations (e.g. [\"16 C.F.R. 1213\", \"15 U.S.C. 2063\"]). Auto-inferred from product_or_topic when omitted."
                   },
                   "product_or_topic": {
                     "type": "string",
@@ -150,7 +151,6 @@
                   }
                 },
                 "required": [
-                  "citations",
                   "product_or_topic"
                 ],
                 "additionalProperties": false
@@ -168,7 +168,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -235,8 +235,7 @@
                               "title_or_heading",
                               "jurisdiction",
                               "snippet"
-                            ],
-                            "additionalProperties": false
+                            ]
                           },
                           "maxItems": 4
                         }
@@ -245,30 +244,21 @@
                         "requested_count",
                         "resolved_count",
                         "citations"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "enforcement_and_recalls": {
                       "type": "object",
                       "properties": {
                         "cpsc_recalls_found": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "fda_enforcements_found": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "exa_regulatory_articles": {
@@ -303,8 +293,7 @@
                               "title",
                               "date",
                               "url"
-                            ],
-                            "additionalProperties": false
+                            ]
                           },
                           "maxItems": 5
                         }
@@ -314,15 +303,14 @@
                         "fda_enforcements_found",
                         "exa_regulatory_articles",
                         "recent_alerts"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "limitations": {
                       "type": "array",
                       "items": {
                         "type": "string"
                       },
-                      "maxItems": 6
+                      "maxItems": 8
                     },
                     "sources": {
                       "type": "array",
@@ -335,7 +323,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -350,13 +338,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -366,10 +348,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -389,14 +369,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -424,6 +396,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -431,13 +436,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -449,8 +451,73 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "ACTIVE_RECALL_OR_ENFORCEMENT_RISK",
+                  "product_or_topic": "bunk bed guardrail consumer safety",
+                  "summary": "Illustrative sanitized R42 (US Statute & Recall Brief) sample report. Call /v1/recipes/us-statute-industry-compliance-brief for live data.",
+                  "statute_verification": {
+                    "requested_count": 12,
+                    "resolved_count": 12,
+                    "citations": [
+                      {
+                        "citation": "sample_citation",
+                        "resolved": false,
+                        "title_or_heading": "sample_title_or_heading",
+                        "jurisdiction": "sample_jurisdiction",
+                        "snippet": "sample_snippet"
+                      }
+                    ]
+                  },
+                  "enforcement_and_recalls": {
+                    "cpsc_recalls_found": 12,
+                    "fda_enforcements_found": 12,
+                    "exa_regulatory_articles": 12,
+                    "recent_alerts": [
+                      {
+                        "source": "sample_source",
+                        "title": "sample_title",
+                        "date": "2026-12-20",
+                        "url": "https://example.com/public-evidence"
+                      }
+                    ]
+                  },
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "sources": [
+                    {
+                      "source": "U.S. Federal Statutes & CFR Index",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Semantic Web Research Index",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "CPSC SaferProducts Official Recalls API",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R42",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R42-sample-001"
+                  }
                 }
               }
             }
@@ -471,7 +538,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

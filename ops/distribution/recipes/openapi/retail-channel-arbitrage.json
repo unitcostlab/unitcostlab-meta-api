@@ -3,7 +3,7 @@
   "info": {
     "title": "US Retail Channel Arbitrage & Sourcing Benchmark | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when comparing US store retail arbitrage and resell headroom across Amazon, Walmart and Google Shopping. Supply one UPC or exact model number. Returns matched USD unit asks, price spread, landed budget and conditional USITC FOB ceiling vs 1688. $0.20/call ($0 on errors). No guaranteed profit. Requires Amazon plus one independent retailer.",
+    "description": "Use when comparing US store retail arbitrage and resell headroom across Amazon, Walmart and Google Shopping. Supply one UPC/GTIN, exact model number, or Amazon product URL. Returns matched USD unit asks, price spread, landed budget and conditional USITC FOB ceiling vs 1688. $0.20/call ($0 on errors). No guaranteed profit. Requires Amazon plus one independent retailer.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "retail_channel_arbitrage",
         "summary": "US Retail Channel Arbitrage & Sourcing Benchmark",
-        "description": "Use when comparing US store retail arbitrage and resell headroom across Amazon, Walmart and Google Shopping. Supply one UPC or exact model number. Returns matched USD unit asks, price spread, landed budget and conditional USITC FOB ceiling vs 1688. $0.20/call ($0 on errors). No guaranteed profit. Requires Amazon plus one independent retailer.",
+        "description": "Use when comparing US store retail arbitrage and resell headroom across Amazon, Walmart and Google Shopping. Supply one UPC/GTIN, exact model number, or Amazon product URL. Returns matched USD unit asks, price spread, landed budget and conditional USITC FOB ceiling vs 1688. $0.20/call ($0 on errors). No guaranteed profit. Requires Amazon plus one independent retailer.",
         "tags": [
           "retail",
           "amazon",
@@ -38,19 +38,20 @@
           "walmart",
           "upc",
           "1688",
-          "monid-recipe"
+          "live-recipe"
         ],
         "x-unitcostlab-recipe-id": "R09",
         "x-unitcostlab-credits": 20,
         "x-unitcostlab-price-usd": 0.2,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.01,
-        "x-unitcostlab-monid-ingredients": [
-          "amazon_search",
-          "amazon_product",
-          "walmart_search",
-          "google_shopping",
-          "alibaba1688_detail",
-          "amazon_offers"
+        "x-unitcostlab-data-sources": [
+          "Amazon Search Results",
+          "Amazon Product Catalog",
+          "Walmart Marketplace Catalog",
+          "Google Shopping Listings",
+          "1688 Wholesale Product Catalog",
+          "Amazon Marketplace Offers",
+          "Local USITC HTSUS 2026 and Chapter 99",
+          "ECB USD/CNY via Frankfurter when needed"
         ],
         "security": [
           {
@@ -67,9 +68,8 @@
                   "upc_or_model": {
                     "type": "string",
                     "minLength": 4,
-                    "maxLength": 64,
-                    "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._/-]*[A-Za-z0-9]$",
-                    "description": "One UPC/GTIN including check digit or exact alphanumeric model, e.g. fx-991CW. US retail only."
+                    "maxLength": 500,
+                    "description": "One UPC/GTIN including check digit, exact alphanumeric model (e.g. fx-991CW), or official Amazon product URL. US retail only."
                   },
                   "hts_code": {
                     "type": "string",
@@ -130,7 +130,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -204,8 +204,7 @@
                           "price_usd",
                           "unit_usd",
                           "unit_with_shipping_usd"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "minItems": 2,
                       "maxItems": 3
@@ -231,8 +230,7 @@
                         "high_unit_usd",
                         "spread_usd",
                         "spread_pct_of_low"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "economics": {
                       "type": "object",
@@ -260,130 +258,104 @@
                           "minimum": 0
                         },
                         "cn_to_us": {
-                          "anyOf": [
-                            {
-                              "type": "object",
-                              "properties": {
-                                "hts_code": {
-                                  "type": "string"
-                                },
-                                "basis": {
-                                  "type": "string",
-                                  "enum": [
-                                    "caller",
-                                    "title_hint"
-                                  ]
-                                },
-                                "schedule": {
-                                  "type": "string"
-                                },
-                                "as_of": {
-                                  "type": "string"
-                                },
-                                "duty_pct": {
-                                  "anyOf": [
-                                    {
-                                      "type": "number",
-                                      "minimum": 0
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
-                                },
-                                "max_unit_fob_usd": {
-                                  "anyOf": [
-                                    {
-                                      "type": "number",
-                                      "exclusiveMinimum": 0
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
-                                }
-                              },
-                              "required": [
-                                "hts_code",
-                                "basis",
-                                "schedule",
-                                "as_of",
-                                "duty_pct",
-                                "max_unit_fob_usd"
-                              ],
-                              "additionalProperties": false
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "hts_code": {
+                              "type": "string"
                             },
-                            {
-                              "type": "null"
+                            "basis": {
+                              "type": "string",
+                              "enum": [
+                                "caller",
+                                "title_hint"
+                              ]
+                            },
+                            "schedule": {
+                              "type": "string"
+                            },
+                            "as_of": {
+                              "type": "string"
+                            },
+                            "duty_pct": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "minimum": 0
+                            },
+                            "max_unit_fob_usd": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "exclusiveMinimum": 0
                             }
+                          },
+                          "required": [
+                            "hts_code",
+                            "basis",
+                            "schedule",
+                            "as_of",
+                            "duty_pct",
+                            "max_unit_fob_usd"
                           ]
                         },
                         "supplier": {
-                          "anyOf": [
-                            {
-                              "type": "object",
-                              "properties": {
-                                "offer_id": {
-                                  "type": "string"
-                                },
-                                "min_quantity": {
-                                  "type": "integer",
-                                  "exclusiveMinimum": 0
-                                },
-                                "unit_price": {
-                                  "type": "number",
-                                  "exclusiveMinimum": 0
-                                },
-                                "currency": {
-                                  "type": "string",
-                                  "enum": [
-                                    "USD",
-                                    "CNY"
-                                  ]
-                                },
-                                "unit_usd": {
-                                  "anyOf": [
-                                    {
-                                      "type": "number",
-                                      "exclusiveMinimum": 0
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
-                                },
-                                "cny_per_usd": {
-                                  "anyOf": [
-                                    {
-                                      "type": "number",
-                                      "exclusiveMinimum": 0
-                                    },
-                                    {
-                                      "type": "null"
-                                    }
-                                  ]
-                                },
-                                "fx_date": {
-                                  "type": [
-                                    "string",
-                                    "null"
-                                  ]
-                                }
-                              },
-                              "required": [
-                                "offer_id",
-                                "min_quantity",
-                                "unit_price",
-                                "currency",
-                                "unit_usd",
-                                "cny_per_usd",
-                                "fx_date"
-                              ],
-                              "additionalProperties": false
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "offer_id": {
+                              "type": "string"
                             },
-                            {
-                              "type": "null"
+                            "min_quantity": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            },
+                            "unit_price": {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            "currency": {
+                              "type": "string",
+                              "enum": [
+                                "USD",
+                                "CNY"
+                              ]
+                            },
+                            "unit_usd": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "exclusiveMinimum": 0
+                            },
+                            "cny_per_usd": {
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "exclusiveMinimum": 0
+                            },
+                            "fx_date": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
                             }
+                          },
+                          "required": [
+                            "offer_id",
+                            "min_quantity",
+                            "unit_price",
+                            "currency",
+                            "unit_usd",
+                            "cny_per_usd",
+                            "fx_date"
                           ]
                         },
                         "headroom_vs_fob_ceiling_usd": {
@@ -410,8 +382,7 @@
                         "supplier",
                         "headroom_vs_fob_ceiling_usd",
                         "net_spread_after_selling_fee_usd"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "data_freshness": {
                       "type": "object",
@@ -426,8 +397,7 @@
                       "required": [
                         "oldest_retail_fetch",
                         "cached_sources"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "limitations": {
                       "type": "array",
@@ -447,7 +417,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -462,13 +432,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -478,10 +442,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 7
                     },
@@ -501,14 +463,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -536,6 +490,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -543,13 +530,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -563,8 +547,107 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "SPREAD_OBSERVED",
+                  "summary": "Illustrative sanitized R09 (R09 US Retail Arbitrage) sample report. Call /v1/recipes/retail-channel-arbitrage for live data.",
+                  "upc_or_model": "fx-991CW",
+                  "offers": [
+                    {
+                      "channel": "amazon",
+                      "merchant": "sample_merchant",
+                      "listing_id": "sample_listing_id",
+                      "title": "sample_title",
+                      "pack": 12,
+                      "price_usd": 49.99,
+                      "unit_usd": 49.99,
+                      "unit_with_shipping_usd": 49.99
+                    },
+                    {
+                      "channel": "amazon",
+                      "merchant": "sample_merchant",
+                      "listing_id": "sample_listing_id",
+                      "title": "sample_title",
+                      "pack": 12,
+                      "price_usd": 49.99,
+                      "unit_usd": 49.99,
+                      "unit_with_shipping_usd": 49.99
+                    }
                   ],
-                  "additionalProperties": false
+                  "retail_band": {
+                    "low_unit_usd": 49.99,
+                    "high_unit_usd": 49.99,
+                    "spread_usd": 49.99,
+                    "spread_pct_of_low": 24.5
+                  },
+                  "economics": {
+                    "quantity": 15,
+                    "selling_fee_pct": 24.5,
+                    "target_margin_pct": 24.5,
+                    "fulfillment_per_unit_usd": 49.99,
+                    "freight_usd": 49.99,
+                    "max_landed_unit_usd": 49.99,
+                    "cn_to_us": {
+                      "hts_code": "sample_hts_code",
+                      "basis": "caller",
+                      "schedule": "sample_schedule",
+                      "as_of": "sample_as_of",
+                      "duty_pct": 24.5,
+                      "max_unit_fob_usd": 49.99
+                    },
+                    "supplier": {
+                      "offer_id": "sample_offer_id",
+                      "min_quantity": 12,
+                      "unit_price": 49.99,
+                      "currency": "USD",
+                      "unit_usd": 49.99,
+                      "cny_per_usd": 49.99,
+                      "fx_date": "2026-12-20"
+                    },
+                    "headroom_vs_fob_ceiling_usd": 49.99,
+                    "net_spread_after_shipping_usd": 49.99,
+                    "net_spread_after_selling_fee_usd": 49.99
+                  },
+                  "data_freshness": {
+                    "oldest_retail_fetch": "2026-12-20T12:00:00.000Z",
+                    "cached_sources": 15
+                  },
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Amazon Search Results",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Amazon Product Catalog",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Local USITC HTSUS 2026 and Chapter 99",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R09",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R09-sample-001"
+                  }
                 }
               }
             }
@@ -585,7 +668,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

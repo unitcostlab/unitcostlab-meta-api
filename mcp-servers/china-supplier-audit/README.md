@@ -1,6 +1,6 @@
 # UnitCostLab — China & HK Supplier Due Diligence, USCC, UFLPA & OFAC Screener (Remote MCP Server)
 
-Use before wiring a deposit to a China/HK factory or trader to check 18-digit GB 32100 USCC, proxy-export risk, and DHS UFLPA/OFAC/BIS/CMIC sanctions. Supply supplier_name (plus optional USCC, exporter/beneficiary names, or business_scope). Returns risk verdict, sanctions/50%-rule hits, factory-vs-trader check, and evidence gaps. $0.24/call ($0 on errors). Screening only; not legal clearance or on-site audit.
+Use before wiring a China/HK supplier deposit (中国验厂) to check USCC, wire beneficiary red flags, business scope and DHS UFLPA/OFAC SDN/BIS sanctions. Supply supplier_name (plus optional USCC, exporter/beneficiary names, or business_scope). Returns risk verdict, sanctions/50%-rule hits, factory-vs-trader check, and evidence gaps. $0.24/call ($0 on errors). Screening only; not legal clearance or on-site audit.
 
 Verify China/HK GB 32100 USCC, DHS UFLPA, OFAC SDN, BIS Entity List & proxy exports ($0.24/call).
 
@@ -42,7 +42,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `manufacturer_uscc` — 18-digit China USCC of the manufacturing factory.
 - `verify_registration` — Send only the seller USCC to GLEIF. Compare current LEI legal names. Limited coverage, not GSXT.
 - `owners` — Direct corporate owners of the supplier, one row per owner. No individuals or indirect shares. Local screening only.
-- `include_trade_signals` — Opt in to send only the supplier name to Monid/Tendata for candidate and prior-year import-line counts. Requires configured gateway.
+- `include_trade_signals` — Opt in to send only the supplier name to Tendata customs records for candidate and prior-year import-line counts. Requires configured gateway.
 - `uscc` — 18-character China Unified Social Credit Code (GB 32100-2015).
 - `city_or_address` — Registered city, province, or factory address (screens high-risk regions).
 - `business_scope` — Registered Chinese/English business scope text to distinguish factory vs trading company.

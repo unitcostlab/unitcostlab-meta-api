@@ -1,6 +1,6 @@
 # UnitCostLab — US Retail Channel Arbitrage & Sourcing Benchmark (Remote MCP Server)
 
-Use when comparing US store retail arbitrage and resell headroom across Amazon, Walmart and Google Shopping. Supply one UPC or exact model number. Returns matched USD unit asks, price spread, landed budget and conditional USITC FOB ceiling vs 1688. $0.20/call ($0 on errors). No guaranteed profit. Requires Amazon plus one independent retailer.
+Use when comparing US store retail arbitrage and resell headroom across Amazon, Walmart and Google Shopping. Supply one UPC/GTIN, exact model number, or Amazon product URL. Returns matched USD unit asks, price spread, landed budget and conditional USITC FOB ceiling vs 1688. $0.20/call ($0 on errors). No guaranteed profit. Requires Amazon plus one independent retailer.
 
 Compare Amazon, Walmart and Google Shopping unit prices and a 1688 sourcing ceiling ($0.20/call).
 
@@ -31,7 +31,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 
 ## Input Parameters
 
-- `upc_or_model` *(required)* — One UPC/GTIN including check digit or exact alphanumeric model, e.g. fx-991CW. US retail only.
+- `upc_or_model` *(required)* — One UPC/GTIN including check digit, exact alphanumeric model (e.g. fx-991CW), or official Amazon product URL. US retail only.
 - `hts_code` — Optional 10-digit US HTS for a China-origin scenario. Otherwise only unique local product hints qualify.
 - `quantity` — Number of individual items to import for 1688 tiers and US customs fees. Defaults to 500.
 - `freight_usd` — Total ocean LCL freight in USD for the order. Required for a conditional FOB ceiling.

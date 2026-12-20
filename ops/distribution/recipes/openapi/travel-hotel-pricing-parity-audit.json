@@ -3,7 +3,7 @@
   "info": {
     "title": "Hotel & STR Cross-OTA Pricing Parity & Hidden Complaint Audit | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when comparing live hotel and short-term rental nightly rates across Google Hotels, Booking.com and Airbnb plus recent guest complaint risks. Requires destination_or_hotel, check_in and check_out (optional adults, google_maps_place_id). Fuses live Google Hotels, Booking, Airbnb and Google Maps reviews into cheapest channel, OTA spread % and complaint risk. $0.35/call ($0 on errors). Not for US residential real-estate STR vs LTR investment underwriting.",
+    "description": "Use when comparing live hotel/STR nightly rates across Google Hotels, Booking and Airbnb plus guest complaint risks. Requires destination_or_hotel, check_in and check_out (optional adults, google_maps_place_id). Fuses live Google Hotels, Booking, Airbnb and Google Maps reviews into cheapest channel, OTA spread % and complaint risk. $0.35/call ($0 on errors). Not for US residential real-estate STR vs LTR investment underwriting.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "audit_hotel_ota_pricing_and_risks",
         "summary": "Hotel & STR Cross-OTA Pricing Parity & Hidden Complaint Audit",
-        "description": "Use when comparing live hotel and short-term rental nightly rates across Google Hotels, Booking.com and Airbnb plus recent guest complaint risks. Requires destination_or_hotel, check_in and check_out (optional adults, google_maps_place_id). Fuses live Google Hotels, Booking, Airbnb and Google Maps reviews into cheapest channel, OTA spread % and complaint risk. $0.35/call ($0 on errors). Not for US residential real-estate STR vs LTR investment underwriting.",
+        "description": "Use when comparing live hotel/STR nightly rates across Google Hotels, Booking and Airbnb plus guest complaint risks. Requires destination_or_hotel, check_in and check_out (optional adults, google_maps_place_id). Fuses live Google Hotels, Booking, Airbnb and Google Maps reviews into cheapest channel, OTA spread % and complaint risk. $0.35/call ($0 on errors). Not for US residential real-estate STR vs LTR investment underwriting.",
         "tags": [
           "recipes",
           "pro",
@@ -44,12 +44,12 @@
         "x-unitcostlab-recipe-id": "R39",
         "x-unitcostlab-credits": 35,
         "x-unitcostlab-price-usd": 0.35,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.07,
-        "x-unitcostlab-monid-ingredients": [
-          "booking_search",
-          "airbnb_search",
-          "serpapi_google_hotels",
-          "google_maps_reviews"
+        "x-unitcostlab-data-sources": [
+          "Booking.com Hotel & Lodging Rates",
+          "Airbnb Short-Term Rental Listings",
+          "Google Hotels Rate Comparison",
+          "Google Maps Business Reviews",
+          "Fee-adjusted nightly cross-OTA parity spread & complaint risk analyzer"
         ],
         "security": [
           {
@@ -111,7 +111,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -188,8 +188,7 @@
                         "cheapest_channel",
                         "max_channel_spread_pct",
                         "total_properties_compared"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "guest_risk_audit": {
                       "type": "object",
@@ -208,8 +207,7 @@
                         "reviews_scanned",
                         "hidden_complaint_hits",
                         "complaint_rate_pct"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "limitations": {
                       "type": "array",
@@ -229,7 +227,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -244,13 +242,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -260,10 +252,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -283,14 +273,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -318,6 +300,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -325,13 +340,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -344,8 +356,61 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "STRONG_ARBITRAGE_OR_PARITY_GAP",
+                  "destination_or_hotel": "Downtown Austin TX",
+                  "nights": 12,
+                  "summary": "Illustrative sanitized R39 (Hotel OTA Parity Audit) sample report. Call /v1/recipes/travel-hotel-pricing-parity-audit for live data.",
+                  "ota_parity": {
+                    "google_hotels_median_nightly_usd": 49.99,
+                    "booking_median_nightly_usd": 49.99,
+                    "airbnb_median_nightly_usd": 49.99,
+                    "cheapest_channel": "google_hotels",
+                    "max_channel_spread_pct": 24.5,
+                    "total_properties_compared": 12
+                  },
+                  "guest_risk_audit": {
+                    "reviews_scanned": 12,
+                    "hidden_complaint_hits": 12,
+                    "complaint_rate_pct": 24.5
+                  },
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "sources": [
+                    {
+                      "source": "Booking.com Hotel & Lodging Rates",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Airbnb Short-Term Rental Listings",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Fee-adjusted nightly cross-OTA parity spread & complaint risk analyzer",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R39",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R39-sample-001"
+                  }
                 }
               }
             }
@@ -366,7 +431,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

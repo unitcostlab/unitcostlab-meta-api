@@ -5,7 +5,7 @@ homepage: https://api.unitcostlab.com/recipes/patent-prior-art-landscape
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: compliance-legal
+  category: tech-talent-ip
   pricing_usd: "0.20"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/patent-prior-art-landscape
   openapi_url: https://api.unitcostlab.com/openapi/recipes/patent-prior-art-landscape.json
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-patent-prior-art-landscape": {
       "url": "https://api.unitcostlab.com/mcp/recipes/patent-prior-art-landscape",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/patent-prior-art-landscape" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"query":"wireless charging"}'

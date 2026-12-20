@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-hiring-funding-velocity
-description: "Hiring Velocity and SEC Form D Funding Signals — Use when qualifying B2B leads by hiring velocity, job openings or recent US funding disclosures. Supply the company domain. Matches LinkedIn to the employer, compares two 30-day ATS posting windows and checks SEC Form D sales. $0.20/call ($0 on errors). Open jobs cannot prove hires. Form D cannot prove a closed round."
+description: "Hiring Velocity and SEC Form D Funding Signals — Use when qualifying B2B leads before outreach by hiring velocity, new job openings month over month, or recent US funding. Supply the company domain. Matches LinkedIn to the employer, compares two 30-day ATS posting windows and checks SEC Form D sales. $0.20/call ($0 on errors). Open jobs cannot prove hires. Form D cannot prove a closed round."
 homepage: https://api.unitcostlab.com/recipes/hiring-funding-velocity
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: trade-sourcing
+  category: b2b-revops
   pricing_usd: "0.20"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/hiring-funding-velocity
   openapi_url: https://api.unitcostlab.com/openapi/recipes/hiring-funding-velocity.json
@@ -13,7 +13,7 @@ metadata:
 
 # Hiring Velocity and SEC Form D Funding Signals
 
-Use when qualifying B2B leads by hiring velocity, job openings or recent US funding disclosures. Supply the company domain. Matches LinkedIn to the employer, compares two 30-day ATS posting windows and checks SEC Form D sales. $0.20/call ($0 on errors). Open jobs cannot prove hires. Form D cannot prove a closed round.
+Use when qualifying B2B leads before outreach by hiring velocity, new job openings month over month, or recent US funding. Supply the company domain. Matches LinkedIn to the employer, compares two 30-day ATS posting windows and checks SEC Form D sales. $0.20/call ($0 on errors). Open jobs cannot prove hires. Form D cannot prove a closed round.
 
 - **Audience**: Sales, recruiting and investment research teams
 - **Domain**: B2B account research
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-hiring-funding-velocity": {
       "url": "https://api.unitcostlab.com/mcp/recipes/hiring-funding-velocity",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/hiring-funding-velocity" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"domain":"cloudflare.com"}'

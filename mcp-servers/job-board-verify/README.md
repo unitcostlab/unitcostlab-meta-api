@@ -1,6 +1,6 @@
 # UnitCostLab — Job Listing Official ATS & Remote Geo-Limit Verifier (Remote MCP Server)
 
-Use when verifying if a job listing is live on an employer’s official Greenhouse, Lever, Ashby, SmartRecruiters, or JSON-LD feed and matches remote country/US state limits. Supply official ATS board/company details, claimed title/ID, and optional applicant location. Returns decision.action (active/stale/mismatch), geo/timezone fit, and direct apply link. $0.06/call ($0 on errors). Partial sources cannot prove absence; verify board ownership separately.
+Use when verifying a job listing on official Greenhouse, Lever, Ashby, SmartRecruiters, or JSON-LD feeds and remote geo limits. Supply official ATS board/company details, claimed title/ID, and optional applicant location. Returns decision.action (active/stale/mismatch), geo/timezone fit, and direct apply link. $0.06/call ($0 on errors). Partial sources cannot prove absence; verify board ownership separately.
 
 Verify job listings vs Greenhouse/Lever/Ashby/SmartRecruiters feeds & remote limits ($0.06/call).
 

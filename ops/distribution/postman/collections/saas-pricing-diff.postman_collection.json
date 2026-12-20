@@ -1,0 +1,219 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-saas-pricing-diff-v1",
+    "name": "UnitCostLab — SaaS Pricing Hike, Per-Seat Shift & Shrinkflation Detector",
+    "description": "Use before renewing a SaaS contract to check pricing changes, flat-to-seat shifts, quota cuts, overages and inactive seat reductions. Send current.pricing_url or USD plans/HTML. Add a baseline for changes and a roster, floor and cutoff for seat_review. Returns annual cost delta, target discount, tier alerts and optional seat savings. $0.05/call ($0 on errors). Models USD plans from supplied snapshots or public pages; confirm custom MSAs separately.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/saas-pricing-diff`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/saas-pricing-diff`\n- **Tool Landing Page**: https://api.unitcostlab.com/tools/saas-pricing-diff\n- **Pricing**: 5 credits ($0.05 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "#13 SaaS Pricing (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "saas-pricing-diff-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vendor_name\": \"CloudMetrics AI\",\n  \"workload_benchmark\": {\n    \"seats\": 4,\n    \"billing_cycle\": \"monthly\",\n    \"target_plan_name\": \"Starter\"\n  },\n  \"baseline\": {\n    \"captured_at\": \"2026-09-01\",\n    \"plans\": [\n      {\n        \"name\": \"Free\",\n        \"monthly_price_usd\": 0,\n        \"billing_unit\": \"free\",\n        \"included_usage_limit\": 5000,\n        \"usage_metric_label\": \"events/mo\"\n      },\n      {\n        \"name\": \"Starter\",\n        \"monthly_price_usd\": 29,\n        \"annual_price_usd\": 24,\n        \"billing_unit\": \"flat_workspace\",\n        \"included_seats\": 5,\n        \"included_usage_limit\": 100000,\n        \"usage_metric_label\": \"events/mo\"\n      },\n      {\n        \"name\": \"Pro\",\n        \"monthly_price_usd\": 99,\n        \"annual_price_usd\": 82,\n        \"billing_unit\": \"flat_workspace\",\n        \"included_usage_limit\": 500000,\n        \"usage_metric_label\": \"events/mo\"\n      }\n    ]\n  },\n  \"current\": {\n    \"captured_at\": \"2026-12-18\",\n    \"plans\": [\n      {\n        \"name\": \"Starter\",\n        \"monthly_price_usd\": 25,\n        \"annual_price_usd\": 21,\n        \"billing_unit\": \"per_seat\",\n        \"included_seats\": 1,\n        \"included_usage_limit\": 50000,\n        \"usage_metric_label\": \"events/mo\"\n      },\n      {\n        \"name\": \"Pro\",\n        \"monthly_price_usd\": 129,\n        \"annual_price_usd\": 115,\n        \"billing_unit\": \"flat_workspace\",\n        \"included_usage_limit\": 400000,\n        \"usage_metric_label\": \"events/mo\"\n      },\n      {\n        \"name\": \"Enterprise\",\n        \"monthly_price_usd\": null,\n        \"billing_unit\": \"custom_sales\",\n        \"contact_sales_only\": true\n      }\n    ]\n  },\n  \"include_compact_snapshot\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/saas-pricing-diff",
+        "description": "Primary example payload for SaaS Pricing Hike, Per-Seat Shift & Shrinkflation Detector."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/saas-pricing-diff",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    },
+    {
+      "name": "Scenario: SaaS Flat-to-Seat Pricing Shift & Quota Shrinkflation Diff ($0.05)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "saas-pricing-diff-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vendor_name\": \"CloudMetrics AI\",\n  \"workload_benchmark\": {\n    \"seats\": 4,\n    \"billing_cycle\": \"monthly\",\n    \"target_plan_name\": \"Starter\"\n  },\n  \"baseline\": {\n    \"captured_at\": \"2026-09-01\",\n    \"plans\": [\n      {\n        \"name\": \"Free\",\n        \"monthly_price_usd\": 0,\n        \"billing_unit\": \"free\",\n        \"included_usage_limit\": 5000,\n        \"usage_metric_label\": \"events/mo\"\n      },\n      {\n        \"name\": \"Starter\",\n        \"monthly_price_usd\": 29,\n        \"annual_price_usd\": 24,\n        \"billing_unit\": \"flat_workspace\",\n        \"included_seats\": 5,\n        \"included_usage_limit\": 100000,\n        \"usage_metric_label\": \"events/mo\"\n      },\n      {\n        \"name\": \"Pro\",\n        \"monthly_price_usd\": 99,\n        \"annual_price_usd\": 82,\n        \"billing_unit\": \"flat_workspace\",\n        \"included_usage_limit\": 500000,\n        \"usage_metric_label\": \"events/mo\"\n      }\n    ]\n  },\n  \"current\": {\n    \"captured_at\": \"2026-12-18\",\n    \"plans\": [\n      {\n        \"name\": \"Starter\",\n        \"monthly_price_usd\": 25,\n        \"annual_price_usd\": 21,\n        \"billing_unit\": \"per_seat\",\n        \"included_seats\": 1,\n        \"included_usage_limit\": 50000,\n        \"usage_metric_label\": \"events/mo\"\n      },\n      {\n        \"name\": \"Pro\",\n        \"monthly_price_usd\": 129,\n        \"annual_price_usd\": 115,\n        \"billing_unit\": \"flat_workspace\",\n        \"included_usage_limit\": 400000,\n        \"usage_metric_label\": \"events/mo\"\n      },\n      {\n        \"name\": \"Enterprise\",\n        \"monthly_price_usd\": null,\n        \"billing_unit\": \"custom_sales\",\n        \"contact_sales_only\": true\n      }\n    ]\n  },\n  \"include_compact_snapshot\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/saas-pricing-diff",
+        "description": "Detect a hidden flat-workspace to per-seat shift, removed Free tier, and 50% event quota cut for a 4-seat team."
+      }
+    },
+    {
+      "name": "Scenario: Extract Structured SaaS Pricing Tiers from HTML/Text Snapshot",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "saas-pricing-diff-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vendor_name\": \"StackPulse\",\n  \"current\": {\n    \"page_html\": \"<section><h2>Starter</h2><p>$29/month per workspace. Includes 50,000 events.</p><h2>Team</h2><p>$19/user/month billed annually ($24/month monthly). Includes 250,000 events.</p><h2>Enterprise</h2><p>Contact sales for custom pricing.</p></section>\"\n  },\n  \"include_compact_snapshot\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/saas-pricing-diff",
+        "description": "Normalize raw pricing HTML into a structured compact snapshot ready for recurring weekly or monthly diffs."
+      }
+    },
+    {
+      "name": "Scenario: Reconcile a SaaS renewal against a graduated invoice",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "saas-pricing-diff-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"baseline\": {\n    \"plans\": [\n      {\n        \"name\": \"Team\",\n        \"plan_id\": \"T1\",\n        \"monthly_price_usd\": 20,\n        \"billing_unit\": \"tiered_hybrid\",\n        \"included_usage_limit\": 100,\n        \"usage_metric_label\": \"events\",\n        \"usage_overage_per_unit_usd\": 0.08\n      }\n    ]\n  },\n  \"current\": {\n    \"plans\": [\n      {\n        \"name\": \"Growth\",\n        \"plan_id\": \"T1\",\n        \"monthly_price_usd\": 20,\n        \"billing_unit\": \"tiered_hybrid\",\n        \"included_usage_limit\": 100,\n        \"usage_metric_label\": \"events\",\n        \"usage_tiers\": [\n          {\n            \"through\": 200,\n            \"unit_usd\": 0.12\n          },\n          {\n            \"through\": null,\n            \"unit_usd\": 0.06\n          }\n        ]\n      }\n    ]\n  },\n  \"workload_benchmark\": {\n    \"seats\": 2,\n    \"target_plan_name\": \"Growth\",\n    \"monthly_usage\": 250,\n    \"usage_metric_label\": \"events\",\n    \"invoice\": {\n      \"side\": \"current\",\n      \"base_usd\": 20,\n      \"extra_seats_usd\": 0,\n      \"usage_usd\": [\n        13,\n        2\n      ]\n    }\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/saas-pricing-diff",
+        "description": "Track a renamed plan, recompute the same usage at both rates and isolate offsetting errors on invoice lines."
+      }
+    },
+    {
+      "name": "Scenario: Renewal seat reduction limit",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "saas-pricing-diff-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"baseline\": {\n    \"plans\": [\n      {\n        \"name\": \"Team\",\n        \"billing_unit\": \"per_seat\",\n        \"monthly_price_usd\": 20\n      }\n    ]\n  },\n  \"current\": {\n    \"plans\": [\n      {\n        \"name\": \"Team\",\n        \"billing_unit\": \"per_seat\",\n        \"monthly_price_usd\": 22\n      }\n    ]\n  },\n  \"seat_review\": {\n    \"purchased\": 100,\n    \"minimum\": 95,\n    \"as_of\": \"2026-12-01T00:00:00Z\",\n    \"notify_by\": \"2026-12-10T00:00:00Z\",\n    \"candidates\": [\n      {\n        \"id\": \"old\",\n        \"employee\": \"left\",\n        \"activity\": \"inactive\",\n        \"exempt\": false,\n        \"owner_release\": false\n      },\n      {\n        \"id\": \"annual\",\n        \"employee\": \"current\",\n        \"activity\": \"inactive\",\n        \"exempt\": true,\n        \"owner_release\": false\n      }\n    ]\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/saas-pricing-diff",
+        "description": "Check the reduction limit, reusable inventory and assignments for review."
+      }
+    }
+  ]
+}

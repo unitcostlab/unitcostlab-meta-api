@@ -3,7 +3,7 @@
   "info": {
     "title": "Local Storefront Reputation, Hours & Review Inflection | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id and either yelp_place_id or official_url, business_name and target_date for the same branch. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.",
+    "description": "Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id (or store_name + city) and optionally yelp_place_id or official_url + business_name + target_date. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "local_storefront_reputation",
         "summary": "Local Storefront Reputation, Hours & Review Inflection",
-        "description": "Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id and either yelp_place_id or official_url, business_name and target_date for the same branch. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.",
+        "description": "Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id (or store_name + city) and optionally yelp_place_id or official_url + business_name + target_date. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.",
         "tags": [
           "google-maps",
           "yelp",
@@ -38,15 +38,16 @@
           "reputation",
           "business-hours",
           "holidays",
-          "monid-recipe"
+          "live-recipe"
         ],
         "x-unitcostlab-recipe-id": "R10",
         "x-unitcostlab-credits": 15,
         "x-unitcostlab-price-usd": 0.15,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.005,
-        "x-unitcostlab-monid-ingredients": [
-          "google_maps_reviews",
-          "yelp_reviews"
+        "x-unitcostlab-data-sources": [
+          "Google Maps Business Reviews",
+          "Yelp Business Reviews",
+          "Official branch website JSON-LD",
+          "Public holiday calendars via local-hours-holiday-check"
         ],
         "security": [
           {
@@ -64,7 +65,19 @@
                     "type": "string",
                     "maxLength": 180,
                     "pattern": "^(?:[A-Za-z0-9_-]{8,180}|0x[\\da-fA-F]{1,16}:0x[\\da-fA-F]{1,16})$",
-                    "description": "Exact Google Maps place ID for one branch, e.g. ChIJN1t_tDeuEmsRUsoyG83frY4. Do not send URLs or names."
+                    "description": "Exact Google Maps place ID for one branch, e.g. ChIJN1t_tDeuEmsRUsoyG83frY4. Supply place_id or store_name + city."
+                  },
+                  "store_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "Storefront or venue name (e.g. \"Blue Bottle Coffee\") paired with city when Google Maps place_id is unknown."
+                  },
+                  "city": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80,
+                    "description": "City and optional state/country (e.g. \"San Francisco, CA\") required when using store_name instead of place_id."
                   },
                   "yelp_place_id": {
                     "type": "string",
@@ -106,9 +119,6 @@
                     "description": "Optional matching ISO region such as GB-ENG for a regional holiday calendar."
                   }
                 },
-                "required": [
-                  "place_id"
-                ],
                 "additionalProperties": false
               },
               "example": {
@@ -123,7 +133,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -198,99 +208,88 @@
                             "wait",
                             "hours",
                             "billing"
-                          ],
-                          "additionalProperties": false
+                          ]
                         },
                         "recent": {
-                          "anyOf": [
-                            {
-                              "type": "object",
-                              "properties": {
-                                "first_day": {
-                                  "type": "string"
-                                },
-                                "last_day": {
-                                  "type": "string"
-                                },
-                                "count": {
-                                  "type": "integer"
-                                },
-                                "mean_stars": {
-                                  "type": "number"
-                                },
-                                "low_star_pct": {
-                                  "type": "number"
-                                },
-                                "replies_known": {
-                                  "type": "integer"
-                                },
-                                "reply_rate_pct": {
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                }
-                              },
-                              "required": [
-                                "first_day",
-                                "last_day",
-                                "count",
-                                "mean_stars",
-                                "low_star_pct",
-                                "replies_known",
-                                "reply_rate_pct"
-                              ],
-                              "additionalProperties": false
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "first_day": {
+                              "type": "string"
                             },
-                            {
-                              "type": "null"
+                            "last_day": {
+                              "type": "string"
+                            },
+                            "count": {
+                              "type": "integer"
+                            },
+                            "mean_stars": {
+                              "type": "number"
+                            },
+                            "low_star_pct": {
+                              "type": "number"
+                            },
+                            "replies_known": {
+                              "type": "integer"
+                            },
+                            "reply_rate_pct": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
                             }
+                          },
+                          "required": [
+                            "first_day",
+                            "last_day",
+                            "count",
+                            "mean_stars",
+                            "low_star_pct",
+                            "replies_known",
+                            "reply_rate_pct"
                           ]
                         },
                         "earlier": {
-                          "anyOf": [
-                            {
-                              "type": "object",
-                              "properties": {
-                                "first_day": {
-                                  "type": "string"
-                                },
-                                "last_day": {
-                                  "type": "string"
-                                },
-                                "count": {
-                                  "type": "integer"
-                                },
-                                "mean_stars": {
-                                  "type": "number"
-                                },
-                                "low_star_pct": {
-                                  "type": "number"
-                                },
-                                "replies_known": {
-                                  "type": "integer"
-                                },
-                                "reply_rate_pct": {
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                }
-                              },
-                              "required": [
-                                "first_day",
-                                "last_day",
-                                "count",
-                                "mean_stars",
-                                "low_star_pct",
-                                "replies_known",
-                                "reply_rate_pct"
-                              ],
-                              "additionalProperties": false
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "first_day": {
+                              "type": "string"
                             },
-                            {
-                              "type": "null"
+                            "last_day": {
+                              "type": "string"
+                            },
+                            "count": {
+                              "type": "integer"
+                            },
+                            "mean_stars": {
+                              "type": "number"
+                            },
+                            "low_star_pct": {
+                              "type": "number"
+                            },
+                            "replies_known": {
+                              "type": "integer"
+                            },
+                            "reply_rate_pct": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
                             }
+                          },
+                          "required": [
+                            "first_day",
+                            "last_day",
+                            "count",
+                            "mean_stars",
+                            "low_star_pct",
+                            "replies_known",
+                            "reply_rate_pct"
                           ]
                         },
                         "low_star_change_pp": {
@@ -315,36 +314,92 @@
                         "recent",
                         "earlier",
                         "low_star_change_pp"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "yelp": {
-                      "anyOf": [
-                        {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "place_id": {
+                          "type": "string"
+                        },
+                        "reviews": {
+                          "type": "integer"
+                        },
+                        "excluded": {
+                          "type": "integer"
+                        },
+                        "undated": {
+                          "type": "integer"
+                        },
+                        "mean_stars": {
+                          "type": "number"
+                        },
+                        "low_stars": {
+                          "type": "integer"
+                        },
+                        "replies_known": {
+                          "type": "integer"
+                        },
+                        "replies": {
+                          "type": "integer"
+                        },
+                        "reply_rate_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "unanswered_low_stars": {
+                          "type": "integer"
+                        },
+                        "complaints": {
                           "type": "object",
                           "properties": {
-                            "place_id": {
+                            "service": {
+                              "type": "integer"
+                            },
+                            "wait": {
+                              "type": "integer"
+                            },
+                            "hours": {
+                              "type": "integer"
+                            },
+                            "billing": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "service",
+                            "wait",
+                            "hours",
+                            "billing"
+                          ]
+                        },
+                        "recent": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "first_day": {
                               "type": "string"
                             },
-                            "reviews": {
-                              "type": "integer"
+                            "last_day": {
+                              "type": "string"
                             },
-                            "excluded": {
-                              "type": "integer"
-                            },
-                            "undated": {
+                            "count": {
                               "type": "integer"
                             },
                             "mean_stars": {
                               "type": "number"
                             },
-                            "low_stars": {
-                              "type": "integer"
+                            "low_star_pct": {
+                              "type": "number"
                             },
                             "replies_known": {
-                              "type": "integer"
-                            },
-                            "replies": {
                               "type": "integer"
                             },
                             "reply_rate_pct": {
@@ -352,127 +407,43 @@
                                 "number",
                                 "null"
                               ]
+                            }
+                          },
+                          "required": [
+                            "first_day",
+                            "last_day",
+                            "count",
+                            "mean_stars",
+                            "low_star_pct",
+                            "replies_known",
+                            "reply_rate_pct"
+                          ]
+                        },
+                        "earlier": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "first_day": {
+                              "type": "string"
                             },
-                            "unanswered_low_stars": {
+                            "last_day": {
+                              "type": "string"
+                            },
+                            "count": {
                               "type": "integer"
                             },
-                            "complaints": {
-                              "type": "object",
-                              "properties": {
-                                "service": {
-                                  "type": "integer"
-                                },
-                                "wait": {
-                                  "type": "integer"
-                                },
-                                "hours": {
-                                  "type": "integer"
-                                },
-                                "billing": {
-                                  "type": "integer"
-                                }
-                              },
-                              "required": [
-                                "service",
-                                "wait",
-                                "hours",
-                                "billing"
-                              ],
-                              "additionalProperties": false
+                            "mean_stars": {
+                              "type": "number"
                             },
-                            "recent": {
-                              "anyOf": [
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "first_day": {
-                                      "type": "string"
-                                    },
-                                    "last_day": {
-                                      "type": "string"
-                                    },
-                                    "count": {
-                                      "type": "integer"
-                                    },
-                                    "mean_stars": {
-                                      "type": "number"
-                                    },
-                                    "low_star_pct": {
-                                      "type": "number"
-                                    },
-                                    "replies_known": {
-                                      "type": "integer"
-                                    },
-                                    "reply_rate_pct": {
-                                      "type": [
-                                        "number",
-                                        "null"
-                                      ]
-                                    }
-                                  },
-                                  "required": [
-                                    "first_day",
-                                    "last_day",
-                                    "count",
-                                    "mean_stars",
-                                    "low_star_pct",
-                                    "replies_known",
-                                    "reply_rate_pct"
-                                  ],
-                                  "additionalProperties": false
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
+                            "low_star_pct": {
+                              "type": "number"
                             },
-                            "earlier": {
-                              "anyOf": [
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "first_day": {
-                                      "type": "string"
-                                    },
-                                    "last_day": {
-                                      "type": "string"
-                                    },
-                                    "count": {
-                                      "type": "integer"
-                                    },
-                                    "mean_stars": {
-                                      "type": "number"
-                                    },
-                                    "low_star_pct": {
-                                      "type": "number"
-                                    },
-                                    "replies_known": {
-                                      "type": "integer"
-                                    },
-                                    "reply_rate_pct": {
-                                      "type": [
-                                        "number",
-                                        "null"
-                                      ]
-                                    }
-                                  },
-                                  "required": [
-                                    "first_day",
-                                    "last_day",
-                                    "count",
-                                    "mean_stars",
-                                    "low_star_pct",
-                                    "replies_known",
-                                    "reply_rate_pct"
-                                  ],
-                                  "additionalProperties": false
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
+                            "replies_known": {
+                              "type": "integer"
                             },
-                            "low_star_change_pp": {
+                            "reply_rate_pct": {
                               "type": [
                                 "number",
                                 "null"
@@ -480,85 +451,91 @@
                             }
                           },
                           "required": [
-                            "place_id",
-                            "reviews",
-                            "excluded",
-                            "undated",
+                            "first_day",
+                            "last_day",
+                            "count",
                             "mean_stars",
-                            "low_stars",
+                            "low_star_pct",
                             "replies_known",
-                            "replies",
-                            "reply_rate_pct",
-                            "unanswered_low_stars",
-                            "complaints",
-                            "recent",
-                            "earlier",
-                            "low_star_change_pp"
-                          ],
-                          "additionalProperties": false
+                            "reply_rate_pct"
+                          ]
                         },
-                        {
-                          "type": "null"
+                        "low_star_change_pp": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         }
+                      },
+                      "required": [
+                        "place_id",
+                        "reviews",
+                        "excluded",
+                        "undated",
+                        "mean_stars",
+                        "low_stars",
+                        "replies_known",
+                        "replies",
+                        "reply_rate_pct",
+                        "unanswered_low_stars",
+                        "complaints",
+                        "recent",
+                        "earlier",
+                        "low_star_change_pp"
                       ]
                     },
                     "hours": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "target_date": {
-                              "type": "string"
-                            },
-                            "official_window": {
-                              "type": [
-                                "string",
-                                "null"
-                              ]
-                            },
-                            "verdict": {
-                              "type": "string"
-                            },
-                            "holiday": {
-                              "type": [
-                                "string",
-                                "null"
-                              ]
-                            },
-                            "holiday_risk": {
-                              "type": "boolean"
-                            },
-                            "calendar_coverage": {
-                              "type": "string"
-                            },
-                            "action": {
-                              "type": "string"
-                            },
-                            "reasons": {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "calendar_attribution": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "target_date",
-                            "official_window",
-                            "verdict",
-                            "holiday",
-                            "holiday_risk",
-                            "calendar_coverage",
-                            "action",
-                            "reasons"
-                          ],
-                          "additionalProperties": false
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "target_date": {
+                          "type": "string"
                         },
-                        {
-                          "type": "null"
+                        "official_window": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "verdict": {
+                          "type": "string"
+                        },
+                        "holiday": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "holiday_risk": {
+                          "type": "boolean"
+                        },
+                        "calendar_coverage": {
+                          "type": "string"
+                        },
+                        "action": {
+                          "type": "string"
+                        },
+                        "reasons": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "calendar_attribution": {
+                          "type": "string"
                         }
+                      },
+                      "required": [
+                        "target_date",
+                        "official_window",
+                        "verdict",
+                        "holiday",
+                        "holiday_risk",
+                        "calendar_coverage",
+                        "action",
+                        "reasons"
                       ]
                     },
                     "data_freshness": {
@@ -584,8 +561,7 @@
                         "google_fetched_at",
                         "yelp_fetched_at",
                         "calendar_cached"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "limitations": {
                       "type": "array",
@@ -605,7 +581,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -620,13 +596,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -636,10 +606,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 4
                     },
@@ -659,14 +627,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -694,6 +654,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -701,13 +694,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -720,8 +710,138 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "REVIEW_SPIKE",
+                  "summary": "Illustrative sanitized R10 (R10 Local Storefront Reputation) sample report. Call /v1/recipes/local-storefront-reputation for live data.",
+                  "google_maps": {
+                    "place_id": "ChIJaXQRs6lZwokRY6EFpJnhNNE",
+                    "reviews": 12,
+                    "excluded": 12,
+                    "undated": 12,
+                    "mean_stars": 15,
+                    "low_stars": 12,
+                    "replies_known": 12,
+                    "replies": 12,
+                    "reply_rate_pct": 24.5,
+                    "unanswered_low_stars": 12,
+                    "complaints": {
+                      "service": 12,
+                      "wait": 12,
+                      "hours": 12,
+                      "billing": 12
+                    },
+                    "recent": {
+                      "first_day": "sample_first_day",
+                      "last_day": "sample_last_day",
+                      "count": 12,
+                      "mean_stars": 15,
+                      "low_star_pct": 24.5,
+                      "replies_known": 12,
+                      "reply_rate_pct": 24.5
+                    },
+                    "earlier": {
+                      "first_day": "sample_first_day",
+                      "last_day": "sample_last_day",
+                      "count": 12,
+                      "mean_stars": 15,
+                      "low_star_pct": 24.5,
+                      "replies_known": 12,
+                      "reply_rate_pct": 24.5
+                    },
+                    "low_star_change_pp": 15
+                  },
+                  "yelp": {
+                    "place_id": "ChIJaXQRs6lZwokRY6EFpJnhNNE",
+                    "reviews": 12,
+                    "excluded": 12,
+                    "undated": 12,
+                    "mean_stars": 15,
+                    "low_stars": 12,
+                    "replies_known": 12,
+                    "replies": 12,
+                    "reply_rate_pct": 24.5,
+                    "unanswered_low_stars": 12,
+                    "complaints": {
+                      "service": 12,
+                      "wait": 12,
+                      "hours": 12,
+                      "billing": 12
+                    },
+                    "recent": {
+                      "first_day": "sample_first_day",
+                      "last_day": "sample_last_day",
+                      "count": 12,
+                      "mean_stars": 15,
+                      "low_star_pct": 24.5,
+                      "replies_known": 12,
+                      "reply_rate_pct": 24.5
+                    },
+                    "earlier": {
+                      "first_day": "sample_first_day",
+                      "last_day": "sample_last_day",
+                      "count": 12,
+                      "mean_stars": 15,
+                      "low_star_pct": 24.5,
+                      "replies_known": 12,
+                      "reply_rate_pct": 24.5
+                    },
+                    "low_star_change_pp": 15
+                  },
+                  "hours": {
+                    "target_date": "2027-01-01",
+                    "official_window": "sample_official_window",
+                    "verdict": "sample_verdict",
+                    "holiday": "sample_holiday",
+                    "holiday_risk": false,
+                    "calendar_coverage": "sample_calendar_coverage",
+                    "action": "sample_action",
+                    "reasons": [
+                      "sample_reasons_0"
+                    ],
+                    "calendar_attribution": "sample_calendar_attribution"
+                  },
+                  "data_freshness": {
+                    "google_fetched_at": "2026-12-20T12:00:00.000Z",
+                    "yelp_fetched_at": "2026-12-20T12:00:00.000Z",
+                    "calendar_cached": false
+                  },
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "sources": [
+                    {
+                      "source": "Google Maps Business Reviews",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Yelp Business Reviews",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Official branch website JSON-LD",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R10",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R10-sample-001"
+                  }
                 }
               }
             }
@@ -742,7 +862,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

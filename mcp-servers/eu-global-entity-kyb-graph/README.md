@@ -1,6 +1,6 @@
 # UnitCostLab — LEI, EU VAT & Corporate Lineage Screening (Remote MCP Server)
 
-Use before paying an EU/UK corporate invoice (or redacted UBL XML) to verify GLEIF LEI, direct parent lineage, EU VIES VAT ID, UK Companies House status, RDAP, and sanctions. Send payee_name, LEI or EU VAT ID and live=true for lookup. UK records need a snapshot. Returns payment_review holds, entity-graph conflicts, and missing KYB evidence. $0.08/call ($0 on errors). Stale sanctions stop checks; never authorizes payment.
+Use before paying an EU/UK invoice (or UBL XML) to verify GLEIF LEI, parent lineage, EU VIES VAT, UK Companies House, RDAP, and sanctions. Send payee_name, LEI or EU VAT ID and live=true for lookup. UK records need a snapshot. Returns payment_review holds, entity-graph conflicts, and missing KYB evidence. $0.08/call ($0 on errors). Stale sanctions stop checks; never authorizes payment.
 
 Screen EU/UK payees & UBL invoices via GLEIF LEI, VIES VAT, UK filings & sanctions ($0.08/call).
 

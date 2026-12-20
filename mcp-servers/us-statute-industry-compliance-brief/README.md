@@ -1,8 +1,8 @@
 # UnitCostLab — US Federal/State Statute & Live Recall Compliance Brief (Remote MCP Server)
 
-Use when verifying US federal or state Bluebook statute/CFR citations alongside live CPSC/FDA recalls and recent enforcement actions. Requires 1–4 Bluebook citations and product_or_topic (optional state, agency_focus). Fuses Vaquill statutory text resolution, Exa regulatory guidance and CPSC/openFDA recall APIs into a cited compliance brief. $0.55/call ($0 on errors). Not for formal legal representation, non-US statutory codes, or patent prior-art searches.
+Use when verifying US statute/CFR citations alongside live CPSC/FDA recalls and enforcement alerts. Requires product_or_topic (citations auto-inferred if omitted; optional citations, state, agency_focus). Fuses US statutory text, Exa regulatory guidance and CPSC/openFDA recall APIs into a cited compliance brief. $0.55/call ($0 on errors). Not for formal legal representation, non-US statutory codes, or patent prior-art searches.
 
-Vaquill US statutes × Exa regulatory search × CPSC/openFDA recalls — $0.55/call ($0 on err).
+US statutes × Exa regulatory search × CPSC/openFDA recalls — $0.55/call ($0 on errors).
 
 - **MCP Tool Name**: `audit_us_statute_compliance_brief`
 - **Remote Streamable HTTP MCP Endpoint**: `https://api.unitcostlab.com/mcp/recipes/us-statute-industry-compliance-brief`
@@ -31,7 +31,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 
 ## Input Parameters
 
-- `citations` *(required)* — 1 to 4 US federal or state Bluebook statutory/CFR citations to resolve via Vaquill (e.g. ["16 C.F.R. 1213", "15 U.S.C. 2063"]).
+- `citations` — Optional 1 to 4 US federal or state Bluebook statutory/CFR citations (e.g. ["16 C.F.R. 1213", "15 U.S.C. 2063"]). Auto-inferred from product_or_topic when omitted.
 - `product_or_topic` *(required)* — Regulated product category or compliance topic for Exa enforcement search and live CPSC/FDA recall lookup (e.g. "lithium battery infant monitor").
 - `state` — Optional lowercase two-letter US state jurisdiction (e.g. "ca", "ny") when resolving state-specific statutory citations.
 - `agency_focus` — Regulatory recall feed focus: "auto" (checks CPSC + FDA), "cpsc" (consumer goods), "fda" (food/drug/device), or "ftc".

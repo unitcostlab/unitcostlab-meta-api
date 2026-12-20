@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-brand-counterfeit-channel-leak
-description: "Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit — Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings."
+description: "Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit — Use when auditing a brand SKU for MAP violations, unauthorized sellers, gray-market cuts and 1688 leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings."
 homepage: https://api.unitcostlab.com/recipes/brand-counterfeit-channel-leak
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: compliance-legal
+  category: ecommerce-sourcing
   pricing_usd: "0.50"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/brand-counterfeit-channel-leak
   openapi_url: https://api.unitcostlab.com/openapi/recipes/brand-counterfeit-channel-leak.json
@@ -13,7 +13,7 @@ metadata:
 
 # Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit
 
-Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.
+Use when auditing a brand SKU for MAP violations, unauthorized sellers, gray-market cuts and 1688 leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.
 
 - **Audience**: DTC brand operators, MAP enforcement leads, and IP counsel
 - **Domain**: Brand Protection & Channel Compliance
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-brand-counterfeit-channel-leak": {
       "url": "https://api.unitcostlab.com/mcp/recipes/brand-counterfeit-channel-leak",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/brand-counterfeit-channel-leak" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"brand_name":"Stanley","product_query":"Stanley Quencher H2.0 40oz","map_price_usd":45,"cn_wholesale_query":"史丹利 保温杯 40oz"}'

@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-saas-category-switching-matrix
-description: "SaaS Category Churn & Switching Matrix (G2 × Capterra × Reddit) — Use when building a SaaS competitor switching matrix comparing G2 alternatives, Capterra cons and Reddit migration discussions. Requires product_name (optional g2_slug, capterra_product_id, capterra_slug). Fuses live G2 alternatives, Capterra buyer reviews and Reddit migration chatter into top challengers and churn drivers. $0.55/call ($0 on errors). Not for single-vendor SaaS renewal leverage checks or B2B agency Clutch audits."
+description: "SaaS Category Churn & Switching Matrix (G2 × Capterra × Reddit) — Use when building a SaaS competitor switching matrix comparing G2 alternatives, Capterra cons and Reddit migration discussions. Requires product_name (optional g2_slug, capterra_product_id, capterra_slug). Fuses live G2 alternatives, Capterra buyer reviews and Reddit migration chatter into top challengers and churn drivers. $0.55/call ($0 on errors). Not for single-vendor contract negotiation or B2B agency Clutch audits."
 homepage: https://api.unitcostlab.com/recipes/saas-category-switching-matrix
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: ecommerce-intel
+  category: b2b-revops
   pricing_usd: "0.55"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/saas-category-switching-matrix
   openapi_url: https://api.unitcostlab.com/openapi/recipes/saas-category-switching-matrix.json
@@ -13,7 +13,7 @@ metadata:
 
 # SaaS Category Churn & Switching Matrix (G2 × Capterra × Reddit)
 
-Use when building a SaaS competitor switching matrix comparing G2 alternatives, Capterra cons and Reddit migration discussions. Requires product_name (optional g2_slug, capterra_product_id, capterra_slug). Fuses live G2 alternatives, Capterra buyer reviews and Reddit migration chatter into top challengers and churn drivers. $0.55/call ($0 on errors). Not for single-vendor SaaS renewal leverage checks or B2B agency Clutch audits.
+Use when building a SaaS competitor switching matrix comparing G2 alternatives, Capterra cons and Reddit migration discussions. Requires product_name (optional g2_slug, capterra_product_id, capterra_slug). Fuses live G2 alternatives, Capterra buyer reviews and Reddit migration chatter into top challengers and churn drivers. $0.55/call ($0 on errors). Not for single-vendor contract negotiation or B2B agency Clutch audits.
 
 - **Audience**: SaaS product marketers, competitive enablement teams, and IT procurement leads
 - **Domain**: SaaS Competitive & Buyer Intelligence
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-saas-category-switching-matrix": {
       "url": "https://api.unitcostlab.com/mcp/recipes/saas-category-switching-matrix",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/saas-category-switching-matrix" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"product_name":"HubSpot CRM","g2_slug":"hubspot-crm"}'

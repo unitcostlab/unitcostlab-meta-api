@@ -3,7 +3,7 @@
   "info": {
     "title": "Mobile App Release, Crash & Review Triage | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when App Store ratings drop after an iOS update or users report crashes and billing issues. Supply numeric Apple app_id and optionally google_play_id for Android. Checks Apple Lookup and recent reviews for version rating changes and low-star complaint counts by store. $0.15/call ($0 on errors). Review samples only. No crash telemetry or causal diagnosis.",
+    "description": "Use when App Store ratings drop after an iOS update or users report crashes and billing issues. Supply numeric Apple app_id or app_name, and optionally google_play_id for Android. Checks Apple Lookup and recent reviews for version rating changes and low-star complaint counts by store. $0.15/call ($0 on errors). Review samples only. No crash telemetry or causal diagnosis.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "app_release_review_triage",
         "summary": "Mobile App Release, Crash & Review Triage",
-        "description": "Use when App Store ratings drop after an iOS update or users report crashes and billing issues. Supply numeric Apple app_id and optionally google_play_id for Android. Checks Apple Lookup and recent reviews for version rating changes and low-star complaint counts by store. $0.15/call ($0 on errors). Review samples only. No crash telemetry or causal diagnosis.",
+        "description": "Use when App Store ratings drop after an iOS update or users report crashes and billing issues. Supply numeric Apple app_id or app_name, and optionally google_play_id for Android. Checks Apple Lookup and recent reviews for version rating changes and low-star complaint counts by store. $0.15/call ($0 on errors). Review samples only. No crash telemetry or causal diagnosis.",
         "tags": [
           "app-store",
           "google-play",
@@ -39,19 +39,18 @@
           "crashes",
           "billing",
           "reviews",
-          "monid-recipe"
+          "live-recipe"
         ],
         "x-unitcostlab-recipe-id": "R06",
         "x-unitcostlab-credits": 15,
         "x-unitcostlab-price-usd": 0.15,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.005,
-        "x-unitcostlab-monid-ingredients": [
-          "app_store_reviews",
-          "app_store_product",
-          "google_play_product",
-          "google_play_reviews",
-          "dataforseo_app_store_reviews",
-          "dataforseo_google_play_reviews"
+        "x-unitcostlab-data-sources": [
+          "Apple App Store Reviews",
+          "Apple App Store Listing",
+          "Google Play Store Listing",
+          "Google Play Store Reviews",
+          "Apple iTunes Lookup",
+          "Version-specific rating and complaint counts"
         ],
         "security": [
           {
@@ -68,7 +67,13 @@
                   "app_id": {
                     "type": "string",
                     "pattern": "^[1-9][0-9]{0,19}$",
-                    "description": "Numeric Apple App Store ID as a string, e.g. 570060128. Required even for a cross-store comparison."
+                    "description": "Numeric Apple App Store ID as a string, e.g. 570060128. Supply app_id or app_name."
+                  },
+                  "app_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100,
+                    "description": "Human-readable iOS app name (e.g. \"Duolingo\") auto-resolved via Apple iTunes Search when app_id is omitted."
                   },
                   "country": {
                     "type": "string",
@@ -83,9 +88,6 @@
                     "description": "Optional matching Android package ID, e.g. com.duolingo. Omit for Apple only. Never inferred from an iOS ID."
                   }
                 },
-                "required": [
-                  "app_id"
-                ],
                 "additionalProperties": false
               },
               "example": {
@@ -98,7 +100,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -164,8 +166,7 @@
                             "low_stars",
                             "crash_mentions",
                             "billing_mentions"
-                          ],
-                          "additionalProperties": false
+                          ]
                         },
                         "previous": {
                           "type": "object",
@@ -195,8 +196,7 @@
                             "low_stars",
                             "crash_mentions",
                             "billing_mentions"
-                          ],
-                          "additionalProperties": false
+                          ]
                         },
                         "other_or_unknown": {
                           "type": "object",
@@ -226,8 +226,7 @@
                             "low_stars",
                             "crash_mentions",
                             "billing_mentions"
-                          ],
-                          "additionalProperties": false
+                          ]
                         },
                         "rating_delta": {
                           "type": [
@@ -248,147 +247,138 @@
                         "other_or_unknown",
                         "rating_delta",
                         "excluded"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "android": {
-                      "anyOf": [
-                        {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "current_version": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "previous_version": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "current": {
                           "type": "object",
                           "properties": {
-                            "id": {
-                              "type": "string"
+                            "reviews": {
+                              "type": "integer"
                             },
-                            "current_version": {
-                              "type": [
-                                "string",
-                                "null"
-                              ]
-                            },
-                            "previous_version": {
-                              "type": [
-                                "string",
-                                "null"
-                              ]
-                            },
-                            "current": {
-                              "type": "object",
-                              "properties": {
-                                "reviews": {
-                                  "type": "integer"
-                                },
-                                "mean_stars": {
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "low_stars": {
-                                  "type": "integer"
-                                },
-                                "crash_mentions": {
-                                  "type": "integer"
-                                },
-                                "billing_mentions": {
-                                  "type": "integer"
-                                }
-                              },
-                              "required": [
-                                "reviews",
-                                "mean_stars",
-                                "low_stars",
-                                "crash_mentions",
-                                "billing_mentions"
-                              ],
-                              "additionalProperties": false
-                            },
-                            "previous": {
-                              "type": "object",
-                              "properties": {
-                                "reviews": {
-                                  "type": "integer"
-                                },
-                                "mean_stars": {
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "low_stars": {
-                                  "type": "integer"
-                                },
-                                "crash_mentions": {
-                                  "type": "integer"
-                                },
-                                "billing_mentions": {
-                                  "type": "integer"
-                                }
-                              },
-                              "required": [
-                                "reviews",
-                                "mean_stars",
-                                "low_stars",
-                                "crash_mentions",
-                                "billing_mentions"
-                              ],
-                              "additionalProperties": false
-                            },
-                            "other_or_unknown": {
-                              "type": "object",
-                              "properties": {
-                                "reviews": {
-                                  "type": "integer"
-                                },
-                                "mean_stars": {
-                                  "type": [
-                                    "number",
-                                    "null"
-                                  ]
-                                },
-                                "low_stars": {
-                                  "type": "integer"
-                                },
-                                "crash_mentions": {
-                                  "type": "integer"
-                                },
-                                "billing_mentions": {
-                                  "type": "integer"
-                                }
-                              },
-                              "required": [
-                                "reviews",
-                                "mean_stars",
-                                "low_stars",
-                                "crash_mentions",
-                                "billing_mentions"
-                              ],
-                              "additionalProperties": false
-                            },
-                            "rating_delta": {
+                            "mean_stars": {
                               "type": [
                                 "number",
                                 "null"
                               ]
                             },
-                            "excluded": {
+                            "low_stars": {
+                              "type": "integer"
+                            },
+                            "crash_mentions": {
+                              "type": "integer"
+                            },
+                            "billing_mentions": {
                               "type": "integer"
                             }
                           },
                           "required": [
-                            "id",
-                            "current_version",
-                            "previous_version",
-                            "current",
-                            "previous",
-                            "other_or_unknown",
-                            "rating_delta",
-                            "excluded"
-                          ],
-                          "additionalProperties": false
+                            "reviews",
+                            "mean_stars",
+                            "low_stars",
+                            "crash_mentions",
+                            "billing_mentions"
+                          ]
                         },
-                        {
-                          "type": "null"
+                        "previous": {
+                          "type": "object",
+                          "properties": {
+                            "reviews": {
+                              "type": "integer"
+                            },
+                            "mean_stars": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "low_stars": {
+                              "type": "integer"
+                            },
+                            "crash_mentions": {
+                              "type": "integer"
+                            },
+                            "billing_mentions": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "reviews",
+                            "mean_stars",
+                            "low_stars",
+                            "crash_mentions",
+                            "billing_mentions"
+                          ]
+                        },
+                        "other_or_unknown": {
+                          "type": "object",
+                          "properties": {
+                            "reviews": {
+                              "type": "integer"
+                            },
+                            "mean_stars": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "low_stars": {
+                              "type": "integer"
+                            },
+                            "crash_mentions": {
+                              "type": "integer"
+                            },
+                            "billing_mentions": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "reviews",
+                            "mean_stars",
+                            "low_stars",
+                            "crash_mentions",
+                            "billing_mentions"
+                          ]
+                        },
+                        "rating_delta": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "excluded": {
+                          "type": "integer"
                         }
+                      },
+                      "required": [
+                        "id",
+                        "current_version",
+                        "previous_version",
+                        "current",
+                        "previous",
+                        "other_or_unknown",
+                        "rating_delta",
+                        "excluded"
                       ]
                     },
                     "data_freshness": {
@@ -421,15 +411,14 @@
                         "app_store_version",
                         "oldest_fetch",
                         "sample"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "limitations": {
                       "type": "array",
                       "items": {
                         "type": "string"
                       },
-                      "maxItems": 12
+                      "maxItems": 14
                     },
                     "sources": {
                       "type": "array",
@@ -442,7 +431,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -457,13 +446,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -473,12 +456,10 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
-                      "maxItems": 7
+                      "maxItems": 9
                     },
                     "meta": {
                       "type": "object",
@@ -496,14 +477,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -531,6 +504,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -538,13 +544,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -557,8 +560,109 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "INVESTIGATE_RELEASE",
+                  "summary": "Illustrative sanitized R06 (R06 App Release Review Triage) sample report. Call /v1/recipes/app-release-review-triage for live data.",
+                  "country": "us",
+                  "ios": {
+                    "id": "sample_id",
+                    "current_version": "sample_current_version",
+                    "previous_version": "sample_previous_version",
+                    "current": {
+                      "reviews": 12,
+                      "mean_stars": 15,
+                      "low_stars": 12,
+                      "crash_mentions": 12,
+                      "billing_mentions": 12
+                    },
+                    "previous": {
+                      "reviews": 12,
+                      "mean_stars": 15,
+                      "low_stars": 12,
+                      "crash_mentions": 12,
+                      "billing_mentions": 12
+                    },
+                    "other_or_unknown": {
+                      "reviews": 12,
+                      "mean_stars": 15,
+                      "low_stars": 12,
+                      "crash_mentions": 12,
+                      "billing_mentions": 12
+                    },
+                    "rating_delta": 4.4,
+                    "excluded": 12
+                  },
+                  "android": {
+                    "id": "sample_id",
+                    "current_version": "sample_current_version",
+                    "previous_version": "sample_previous_version",
+                    "current": {
+                      "reviews": 12,
+                      "mean_stars": 15,
+                      "low_stars": 12,
+                      "crash_mentions": 12,
+                      "billing_mentions": 12
+                    },
+                    "previous": {
+                      "reviews": 12,
+                      "mean_stars": 15,
+                      "low_stars": 12,
+                      "crash_mentions": 12,
+                      "billing_mentions": 12
+                    },
+                    "other_or_unknown": {
+                      "reviews": 12,
+                      "mean_stars": 15,
+                      "low_stars": 12,
+                      "crash_mentions": 12,
+                      "billing_mentions": 12
+                    },
+                    "rating_delta": 4.4,
+                    "excluded": 12
+                  },
+                  "data_freshness": {
+                    "apple_lookup_version": "sample_apple_lookup_version",
+                    "app_store_version": "sample_app_store_version",
+                    "oldest_fetch": "2026-12-20T12:00:00.000Z",
+                    "sample": "sample_sample"
+                  },
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "sources": [
+                    {
+                      "source": "Apple App Store Reviews",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Apple App Store Listing",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Apple iTunes Lookup",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R06",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R06-sample-001"
+                  }
                 }
               }
             }
@@ -579,7 +683,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

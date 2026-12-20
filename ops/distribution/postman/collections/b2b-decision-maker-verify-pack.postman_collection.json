@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-b2b-decision-maker-verify-pack-v1",
+    "name": "UnitCostLab — B2B Org Mail-Pattern, Activity & Funding Reachability Pack",
+    "description": "Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Checks Hunter.io contacts, Apollo and DNS. LinkedIn profile activity or Fundable may supplement the result. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/b2b-decision-maker-verify-pack`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/b2b-decision-maker-verify-pack`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/b2b-decision-maker-verify-pack\n- **Pricing**: 65 credits ($0.65 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "B2B Reachability Pack (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "b2b-decision-maker-verify-pack-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"linear.app\",\n  \"company_name\": \"Linear\",\n  \"department\": \"executive\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/b2b-decision-maker-verify-pack",
+        "description": "Primary example payload for B2B Org Mail-Pattern, Activity & Funding Reachability Pack."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/b2b-decision-maker-verify-pack",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

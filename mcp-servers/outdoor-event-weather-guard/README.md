@@ -1,6 +1,6 @@
 # UnitCostLab — Venue weather alert overlap (Remote MCP Server)
 
-Use before opening gates or delaying a US outdoor concert, festival, or sports event to match NWS alert polygons and UGC county codes against admission, showtime, and curfew hours. Send US venue coordinates, country, ISO starts/ends, time_zone and live_nws=true or an alert snapshot. Returns alert overlaps per event phase and candidate delay windows within venue curfew. $0.04/call ($0 on errors). Active alerts only. Never use as safety clearance.
+Use before opening gates or delaying a US outdoor event to match NWS alert polygons and UGC county codes against showtime and curfew hours. Send US venue coordinates, country, ISO starts/ends, time_zone and live_nws=true or an alert snapshot. Returns alert overlaps per event phase and candidate delay windows within venue curfew. $0.04/call ($0 on errors). Active alerts only. Never use as safety clearance.
 
 Match US NWS alert polygons/UGC zones against outdoor event & venue curfew windows ($0.04/call).
 

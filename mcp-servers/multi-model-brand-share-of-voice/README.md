@@ -2,7 +2,7 @@
 
 Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors. Requires prompt, brand and brand_domain (optional competitors, country). Probes five live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots. $0.60/call ($0 on errors). Not for classic SEO backlinks, paid ads, or site crawl checks.
 
-ChatGPT × Gemini × Google AI × Bing AI live brand SOV benchmark — $0.60/call ($0 on err).
+Benchmark brand Share-of-Voice across ChatGPT, Gemini, Google AI & Bing AI ($0.60/call).
 
 - **MCP Tool Name**: `measure_multi_model_ai_brand_sov`
 - **Remote Streamable HTTP MCP Endpoint**: `https://api.unitcostlab.com/mcp/recipes/multi-model-brand-share-of-voice`
@@ -37,6 +37,8 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `competitors` — Optional list of up to 4 competitor brand names to benchmark AI answer share-of-voice against.
 - `country` — Uppercase ISO-3166 alpha-2 country code for logged-out consumer AI queries (default "US").
 - `include_google_aio` — Omit or pass true. Google AI Overview supplies the second independent provider required for this comparison.
+- `previous_report_id` — Optional prior R27 report_id to measure share-of-voice and citation deltas across AI engines.
+- `compare_previous` — When true, automatically compares against the latest cached R27 snapshot for this brand and prompt.
 
 ## Get an API Key
 

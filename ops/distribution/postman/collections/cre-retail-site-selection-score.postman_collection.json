@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-cre-retail-site-selection-score-v1",
+    "name": "UnitCostLab — Commercial Retail Site Selection & Demographic Underwriting",
+    "description": "Use before signing a US commercial retail lease or buying a storefront to score Crexi comps and demographics. Requires city_state and state_code (optional annual_rent_usd, sqft). Fuses Crexi listings, Census income, Zillow wealth and IQAir into a 0-100 site score and breakeven target. $0.85/call ($0 on errors). Not for residential flips, zoning law, or non-US leases.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/cre-retail-site-selection-score`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/cre-retail-site-selection-score`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/cre-retail-site-selection-score\n- **Pricing**: 85 credits ($0.85 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "CRE Retail Site Selection (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "cre-retail-site-selection-score-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"city_state\": \"Austin, TX\",\n  \"state_code\": \"TX\",\n  \"retail_category\": \"specialty coffee\",\n  \"annual_rent_usd\": 96000,\n  \"sqft\": 1800\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/cre-retail-site-selection-score",
+        "description": "Primary example payload for Commercial Retail Site Selection & Demographic Underwriting."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/cre-retail-site-selection-score",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

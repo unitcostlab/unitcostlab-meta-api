@@ -1,0 +1,219 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-entity-domain-consistency-v1",
+    "name": "UnitCostLab — B2B Vendor Payee, Email Domain, RDAP Age & Sanctions Check",
+    "description": "Use before wiring B2B funds or payee changes to spot BEC spoofing, lookalike domains, webmail, new RDAP, MX/SPF/DMARC gaps, and sanctions. Supply claimed_entity_name plus website_domain, contact_email, or payee_or_beneficiary_name. Returns payment_review.action, BEC risk flags, RDAP/DNS findings, and evidence gaps. $0.08/call ($0 on errors). Never send bank numbers; screening only, no payment authorization.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/entity-domain-consistency`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/entity-domain-consistency`\n- **Tool Landing Page**: https://api.unitcostlab.com/tools/entity-domain-consistency\n- **Pricing**: 8 credits ($0.08 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "#10 Entity Domain (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "entity-domain-consistency-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"claimed_entity_name\": \"Shenzhen BrightCore Precision Co., Ltd.\",\n  \"website_domain\": \"brightcore-precision.com\",\n  \"contact_email\": \"sales.brightcore@gmail.com\",\n  \"payee_or_beneficiary_name\": \"Hong Kong Apex Universal Trading Limited\",\n  \"claimed_country\": \"CN\",\n  \"claimed_founded_year\": 2009,\n  \"include_live_checks\": false,\n  \"include_website_probe\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/entity-domain-consistency",
+        "description": "Primary example payload for B2B Vendor Payee, Email Domain, RDAP Age & Sanctions Check."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/entity-domain-consistency",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    },
+    {
+      "name": "Scenario: Changed Payment Instructions and Beneficiary Check",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "entity-domain-consistency-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"claimed_entity_name\": \"Shenzhen BrightCore Precision Co., Ltd.\",\n  \"website_domain\": \"brightcore-precision.com\",\n  \"contact_email\": \"sales.brightcore@gmail.com\",\n  \"payee_or_beneficiary_name\": \"Hong Kong Apex Universal Trading Limited\",\n  \"claimed_country\": \"CN\",\n  \"claimed_founded_year\": 2009,\n  \"include_live_checks\": false,\n  \"include_website_probe\": false,\n  \"previous_verified_payee_name\": \"Shenzhen BrightCore Precision Co., Ltd.\",\n  \"previous_verified_domain\": \"brightcore-precision.com\",\n  \"reply_to_domain\": \"brightc0re-precision.com\",\n  \"bank_details_changed\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/entity-domain-consistency",
+        "description": "Compare the beneficiary and Reply-To domain with vendor records. A bank change warrants a call to a known number."
+      }
+    },
+    {
+      "name": "Scenario: Pre-Contract Vendor DNS Mail Posture & DHS/OFAC Sanctions Check",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "entity-domain-consistency-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"website_domain\": \"ietf.org\",\n  \"claimed_entity_name\": \"Internet Engineering Task Force\",\n  \"include_live_checks\": true,\n  \"include_website_probe\": false,\n  \"require_live_evidence\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/entity-domain-consistency",
+        "description": "Request fresh RDAP, MX, SPF and DMARC results. Stop if required evidence is missing. No payment authorization."
+      }
+    },
+    {
+      "name": "Scenario: Replay a mail domain SPF lookup budget",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "entity-domain-consistency-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"claimed_entity_name\": \"Fieldnote Supply LLC\",\n  \"website_domain\": \"fieldnote.com\",\n  \"contact_email\": \"orders@fieldnote.com\",\n  \"include_live_checks\": false,\n  \"spf_snapshot\": [\n    {\n      \"domain\": \"fieldnote.com\",\n      \"record\": \"v=spf1 include:mail.fieldnote.com mx -all\"\n    },\n    {\n      \"domain\": \"mail.fieldnote.com\",\n      \"record\": \"v=spf1 a ip4:192.0.2.1 -all\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/entity-domain-consistency",
+        "description": "Count SPF terms including nested includes. Distinguish incomplete DNS snapshots, cycles and paths above ten lookups."
+      }
+    },
+    {
+      "name": "Scenario: Review brand lookalikes after excluding authorized sites",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "entity-domain-consistency-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"claimed_entity_name\": \"Fieldnote Supply LLC\",\n  \"website_domain\": \"fieldnote.com\",\n  \"contact_email\": \"orders@fieldnote.com\",\n  \"include_live_checks\": false,\n  \"brand_watch\": {\n    \"authorized\": [\n      \"fieldnote.net\"\n    ],\n    \"observed\": [\n      {\n        \"domain\": \"fieldn0te.com\"\n      },\n      {\n        \"domain\": \"fieldnote.net\",\n        \"certificate_observed\": true\n      },\n      {\n        \"domain\": \"shop.fieldnote.com\"\n      }\n    ]\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/entity-domain-consistency",
+        "description": "Compare observed domains with the verified store. A similar spelling warrants review, not a fraud finding."
+      }
+    }
+  ]
+}

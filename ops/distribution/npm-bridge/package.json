@@ -1,0 +1,31 @@
+{
+  "name": "@unitcostlab/mcp",
+  "version": "2.0.1",
+  "description": "MCP bridge for 50 UnitCostLab recipes and 16 supporting APIs. Use --tool recipes for the recipe catalog.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://api.unitcostlab.com/tools",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/unitcostlab/unitcostlab-meta-api.git"
+  },
+  "bin": {
+    "unitcostlab-mcp": "./bin/cli.mjs"
+  },
+  "files": [
+    "bin/",
+    "README.md"
+  ],
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "unitcostlab",
+    "tariff",
+    "compliance",
+    "devops",
+    "x402"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

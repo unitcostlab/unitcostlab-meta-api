@@ -1,6 +1,6 @@
 ---
 name: unitcostlab-ai-site-readiness-audit
-description: "AI crawler and structured data readiness — Use when diagnosing why ChatGPT, Claude, or Perplexity cannot crawl a site by auditing HTTPS redirects, robots.txt (GPTBot/ClaudeBot), llms.txt, canonicals, sitemaps, and JSON-LD. Supply domain (plus live=true for public probes or an offline snapshot object). Returns prioritized crawler blockers, header/canonical conflicts, and structured-data fixes. $0.05/call ($0 on errors). Crawlability audit only; no indexing or ranking guarantee."
+description: "AI crawler and structured data readiness — Use when diagnosing why ChatGPT, Claude, or Perplexity cannot crawl a site via HTTPS redirects, robots.txt, llms.txt, canonicals, sitemaps, and JSON-LD. Supply domain (plus live=true for public probes or an offline snapshot object). Returns prioritized crawler blockers, header/canonical conflicts, and structured-data fixes. $0.05/call ($0 on errors). Crawlability audit only; no indexing or ranking guarantee."
 homepage: https://api.unitcostlab.com/tools/ai-site-readiness-audit
 metadata:
   author: UnitCostLab
@@ -13,7 +13,7 @@ metadata:
 
 # AI crawler and structured data readiness
 
-Use when diagnosing why ChatGPT, Claude, or Perplexity cannot crawl a site by auditing HTTPS redirects, robots.txt (GPTBot/ClaudeBot), llms.txt, canonicals, sitemaps, and JSON-LD. Supply domain (plus live=true for public probes or an offline snapshot object). Returns prioritized crawler blockers, header/canonical conflicts, and structured-data fixes. $0.05/call ($0 on errors). Crawlability audit only; no indexing or ranking guarantee.
+Use when diagnosing why ChatGPT, Claude, or Perplexity cannot crawl a site via HTTPS redirects, robots.txt, llms.txt, canonicals, sitemaps, and JSON-LD. Supply domain (plus live=true for public probes or an offline snapshot object). Returns prioritized crawler blockers, header/canonical conflicts, and structured-data fixes. $0.05/call ($0 on errors). Crawlability audit only; no indexing or ranking guarantee.
 
 - **Audience**: Web publishers and SEO teams
 - **Domain**: Public website publishing
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-ai-site-readiness-audit": {
       "url": "https://api.unitcostlab.com/mcp/ai-site-readiness-audit",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/ai-site-readiness-audit" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"domain":"example.com","snapshot":{"dns_public":true,"rdap":"OK","robots":{"status":200,"body":"User-agent: GPTBot\nDisallow: /\nUser-agent: *\nAllow: /"},"llms":{"status":200,"body":"# Example\n## Docs\n- [Help](https://example.com/help)"},"home":{"status":200,"body":"<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Organization\"}</script>"},"sitemap":{"status":404,"body":""}}}'

@@ -2,7 +2,7 @@
 
 [Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
-> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/multi-model-brand-share-of-voice` · MCP `measure_multi_model_ai_brand_sov` · **60 credits (`$0.60`)** · Upstream Cost Cap `$0.1200` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
+> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/multi-model-brand-share-of-voice` · MCP `measure_multi_model_ai_brand_sov` · **60 credits (`$0.60`)** · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
 ## Overview
 
@@ -26,20 +26,22 @@ Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mod
 | `competitors` | array | no | Optional list of up to 4 competitor brand names to benchmark AI answer share-of-voice against. |
 | `country` | string | no | Uppercase ISO-3166 alpha-2 country code for logged-out consumer AI queries (default "US"). |
 | `include_google_aio` | boolean | no | Omit or pass true. Google AI Overview supplies the second independent provider required for this comparison. |
+| `previous_report_id` | string | no | Optional prior R27 report_id to measure share-of-voice and citation deltas across AI engines. |
+| `compare_previous` | boolean | no | When true, automatically compares against the latest cached R27 snapshot for this brand and prompt. |
 
-## Monid Ingredients
+## Data Sources & Composition
 
-Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
+Delivery requires independent external evidence across multiple live sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source provenance, coverage and limitations before acting.
 
-| Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
-|---|---|---|---:|---|---|
-| `chatgpt_ask` | `cloro:/chatgpt/ask` | Required | `$0.004` | `default` | Live ChatGPT search answer text, brand mentions & cited URLs via Cloro |
-| `gemini_ask` | `cloro:/gemini/ask` | Required | `$0.0024` | `default` | Live Gemini consumer-app answer, citation pills, cited sources and searched pages for GEO brand audits |
-| `google_ai_mode` | `cloro:/google/ai-mode` | Required | `$0.0024` | `default` | Live Google AI Mode answer, cited sources, citation pills and inline product recommendations |
-| `bing_ai_mode` | `cloro:/bing/ai-mode` | Required | `$0.0024` | `default` | Live Bing AI Mode answer and source citations for cross-engine AI share-of-voice tracking |
-| `google_ai_overview` | `litescrape:/google/ai-overview` | Required | `$0.00015` | `default` | Google AI Overview synthesized answer text & cited sources |
+### Live Market Data Sources
 
-## Free Official Feeds & Local Engines
+- ChatGPT Live Answer
+- Google Gemini Live Answer
+- Google AI Mode Live Answer
+- Bing Copilot / AI Search Answer
+- Google AI Overview
+
+### Official, Public & Analytical Sources
 
 - Cross-engine brand mention, citation attribution & competitor SOV matrix
 
@@ -66,6 +68,107 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/multi-model-brand-share-
     "Redshift"
   ],
   "country": "US"
+}
+```
+
+## Sanitized Sample Output (Illustrative · `$0.00`)
+
+> Illustrative sanitized response schema example (also readable free via MCP resource `unitcostlab://recipes/multi-model-brand-share-of-voice/sample`). Run a live call for real-time market values.
+
+```json
+{
+  "verdict": "DOMINANT_AI_SOV",
+  "brand": "Snowflake",
+  "prompt": "best cloud data warehouse for enterprise analytics",
+  "summary": "Sanitized illustrative sample: Brand mentioned on 4/5 live AI engines (80.0%) and directly cited on 3/5 (60.0%); primary blind spot is Bing AI Mode where Databricks leads.",
+  "share_of_voice": {
+    "engines_checked": 5,
+    "engines_mentioning_brand": 4,
+    "engines_citing_domain": 3,
+    "brand_mention_rate_pct": 80,
+    "brand_citation_rate_pct": 60,
+    "top_competitor_by_mentions": "Databricks",
+    "top_competitor_engine_count": 5
+  },
+  "engine_matrix": [
+    {
+      "engine": "chatgpt",
+      "available": true,
+      "brand_mentioned": true,
+      "brand_domain_cited": true,
+      "total_citations": 6,
+      "competitors_mentioned": [
+        "Databricks",
+        "BigQuery"
+      ]
+    },
+    {
+      "engine": "gemini",
+      "available": true,
+      "brand_mentioned": true,
+      "brand_domain_cited": true,
+      "total_citations": 5,
+      "competitors_mentioned": [
+        "BigQuery",
+        "Databricks"
+      ]
+    },
+    {
+      "engine": "bing_ai_mode",
+      "available": true,
+      "brand_mentioned": false,
+      "brand_domain_cited": false,
+      "total_citations": 4,
+      "competitors_mentioned": [
+        "Databricks",
+        "Microsoft Fabric"
+      ]
+    }
+  ],
+  "blind_spot_engines": [
+    "bing_ai_mode"
+  ],
+  "limitations": [
+    "Illustrative sanitized sample output. Run a live call for real-time cross-engine citations."
+  ],
+  "sources": [
+    {
+      "source": "ChatGPT Live Answer",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "Google Gemini Live Answer",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "Google AI Mode",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "Bing AI Mode",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "recipe_id": "R27",
+    "schema_version": "1.0",
+    "generated_at": "2026-12-20T12:00:00.000Z",
+    "latency_ms": 2180,
+    "cache_hits": 0,
+    "sources_succeeded": 4,
+    "sources_total": 4,
+    "distinct_providers_succeeded": 3,
+    "evidence_grade": "MULTI_SOURCE_FULL",
+    "report_id": "R27-sample-001"
+  }
 }
 ```
 
@@ -96,5 +199,5 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/multi-model-brand-share-
 ## Billing & Fail-Closed Contract
 
 - Valid HTTP 200 results debit **60 credits** (`$0.60` list) or settle via x402 Base Mainnet USDC.
-- Upstream Monid spend is hard-capped at **`$0.1200`** per request (<= 25% of list price) with server-locked routes and TTL caching.
+- Multi-source verification fails closed with cached/live provenance stamps on every delivered report.
 - Validation failures (`400`), auth failures (`401`/`402`), duplicate `Idempotency-Key` (`409`), rate limits (`429`), and unconfigured/unavailable upstream feeds (`503`) always charge **`$0.00`**.

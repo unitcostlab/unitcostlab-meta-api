@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-retail-channel-arbitrage
-description: "US Retail Channel Arbitrage & Sourcing Benchmark — Use when comparing US store retail arbitrage and resell headroom across Amazon, Walmart and Google Shopping. Supply one UPC or exact model number. Returns matched USD unit asks, price spread, landed budget and conditional USITC FOB ceiling vs 1688. $0.20/call ($0 on errors). No guaranteed profit. Requires Amazon plus one independent retailer."
+description: "US Retail Channel Arbitrage & Sourcing Benchmark — Use when comparing US store retail arbitrage and resell headroom across Amazon, Walmart and Google Shopping. Supply one UPC/GTIN, exact model number, or Amazon product URL. Returns matched USD unit asks, price spread, landed budget and conditional USITC FOB ceiling vs 1688. $0.20/call ($0 on errors). No guaranteed profit. Requires Amazon plus one independent retailer."
 homepage: https://api.unitcostlab.com/recipes/retail-channel-arbitrage
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: ecommerce-intel
+  category: ecommerce-sourcing
   pricing_usd: "0.20"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/retail-channel-arbitrage
   openapi_url: https://api.unitcostlab.com/openapi/recipes/retail-channel-arbitrage.json
@@ -13,7 +13,7 @@ metadata:
 
 # US Retail Channel Arbitrage & Sourcing Benchmark
 
-Use when comparing US store retail arbitrage and resell headroom across Amazon, Walmart and Google Shopping. Supply one UPC or exact model number. Returns matched USD unit asks, price spread, landed budget and conditional USITC FOB ceiling vs 1688. $0.20/call ($0 on errors). No guaranteed profit. Requires Amazon plus one independent retailer.
+Use when comparing US store retail arbitrage and resell headroom across Amazon, Walmart and Google Shopping. Supply one UPC/GTIN, exact model number, or Amazon product URL. Returns matched USD unit asks, price spread, landed budget and conditional USITC FOB ceiling vs 1688. $0.20/call ($0 on errors). No guaranteed profit. Requires Amazon plus one independent retailer.
 
 - **Audience**: Retail buyers, marketplace resellers and sourcing teams
 - **Domain**: US retail price comparison
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-retail-channel-arbitrage": {
       "url": "https://api.unitcostlab.com/mcp/recipes/retail-channel-arbitrage",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/retail-channel-arbitrage" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"upc_or_model":"fx-991CW"}'

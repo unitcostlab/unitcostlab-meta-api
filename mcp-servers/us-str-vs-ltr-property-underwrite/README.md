@@ -1,6 +1,6 @@
 # UnitCostLab — US Property STR vs LTR Cash-Flow Underwriting (Remote MCP Server)
 
-Use when underwriting a US property purchase for Airbnb short-term rental versus long-term lease cash flow. Requires numeric Zillow zpid and location (city/state or ZIP). Fuses Zillow price, Zestimate, rent index, mortgage rates, Airbnb comps and Booking hotels into PITI, cash-on-cash yield and break-even occupancy. $0.75/call ($0 on errors). Not for non-US properties, HOA bylaws legal review, or generic mortgage theory.
+Use when underwriting a US property purchase for Airbnb short-term rental versus long-term lease cash flow. Requires Zillow zpid (or Zillow listing URL) and location (city/state or ZIP). Fuses Zillow price, Zestimate, rent index, mortgage rates, Airbnb comps and Booking hotels into PITI, cash-on-cash yield and break-even occupancy. $0.75/call ($0 on errors). Not for non-US properties, HOA bylaws legal review, or generic mortgage theory.
 
 Zillow × Airbnb × Booking cash-flow & break-even occupancy underwriting — $0.75/call ($0 on errors).
 
@@ -31,7 +31,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 
 ## Input Parameters
 
-- `zpid` *(required)* — Numeric Zillow property ID (zpid), e.g. "29505949". Used for live property, tax and Zestimate lookups.
+- `zpid` *(required)* — Numeric Zillow property ID (zpid) or Zillow listing URL (e.g. "29505949" or "https://www.zillow.com/homedetails/.../29505949_zpid/").
 - `location` *(required)* — Neighborhood, city/state, or ZIP code (e.g. "Austin, TX") for area rent trends, Airbnb comps and hotel anchor.
 - `down_payment_pct` — Down payment percentage (0-100, default 20) used to compute 30-year mortgage principal and cash-on-cash yield.
 - `bedrooms` — Optional minimum bedroom filter for Airbnb comparable stays; defaults to the Zillow property bedroom count.

@@ -1,6 +1,6 @@
 # UnitCostLab — Local Storefront Reputation, Hours & Review Inflection (Remote MCP Server)
 
-Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id and either yelp_place_id or official_url, business_name and target_date for the same branch. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.
+Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id (or store_name + city) and optionally yelp_place_id or official_url + business_name + target_date. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.
 
 Check low-star review spikes, owner replies and optional holiday hours ($0.15/call).
 
@@ -31,7 +31,9 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 
 ## Input Parameters
 
-- `place_id` *(required)* — Exact Google Maps place ID for one branch, e.g. ChIJN1t_tDeuEmsRUsoyG83frY4. Do not send URLs or names.
+- `place_id` — Exact Google Maps place ID for one branch, e.g. ChIJN1t_tDeuEmsRUsoyG83frY4. Supply place_id or store_name + city.
+- `store_name` — Storefront or venue name (e.g. "Blue Bottle Coffee") paired with city when Google Maps place_id is unknown.
+- `city` — City and optional state/country (e.g. "San Francisco, CA") required when using store_name instead of place_id.
 - `yelp_place_id` — Encoded Yelp business ID for the same branch. Supply this or the official website, venue name and visit date for a second source.
 - `official_url` — Optional official HTTPS page with JSON-LD hours. Requires business_name and target_date.
 - `business_name` — Exact venue name on the official page. Required with official_url.

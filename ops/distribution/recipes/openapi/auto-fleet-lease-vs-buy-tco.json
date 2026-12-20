@@ -44,14 +44,15 @@
         "x-unitcostlab-recipe-id": "R46",
         "x-unitcostlab-credits": 40,
         "x-unitcostlab-price-usd": 0.4,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.1,
-        "x-unitcostlab-monid-ingredients": [
-          "carfax_estimated_payment",
-          "carfax_value",
-          "edmunds_vehicle",
-          "aaa_state_price_details",
-          "cars_search_listings",
-          "aaa_ev_charging_prices"
+        "x-unitcostlab-data-sources": [
+          "CARFAX Financing Estimates",
+          "CARFAX Vehicle Valuation",
+          "Edmunds Vehicle Market Pricing",
+          "AAA State Fuel Price Details",
+          "Cars.com Active Vehicle Listings",
+          "AAA Public EV Charging Rates",
+          "NHTSA vPIC VIN Decoder & Federal Safety Recalls API",
+          "Deterministic 36-month depreciation & TCO engine"
         ],
         "security": [
           {
@@ -144,7 +145,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -214,13 +215,9 @@
                           ]
                         },
                         "nhtsa_recalls_count": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         }
                       },
@@ -232,8 +229,7 @@
                         "state_regular_gas_usd_gal",
                         "state_ev_kwh_usd",
                         "nhtsa_recalls_count"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "tco_36m_comparison": {
                       "type": "object",
@@ -272,8 +268,7 @@
                         "energy_36m_cost_usd",
                         "buy_minus_lease_delta_usd",
                         "assumed_residual_36m_pct"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "decision_boundaries": {
                       "type": "object",
@@ -300,15 +295,13 @@
                           "required": [
                             "low",
                             "high"
-                          ],
-                          "additionalProperties": false
+                          ]
                         }
                       },
                       "required": [
                         "breakeven_monthly_lease_usd",
                         "breakeven_36m_residual_pct"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "stress_scenarios": {
                       "type": "array",
@@ -347,8 +340,7 @@
                           "lease_36m_net_cost_usd",
                           "buy_minus_lease_delta_usd",
                           "winner"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "maxItems": 3
                     },
@@ -370,7 +362,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -385,13 +377,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -401,10 +387,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -424,14 +408,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -459,6 +435,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -466,13 +475,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -486,8 +492,82 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "BUY_FINANCE_WINS_36M",
+                  "vin": "5YJ3E1EA5PF512345",
+                  "state_code": "CA",
+                  "powertrain": "gas",
+                  "summary": "Illustrative sanitized R46 (Auto Lease vs Buy TCO) sample report. Call /v1/recipes/auto-fleet-lease-vs-buy-tco for live data.",
+                  "pricing_and_energy": {
+                    "estimated_vehicle_price_usd": 49.99,
+                    "carfax_est_monthly_loan_usd": 49.99,
+                    "cars_com_comp_median_usd": 49.99,
+                    "cars_com_comps_sampled": 12,
+                    "state_regular_gas_usd_gal": 49.99,
+                    "state_ev_kwh_usd": 49.99,
+                    "nhtsa_recalls_count": 12
+                  },
+                  "tco_36m_comparison": {
+                    "buy_36m_net_cost_usd": 49.99,
+                    "lease_36m_net_cost_usd": 49.99,
+                    "energy_36m_cost_usd": 49.99,
+                    "buy_minus_lease_delta_usd": 49.99,
+                    "assumed_residual_36m_pct": 24.5
+                  },
+                  "decision_boundaries": {
+                    "breakeven_monthly_lease_usd": 49.99,
+                    "breakeven_36m_residual_pct": 24.5,
+                    "monthly_lease_sensitivity_usd": {
+                      "low": 15,
+                      "high": 15
+                    }
+                  },
+                  "stress_scenarios": [
+                    {
+                      "scenario": "residual_minus_10pp",
+                      "buy_36m_net_cost_usd": 49.99,
+                      "lease_36m_net_cost_usd": 49.99,
+                      "buy_minus_lease_delta_usd": 49.99,
+                      "winner": "BUY"
+                    }
                   ],
-                  "additionalProperties": false
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "CARFAX Financing Estimates",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "CARFAX Vehicle Valuation",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "NHTSA vPIC VIN Decoder & Federal Safety Recalls API",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R46",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R46-sample-001"
+                  }
                 }
               }
             }
@@ -508,7 +588,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

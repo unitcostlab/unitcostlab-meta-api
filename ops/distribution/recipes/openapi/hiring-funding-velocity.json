@@ -3,7 +3,7 @@
   "info": {
     "title": "Hiring Velocity and SEC Form D Funding Signals | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when qualifying B2B leads by hiring velocity, job openings or recent US funding disclosures. Supply the company domain. Matches LinkedIn to the employer, compares two 30-day ATS posting windows and checks SEC Form D sales. $0.20/call ($0 on errors). Open jobs cannot prove hires. Form D cannot prove a closed round.",
+    "description": "Use when qualifying B2B leads before outreach by hiring velocity, new job openings month over month, or recent US funding. Supply the company domain. Matches LinkedIn to the employer, compares two 30-day ATS posting windows and checks SEC Form D sales. $0.20/call ($0 on errors). Open jobs cannot prove hires. Form D cannot prove a closed round.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,22 +30,23 @@
       "post": {
         "operationId": "hiring_funding_velocity",
         "summary": "Hiring Velocity and SEC Form D Funding Signals",
-        "description": "Use when qualifying B2B leads by hiring velocity, job openings or recent US funding disclosures. Supply the company domain. Matches LinkedIn to the employer, compares two 30-day ATS posting windows and checks SEC Form D sales. $0.20/call ($0 on errors). Open jobs cannot prove hires. Form D cannot prove a closed round.",
+        "description": "Use when qualifying B2B leads before outreach by hiring velocity, new job openings month over month, or recent US funding. Supply the company domain. Matches LinkedIn to the employer, compares two 30-day ATS posting windows and checks SEC Form D sales. $0.20/call ($0 on errors). Open jobs cannot prove hires. Form D cannot prove a closed round.",
         "tags": [
           "hiring",
           "funding",
           "linkedin",
           "ats",
           "form-d",
-          "monid-recipe"
+          "live-recipe"
         ],
         "x-unitcostlab-recipe-id": "R12",
         "x-unitcostlab-credits": 20,
         "x-unitcostlab-price-usd": 0.2,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.005,
-        "x-unitcostlab-monid-ingredients": [
-          "linkedin_company",
-          "linkedin_jobs"
+        "x-unitcostlab-data-sources": [
+          "LinkedIn Company Profiles",
+          "LinkedIn Job Postings",
+          "Employer-linked Greenhouse, Lever, Ashby or SmartRecruiters",
+          "SEC EDGAR Form D index and filing XML"
         ],
         "security": [
           {
@@ -85,7 +86,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -107,130 +108,107 @@
                       "type": "string"
                     },
                     "employee_count": {
-                      "anyOf": [
-                        {
-                          "type": "integer"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "type": [
+                        "integer",
+                        "null"
                       ]
                     },
                     "linkedin_job_sample": {
-                      "anyOf": [
-                        {
-                          "type": "integer"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "type": [
+                        "integer",
+                        "null"
                       ]
                     },
                     "official_board": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "provider": {
-                              "type": "string"
-                            },
-                            "token": {
-                              "type": "string"
-                            },
-                            "open_postings": {
-                              "type": "integer"
-                            },
-                            "complete": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": [
-                            "provider",
-                            "token",
-                            "open_postings",
-                            "complete"
-                          ],
-                          "additionalProperties": false
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "provider": {
+                          "type": "string"
                         },
-                        {
-                          "type": "null"
+                        "token": {
+                          "type": "string"
+                        },
+                        "open_postings": {
+                          "type": "integer"
+                        },
+                        "complete": {
+                          "type": "boolean"
                         }
+                      },
+                      "required": [
+                        "provider",
+                        "token",
+                        "open_postings",
+                        "complete"
                       ]
                     },
                     "posting_velocity": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "recent_30d": {
-                              "type": "integer"
-                            },
-                            "prior_30d": {
-                              "type": "integer"
-                            },
-                            "change_pct": {
-                              "type": "number"
-                            }
-                          },
-                          "required": [
-                            "recent_30d",
-                            "prior_30d",
-                            "change_pct"
-                          ],
-                          "additionalProperties": false
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "recent_30d": {
+                          "type": "integer"
                         },
-                        {
-                          "type": "null"
+                        "prior_30d": {
+                          "type": "integer"
+                        },
+                        "change_pct": {
+                          "type": "number"
                         }
+                      },
+                      "required": [
+                        "recent_30d",
+                        "prior_30d",
+                        "change_pct"
                       ]
                     },
                     "form_d": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "issuer": {
-                              "type": "string"
-                            },
-                            "cik": {
-                              "type": "string"
-                            },
-                            "accession": {
-                              "type": "string"
-                            },
-                            "filed_on": {
-                              "type": "string"
-                            },
-                            "first_sale_on": {
-                              "type": [
-                                "string",
-                                "null"
-                              ]
-                            },
-                            "amount_sold_usd": {
-                              "type": [
-                                "number",
-                                "null"
-                              ]
-                            },
-                            "source_url": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "issuer",
-                            "cik",
-                            "accession",
-                            "filed_on",
-                            "first_sale_on",
-                            "amount_sold_usd",
-                            "source_url"
-                          ],
-                          "additionalProperties": false
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "issuer": {
+                          "type": "string"
                         },
-                        {
-                          "type": "null"
+                        "cik": {
+                          "type": "string"
+                        },
+                        "accession": {
+                          "type": "string"
+                        },
+                        "filed_on": {
+                          "type": "string"
+                        },
+                        "first_sale_on": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "amount_sold_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "source_url": {
+                          "type": "string"
                         }
+                      },
+                      "required": [
+                        "issuer",
+                        "cik",
+                        "accession",
+                        "filed_on",
+                        "first_sale_on",
+                        "amount_sold_usd",
+                        "source_url"
                       ]
                     },
                     "data_freshness": {
@@ -254,7 +232,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -269,13 +247,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -285,10 +257,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 6
                     },
@@ -308,14 +278,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -343,6 +305,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -350,13 +345,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -372,8 +364,70 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "ACCELERATING",
+                  "domain": "cloudflare.com",
+                  "company": "sample_company",
+                  "employee_count": 12,
+                  "linkedin_job_sample": 12,
+                  "official_board": {
+                    "provider": "sample_provider",
+                    "token": "sample_token",
+                    "open_postings": 12,
+                    "complete": false
+                  },
+                  "posting_velocity": {
+                    "recent_30d": 12,
+                    "prior_30d": 12,
+                    "change_pct": 24.5
+                  },
+                  "form_d": {
+                    "issuer": "sample_issuer",
+                    "cik": "sample_cik",
+                    "accession": "sample_accession",
+                    "filed_on": "sample_filed_on",
+                    "first_sale_on": "sample_first_sale_on",
+                    "amount_sold_usd": 49.99,
+                    "source_url": "https://example.com/public-evidence"
+                  },
+                  "data_freshness": "sample_data_freshness",
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "sources": [
+                    {
+                      "source": "LinkedIn Company Profiles",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "LinkedIn Job Postings",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Employer-linked Greenhouse, Lever, Ashby or SmartRecruiters",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R12",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R12-sample-001"
+                  }
                 }
               }
             }
@@ -394,7 +448,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

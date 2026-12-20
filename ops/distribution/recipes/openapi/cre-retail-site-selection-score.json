@@ -42,15 +42,15 @@
         "x-unitcostlab-recipe-id": "R21",
         "x-unitcostlab-credits": 85,
         "x-unitcostlab-price-usd": 0.85,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.18,
-        "x-unitcostlab-monid-ingredients": [
-          "crexi_search",
-          "census_query",
-          "zillow_neighborhood",
-          "crexi_property_detail",
-          "google_maps_reviews",
-          "iqair_city",
-          "homes_for_rent"
+        "x-unitcostlab-data-sources": [
+          "Crexi Commercial Real Estate Comps",
+          "U.S. Census Bureau ACS Demographics",
+          "Zillow Neighborhood Housing Data",
+          "Crexi Commercial Property Details",
+          "Google Maps Business Reviews",
+          "IQAir City Air Quality Index",
+          "Homes.com Rental Listings",
+          "Deterministic retail rent-to-revenue (10% occupancy rule) breakeven engine"
         ],
         "security": [
           {
@@ -137,7 +137,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -212,8 +212,7 @@
                         "subject_price_usd",
                         "subject_rent_per_sqft_yr",
                         "opportunity_zone_listings"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "demographics_and_area": {
                       "type": "object",
@@ -225,13 +224,9 @@
                           ]
                         },
                         "population_estimate": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "zillow_typical_home_value_usd": {
@@ -253,13 +248,9 @@
                           ]
                         },
                         "aqi_us": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         }
                       },
@@ -270,8 +261,7 @@
                         "zillow_typical_rent_usd",
                         "home_value_yoy_pct",
                         "aqi_us"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "underwriting": {
                       "type": "object",
@@ -303,8 +293,7 @@
                         "estimated_breakeven_monthly_revenue_usd",
                         "local_competitor_reviews_sampled",
                         "local_avg_rating"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "decision_boundaries": {
                       "type": "object",
@@ -316,13 +305,9 @@
                           ]
                         },
                         "min_daily_customers_breakeven": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "max_rent_per_sqft_yr": {
@@ -333,8 +318,7 @@
                         "max_affordable_monthly_rent_usd",
                         "min_daily_customers_breakeven",
                         "max_rent_per_sqft_yr"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "stress_scenarios": {
                       "type": "array",
@@ -369,8 +353,7 @@
                           "occupancy_cost_pct",
                           "monthly_sales_needed_usd",
                           "verdict"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "maxItems": 3
                     },
@@ -399,7 +382,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -414,13 +397,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -430,10 +407,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -453,14 +428,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -488,6 +455,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -495,13 +495,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -516,8 +513,87 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "STRONG_SITE",
+                  "location": "sample_location",
+                  "site_score_0_to_100": 72,
+                  "summary": "Illustrative sanitized R21 (CRE Retail Site Selection) sample report. Call /v1/recipes/cre-retail-site-selection-score for live data.",
+                  "commercial_comps": {
+                    "crexi_listings_sampled": 12,
+                    "median_asking_price_usd": 49.99,
+                    "median_rent_per_sqft_yr": 15,
+                    "median_sqft": 15,
+                    "subject_price_usd": 49.99,
+                    "subject_rent_per_sqft_yr": 15,
+                    "opportunity_zone_listings": 12
+                  },
+                  "demographics_and_area": {
+                    "median_household_income_usd": 49.99,
+                    "population_estimate": 12,
+                    "zillow_typical_home_value_usd": 49.99,
+                    "zillow_typical_rent_usd": 49.99,
+                    "home_value_yoy_pct": 24.5,
+                    "aqi_us": 12
+                  },
+                  "underwriting": {
+                    "rent_to_median_income_ratio": 15,
+                    "estimated_breakeven_monthly_revenue_usd": 49.99,
+                    "local_competitor_reviews_sampled": 12,
+                    "local_avg_rating": 4.4
+                  },
+                  "decision_boundaries": {
+                    "max_affordable_monthly_rent_usd": 49.99,
+                    "min_daily_customers_breakeven": 12,
+                    "max_rent_per_sqft_yr": 15
+                  },
+                  "stress_scenarios": [
+                    {
+                      "scenario": "traffic_minus_20pct",
+                      "occupancy_cost_pct": 24.5,
+                      "monthly_sales_needed_usd": 49.99,
+                      "verdict": "PASS"
+                    }
                   ],
-                  "additionalProperties": false
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Crexi Commercial Real Estate Comps",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "U.S. Census Bureau ACS Demographics",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Deterministic retail rent-to-revenue (10% occupancy rule) breakeven engine",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R21",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R21-sample-001"
+                  }
                 }
               }
             }
@@ -538,7 +614,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

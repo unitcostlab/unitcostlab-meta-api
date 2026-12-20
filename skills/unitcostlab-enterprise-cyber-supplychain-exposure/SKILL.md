@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-enterprise-cyber-supplychain-exposure
-description: "Enterprise External Tech-Stack CVE & Supply-Chain Exposure Audit — Use when auditing third-party vendor external tech stacks, TLS certificate expiry, DNS SPF/DMARC and OSV.dev CVEs. Requires enterprise domain (optional up to 3 npm_packages). Fuses DataForSEO tech stack, Strale SSL/DNS checks and OSV.dev advisories into a 0-100 exposure score. $0.55/call ($0 on errors). Not for active penetration testing, port scanning, or private-repo SBOM audits."
+description: "Enterprise External Tech-Stack CVE & Supply-Chain Exposure Audit — Use when auditing third-party vendor external tech stacks, TLS certificate expiry, DNS SPF/DMARC and OSV.dev CVEs. Requires enterprise domain (optional up to 3 npm_packages). Fuses live tech-stack detection, TLS/DNS security checks and OSV.dev advisories into a 0-100 exposure score. $0.55/call ($0 on errors). Not for active penetration testing, port scanning, or private-repo SBOM audits."
 homepage: https://api.unitcostlab.com/recipes/enterprise-cyber-supplychain-exposure
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: devops-software
+  category: tech-talent-ip
   pricing_usd: "0.55"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/enterprise-cyber-supplychain-exposure
   openapi_url: https://api.unitcostlab.com/openapi/recipes/enterprise-cyber-supplychain-exposure.json
@@ -13,12 +13,12 @@ metadata:
 
 # Enterprise External Tech-Stack CVE & Supply-Chain Exposure Audit
 
-Use when auditing third-party vendor external tech stacks, TLS certificate expiry, DNS SPF/DMARC and OSV.dev CVEs. Requires enterprise domain (optional up to 3 npm_packages). Fuses DataForSEO tech stack, Strale SSL/DNS checks and OSV.dev advisories into a 0-100 exposure score. $0.55/call ($0 on errors). Not for active penetration testing, port scanning, or private-repo SBOM audits.
+Use when auditing third-party vendor external tech stacks, TLS certificate expiry, DNS SPF/DMARC and OSV.dev CVEs. Requires enterprise domain (optional up to 3 npm_packages). Fuses live tech-stack detection, TLS/DNS security checks and OSV.dev advisories into a 0-100 exposure score. $0.55/call ($0 on errors). Not for active penetration testing, port scanning, or private-repo SBOM audits.
 
 - **Audience**: CISOs, TPRM vendor-security analysts, and cyber insurance underwriters
 - **Domain**: Third-Party Cyber Risk & Vendor Security
 - **Pricing**: 55 credits (`$0.55` per successful HTTP 200 delivery; strictly `$0` on 400/401/402/409/429/503)
-- **Latency Target**: 5–18s live DataForSEO Tech × Strale SSL/DNS × OSV.dev
+- **Latency Target**: 5–18s live Tech Stack × TLS/DNS Security × OSV.dev
 - **Live Tool Page**: https://api.unitcostlab.com/recipes/enterprise-cyber-supplychain-exposure
 - **OpenAPI 3.1**: https://api.unitcostlab.com/openapi/recipes/enterprise-cyber-supplychain-exposure.json
 
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-enterprise-cyber-supplychain-exposure": {
       "url": "https://api.unitcostlab.com/mcp/recipes/enterprise-cyber-supplychain-exposure",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,9 +52,10 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/enterprise-cyber-supplychain-exposure" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
-  -d '{"domain":"cloudflare.com","npm_packages":["react"]}'
+  -d '{"domain":"cloudflare.com","npm_packages":["react@18.3.1"]}'
 ```
 
 ### Example Input JSON
@@ -62,7 +64,7 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/enterprise-cyber-supply
 {
   "domain": "cloudflare.com",
   "npm_packages": [
-    "react"
+    "react@18.3.1"
   ]
 }
 ```

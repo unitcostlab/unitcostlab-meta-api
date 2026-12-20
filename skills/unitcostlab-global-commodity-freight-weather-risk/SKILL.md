@@ -5,7 +5,7 @@ homepage: https://api.unitcostlab.com/recipes/global-commodity-freight-weather-r
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: trade-sourcing
+  category: realestate-local
   pricing_usd: "0.50"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/global-commodity-freight-weather-risk
   openapi_url: https://api.unitcostlab.com/openapi/recipes/global-commodity-freight-weather-risk.json
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-global-commodity-freight-weather-risk": {
       "url": "https://api.unitcostlab.com/mcp/recipes/global-commodity-freight-weather-risk",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/global-commodity-freight-weather-risk" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"hub_city":"Savannah","us_state_code":"GA","hs_code":"8504.40","commodity_keyword":"Savannah port freight delay"}'

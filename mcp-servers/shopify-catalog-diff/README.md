@@ -36,7 +36,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `store_domain` — For a store you may check. Without a current capture, fetch one public /products.json page, or one authorized product page for a single-line order. An Admin-only margin check stays offline.
 - `baseline_products` — Prior Shopify products array (or Storefront API data.products / compact snapshot) used as the diff baseline.
 - `baseline_context` — Copy current_context together with the previous compact_current_snapshot.
-- `current_products` — Structured object input for current products.
+- `current_products` — Current Shopify products array (or Storefront API data.products) to compare against baseline_products.
 - `current_context` — Caller-declared scope. For live reads, capture time and coverage are determined by the service.
 - `limit` — Live product limit, a single bounded page.
 - `price_change_threshold_pct` — Minimum percentage price delta required before reporting a variant price change (default 0).

@@ -15,7 +15,7 @@
       "post": {
         "operationId": "audit_oss_package_health",
         "summary": "npm & PyPI Package Security (OSV), License & Health Gate",
-        "description": "Use before installing 1–10 direct npm or PyPI packages to screen OSV CVEs, SPDX copyleft licenses, deprecation/slopsquatting, and OpenSSF Scorecard via deps.dev. Supply packages array (ecosystem npm/pypi, name, exact version or candidate upgrades). Returns next_action, CVE/license blocks, and nearest approved stable upgrade. $0.04/call ($0 on errors). Direct packages only; excludes transitive dependency trees. For public website crawler checks use ai_site_readiness_audit.",
+        "description": "Use before installing 1–10 direct npm or PyPI packages to screen OSV CVEs, SPDX copyleft licenses, deprecation/slopsquatting, and OpenSSF Scorecard via deps.dev. Supply packages array (ecosystem npm/pypi, name, exact version or candidate upgrades). Returns next_action, CVE/license blocks, and nearest approved stable upgrade. $0.04/call ($0 on errors). Direct packages only; excludes transitive dependency trees. For site crawlers use ai_site_readiness_audit.",
         "tags": [
           "oss-security",
           "osv-vulnerabilities",
@@ -1934,7 +1934,7 @@
       "post": {
         "operationId": "academic_citation_integrity",
         "summary": "Academic DOI Retraction & Study Lineage Audit",
-        "description": "Use before journal submission or press handoff to audit academic DOIs or JATS proofs against Crossref/OpenAlex/Europe PMC for retractions, errata, and preprint/trial overlap. Send works with up to 10 DOIs and live=true, or a JATS proof with registry evidence. Returns press_gate holds and per-DOI retraction/lineage alerts to prevent citing retracted papers. $0.05/call ($0 on errors). Live lookup accepts up to 10 DOIs; citation audit only, not peer review. For web/RAG URL link rot and quote drift use check_citation_freshness.",
+        "description": "Use before journal or press handoff to audit academic DOIs/JATS proofs via Crossref/OpenAlex/Europe PMC for retractions, errata, and trials. Send works with up to 10 DOIs and live=true, or a JATS proof with registry evidence. Returns press_gate holds and per-DOI retraction/lineage alerts to prevent citing retracted papers. $0.05/call ($0 on errors). Live lookup accepts up to 10 DOIs; citation audit only, not peer review. For web link rot use check_citation_freshness.",
         "tags": [
           "doi",
           "retraction",
@@ -3078,7 +3078,7 @@
       "post": {
         "operationId": "app_market_review_triage",
         "summary": "App release review triage by region and platform",
-        "description": "Use when comparing recent iPhone App Store reviews across storefronts by country and iOS version, or triaging Google Play complaints. Send app_id with live_ios_reviews country codes, stores or rollout data. Groups low ratings and customer complaints by market and app version, with counts and rates. $0.05/call ($0 on errors). One recent page per market. Rollout decisions require telemetry. For npm or PyPI release checks use audit_oss_package_health.",
+        "description": "Use when comparing recent iPhone App Store reviews across storefronts by country and iOS version, or triaging Google Play complaints. Send app_id with live_ios_reviews country codes, stores or rollout data. Groups low ratings and customer complaints by market and app version, with counts and rates. $0.05/call ($0 on errors). One recent page per market. Rollout decisions require telemetry. For npm/PyPI use audit_oss_package_health.",
         "tags": [
           "app-store",
           "android",
@@ -3125,13 +3125,13 @@
               "condition": "apple_feed"
             },
             {
-              "source": "App Store reviews via Monid",
+              "source": "Apple App Store live reviews",
               "fields_sent": [
                 "app_id",
                 "live_ios_reviews[]"
               ],
               "requires": "live_ios_reviews",
-              "condition": "monid_feed"
+              "condition": "live_feed"
             }
           ]
         },
@@ -3776,9 +3776,9 @@
                     "type": "string",
                     "enum": [
                       "apple",
-                      "monid"
+                      "live"
                     ],
-                    "description": "For live_ios_reviews only. Apple RSS by default. Explicit monid uses the configured connector for reviews and Apple Lookup for versions. No silent fallback."
+                    "description": "For live_ios_reviews only. Apple RSS by default. Explicit live uses the configured market review feed and Apple Lookup for versions. No silent fallback."
                   },
                   "live_ios_reviews": {
                     "type": "array",
@@ -4752,7 +4752,7 @@
                         "source": {
                           "enum": [
                             "APPLE_LOOKUP_RSS",
-                            "APPLE_LOOKUP_MONID"
+                            "APPLE_LOOKUP_LIVE"
                           ]
                         },
                         "checked_at": {
@@ -5114,7 +5114,7 @@
       "post": {
         "operationId": "ai_site_readiness_audit",
         "summary": "AI crawler and structured data readiness",
-        "description": "Use when diagnosing why ChatGPT, Claude, or Perplexity cannot crawl a site by auditing HTTPS redirects, robots.txt (GPTBot/ClaudeBot), llms.txt, canonicals, sitemaps, and JSON-LD. Supply domain (plus live=true for public probes or an offline snapshot object). Returns prioritized crawler blockers, header/canonical conflicts, and structured-data fixes. $0.05/call ($0 on errors). Crawlability audit only; no indexing or ranking guarantee. For individual broken references use check_citation_freshness.",
+        "description": "Use when diagnosing why ChatGPT, Claude, or Perplexity cannot crawl a site via HTTPS redirects, robots.txt, llms.txt, canonicals, sitemaps, and JSON-LD. Supply domain (plus live=true for public probes or an offline snapshot object). Returns prioritized crawler blockers, header/canonical conflicts, and structured-data fixes. $0.05/call ($0 on errors). Crawlability audit only; no indexing or ranking guarantee. For link rot use check_citation_freshness.",
         "tags": [
           "robots",
           "llms.txt",

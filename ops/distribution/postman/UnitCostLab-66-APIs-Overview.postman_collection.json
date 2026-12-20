@@ -1,0 +1,2063 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-all-66-overview-v1",
+    "name": "UnitCostLab Meta-API Studio — All 66 APIs Overview",
+    "description": "Complete catalog of all 66 deterministic & verification APIs at https://api.unitcostlab.com. Each API also has its own standalone collection under ops/distribution/postman/collections/.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "R01 Amazon ASIN Live Profit, FBA Cliff, Tariff & Compliance Audit ($0.20)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"asin\": \"B0F3PQHWTZ\",\n  \"amazon_domain\": \"amazon.com\",\n  \"origin_country\": \"CN\",\n  \"quantity\": 500,\n  \"target_margin_pct\": 25,\n  \"include_reviews\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/amazon-asin-profit-compliance",
+        "description": "Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin or product URL (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Returns BuyBox offers, 2026 FBA cliff, US tariff stack, compliance risks and stress-tested max FOB ceiling. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage."
+      }
+    },
+    {
+      "name": "R02 Company & Supplier Live Multi-Source Due Diligence Dossier ($0.25)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"cloudflare.com\",\n  \"company_name\": \"Cloudflare\",\n  \"country\": \"US\",\n  \"include_trade_signals\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/company-live-due-diligence",
+        "description": "Use when vetting a B2B supplier, vendor or counterparty for KYB before wiring a deposit: LinkedIn headcount/hiring, web traffic, domain age, DNS SPF/DMARC, customs and OFAC/UFLPA sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses LinkedIn, Similarweb, Tendata customs, RDAP & OFAC/UFLPA into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Not wire approval; $0 HTTP 503 if feeds fail."
+      }
+    },
+    {
+      "name": "R03 Competitor Live Ad Library & Landing-Page Offer Drift Audit ($0.20)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"brand_or_domain\": \"ridge.com\",\n  \"country\": \"US\",\n  \"platforms\": [\n    \"meta\",\n    \"google\"\n  ],\n  \"verify_landing_pages\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/competitor-ad-and-landing-intel",
+        "description": "Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking long-running creatives, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Returns the current ad inventory, creative age, common hooks and verified landing-page mismatches. $0.20/call ($0 on errors). One snapshot cannot prove spend growth. HTTP 503 costs $0."
+      }
+    },
+    {
+      "name": "R04 Live Google SERP, AI Overview & ChatGPT GEO Visibility ($0.25)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"brand_domain\": \"linear.app\",\n  \"queries\": [\n    \"best issue tracker for software teams\",\n    \"jira alternatives for startups\"\n  ],\n  \"brand_aliases\": [\n    \"Linear\"\n  ],\n  \"country\": \"US\",\n  \"check_site_crawler_access\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/geo-ai-search-visibility",
+        "description": "Use when measuring brand citations in Google AI Overview and ChatGPT Search vs organic SERP, rival cited domains, and robots.txt AI crawler blocks. Supply brand_domain and 1–3 queries (optional brand_aliases, country, check_site_crawler_access). Separates search hits, mentions and citations across Google and ChatGPT, with a 0–100 GEO score. $0.25/call ($0 on errors). Incomplete required probes return HTTP 503 with no charge."
+      }
+    },
+    {
+      "name": "R05 Collectible Live eBay Accepted-Offer Comps & Max Safe Bid ($0.15)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"item_query\": \"1999 Pokemon Base Set Charizard Holo\",\n  \"grade\": \"PSA 8\",\n  \"asking_price_usd\": 540,\n  \"platform_fee_pct\": 13.25,\n  \"shipping_usd\": 12,\n  \"safety_margin_pct\": 15\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/collectible-live-market-bid",
+        "description": "Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Bids require matching sales and current listings."
+      }
+    },
+    {
+      "name": "R06 Mobile App Release, Crash & Review Triage ($0.15)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"app_id\": \"570060128\",\n  \"country\": \"us\",\n  \"google_play_id\": \"com.duolingo\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/app-release-review-triage",
+        "description": "Use when App Store ratings drop after an iOS update or users report crashes and billing issues. Supply numeric Apple app_id or app_name, and optionally google_play_id for Android. Checks Apple Lookup and recent reviews for version rating changes and low-star complaint counts by store. $0.15/call ($0 on errors). Review samples only. No crash telemetry or causal diagnosis."
+      }
+    },
+    {
+      "name": "R07 SaaS Renewal Leverage and Churn Risk Signals ($0.25)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"slack.com\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/saas-renewal-churn-intel",
+        "description": "Use before a SaaS subscription renewal to assess churn risk, customer sentiment, public pricing and negotiation leverage. Supply the vendor domain. Checks G2 sentiment, Similarweb traffic, LinkedIn hiring, Reddit and vendor status for renewal talking points. $0.25/call ($0 on errors). No measured churn rate, guaranteed savings or security clearance."
+      }
+    },
+    {
+      "name": "R08 SEC Insider Trading, Filings & Sentiment Audit ($0.25)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ticker\": \"AAPL\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/sec-insider-filings-audit",
+        "description": "Use when checking US executives or directors Form 4 buying and selling against SEC EDGAR 8-K, 10-Q and 10-K filings. Supply one ticker or SEC CIK. Returns 90-day net buying/selling USD, insider clusters, EDGAR filing links and Reddit sentiment divergence. $0.25/call ($0 on errors). No investment advice, RSU coverage or 10b5-1 classification."
+      }
+    },
+    {
+      "name": "R09 US Retail Channel Arbitrage & Sourcing Benchmark ($0.20)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"upc_or_model\": \"fx-991CW\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/retail-channel-arbitrage",
+        "description": "Use when comparing US store retail arbitrage and resell headroom across Amazon, Walmart and Google Shopping. Supply one UPC/GTIN, exact model number, or Amazon product URL. Returns matched USD unit asks, price spread, landed budget and conditional USITC FOB ceiling vs 1688. $0.20/call ($0 on errors). No guaranteed profit. Requires Amazon plus one independent retailer."
+      }
+    },
+    {
+      "name": "R10 Local Storefront Reputation, Hours & Review Inflection ($0.15)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"place_id\": \"ChIJaXQRs6lZwokRY6EFpJnhNNE\",\n  \"business_name\": \"Empire State Building\",\n  \"official_url\": \"https://www.esbnyc.com/visit\",\n  \"target_date\": \"2027-01-01\",\n  \"country_code\": \"US\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/local-storefront-reputation",
+        "description": "Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id (or store_name + city) and optionally yelp_place_id or official_url + business_name + target_date. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting."
+      }
+    },
+    {
+      "name": "R11 Patent Prior Art, Claims & Academic Overlap ($0.20)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"wireless charging\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/patent-prior-art-landscape",
+        "description": "Use when scouting patent prior art, invention claims or competing assignees before filing. Supply invention keywords or a publication number, optionally a patent office. Returns Google Patents leads, priority dates, CPC clusters, claim term hits and related papers by DOI. $0.20/call ($0 on errors). Screening only. No patentability, novelty or freedom-to-operate opinion."
+      }
+    },
+    {
+      "name": "R12 Hiring Velocity and SEC Form D Funding Signals ($0.20)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"cloudflare.com\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/hiring-funding-velocity",
+        "description": "Use when qualifying B2B leads before outreach by hiring velocity, new job openings month over month, or recent US funding. Supply the company domain. Matches LinkedIn to the employer, compares two 30-day ATS posting windows and checks SEC Form D sales. $0.20/call ($0 on errors). Open jobs cannot prove hires. Form D cannot prove a closed round."
+      }
+    },
+    {
+      "name": "R13 US Property STR vs LTR Cash-Flow Underwriting ($0.75)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"zpid\": \"29505949\",\n  \"location\": \"Austin, TX\",\n  \"down_payment_pct\": 20,\n  \"bedrooms\": 3\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/us-str-vs-ltr-property-underwrite",
+        "description": "Use when underwriting a US property purchase for Airbnb short-term rental versus long-term lease cash flow. Requires Zillow zpid (or Zillow listing URL) and location (city/state or ZIP). Fuses Zillow price, Zestimate, rent index, mortgage rates, Airbnb comps and Booking hotels into PITI, cash-on-cash yield and break-even occupancy. $0.75/call ($0 on errors). Not for non-US properties, HOA bylaws legal review, or generic mortgage theory."
+      }
+    },
+    {
+      "name": "R14 US Equity Wall Street vs Alt-Data Divergence Radar ($0.99)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ticker\": \"DUOL\",\n  \"company_domain\": \"duolingo.com\",\n  \"company_name\": \"Duolingo\",\n  \"exchange\": \"NASDAQ\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/us-equity-altdata-divergence",
+        "description": "Use before earnings or equity trades to measure divergence between Wall Street ratings and live insider, traffic, hiring and social alt-data. Requires US stock ticker (plus optional domain, company_name and exchange). Fuses StockAnalysis, Nasdaq, MarketBeat, Finviz, SEC Form 4, Similarweb, LinkedIn and Reddit/X into a divergence score. $0.99/call ($0 on errors). Not investment advice or real-time tick quotes; built for Wall Street consensus vs multi-source alt-data."
+      }
+    },
+    {
+      "name": "R15 Prediction Market Cross-Venue Arbitrage & Rule Risk Audit ($0.50)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category\": \"economics\",\n  \"query\": \"Fed interest rate cut\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/prediction-market-alpha-audit",
+        "description": "Use before Polymarket or Kalshi trades to check cross-venue spread, smart-wallet flow and UMA rule traps. Requires market_slug, polymarket_condition_id, kalshi_market_ticker, category, or query. Fuses Surf pair spreads, smart money wallets, UMA oracle disputes, Gamma rule text and X chatter into an edge and risk verdict. $0.50/call ($0 on errors). Not for crypto spot token prices, sports betting lines, or trade execution."
+      }
+    },
+    {
+      "name": "R16 China Viral Trend to Global Retail Arbitrage Radar ($0.50)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cn_keyword\": \"磁吸手机支架\",\n  \"en_keyword\": \"magnetic phone stand desk\",\n  \"fx_cny_per_usd\": 7.2,\n  \"amazon_domain\": \"amazon.com\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/cn-to-global-product-arbitrage",
+        "description": "Use when scouting viral China products (小红书/抖音/1688跨境选品) for overseas supply gaps and retail-to-factory multiples. Requires cn_keyword (Chinese term) and en_keyword (English term). Fuses Xiaohongshu, Douyin, 1688 factory quotes and Amazon/Walmart overseas medians into a price multiple. $0.50/call ($0 on errors). Not for single-listing landed-cost audits or domestic spread checks."
+      }
+    },
+    {
+      "name": "R17 Creator Sponsorship Fraud, Cross-Platform Reach & Fair-CPM Audit ($0.40)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"handle\": \"mkbhd\",\n  \"quoted_fee_usd\": 8500,\n  \"country\": \"US\",\n  \"benchmark_cpm_usd\": 22\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/creator-sponsorship-roi-audit",
+        "description": "Use when vetting a TikTok creator before a paid brand sponsorship or affiliate deal for real views, engagement fraud and fair CPM. Requires creator handle (optional quoted_fee_usd, country, benchmark_cpm_usd). Fuses TikTok profile stats, video view dispersion, cross-platform reach and TikTok Shop sales into a fair-rate band and fraud flags. $0.40/call ($0 on errors). Not for paid ad libraries or B2B company due diligence."
+      }
+    },
+    {
+      "name": "R18 B2B Enterprise Account Attack Brief (Tech Stack × Funding × Hiring × G2) ($0.60)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"cloudflare.com\",\n  \"company_name\": \"Cloudflare\",\n  \"product_pitch_category\": \"observability\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/b2b-account-attack-brief",
+        "description": "Use before outbound enterprise sales or ABM pitches to map a target company tech stack, funding runway, hiring focus and buyer pain. Requires company domain (optional company_name and product_pitch_category). Fuses domain tech-stack detection, Fundable funding, LinkedIn headcount/jobs, G2 reviews and Ahrefs DR into a targeted attack brief. $0.60/call ($0 on errors). Not for KYB supplier sanctions screening or personal lead emails."
+      }
+    },
+    {
+      "name": "R19 Domain Acquisition, SEO Penalty & PBN Risk Audit ($0.50)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"cloudflare.com\",\n  \"asking_price_usd\": 15000,\n  \"include_anchors\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/domain-acquisition-risk-audit",
+        "description": "Use before buying an expired, auction or brand domain to detect SEO penalties, PBN link decay, spam anchors and Wayback history gaps. Requires target domain (optional asking_price_usd and include_anchors). Fuses Ahrefs DR, live-vs-all-time backlinks, top-5 anchors, Google indexation, Similarweb traffic and Wayback history into a risk verdict. $0.50/call ($0 on errors). Not for brand AI search citation audits or company KYB checks."
+      }
+    },
+    {
+      "name": "R20 Used Car True Value, Dealer Markup & NHTSA Recall Audit ($0.40)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vin\": \"5YJ3E1EA5PF512345\",\n  \"asking_price_usd\": 29900,\n  \"zip\": \"94107\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/used-car-true-value-recall-audit",
+        "description": "Use before buying or negotiating a used US vehicle by VIN to verify CARFAX fair value, accident history, Edmunds comps and open NHTSA recalls. Requires a 17-character vin (optional asking_price_usd and 5-digit zip). Fuses CARFAX valuation/history, Edmunds market comps and NHTSA federal recalls into dealer markup %, hazard flags and a target offer. $0.40/call ($0 on errors). Not for auto insurance quotes, financing approval, or non-US vehicle registrations."
+      }
+    },
+    {
+      "name": "R21 Commercial Retail Site Selection & Demographic Underwriting ($0.85)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"city_state\": \"Austin, TX\",\n  \"state_code\": \"TX\",\n  \"retail_category\": \"specialty coffee\",\n  \"annual_rent_usd\": 96000,\n  \"sqft\": 1800\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/cre-retail-site-selection-score",
+        "description": "Use before signing a US commercial retail lease or buying a storefront to score Crexi comps and demographics. Requires city_state and state_code (optional annual_rent_usd, sqft). Fuses Crexi listings, Census income, Zillow wealth and IQAir into a 0-100 site score and breakeven target. $0.85/call ($0 on errors). Not for residential flips, zoning law, or non-US leases."
+      }
+    },
+    {
+      "name": "R22 Tech Employer Offer Truth, H-1B LCA & Employee Morale Audit ($0.45)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"company_slug\": \"databricks\",\n  \"company_name\": \"Databricks\",\n  \"job_family_slug\": \"software-engineer\",\n  \"offer_total_comp_usd\": 265000,\n  \"offer_base_usd\": 185000\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/employer-offer-truth-audit",
+        "description": "Use before accepting or negotiating a tech job offer to audit Levels.fyi comp bands, H-1B wages and morale. Requires company_slug and company_name (optional offer_total_comp_usd, offer_base_usd). Fuses Levels.fyi bands, H-1B LCA wages, Indeed morale and LinkedIn hiring into an offer verdict and counter-offer. $0.45/call ($0 on errors). Not for background checks, payroll tax, or employment law."
+      }
+    },
+    {
+      "name": "R23 Live LLM Cost-Quality-Latency Pareto Router ($0.40)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"workload\": \"coding\",\n  \"max_blended_usd_per_1m\": 5,\n  \"min_tokens_per_sec\": 60,\n  \"monthly_tokens_millions\": 250\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/llm-model-cost-quality-router",
+        "description": "Use when choosing or routing LLM API providers to compute the live cost-quality-latency Pareto frontier. Requires workload (coding, reasoning, general_chat, high_throughput_extraction, agentic_tool_use). Joins Artificial Analysis pricing/TTFT/speed with LMArena Elo for primary/fallback models and monthly spend. $0.40/call ($0 on errors). Not for running LLM completions, prompt tuning, or GPU sizing."
+      }
+    },
+    {
+      "name": "R24 Activist 13D/13F, Congressional Trades & Insider Convergence Radar ($0.75)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ticker\": \"NVDA\",\n  \"chamber\": \"house\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/hedge-fund-activist-13d-radar",
+        "description": "Use when detecting activist 13D stakes, US Congressional STOCK Act trades and Form 4 insider convergence on a US stock ticker. Requires a US stock ticker (optional hedge_fund_cik, chamber, date_range). Fuses SEC 13D activist filings, Congress trades, Form 4 insider flow and MarketBeat ratings into a smart-money convergence verdict. $0.75/call ($0 on errors). Not for investment advice, trade execution, or non-US exchange disclosures."
+      }
+    },
+    {
+      "name": "R25 DeFi Protocol Real Yield vs Token Emission & Mindshare Audit ($0.45)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"protocol\": \"aave\",\n  \"token_symbol\": \"AAVE\",\n  \"x_handle\": \"aave\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/defi-protocol-real-yield-audit",
+        "description": "Use before allocating to a DeFi protocol or governance token to audit real protocol revenue vs FDV unlock dilution and social mindshare. Requires protocol slug/name (optional token_symbol, x_handle, chain). Fuses Surf TVL/revenue/tokenomics, DefiLlama emissions and X mindshare into real-yield %, FDV overhang and a dilution verdict. $0.45/call ($0 on errors). Not for wallet custody, DEX swap routing, or smart-contract bytecode verification."
+      }
+    },
+    {
+      "name": "R26 B2B Agency & Outsourcing Vendor Credibility Audit ($0.50)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clutch_slug\": \"simform\",\n  \"domain\": \"simform.com\",\n  \"quoted_hourly_rate_usd\": 85\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/agency-vendor-credibility-audit",
+        "description": "Use before signing a dev-shop or marketing agency retainer to cross-check Clutch vs Trustpilot and domain age. Requires clutch_slug and domain (optional linkedin_url, quoted_hourly_rate_usd). Fuses Clutch reviews, Trustpilot summary, Ahrefs DR and RDAP age into divergence flags and a vendor verdict. $0.50/call ($0 on errors). Not for SaaS renewals, factory audits, or contract law."
+      }
+    },
+    {
+      "name": "R27 Multi-Model AI Brand Share-of-Voice (ChatGPT × Gemini × Google AI × Bing AI) ($0.60)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"prompt\": \"best cloud data warehouse for enterprise analytics\",\n  \"brand\": \"Snowflake\",\n  \"brand_domain\": \"snowflake.com\",\n  \"competitors\": [\n    \"Databricks\",\n    \"BigQuery\",\n    \"Redshift\"\n  ],\n  \"country\": \"US\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/multi-model-brand-share-of-voice",
+        "description": "Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors. Requires prompt, brand and brand_domain (optional competitors, country). Probes five live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots. $0.60/call ($0 on errors). Not for classic SEO backlinks, paid ads, or site crawl checks."
+      }
+    },
+    {
+      "name": "R28 Early-Stage Startup Breakout & VC Diligence Pack ($0.75)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"supabase.com\",\n  \"company_name\": \"Supabase\",\n  \"yc_slug\": \"supabase\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/startup-breakout-vc-diligence",
+        "description": "Use when screening early-stage startups for VC diligence to fuse breakout growth signals, YC/Wellfound and traffic. Requires domain and company_name (optional yc_slug, wellfound_slug). Joins startup breakout percentiles, YC/Wellfound metadata, Fundable funding and SimilarWeb traffic into a 0-100 score. $0.75/call ($0 on errors). Not for public-equity SEC filings, cap-table audits, or background checks."
+      }
+    },
+    {
+      "name": "R29 Pre-IPO S-1 Narrative vs Live Customer, Traffic & Morale Reality ($0.85)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"company_name\": \"Klarna\",\n  \"domain\": \"klarna.com\",\n  \"ticker\": \"KLAR\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/ipo-s1-market-readiness-brief",
+        "description": "Use before investing in an upcoming IPO or pre-IPO shares to verify IPO calendar and S-1 status vs live demand. Requires company_name and domain (optional ticker, sec_cik, g2_url, app_store_id). Fuses StockAnalysis IPO pricing, SEC S-1 dates, SimilarWeb visits, G2/App Store and Indeed into a readiness verdict. $0.85/call ($0 on errors). Not for post-IPO earnings models, prospectus drafting, or investment advice."
+      }
+    },
+    {
+      "name": "R30 US Neighborhood Real Relocation Cost, Rent Burden & Livability Audit ($0.50)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"city_state\": \"Raleigh, NC\",\n  \"state_code\": \"NC\",\n  \"household_income_usd\": 135000,\n  \"property_type\": \"houses\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/us-neighborhood-relocation-cost-index",
+        "description": "Use before moving to a US city or negotiating relocation to audit Zillow values, Homes.com rents, gas and AQI. Requires city_state and state_code (optional household_income_usd, property_type). Fuses Zillow values, Homes.com rents, Census income, AAA gas and IQAir into rent-burden % and a 0-100 score. $0.50/call ($0 on errors). Not for Airbnb investment underwriting, commercial leases, or non-US moves."
+      }
+    },
+    {
+      "name": "R31 Douyin Live Breakout to TikTok Shop Arbitrage Scanner ($0.55)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cn_keyword\": \"磁吸充电宝\",\n  \"en_keyword\": \"magnetic power bank\",\n  \"target_us_retail_usd\": 34.99,\n  \"target_country\": \"us\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/douyin-live-trend-to-tiktok-shop",
+        "description": "Use when spotting China Douyin live-stream breakouts (抖音直播/1688选品) for TikTok Shop with 1688 FOB and US velocity. Requires cn_keyword and en_keyword (optional target_us_retail_usd, target_country, tiktok_creator_handle). Fuses live Douyin live SKUs, 1688 factory medians, Google Trends slope and creator reach into an arbitrage verdict. $0.55/call ($0 on errors). Not for Amazon ASIN FBA fee calculation or Xiaohongshu seeding audits."
+      }
+    },
+    {
+      "name": "R32 YouTube Category Sponsor Ad Saturation & Audience Conversion Audit ($0.45)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category_query\": \"best standing desk review 2026\",\n  \"brand_name\": \"FlexiSpot\",\n  \"country\": \"US\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/youtube-sponsored-ad-saturation",
+        "description": "Use when evaluating YouTube category sponsor saturation, transcript ad reads and viewer purchase intent before buying sponsorships. Requires category_query (optional brand_name, video_url, country). Fuses live YouTube search, captions and top comments into sponsor-read counts, buyer-intent rate and fatigue verdict. $0.45/call ($0 on errors). Not for TikTok creator CPM audits or Meta/Google display ad libraries."
+      }
+    },
+    {
+      "name": "R33 Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit ($0.50)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"brand_name\": \"Stanley\",\n  \"product_query\": \"Stanley Quencher H2.0 40oz\",\n  \"map_price_usd\": 45,\n  \"cn_wholesale_query\": \"史丹利 保温杯 40oz\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/brand-counterfeit-channel-leak",
+        "description": "Use when auditing a brand SKU for MAP violations, unauthorized sellers, gray-market cuts and 1688 leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings."
+      }
+    },
+    {
+      "name": "R34 TikTok Viral Hashtag & Product Inflection Velocity Tracker ($0.40)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"hashtag\": \"ledfacemask\",\n  \"product_keyword\": \"led face mask\",\n  \"country\": \"US\",\n  \"time_window\": \"30d\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/tiktok-viral-sound-product-velocity",
+        "description": "Use when checking if a TikTok product hashtag is accelerating into search demand or plateauing. Requires hashtag and product_keyword (optional country, time_window, creator_handle, creator_user_id). Fuses TikTok hashtag posts, trending-board rank, Google Trends spillover and creator milestones into a velocity verdict. $0.40/call ($0 on errors). Not for single-creator fake-follower CPM audits or China 1688 factory cost sourcing."
+      }
+    },
+    {
+      "name": "R35 Xiaohongshu Seeding Authenticity & Taobao Price-Band Audit ($0.45)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"keyword\": \"物理防晒霜\",\n  \"tmall_only\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/xiaohongshu-seeding-roi-audit",
+        "description": "Use when auditing Xiaohongshu seeding ROI (小红书种草/淘宝比价), store buyer reviews and Taobao/Tmall price-band leakage. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Returns seeding ratio, store review pain points, Taobao/Tmall price-band leakage and ROI verdict. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling."
+      }
+    },
+    {
+      "name": "R36 Shopify DTC Brand Full X-Ray (Traffic × Ads × Stack × Catalog × Trust) ($0.60)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"allbirds.com\",\n  \"brand_name\": \"Allbirds\",\n  \"country\": \"US\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/shopify-dtc-brand-xray",
+        "description": "Use when running a full competitive X-ray on a Shopify or DTC ecommerce brand across traffic, ads, tech stack, catalog and Trustpilot. Requires domain (optional brand_name, country). Fuses SimilarWeb, Meta/Google/TikTok ads, domain tech-stack detection, Trustpilot and /products.json into a growth & risk X-ray. $0.60/call ($0 on errors). Not for B2B SaaS account attack briefs or Amazon ASIN FBA fee modeling."
+      }
+    },
+    {
+      "name": "R37 SaaS Category Churn & Switching Matrix (G2 × Capterra × Reddit) ($0.55)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_name\": \"HubSpot CRM\",\n  \"g2_slug\": \"hubspot-crm\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/saas-category-switching-matrix",
+        "description": "Use when building a SaaS competitor switching matrix comparing G2 alternatives, Capterra cons and Reddit migration discussions. Requires product_name (optional g2_slug, capterra_product_id, capterra_slug). Fuses live G2 alternatives, Capterra buyer reviews and Reddit migration chatter into top challengers and churn drivers. $0.55/call ($0 on errors). Not for single-vendor contract negotiation or B2B agency Clutch audits."
+      }
+    },
+    {
+      "name": "R38 Deep China Factory Customs, 1688 & Sanctions Penetration Pack ($0.85)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"supplier_name\": \"Shenzhen Anker Innovations Co., Ltd.\",\n  \"product_keyword_cn\": \"氮化镓充电器\",\n  \"uscc\": \"914403005879045692\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/china-factory-export-truth-deep",
+        "description": "Use before wiring deposits to a China factory (中国验厂/1688海关) to verify customs exports, 1688 pricing and UFLPA/OFAC. Requires supplier_name and product_keyword_cn (optional uscc, alibaba_1688_url). Fuses Tendata exports, 1688 wholesale medians, LinkedIn staff, USCC checksum and UFLPA/OFAC lists into a factory verdict. $0.85/call ($0 on errors). Not for general Western B2B due diligence or US retail MAP violation audits."
+      }
+    },
+    {
+      "name": "R39 Hotel & STR Cross-OTA Pricing Parity & Hidden Complaint Audit ($0.35)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"destination_or_hotel\": \"Downtown Austin TX\",\n  \"check_in\": \"2027-02-10\",\n  \"check_out\": \"2027-02-13\",\n  \"adults\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/travel-hotel-pricing-parity-audit",
+        "description": "Use when comparing live hotel/STR nightly rates across Google Hotels, Booking and Airbnb plus guest complaint risks. Requires destination_or_hotel, check_in and check_out (optional adults, google_maps_place_id). Fuses live Google Hotels, Booking, Airbnb and Google Maps reviews into cheapest channel, OTA spread % and complaint risk. $0.35/call ($0 on errors). Not for US residential real-estate STR vs LTR investment underwriting."
+      }
+    },
+    {
+      "name": "R40 AI-Resistant High-Value SEO Keyword Gap Blueprint ($0.55)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"linear.app\",\n  \"keywords\": [\n    \"issue tracking software\",\n    \"sprint planning tool\"\n  ],\n  \"country\": \"us\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/seo-content-moat-keyword-gap",
+        "description": "Use when prioritizing SEO keywords that a domain can actually rank for without being cannibalized by Google AI Overviews. Requires domain and 1–3 keywords (optional country). Fuses Ahrefs keyword volume/KD/CPC, Domain Rating, Google AI Overview and Trends into a winnable keyword blueprint. $0.55/call ($0 on errors). Not for multi-model brand Share-of-Voice or expired-domain PBN acquisition checks."
+      }
+    },
+    {
+      "name": "R41 B2B Org Mail-Pattern, Activity & Funding Reachability Pack ($0.65)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"linear.app\",\n  \"company_name\": \"Linear\",\n  \"department\": \"executive\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/b2b-decision-maker-verify-pack",
+        "description": "Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Checks Hunter.io contacts, Apollo and DNS. LinkedIn profile activity or Fundable may supplement the result. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions."
+      }
+    },
+    {
+      "name": "R42 US Federal/State Statute & Live Recall Compliance Brief ($0.55)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"citations\": [\n    \"16 C.F.R. 1213\",\n    \"15 U.S.C. 2063\"\n  ],\n  \"product_or_topic\": \"bunk bed guardrail consumer safety\",\n  \"agency_focus\": \"cpsc\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/us-statute-industry-compliance-brief",
+        "description": "Use when verifying US statute/CFR citations alongside live CPSC/FDA recalls and enforcement alerts. Requires product_or_topic (citations auto-inferred if omitted; optional citations, state, agency_focus). Fuses US statutory text, Exa regulatory guidance and CPSC/openFDA recall APIs into a cited compliance brief. $0.55/call ($0 on errors). Not for formal legal representation, non-US statutory codes, or patent prior-art searches."
+      }
+    },
+    {
+      "name": "R43 US Merchant Physical Address & Shell-Company Fraud Shield ($0.40)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"business_name\": \"Cloudflare Inc\",\n  \"primary_line\": \"101 Townsend St\",\n  \"city\": \"San Francisco\",\n  \"state\": \"CA\",\n  \"zip_code\": \"94107\",\n  \"domain\": \"cloudflare.com\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/us-address-business-fraud-shield",
+        "description": "Use before onboarding a US merchant to detect virtual mailboxes (CMRA), vacant addresses, young domains and shell-company risk. Requires business_name, domain, and single-line US address (or primary_line/city/state/zip_code). Fuses Lob USPS CMRA, SimilarWeb, Maps, GLEIF LEI, RDAP age and OFAC screening into a 0-100 fraud score. $0.40/call ($0 on errors). Not for non-US postal addresses, consumer credit bureau scores, or personal identity KYC."
+      }
+    },
+    {
+      "name": "R44 Web3 & AI Engineering Compensation & Hiring Health Radar ($0.45)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"company_slug\": \"coinbase\",\n  \"role_query\": \"Rust Engineer\",\n  \"github_org\": \"coinbase\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/web3-talent-compensation-radar",
+        "description": "Use when benchmarking Web3 or AI engineering salary bands, remote mix and hiring velocity for a specific startup or protocol. Requires company_slug and role_query (optional github_org, location). Reports Web3.career and Wellfound employer pay separately from Built In market benchmarks. $0.45/call ($0 on errors). Not for broad general-enterprise Glassdoor culture reviews or executive background checks."
+      }
+    },
+    {
+      "name": "R45 VC Fund Dry Powder, Recent Deals & Thesis Fit Radar ($0.75)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"investor_name\": \"a16z\",\n  \"stage\": \"seed\",\n  \"industry\": \"ai_ml\",\n  \"country\": \"United States\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/vc-fund-dry-powder-thesis-radar",
+        "description": "Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Returns fresh fund closes, SEC Form D filings, lead-deal pace, sector thesis fit and pitch-readiness verdict. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings."
+      }
+    },
+    {
+      "name": "R46 US Auto Lease vs Buy 36-Month Total Cost Underwriter ($0.40)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vin\": \"5YJ3E1EA5PF512345\",\n  \"state_code\": \"CA\",\n  \"zip\": \"94107\",\n  \"make\": \"tesla\",\n  \"model\": \"model-3\",\n  \"powertrain\": \"ev\",\n  \"monthly_lease_quote_usd\": 449\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/auto-fleet-lease-vs-buy-tco",
+        "description": "Use when comparing 36-month US auto lease vs buy TCO including state gas or EV charging costs. Requires 17-char vin, US state_code and 5-digit zip (optional make, model, powertrain). Fuses CARFAX payment/value, Edmunds, Cars.com comps, AAA fuel/EV rates and NHTSA recalls into a 36m verdict. $0.40/call ($0 on errors). Not for auto insurance quotes, standalone accident title checks, or non-US vehicles."
+      }
+    },
+    {
+      "name": "R47 Crypto Narrative Mindshare vs On-Chain TVL/Fees Bubble Detector ($0.50)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"protocol\": \"aave\",\n  \"x_handle\": \"aave\",\n  \"category\": \"Lending\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/crypto-narrative-mindshare-vs-tvl",
+        "description": "Use when testing whether a crypto token surge is backed by real on-chain TVL and fees or driven by an unsustainable X narrative bubble. Requires protocol slug and x_handle (optional DeFi category). Fuses X mindshare, X sentiment, DefiLlama category & live TVL/fees, and Surf valuation into a 0-100 bubble risk score. $0.50/call ($0 on errors). Not for token unlock cliff schedules, wallet tracing, or smart-contract security audits."
+      }
+    },
+    {
+      "name": "R48 Enterprise External Tech-Stack CVE & Supply-Chain Exposure Audit ($0.55)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"cloudflare.com\",\n  \"npm_packages\": [\n    \"react@18.3.1\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/enterprise-cyber-supplychain-exposure",
+        "description": "Use when auditing third-party vendor external tech stacks, TLS certificate expiry, DNS SPF/DMARC and OSV.dev CVEs. Requires enterprise domain (optional up to 3 npm_packages). Fuses live tech-stack detection, TLS/DNS security checks and OSV.dev advisories into a 0-100 exposure score. $0.55/call ($0 on errors). Not for active penetration testing, port scanning, or private-repo SBOM audits."
+      }
+    },
+    {
+      "name": "R49 Podcast, Long-Form Video & Newsletter Sponsor Fit Audit ($0.40)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"creator_name\": \"Lenny Rachitsky\",\n  \"handle\": \"lennyspodcast\",\n  \"platform\": \"youtube\",\n  \"newsletter_or_site_domain\": \"lennysnewsletter.com\",\n  \"sponsor_category\": \"B2B SaaS\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/podcast-newsletter-sponsor-fit",
+        "description": "Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. Returns cross-channel reach, transcript ad density, press safety checks, fair-CPM band and sponsor-fit verdict. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation."
+      }
+    },
+    {
+      "name": "R50 Global Freight Hub Weather, Fuel & Tariff Disruption Radar ($0.50)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"hub_city\": \"Savannah\",\n  \"us_state_code\": \"GA\",\n  \"hs_code\": \"8504.40\",\n  \"commodity_keyword\": \"Savannah port freight delay\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/global-commodity-freight-weather-risk",
+        "description": "Use when monitoring a port or freight hub for severe weather delays, US diesel spikes, GDELT news and HTS tariffs. Requires hub_city (optional us_state_code, hs_code, commodity_keyword). Fuses Open-Meteo, AccuWeather, AAA diesel, NWS alerts, GDELT news and USITC HTS into a 0-100 risk score. $0.50/call ($0 on errors). Not for live vessel AIS tracking, parcel quotes, or full CN-US Section 301 landed cost."
+      }
+    },
+    {
+      "name": "#1 China to US Landed Cost, Tariff, Freight & Margin Calculator ($0.12)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"hts_code\": \"9504.40.0000\",\n  \"origin_country\": \"CN\",\n  \"destination_country\": \"US\",\n  \"unit_fob_usd\": 2.4,\n  \"quantity\": 500,\n  \"shipping_mode\": \"express_air\",\n  \"unit_weight_kg\": 0.08,\n  \"carton_cm\": {\n    \"length\": 50,\n    \"width\": 40,\n    \"height\": 30\n  },\n  \"units_per_carton\": 100,\n  \"target_audience\": \"adult_collectible_14plus\",\n  \"include_cpsc_recalls\": false,\n  \"compare_shipping\": true,\n  \"other_costs_usd\": 150,\n  \"pricing\": {\n    \"sale_price_usd\": 12.99,\n    \"selling_fee_pct\": 15,\n    \"fulfillment_per_unit_usd\": 2.5,\n    \"sellable_units\": 480,\n    \"target_margin_pct\": 30\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/cn-us-landed-cost",
+        "description": "Use when quoting China/HK-to-US landed cost (中国出口美国/关税), 2026 HTSUS MFN + Sec. 301/232 & 9903.05.31 duties, CBP MPF/HMF, or freight. Supply unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Returns itemized landed cost, duty stack, freight quotes, margin math, and AD/CVD/UFLPA flags. $0.12/call ($0 on errors). Dated USITC estimate; confirm final entry with a licensed broker."
+      }
+    },
+    {
+      "name": "#3 US Product Compliance, CPSC eFiling & Listing Copy Linter ($0.12)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_description\": \"14+ collectible trading card booster box with acrylic deck holder and magnetic clasp\",\n  \"hts_code\": \"9504.40.0000\",\n  \"upc\": \"019621412345\",\n  \"target_audience\": \"adult_collectible_14plus\",\n  \"material_flags\": [\n    \"magnets\"\n  ],\n  \"sales_channel\": \"amazon_us\",\n  \"include_cpsc_recalls\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/us-compliance-guard",
+        "description": "Use before launching US consumer goods on Amazon, Shopify, or TikTok Shop to screen CPSC eFiling 2026, CPC/GCC, EPA/FDA/FTC/Prop 65 claims, and recalls. Supply product_description (plus optional brand, model, UPC, or listing copy). Returns release actions, certificate triggers, risky claims and optional CPSC recall matches. $0.12/call ($0 on errors). Screening only; not legal clearance or certificate authentication."
+      }
+    },
+    {
+      "name": "#4 China & HK Supplier Due Diligence, USCC, UFLPA & OFAC Screener ($0.24)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"supplier_name\": \"东莞市华创精密模塑制造有限公司\",\n  \"supplier_name_en\": \"Dongguan Huachuang Precision Molding Manufacturing Co., Ltd.\",\n  \"uscc\": \"91441900MA51ABCD10\",\n  \"city_or_address\": \"Dongguan, Guangdong\",\n  \"business_scope\": \"塑料制品生产、注塑加工、开模、玩具及包装组装、ISO9001\",\n  \"product_category\": \"molding\",\n  \"claimed_certifications\": [\n    \"ISO 9001\",\n    \"BSCI\"\n  ],\n  \"claimed_direct_us_exports\": false,\n  \"provided_bol_count\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/china-supplier-audit",
+        "description": "Use before wiring a China/HK supplier deposit (中国验厂) to check USCC, wire beneficiary red flags, business scope and DHS UFLPA/OFAC SDN/BIS sanctions. Supply supplier_name (plus optional USCC, exporter/beneficiary names, or business_scope). Returns risk verdict, sanctions/50%-rule hits, factory-vs-trader check, and evidence gaps. $0.24/call ($0 on errors). Screening only; not legal clearance or on-site audit."
+      }
+    },
+    {
+      "name": "#5 UL, FCC, FDA 510(k)/UDI & CPSC Lab Certificate Verifier ($0.24)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_type\": \"10000mAh portable lithium power bank with Bluetooth tracker\",\n  \"product_scope\": \"end_product\",\n  \"has_wireless_rf\": true,\n  \"claim_type\": \"certification_mark_listing\",\n  \"fcc_authorization_type\": \"fcc_sdoc\",\n  \"ul_standard\": \"UL 1642\",\n  \"lab_name\": \"Shenzhen Huatongwei Testing Lab\",\n  \"lab_country\": \"CN\",\n  \"lab_accreditations\": [\n    \"CNAS\"\n  ],\n  \"certificate_holder_name\": \"Dongguan Xinyuan Energy Co., Ltd.\",\n  \"listing_manufacturer_name\": \"ApexVolt USA Brand LLC\",\n  \"target_marketplace\": \"amazon_us\",\n  \"include_live_fda_lookup\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/cert-lab-verify",
+        "description": "Use before buying electronics, batteries, medical devices, or kids goods to audit UL cell-vs-product scope, FCC Covered List labs, live openFDA 510(k)/recalls, and CPSC labs. Supply certificate/lab fields (product_scope, lab_name, FCC/FDA/UL IDs, holder vs manufacturer). Returns risk level, scope/holder conflicts, lab restrictions, and verification checklists. $0.24/call ($0 on errors). Records alone do not authenticate PDFs; confirm marks on official portals."
+      }
+    },
+    {
+      "name": "#10 B2B Vendor Payee, Email Domain, RDAP Age & Sanctions Check ($0.08)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"claimed_entity_name\": \"Shenzhen BrightCore Precision Co., Ltd.\",\n  \"website_domain\": \"brightcore-precision.com\",\n  \"contact_email\": \"sales.brightcore@gmail.com\",\n  \"payee_or_beneficiary_name\": \"Hong Kong Apex Universal Trading Limited\",\n  \"claimed_country\": \"CN\",\n  \"claimed_founded_year\": 2009,\n  \"include_live_checks\": false,\n  \"include_website_probe\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/entity-domain-consistency",
+        "description": "Use before wiring B2B funds or payee changes to spot BEC spoofing, lookalike domains, webmail, new RDAP, MX/SPF/DMARC gaps, and sanctions. Supply claimed_entity_name plus website_domain, contact_email, or payee_or_beneficiary_name. Returns payment_review.action, BEC risk flags, RDAP/DNS findings, and evidence gaps. $0.08/call ($0 on errors). Never send bank numbers; screening only, no payment authorization."
+      }
+    },
+    {
+      "name": "#11 npm & PyPI Package Security (OSV), License & Health Gate ($0.04)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"allow_copyleft\": false,\n  \"max_stale_days\": 730,\n  \"include_live_lookup\": false,\n  \"packages\": [\n    {\n      \"ecosystem\": \"npm\",\n      \"name\": \"synthetic-schema-demo\",\n      \"version\": \"3.24.2\",\n      \"provided_metadata\": {\n        \"latest_version\": \"3.24.2\",\n        \"license\": \"MIT\",\n        \"last_published_date\": \"2026-02-10\",\n        \"deprecated\": false,\n        \"maintainer_count\": 4,\n        \"openssf_score\": 7.4,\n        \"known_vulns\": []\n      }\n    },\n    {\n      \"ecosystem\": \"npm\",\n      \"name\": \"synthetic-legacy-pdf-demo\",\n      \"version\": \"1.0.2\",\n      \"provided_metadata\": {\n        \"latest_version\": \"1.0.2\",\n        \"license\": \"AGPL-3.0-only\",\n        \"last_published_date\": \"2022-04-15\",\n        \"deprecated\": true,\n        \"maintainer_count\": 1,\n        \"openssf_score\": 3.1,\n        \"known_vulns\": [\n          {\n            \"id\": \"GHSA-demo-9912\",\n            \"severity\": \"HIGH\",\n            \"fixed_version\": \"2.0.0\"\n          }\n        ]\n      }\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/oss-package-health-audit",
+        "description": "Use before installing 1–10 direct npm or PyPI packages to screen OSV CVEs, SPDX copyleft licenses, deprecation/slopsquatting, and OpenSSF Scorecard via deps.dev. Supply packages array (ecosystem npm/pypi, name, exact version or candidate upgrades). Returns next_action, CVE/license blocks, and nearest approved stable upgrade. $0.04/call ($0 on errors). Direct packages only; excludes transitive dependency trees."
+      }
+    },
+    {
+      "name": "#12 Shopify Store Catalog Price, Promo & Stockout Diff API ($0.05)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"price_change_threshold_pct\": 1,\n  \"baseline_context\": {\n    \"currency\": \"USD\",\n    \"market\": \"US\",\n    \"complete\": true\n  },\n  \"current_context\": {\n    \"currency\": \"USD\",\n    \"market\": \"US\",\n    \"complete\": true\n  },\n  \"baseline_products\": [\n    {\n      \"id\": \"p-1\",\n      \"handle\": \"merino-runner-black\",\n      \"title\": \"Merino Runner — Obsidian Black\",\n      \"vendor\": \"StrideLab\",\n      \"variants\": [\n        {\n          \"id\": \"v-9\",\n          \"title\": \"US 9\",\n          \"price\": \"110.00\",\n          \"compare_at_price\": null,\n          \"available\": true\n        },\n        {\n          \"id\": \"v-10\",\n          \"title\": \"US 10\",\n          \"price\": \"110.00\",\n          \"compare_at_price\": null,\n          \"available\": true\n        }\n      ]\n    },\n    {\n      \"id\": \"p-2\",\n      \"handle\": \"canvas-slip-sand\",\n      \"title\": \"Canvas Slip-On — Sand\",\n      \"vendor\": \"StrideLab\",\n      \"variants\": [\n        {\n          \"id\": \"v-s9\",\n          \"title\": \"US 9\",\n          \"price\": \"88.00\",\n          \"compare_at_price\": null,\n          \"available\": false\n        }\n      ]\n    }\n  ],\n  \"current_products\": [\n    {\n      \"id\": \"p-1\",\n      \"handle\": \"merino-runner-black\",\n      \"title\": \"Merino Runner — Obsidian Black\",\n      \"vendor\": \"StrideLab\",\n      \"variants\": [\n        {\n          \"id\": \"v-9\",\n          \"title\": \"US 9\",\n          \"price\": \"95.00\",\n          \"compare_at_price\": \"110.00\",\n          \"available\": true\n        },\n        {\n          \"id\": \"v-10\",\n          \"title\": \"US 10\",\n          \"price\": \"110.00\",\n          \"compare_at_price\": null,\n          \"available\": false\n        }\n      ]\n    },\n    {\n      \"id\": \"p-2\",\n      \"handle\": \"canvas-slip-sand\",\n      \"title\": \"Canvas Slip-On — Sand\",\n      \"vendor\": \"StrideLab\",\n      \"variants\": [\n        {\n          \"id\": \"v-s9\",\n          \"title\": \"US 9\",\n          \"price\": \"92.00\",\n          \"compare_at_price\": null,\n          \"available\": true\n        }\n      ]\n    },\n    {\n      \"id\": \"p-3\",\n      \"handle\": \"trail-knit-olive\",\n      \"title\": \"Trail Knit Waterproof — Olive\",\n      \"vendor\": \"StrideLab\",\n      \"variants\": [\n        {\n          \"id\": \"v-t10\",\n          \"title\": \"US 10\",\n          \"price\": \"138.00\",\n          \"compare_at_price\": null,\n          \"available\": true\n        }\n      ]\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/shopify-catalog-diff",
+        "description": "Use when comparing baseline vs current Shopify product JSON snapshots (or permitted /products.json) to detect variant price cuts, compare_at_price promos, stockouts, restocks, and new SKUs. Supply baseline_products and current_products arrays (or authorized store_domain). Returns variant price/stock diffs, confirmed launches, and reusable compact_snapshot. $0.05/call ($0 on errors). Single market/currency; partial pages suppress unconfirmed removals."
+      }
+    },
+    {
+      "name": "#13 SaaS Pricing Hike, Per-Seat Shift & Shrinkflation Detector ($0.05)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vendor_name\": \"CloudMetrics AI\",\n  \"workload_benchmark\": {\n    \"seats\": 4,\n    \"billing_cycle\": \"monthly\",\n    \"target_plan_name\": \"Starter\"\n  },\n  \"baseline\": {\n    \"captured_at\": \"2026-09-01\",\n    \"plans\": [\n      {\n        \"name\": \"Free\",\n        \"monthly_price_usd\": 0,\n        \"billing_unit\": \"free\",\n        \"included_usage_limit\": 5000,\n        \"usage_metric_label\": \"events/mo\"\n      },\n      {\n        \"name\": \"Starter\",\n        \"monthly_price_usd\": 29,\n        \"annual_price_usd\": 24,\n        \"billing_unit\": \"flat_workspace\",\n        \"included_seats\": 5,\n        \"included_usage_limit\": 100000,\n        \"usage_metric_label\": \"events/mo\"\n      },\n      {\n        \"name\": \"Pro\",\n        \"monthly_price_usd\": 99,\n        \"annual_price_usd\": 82,\n        \"billing_unit\": \"flat_workspace\",\n        \"included_usage_limit\": 500000,\n        \"usage_metric_label\": \"events/mo\"\n      }\n    ]\n  },\n  \"current\": {\n    \"captured_at\": \"2026-12-18\",\n    \"plans\": [\n      {\n        \"name\": \"Starter\",\n        \"monthly_price_usd\": 25,\n        \"annual_price_usd\": 21,\n        \"billing_unit\": \"per_seat\",\n        \"included_seats\": 1,\n        \"included_usage_limit\": 50000,\n        \"usage_metric_label\": \"events/mo\"\n      },\n      {\n        \"name\": \"Pro\",\n        \"monthly_price_usd\": 129,\n        \"annual_price_usd\": 115,\n        \"billing_unit\": \"flat_workspace\",\n        \"included_usage_limit\": 400000,\n        \"usage_metric_label\": \"events/mo\"\n      },\n      {\n        \"name\": \"Enterprise\",\n        \"monthly_price_usd\": null,\n        \"billing_unit\": \"custom_sales\",\n        \"contact_sales_only\": true\n      }\n    ]\n  },\n  \"include_compact_snapshot\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/saas-pricing-diff",
+        "description": "Use before renewing a SaaS contract to check pricing changes, flat-to-seat shifts, quota cuts, overages and inactive seat reductions. Send current.pricing_url or USD plans/HTML. Add a baseline for changes and a roster, floor and cutoff for seat_review. Returns annual cost delta, target discount, tier alerts and optional seat savings. $0.05/call ($0 on errors). Models USD plans from supplied snapshots or public pages; confirm custom MSAs separately."
+      }
+    },
+    {
+      "name": "#14 Job Listing Official ATS & Remote Geo-Limit Verifier ($0.06)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"as_of_date\": \"2026-12-19\",\n  \"company_name\": \"Northstar Data Systems\",\n  \"claimed_title\": \"Senior Backend Engineer\",\n  \"claimed_job_id\": \"gh-78412\",\n  \"applicant_us_state\": \"CO\",\n  \"claimed_location\": \"Remote (Worldwide)\",\n  \"claimed_remote_scope\": \"remote_worldwide\",\n  \"official_board_complete\": true,\n  \"official_jobs_snapshot\": [\n    {\n      \"job_id\": \"gh-78412\",\n      \"title\": \"Senior Backend Engineer\",\n      \"location\": \"Remote - US Only (CA, WA, NY)\",\n      \"apply_url\": \"https://boards.greenhouse.io/northstardata/jobs/78412\",\n      \"description_text\": \"This role is remote within the United States only (eligible states: CA, WA, NY; excluding CO). Candidates must hold active US work authorization and overlap EST/PST core hours.\",\n      \"updated_at\": \"2026-12-15\"\n    },\n    {\n      \"job_id\": \"gh-78490\",\n      \"title\": \"Product Designer\",\n      \"location\": \"Hybrid - Austin, TX (3 days/week)\",\n      \"apply_url\": \"https://boards.greenhouse.io/northstardata/jobs/78490\",\n      \"updated_at\": \"2026-12-12\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/job-board-verify",
+        "description": "Use when verifying a job listing on official Greenhouse, Lever, Ashby, SmartRecruiters, or JSON-LD feeds and remote geo limits. Supply official ATS board/company details, claimed title/ID, and optional applicant location. Returns decision.action (active/stale/mismatch), geo/timezone fit, and direct apply link. $0.06/call ($0 on errors). Partial sources cannot prove absence; verify board ownership separately."
+      }
+    },
+    {
+      "name": "#17 RAG & Web Citation Link-Rot, Quote & Number Drift Verifier ($0.05)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"include_live_fetch\": false,\n  \"citations\": [\n    {\n      \"id\": \"cit-cpsc-rule\",\n      \"url\": \"https://docs.example.org/cpsc-efiling-2026\",\n      \"claimed_title\": \"CPSC eFiling 2026 Timeline\",\n      \"expected_quote\": \"mandatory eFiling starts July 8, 2026\",\n      \"expected_numbers\": [\n        \"2026\",\n        \"July 8\"\n      ],\n      \"current_http_status\": 200,\n      \"current_html\": \"<html><head><title>CPSC eFiling 2026 Timeline</title><link rel=\\\"canonical\\\" href=\\\"https://docs.example.org/cpsc-efiling-2026\\\"></head><body><p>Under the final rule, mandatory eFiling starts July 8, 2026 for standard imports.</p></body></html>\"\n    },\n    {\n      \"id\": \"cit-vendor-price\",\n      \"url\": \"https://vendor.example.com/pricing\",\n      \"claimed_title\": \"Starter Plan Pricing\",\n      \"expected_quote\": \"Starter plan is $29 per month\",\n      \"expected_numbers\": [\n        \"$29\"\n      ],\n      \"expected_figures\": [\n        {\n          \"context\": \"Starter plan\",\n          \"value\": \"$29\"\n        }\n      ],\n      \"current_http_status\": 200,\n      \"current_html\": \"<html><head><title>Updated 2026 Enterprise Plans</title></head><body><p>Notice: Legacy Starter tier deprecated. Starter plan is now $49 per seat.</p></body></html>\"\n    },\n    {\n      \"id\": \"cit-old-spec\",\n      \"url\": \"https://spec.example.net/v1-archive\",\n      \"claimed_title\": \"v1 Specification\",\n      \"current_http_status\": 404\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/citation-freshness-check",
+        "description": "Use before you cite a web page in documentation or a RAG answer. Check that the page still opens and mentions the cited text or figures. Supply 1–10 URL or snapshot citations with optional quotes or figures. Returns broken links, paywalls, redirects and quote changes in repair order. $0.05/call ($0 on errors). Checks text presence. Cannot determine factual accuracy."
+      }
+    },
+    {
+      "name": "#18 Local Business Hours vs. Map Conflict & Holiday Risk Checker ($0.03)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"business_name\": \"Harbor Hardware & Supply\",\n  \"country_code\": \"US\",\n  \"target_date\": \"2026-12-25\",\n  \"target_time\": \"17:45\",\n  \"visit_minutes\": 30,\n  \"time_zone\": \"America/New_York\",\n  \"official_hours\": {\n    \"mon\": \"08:00-18:00\",\n    \"tue\": \"08:00-18:00\",\n    \"wed\": \"08:00-18:00\",\n    \"thu\": \"08:00-18:00\",\n    \"fri\": \"08:00-18:00\",\n    \"sat\": \"09:00-16:00\",\n    \"sun\": \"closed\"\n  },\n  \"map_hours\": {\n    \"mon\": \"08:00-18:00\",\n    \"tue\": \"08:00-18:00\",\n    \"wed\": \"08:00-18:00\",\n    \"thu\": \"08:00-18:00\",\n    \"fri\": \"08:00-21:00\",\n    \"sat\": \"09:00-16:00\",\n    \"sun\": \"10:00-14:00\"\n  },\n  \"use_live_holiday_api\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/local-hours-holiday-check",
+        "description": "Use before a visit or delivery to reconcile LocalBusiness JSON-LD hours, map conflicts, split shifts, DST, and CN/UK/US holidays. Send business_name, target_date and official_url or a schedule. Add target_time for a visit. Returns decision.action, remaining open minutes, next valid window, and source conflict flags. $0.03/call ($0 on errors). Check published exceptions before traveling. Entry is never guaranteed."
+      }
+    },
+    {
+      "name": "#23 Academic DOI Retraction & Study Lineage Audit ($0.05)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"works\": [\n    {\n      \"doi\": \"10.1234/preprint\",\n      \"version_of\": \"10.1234/article\"\n    },\n    {\n      \"doi\": \"10.1234/article\",\n      \"trial_id\": \"NCT00000001\",\n      \"endpoint\": \"primary\"\n    },\n    {\n      \"doi\": \"10.1234/followup\",\n      \"trial_id\": \"NCT00000001\",\n      \"endpoint\": \"follow-up\"\n    }\n  ],\n  \"registry_records\": [\n    {\n      \"doi\": \"10.1234/article\",\n      \"source\": \"crossref\",\n      \"signal\": \"NO_FLAG\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/academic-citation-integrity",
+        "description": "Use before journal or press handoff to audit academic DOIs/JATS proofs via Crossref/OpenAlex/Europe PMC for retractions, errata, and trials. Send works with up to 10 DOIs and live=true, or a JATS proof with registry evidence. Returns press_gate holds and per-DOI retraction/lineage alerts to prevent citing retracted papers. $0.05/call ($0 on errors). Live lookup accepts up to 10 DOIs; citation audit only, not peer review."
+      }
+    },
+    {
+      "name": "#25 LEI, EU VAT & Corporate Lineage Screening ($0.08)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"payee_name\": \"Harbor Paper GmbH\",\n  \"lei\": \"5493001KJTIIGC8Y1R12\",\n  \"gleif_records\": [\n    {\n      \"lei\": \"5493001KJTIIGC8Y1R12\",\n      \"legal_name\": \"Harbor Paper GmbH\",\n      \"status\": \"ACTIVE\",\n      \"registration_status\": \"ISSUED\",\n      \"former_names\": [\n        \"Harbor Stationery GmbH\"\n      ],\n      \"parent\": {\n        \"lei\": \"549300PARENT00000001\",\n        \"legal_name\": \"Harbor Office Group AG\"\n      }\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/eu-global-entity-kyb-graph",
+        "description": "Use before paying an EU/UK invoice (or UBL XML) to verify GLEIF LEI, parent lineage, EU VIES VAT, UK Companies House, RDAP, and sanctions. Send payee_name, LEI or EU VAT ID and live=true for lookup. UK records need a snapshot. Returns payment_review holds, entity-graph conflicts, and missing KYB evidence. $0.08/call ($0 on errors). Stale sanctions stop checks; never authorizes payment."
+      }
+    },
+    {
+      "name": "#26 App release review triage by region and platform ($0.05)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"app_id\": \"design-notes\",\n  \"stores\": [\n    {\n      \"platform\": \"ios\",\n      \"country\": \"US\",\n      \"version\": \"3.2\",\n      \"reviews\": [\n        {\n          \"id\": \"us-0\",\n          \"version\": \"3.2\",\n          \"rating\": 5,\n          \"body\": \"Works\"\n        }\n      ]\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/app-market-review-triage",
+        "description": "Use when comparing recent iPhone App Store reviews across storefronts by country and iOS version, or triaging Google Play complaints. Send app_id with live_ios_reviews country codes, stores or rollout data. Groups low ratings and customer complaints by market and app version, with counts and rates. $0.05/call ($0 on errors). One recent page per market. Rollout decisions require telemetry."
+      }
+    },
+    {
+      "name": "#32 AI crawler and structured data readiness ($0.05)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"example.com\",\n  \"snapshot\": {\n    \"dns_public\": true,\n    \"rdap\": \"OK\",\n    \"robots\": {\n      \"status\": 200,\n      \"body\": \"User-agent: GPTBot\\nDisallow: /\\nUser-agent: *\\nAllow: /\"\n    },\n    \"llms\": {\n      \"status\": 200,\n      \"body\": \"# Example\\n## Docs\\n- [Help](https://example.com/help)\"\n    },\n    \"home\": {\n      \"status\": 200,\n      \"body\": \"<script type=\\\"application/ld+json\\\">{\\\"@context\\\":\\\"https://schema.org\\\",\\\"@type\\\":\\\"Organization\\\"}</script>\"\n    },\n    \"sitemap\": {\n      \"status\": 404,\n      \"body\": \"\"\n    }\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/ai-site-readiness-audit",
+        "description": "Use when diagnosing why ChatGPT, Claude, or Perplexity cannot crawl a site via HTTPS redirects, robots.txt, llms.txt, canonicals, sitemaps, and JSON-LD. Supply domain (plus live=true for public probes or an offline snapshot object). Returns prioritized crawler blockers, header/canonical conflicts, and structured-data fixes. $0.05/call ($0 on errors). Crawlability audit only; no indexing or ranking guarantee."
+      }
+    },
+    {
+      "name": "#38 Venue weather alert overlap ($0.04)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"venue\": [\n    -97.75,\n    30.25\n  ],\n  \"time_zone\": \"America/Chicago\",\n  \"country\": \"US\",\n  \"starts\": \"2026-06-01T18:00:00-05:00\",\n  \"ends\": \"2026-06-01T20:00:00-05:00\",\n  \"observed_at\": \"2026-06-01T17:40:00-05:00\",\n  \"nws_alerts\": [\n    {\n      \"id\": \"demo\",\n      \"event\": \"Severe Thunderstorm Warning\",\n      \"severity\": \"Severe\",\n      \"onset\": \"2026-06-01T23:30:00Z\",\n      \"expires\": \"2026-06-02T00:30:00Z\",\n      \"geometry\": {\n        \"type\": \"Polygon\",\n        \"coordinates\": [\n          [\n            [\n              -98,\n              30\n            ],\n            [\n              -97,\n              30\n            ],\n            [\n              -97,\n              31\n            ],\n            [\n              -98,\n              31\n            ],\n            [\n              -98,\n              30\n            ]\n          ]\n        ]\n      }\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/outdoor-event-weather-guard",
+        "description": "Use before opening gates or delaying a US outdoor event to match NWS alert polygons and UGC county codes against showtime and curfew hours. Send US venue coordinates, country, ISO starts/ends, time_zone and live_nws=true or an alert snapshot. Returns alert overlaps per event phase and candidate delay windows within venue curfew. $0.04/call ($0 on errors). Active alerts only. Never use as safety clearance."
+      }
+    }
+  ]
+}

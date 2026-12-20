@@ -1,6 +1,6 @@
 # UnitCostLab — China Viral Trend to Global Retail Arbitrage Radar (Remote MCP Server)
 
-Use when scouting viral Chinese products on Xiaohongshu, Douyin Mall and 1688 for cross-border retail gaps on Walmart and Google Shopping. Requires cn_keyword (Chinese term) and en_keyword (English term). Fuses Xiaohongshu engagement, Douyin 30-day sales, 1688 wholesale quotes and overseas medians into an arbitrage multiple. $0.50/call ($0 on errors). Not for single-listing landed-cost audits or domestic spread checks.
+Use when scouting viral China products (小红书/抖音/1688跨境选品) for overseas supply gaps and retail-to-factory multiples. Requires cn_keyword (Chinese term) and en_keyword (English term). Fuses Xiaohongshu, Douyin, 1688 factory quotes and Amazon/Walmart overseas medians into a price multiple. $0.50/call ($0 on errors). Not for single-listing landed-cost audits or domestic spread checks.
 
 Xiaohongshu × Douyin × 1688 vs overseas retail arbitrage multiple — $0.50/call ($0 on errors).
 
@@ -33,7 +33,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 
 - `cn_keyword` *(required)* — Chinese product or trend keyword (e.g. "磁吸支架" or "便携咖啡机") for Xiaohongshu, Douyin Mall and 1688 search.
 - `en_keyword` *(required)* — English global retail equivalent keyword (e.g. "magnetic phone stand") for Amazon, Walmart and Google Shopping.
-- `fx_cny_per_usd` — CNY per USD exchange rate used to convert 1688/Douyin factory prices to USD (default 7.2).
+- `fx_cny_per_usd` — Optional CNY per USD exchange rate override; defaults to live ECB/Frankfurter daily reference rate (fallback 7.2).
 - `amazon_domain` — Target Amazon marketplace domain (default "amazon.com").
 
 ## Get an API Key

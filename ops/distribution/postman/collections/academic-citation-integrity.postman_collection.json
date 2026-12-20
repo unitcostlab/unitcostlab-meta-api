@@ -1,0 +1,219 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-academic-citation-integrity-v1",
+    "name": "UnitCostLab — Academic DOI Retraction & Study Lineage Audit",
+    "description": "Use before journal or press handoff to audit academic DOIs/JATS proofs via Crossref/OpenAlex/Europe PMC for retractions, errata, and trials. Send works with up to 10 DOIs and live=true, or a JATS proof with registry evidence. Returns press_gate holds and per-DOI retraction/lineage alerts to prevent citing retracted papers. $0.05/call ($0 on errors). Live lookup accepts up to 10 DOIs; citation audit only, not peer review.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/academic-citation-integrity`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/academic-citation-integrity`\n- **Tool Landing Page**: https://api.unitcostlab.com/tools/academic-citation-integrity\n- **Pricing**: 5 credits ($0.05 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "#23 Citation Integrity (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "academic-citation-integrity-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"works\": [\n    {\n      \"doi\": \"10.1234/preprint\",\n      \"version_of\": \"10.1234/article\"\n    },\n    {\n      \"doi\": \"10.1234/article\",\n      \"trial_id\": \"NCT00000001\",\n      \"endpoint\": \"primary\"\n    },\n    {\n      \"doi\": \"10.1234/followup\",\n      \"trial_id\": \"NCT00000001\",\n      \"endpoint\": \"follow-up\"\n    }\n  ],\n  \"registry_records\": [\n    {\n      \"doi\": \"10.1234/article\",\n      \"source\": \"crossref\",\n      \"signal\": \"NO_FLAG\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/academic-citation-integrity",
+        "description": "Primary example payload for Academic DOI Retraction & Study Lineage Audit."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/academic-citation-integrity",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    },
+    {
+      "name": "Scenario: Group preprints and trial reports",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "academic-citation-integrity-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"works\": [\n    {\n      \"doi\": \"10.1234/preprint\",\n      \"version_of\": \"10.1234/article\"\n    },\n    {\n      \"doi\": \"10.1234/article\",\n      \"trial_id\": \"NCT00000001\",\n      \"endpoint\": \"primary\"\n    },\n    {\n      \"doi\": \"10.1234/followup\",\n      \"trial_id\": \"NCT00000001\",\n      \"endpoint\": \"follow-up\"\n    }\n  ],\n  \"registry_records\": [\n    {\n      \"doi\": \"10.1234/article\",\n      \"source\": \"crossref\",\n      \"signal\": \"NO_FLAG\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/academic-citation-integrity",
+        "description": "Identify linked versions without collapsing different endpoints of the same study."
+      }
+    },
+    {
+      "name": "Scenario: Audit a DOI across three registries",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "academic-citation-integrity-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"works\": [\n    {\n      \"doi\": \"https://doi.org/10.1234/Study\"\n    }\n  ],\n  \"registry_records\": [\n    {\n      \"doi\": \"10.1234/study\",\n      \"source\": \"crossref\",\n      \"signal\": \"RETRACTED\"\n    },\n    {\n      \"doi\": \"10.1234/study\",\n      \"source\": \"openalex\",\n      \"signal\": \"NO_FLAG\"\n    },\n    {\n      \"doi\": \"10.1234/notice\",\n      \"source\": \"europepmc\",\n      \"signal\": \"RETRACTED\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/academic-citation-integrity",
+        "description": "Escalate a retraction conflict and disregard a different DOI in the same result set."
+      }
+    },
+    {
+      "name": "Scenario: Separate figure corrections from editorial concerns",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "academic-citation-integrity-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"live\": false,\n  \"works\": [\n    {\n      \"doi\": \"10.1234/demo-figure\"\n    },\n    {\n      \"doi\": \"10.1234/demo-analysis\"\n    }\n  ],\n  \"registry_records\": [\n    {\n      \"doi\": \"10.1234/demo-figure\",\n      \"source\": \"crossref\",\n      \"signal\": \"CORRECTION_OR_UPDATE\"\n    },\n    {\n      \"doi\": \"10.1234/demo-analysis\",\n      \"source\": \"crossref\",\n      \"signal\": \"CORRECTION_OR_UPDATE\"\n    },\n    {\n      \"doi\": \"10.1234/demo-analysis\",\n      \"source\": \"pubmed\",\n      \"signal\": \"EXPRESSION_OF_CONCERN\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/academic-citation-integrity",
+        "description": "Send one figure back for an update check and flag the paper with an expression of concern for editorial review even when it also has a correction."
+      }
+    },
+    {
+      "name": "Scenario: Build a retry list for unverified references",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "academic-citation-integrity-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"live\": false,\n  \"works\": [\n    {\n      \"doi\": \"doi:10.1234/Demo-Survey\"\n    },\n    {\n      \"doi\": \"10.1234/demo-survey\"\n    },\n    {\n      \"doi\": \"10.1234/demo-index\"\n    }\n  ],\n  \"registry_records\": [\n    {\n      \"doi\": \"10.1234/demo-survey\",\n      \"source\": \"openalex\",\n      \"signal\": \"UNAVAILABLE\"\n    },\n    {\n      \"doi\": \"10.1234/demo-survey\",\n      \"source\": \"crossref\",\n      \"signal\": \"NOT_FOUND\"\n    },\n    {\n      \"doi\": \"10.1234/demo-index\",\n      \"source\": \"crossref\",\n      \"signal\": \"NO_FLAG\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/academic-citation-integrity",
+        "description": "Collapse repeated DOI spellings. Queue the reference with only an outage and a missing record for another check, keeping an unflagged reference separate."
+      }
+    }
+  ]
+}
