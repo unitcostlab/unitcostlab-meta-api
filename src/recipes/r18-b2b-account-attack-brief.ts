@@ -166,9 +166,13 @@ function inferDepartments(
       continue;
     }
     const employer = pickString(rec, ['company', 'company_name', 'employer', 'employer_name', 'organization']);
+    if (!jobDomain && !employer) {
+      excludedOtherCompany += 1;
+      continue;
+    }
     if (employer) {
       const empKey = normalizeEmployerKey(employer);
-      const aligned = empKey.length >= 2 && [...aliases].some((a) => empKey === a || (a.length >= 4 && (empKey.startsWith(a) || a.startsWith(empKey))));
+      const aligned = empKey.length >= 2 && aliases.has(empKey);
       if (!aligned) {
         excludedOtherCompany += 1;
         continue;
@@ -271,6 +275,7 @@ export const r18 = defineRecipe({
     const valuation = pickNumber(fundData, ['latest_valuation_usd', 'latestValuationUsd', 'valuation', 'post_money_valuation']);
     const fundingDate = parseFundingDateMs(fundData);
     const isFundingStale = fundingDate.ms !== null && Date.now() - fundingDate.ms > 730 * 86_400_000;
+    const recentFunding = fundingDate.ms !== null && fundingDate.ms <= Date.now() && !isFundingStale;
     const activeRfp =
       input.active_rfp_notice?.trim() ||
       pickString(liData, ['active_rfp', 'rfp_notice', 'procurement_notice']) ||
@@ -294,7 +299,7 @@ export const r18 = defineRecipe({
     if (activeRfp) {
       hooks.push(`Verified active procurement/RFP notice ("${truncateStr(activeRfp, 80)}") — overrides low-momentum baseline into immediate buying window.`);
     }
-    if (totalFunding !== null && totalFunding >= 10_000_000 && !isFundingStale) {
+    if (totalFunding !== null && totalFunding >= 10_000_000 && recentFunding) {
       hooks.push(`Capitalized account ($${round2(totalFunding / 1e6)}M raised${latestRound ? `, ${latestRound}` : ''}) with enterprise procurement capacity.`);
     }
     if (jobs.count >= 5 && jobs.departments.length > 0) {
@@ -321,7 +326,7 @@ export const r18 = defineRecipe({
 
     let verdict: z.output<typeof outputSchema>['verdict'] = 'LIMITED_EVIDENCE';
     let momentumScore = 0;
-    if ((totalFunding ?? 0) >= 15_000_000 && !isFundingStale) momentumScore += 2;
+    if ((totalFunding ?? 0) >= 15_000_000 && recentFunding) momentumScore += 2;
     if (jobs.count >= 5) momentumScore += 2;
     if ((employees ?? 0) >= 50) momentumScore += 1;
     if (tech.technologies.length >= 3) momentumScore += 1;
@@ -332,13 +337,16 @@ export const r18 = defineRecipe({
     } else if (tech.technologies.length > 0 || employees !== null) {
       if (momentumScore >= 4) verdict = 'HIGH_PRIORITY_BUYING_WINDOW';
       else if (momentumScore >= 2) verdict = 'ACTIVE_ACCOUNT_QUALIFY';
-      else verdict = 'LOW_BUDGET_OR_CONSOLIDATING';
+      else if (recentFunding || jobs.count > 0) verdict = 'LOW_BUDGET_OR_CONSOLIDATING';
     }
 
     const limitations = [
       'Front-end tech detection captures public web/DNS/tag footprints and cannot observe private back-office ERP or internal cloud workloads.',
       'Does not output personal contact emails or phone numbers; pair with compliant CRM enrichment before outreach.',
     ];
+    if (totalFunding !== null && !recentFunding && !isFundingStale) {
+      limitations.push('Funding without a valid past round date is context only.');
+    }
     if (isFundingStale) {
       limitations.push(`Latest funding (${latestRound ?? 'recorded round'} on ${fundingDate.iso}) is >24 months old and excluded from active buying-window scoring.`);
     }

@@ -58,7 +58,7 @@ const outputSchema = z.object({
     cars_com_comps_sampled: z.number().int(),
     state_regular_gas_usd_gal: z.number().nullable(),
     state_ev_kwh_usd: z.number().nullable(),
-    nhtsa_recalls_count: z.number().int(),
+    nhtsa_recalls_count: z.number().int().nullable(),
   }),
   tco_36m_comparison: z.object({
     buy_36m_net_cost_usd: z.number().nullable(),
@@ -69,7 +69,8 @@ const outputSchema = z.object({
   }),
   decision_boundaries: z.object({
     breakeven_monthly_lease_usd: z.number(),
-    breakeven_36m_residual_pct: z.number(),
+    breakeven_36m_residual_pct: z.number().nullable(),
+    monthly_lease_sensitivity_usd: z.object({ low: z.number(), high: z.number() }).optional(),
   }).optional(),
   stress_scenarios: z.array(z.object({
     scenario: z.enum(['residual_minus_10pp', 'energy_plus_25pct', 'mileage_plus_25pct']),
@@ -150,6 +151,7 @@ export const r46 = defineRecipe({
         if (!res.ok) return null;
         const parsed = asRecord(JSON.parse(res.bodyText));
         const row = asRecord(asArray(parsed?.Results)[0]);
+        if (!row || res.truncated || !row.Make || !row.Model || !row.ModelYear || (row.VIN && row.VIN !== input.vin)) return null;
         scope.recordSource({ source: 'nhtsa:vpic_vin_decode', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
         return row;
       })
@@ -186,13 +188,19 @@ export const r46 = defineRecipe({
             { timeoutMs: 4500, headers: { Accept: 'application/json' } },
           )
             .then((res) => {
-              if (!res.ok) return 0;
+              if (!res.ok || res.truncated) throw Error('Recall query failed');
               const parsed = asRecord(JSON.parse(res.bodyText));
+              if (!Array.isArray(parsed?.results) || (parsed.Count !== undefined && Number(parsed.Count) !== parsed.results.length)) {
+                throw Error('Incomplete recall records');
+              }
               scope.recordSource({ source: 'nhtsa:recalls_api', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
               return asArray(parsed?.results).length;
             })
-            .catch(() => 0)
-        : Promise.resolve(0),
+            .catch(() => {
+              scope.recordSource({ source: 'nhtsa:recalls_api', kind: 'official_live', status: 'UNAVAILABLE', cost_usd: 0 });
+              return null;
+            })
+        : Promise.resolve(null),
     ]);
 
     if (!cfPayRes && !cfValRes && !edmRes && !aaaGasRes && !aaaEvRes && !carsRes) {
@@ -255,7 +263,7 @@ export const r46 = defineRecipe({
     const residualPct = input.powertrain === 'ev' ? 50 : input.powertrain === 'hybrid' ? 60 : 57;
     let buyNet36m: number | null = null;
     let leaseNet36m: number | null = null;
-    let decisionBoundaries: { breakeven_monthly_lease_usd: number; breakeven_36m_residual_pct: number } | undefined;
+    let decisionBoundaries: z.infer<typeof outputSchema>['decision_boundaries'];
     let stressScenarios: Array<{
       scenario: 'residual_minus_10pp' | 'energy_plus_25pct' | 'mileage_plus_25pct';
       buy_36m_net_cost_usd: number;
@@ -269,66 +277,78 @@ export const r46 = defineRecipe({
       const buyMaint = input.powertrain === 'ev' ? 1_200 : 2_100;
       buyNet36m = round2((vehiclePrice - residualValue) + financeCarry + buyMaint + energy36m);
 
-      const monthlyLease = input.monthly_lease_quote_usd ?? round2(vehiclePrice * 0.0135);
+      const monthlyLease = input.monthly_lease_quote_usd;
       const leaseFees = 695 + 395;
-      leaseNet36m = round2(input.lease_due_at_signing_usd + monthlyLease * 35 + leaseFees + energy36m);
-
-      // Exact closed-form decision boundaries where 36m buy net cost == 36m lease net cost.
       const breakevenMonthlyLease = round2(Math.max(0, (buyNet36m - input.lease_due_at_signing_usd - leaseFees - energy36m) / 35));
-      const breakevenResidualPct = round2(
-        Math.max(0, Math.min(100, ((vehiclePrice + financeCarry + buyMaint + energy36m - leaseNet36m) / vehiclePrice) * 100)),
-      );
-      decisionBoundaries = {
-        breakeven_monthly_lease_usd: breakevenMonthlyLease,
-        breakeven_36m_residual_pct: breakevenResidualPct,
-      };
+      if (monthlyLease === undefined) {
+        decisionBoundaries = {
+          breakeven_monthly_lease_usd: breakevenMonthlyLease,
+          breakeven_36m_residual_pct: null,
+          monthly_lease_sensitivity_usd: {
+            low: round2(Math.max(0, breakevenMonthlyLease - vehiclePrice * 0.1 / 35)),
+            high: round2(breakevenMonthlyLease + vehiclePrice * 0.1 / 35),
+          },
+        };
+      } else {
+        leaseNet36m = round2(input.lease_due_at_signing_usd + monthlyLease * 35 + leaseFees + energy36m);
+        const breakevenResidualPct = round2(
+          Math.max(0, Math.min(100, ((vehiclePrice + financeCarry + buyMaint + energy36m - leaseNet36m) / vehiclePrice) * 100)),
+        );
+        decisionBoundaries = {
+          breakeven_monthly_lease_usd: breakevenMonthlyLease,
+          breakeven_36m_residual_pct: breakevenResidualPct,
+        };
 
-      const pickWinner = (delta: number): 'BUY' | 'LEASE' | 'CLOSE_CALL' =>
-        delta <= -1_500 ? 'BUY' : delta >= 1_500 ? 'LEASE' : 'CLOSE_CALL';
+        const pickWinner = (delta: number): 'BUY' | 'LEASE' | 'CLOSE_CALL' =>
+          delta <= -1_500 ? 'BUY' : delta >= 1_500 ? 'LEASE' : 'CLOSE_CALL';
 
-      const rStressPct = Math.max(0, residualPct - 10);
-      const buyResStress = round2((vehiclePrice * (1 - rStressPct / 100)) + financeCarry + buyMaint + energy36m);
-      const deltaResStress = round2(buyResStress - leaseNet36m);
+        const rStressPct = Math.max(0, residualPct - 10);
+        const buyResStress = round2((vehiclePrice * (1 - rStressPct / 100)) + financeCarry + buyMaint + energy36m);
+        const deltaResStress = round2(buyResStress - leaseNet36m);
 
-      const eStress = round2(energy36m * 1.25);
-      const buyEnergyStress = round2((vehiclePrice - residualValue) + financeCarry + buyMaint + eStress);
-      const leaseEnergyStress = round2(input.lease_due_at_signing_usd + monthlyLease * 35 + leaseFees + eStress);
-      const deltaEnergyStress = round2(buyEnergyStress - leaseEnergyStress);
+        const eStress = round2(energy36m * 1.25);
+        const buyEnergyStress = round2((vehiclePrice - residualValue) + financeCarry + buyMaint + eStress);
+        const leaseEnergyStress = round2(input.lease_due_at_signing_usd + monthlyLease * 35 + leaseFees + eStress);
+        const deltaEnergyStress = round2(buyEnergyStress - leaseEnergyStress);
 
-      const milesStress36m = Math.round(totalMiles36m * 1.25);
-      const excessMiles = Math.max(0, milesStress36m - 36_000);
-      const leaseOverageUsd = excessMiles * 0.25;
-      const buyWearUsd = excessMiles * 0.10 + 300;
-      const buyMileStress = round2((vehiclePrice - residualValue) + financeCarry + buyMaint + buyWearUsd + eStress);
-      const leaseMileStress = round2(input.lease_due_at_signing_usd + monthlyLease * 35 + leaseFees + leaseOverageUsd + eStress);
-      const deltaMileStress = round2(buyMileStress - leaseMileStress);
+        const milesStress36m = Math.round(totalMiles36m * 1.25);
+        const excessMiles = Math.max(0, milesStress36m - 36_000);
+        const leaseOverageUsd = excessMiles * 0.25;
+        const buyWearUsd = excessMiles * 0.10 + 300;
+        const buyMileStress = round2((vehiclePrice - residualValue) + financeCarry + buyMaint + buyWearUsd + eStress);
+        const leaseMileStress = round2(input.lease_due_at_signing_usd + monthlyLease * 35 + leaseFees + leaseOverageUsd + eStress);
+        const deltaMileStress = round2(buyMileStress - leaseMileStress);
 
-      stressScenarios = [
-        { scenario: 'residual_minus_10pp', buy_36m_net_cost_usd: buyResStress, lease_36m_net_cost_usd: leaseNet36m, buy_minus_lease_delta_usd: deltaResStress, winner: pickWinner(deltaResStress) },
-        { scenario: 'energy_plus_25pct', buy_36m_net_cost_usd: buyEnergyStress, lease_36m_net_cost_usd: leaseEnergyStress, buy_minus_lease_delta_usd: deltaEnergyStress, winner: pickWinner(deltaEnergyStress) },
-        { scenario: 'mileage_plus_25pct', buy_36m_net_cost_usd: buyMileStress, lease_36m_net_cost_usd: leaseMileStress, buy_minus_lease_delta_usd: deltaMileStress, winner: pickWinner(deltaMileStress) },
-      ];
+        stressScenarios = [
+          { scenario: 'residual_minus_10pp', buy_36m_net_cost_usd: buyResStress, lease_36m_net_cost_usd: leaseNet36m, buy_minus_lease_delta_usd: deltaResStress, winner: pickWinner(deltaResStress) },
+          { scenario: 'energy_plus_25pct', buy_36m_net_cost_usd: buyEnergyStress, lease_36m_net_cost_usd: leaseEnergyStress, buy_minus_lease_delta_usd: deltaEnergyStress, winner: pickWinner(deltaEnergyStress) },
+          { scenario: 'mileage_plus_25pct', buy_36m_net_cost_usd: buyMileStress, lease_36m_net_cost_usd: leaseMileStress, buy_minus_lease_delta_usd: deltaMileStress, winner: pickWinner(deltaMileStress) },
+        ];
+      }
     }
     const deltaBuyMinusLease = buyNet36m !== null && leaseNet36m !== null ? round2(buyNet36m - leaseNet36m) : null;
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'CLOSE_CALL_NEGOTIATE_TERMS';
     if (vehiclePrice === null) {
       verdict = 'LIMITED_EVIDENCE';
-    } else if (recallsCount >= 3) {
+    } else if (recallsCount !== null && recallsCount >= 3) {
       verdict = 'RECALL_HOLD_VERIFY_BEFORE_SIGNING';
-    } else if (deltaBuyMinusLease !== null && deltaBuyMinusLease <= -1_500) {
+    } else if (deltaBuyMinusLease === null) {
+      verdict = 'LIMITED_EVIDENCE';
+    } else if (deltaBuyMinusLease <= -1_500) {
       verdict = 'BUY_FINANCE_WINS_36M';
     } else if (deltaBuyMinusLease !== null && deltaBuyMinusLease >= 1_500) {
       verdict = 'LEASE_WINS_36M';
     }
 
     const limitations: string[] = [];
-    if (!input.monthly_lease_quote_usd) limitations.push('No dealer monthly_lease_quote_usd supplied; lease baseline used 1.35%/mo industry benchmark.');
+    if (!input.monthly_lease_quote_usd) limitations.push('No dealer lease quote. The sensitivity range shows break-even rents at ±10 percentage points of resale value. The break-even assumes the initial payment includes month one.');
+    if (recallsCount === null) limitations.push('Safety recall coverage unavailable. Verify VIN-specific recall history before signing.');
     if (!make || !model) limitations.push('Pass make and model if VIN decode is unavailable to pull Cars.com dealer comps.');
     limitations.push('Excludes state sales-tax rules, EV tax-credit eligibility and individual insurance quotes.');
 
     const summary = truncateStr(
-      `36m TCO (${input.vin}, ${input.state_code}, ${input.powertrain}): ${verdict}. Est price=$${vehiclePrice ?? 'n/a'}, Buy net=$${buyNet36m ?? 'n/a'} vs Lease net=$${leaseNet36m ?? 'n/a'} (energy=$${energy36m}, recalls=${recallsCount}).`,
+      `36m TCO (${input.vin}, ${input.state_code}, ${input.powertrain}): ${verdict}. Est price=$${vehiclePrice ?? 'n/a'}, Buy net=$${buyNet36m ?? 'n/a'} vs Lease net=$${leaseNet36m ?? 'n/a'} (energy=$${energy36m}, recalls=${recallsCount ?? 'n/a'}).`,
       360,
     );
 

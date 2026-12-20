@@ -6,7 +6,7 @@
 
 ## Overview
 
-Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Fuses live Amazon product/offers/reviews with USITC tariffs, FBA cliffs & compliance into a GO/NEGOTIATE/HOLD verdict. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage.
+Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Returns max FOB. Test orders need package data, confirmed FOB, 10-digit HTS and target margins under stress. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage.
 
 - **Domain**: E-Commerce Product Sourcing & Margin Intelligence
 - **Built For**: Amazon FBA buyers, sourcing agents, brand aggregators & product research bots
@@ -23,7 +23,7 @@ Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA 
 | `asin` | string | yes | 10-character Amazon ASIN to evaluate (e.g. B0F3PQHWTZ). |
 | `amazon_domain` | string | no | Target Amazon marketplace domain (default: amazon.com). |
 | `origin_country` | string | no | Manufacturing/export origin country for 2026 US tariff stacking (CN or HK). |
-| `unit_fob_usd` | number | no | Optional known factory FOB cost per unit in USD. Omit to compute max allowable FOB or pull from alibaba_1688_url. |
+| `unit_fob_usd` | number | no | Confirmed factory FOB cost per unit in USD. Omit for a conditional ceiling. A 1688 listing alone cannot qualify a test order. |
 | `alibaba_1688_url` | string | no | Optional 1688.com product URL to fetch live Chinese factory tier pricing via Monid. |
 | `hts_code` | string | no | Optional 6/8/10-digit USITC HTSUS tariff code. If omitted, inferred from live Amazon product title. |
 | `quantity` | integer | no | Planned purchase order quantity for landed duty and CBP MPF/HMF modeling (default: 500). |
@@ -34,7 +34,7 @@ Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA 
 
 ## Monid Ingredients
 
-The recipe can use these sources when enabled. A missing required feed returns HTTP 503 at zero charge. Check the source receipts on each successful result.
+Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
 
 | Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
 |---|---|---|---:|---|---|

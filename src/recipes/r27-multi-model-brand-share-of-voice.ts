@@ -26,8 +26,8 @@ const inputSchema = z.strictObject({
     .describe('Optional list of up to 4 competitor brand names to benchmark AI answer share-of-voice against.'),
   country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/).default('US')
     .describe('Uppercase ISO-3166 alpha-2 country code for logged-out consumer AI queries (default "US").'),
-  include_google_aio: z.boolean().default(true)
-    .describe('When true (default), also probes live Google AI Overview via LiteScrape alongside the 4 conversational AI engines (ChatGPT, Gemini, Google AI Mode, Bing AI Mode) for cross-provider verification.'),
+  include_google_aio: z.literal(true).default(true)
+    .describe('Omit or pass true. Google AI Overview supplies the second independent provider required for this comparison.'),
 });
 
 const EngineResultSchema = z.object({
@@ -109,31 +109,33 @@ function inspectAiEngine(
   brand: string,
   domain: string,
   competitors: readonly string[],
+  answers: Set<string>,
 ): z.infer<typeof EngineResultSchema> {
-  if (!payload) {
-    return {
-      engine,
-      available: false,
-      brand_mentioned: false,
-      brand_domain_cited: false,
-      total_citations: 0,
-      competitors_mentioned: [],
-    };
-  }
-  const obj = asRecord(payload);
+  const unavailable = {
+    engine,
+    available: false,
+    brand_mentioned: false,
+    brand_domain_cited: false,
+    total_citations: 0,
+    competitors_mentioned: [],
+  };
+  if (!payload) return unavailable;
+  const obj = asRecord(asRecord(payload)?.data) ?? asRecord(payload);
   const aioObj = asRecord(obj?.ai_overview);
   const blockTexts = asArray(aioObj?.text_blocks ?? obj?.text_blocks)
     .map((b) => {
       const br = asRecord(b);
-      return pickString(br, ['snippet', 'text', 'title']) ?? (typeof b === 'string' ? b : '');
+      return pickString(br, ['snippet', 'text']) ?? (typeof b === 'string' ? b : '');
     })
     .filter(Boolean)
     .join(' ');
   const rawText =
-    pickString(obj, ['text', 'answer', 'markdown', 'ai_overview', 'summary']) ??
+    pickString(obj, ['text', 'answer', 'markdown', 'ai_overview', 'content']) ??
     pickString(aioObj, ['text', 'markdown', 'summary']) ??
     (blockTexts || null);
-  const text = (rawText ?? JSON.stringify(payload)).toLowerCase();
+  if (!rawText?.trim()) return unavailable;
+  const text = rawText.toLowerCase();
+  answers.add(text.trim().replace(/\s+/g, ' '));
   const rawSources = [
     ...asArray(obj?.sources),
     ...asArray(obj?.citationPills),
@@ -176,7 +178,7 @@ export const r27 = defineRecipe({
   matrixGroup: 'ecommerce-intel',
   creditsPerCall: 60,
   upstreamCostCapUsd: CAP_USD,
-  latencyTarget: '10–28s parallel 4-engine live probe',
+  latencyTarget: '10–28s parallel 5-engine live probe',
   maxPayloadBytes: MAX_PAYLOAD_BYTES,
   tags: ['recipes', 'pro', 'geo', 'chatgpt', 'gemini', 'google-ai-mode', 'bing-ai-mode'],
   requiredIngredients: ['chatgpt_ask', 'gemini_ask', 'google_ai_mode', 'bing_ai_mode', 'google_ai_overview'],
@@ -197,7 +199,7 @@ export const r27 = defineRecipe({
     mcpName: 'measure_multi_model_ai_brand_sov',
     useWhen: 'Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors.',
     minimumInput: 'Requires prompt, brand and brand_domain (optional competitors, country).',
-    valueAndOutput: 'Probes 4 live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots.',
+    valueAndOutput: 'Probes five live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots.',
     scopeBoundary: 'Not for classic SEO backlinks, paid ads, or site crawl checks.',
     llmsRoutingTask: 'Benchmark brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors',
     registryTitle: 'Multi-Model AI Brand Share-of-Voice Benchmark | UnitCostLab',
@@ -219,28 +221,28 @@ export const r27 = defineRecipe({
       scope.callMonid('gemini_ask', { prompt: input.prompt, country: input.country }),
       scope.callMonid('google_ai_mode', { prompt: input.prompt, country: input.country }),
       scope.callMonid('bing_ai_mode', { prompt: input.prompt, country: input.country }),
-      input.include_google_aio
-        ? scope.callMonid('google_ai_overview', { q: input.prompt, gl: input.country.toLowerCase() })
-        : Promise.resolve(null),
+      scope.callMonid('google_ai_overview', { q: input.prompt, gl: input.country.toLowerCase() }),
     ]);
 
+    const distinctAnswers = new Set<string>();
     const matrix = [
-      inspectAiEngine('chatgpt', cg?.value ?? null, input.brand, input.brand_domain, input.competitors),
-      inspectAiEngine('gemini', gm?.value ?? null, input.brand, input.brand_domain, input.competitors),
-      inspectAiEngine('google_ai_mode', gai?.value ?? null, input.brand, input.brand_domain, input.competitors),
-      inspectAiEngine('bing_ai_mode', bai?.value ?? null, input.brand, input.brand_domain, input.competitors),
-      ...(input.include_google_aio
-        ? [inspectAiEngine('google_ai_overview', aio?.value ?? null, input.brand, input.brand_domain, input.competitors)]
-        : []),
+      inspectAiEngine('chatgpt', cg?.value ?? null, input.brand, input.brand_domain, input.competitors, distinctAnswers),
+      inspectAiEngine('gemini', gm?.value ?? null, input.brand, input.brand_domain, input.competitors, distinctAnswers),
+      inspectAiEngine('google_ai_mode', gai?.value ?? null, input.brand, input.brand_domain, input.competitors, distinctAnswers),
+      inspectAiEngine('bing_ai_mode', bai?.value ?? null, input.brand, input.brand_domain, input.competitors, distinctAnswers),
+      inspectAiEngine('google_ai_overview', aio?.value ?? null, input.brand, input.brand_domain, input.competitors, distinctAnswers),
     ];
 
     const available = matrix.filter((m) => m.available);
-    if (available.length === 0) {
-      throw new RecipeUpstreamError('All live AI answer engine probes failed ($0.00 charged).');
+    const providers = new Set([cg, gm, gai, bai, aio].flatMap((source, i) =>
+      source && matrix[i]?.available ? [source.provider] : []));
+    if (distinctAnswers.size === 1 && !available.some(r => r.total_citations > 0)) {
+      throw new RecipeUpstreamError('Identical uncited responses cannot support an independent comparison ($0.00 charged).');
     }
-    if (input.include_google_aio) {
-      assertMultiSourceQuorum(scope, 2, 'R27 multi-model-brand-share-of-voice');
+    if (providers.size < 2) {
+      throw new RecipeUpstreamError('Fewer than two independent providers returned usable answers ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R27 multi-model-brand-share-of-voice');
 
     const mentioned = available.filter((m) => m.brand_mentioned).length;
     const cited = available.filter((m) => m.brand_domain_cited).length;

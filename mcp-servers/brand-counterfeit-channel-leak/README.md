@@ -1,8 +1,8 @@
 # UnitCostLab — Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit (Remote MCP Server)
 
-Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Scans Amazon, Walmart, eBay, Google Shopping, Channel3 and 1688 to quantify undercut %, violating listings and leak risk. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.
+Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.
 
-Amazon × Walmart × eBay × Google Shopping × 1688 MAP & counterfeit leak audit — $0.50/call.
+Audit SKU prices, MAP undercuts and seller evidence across retail channels — $0.50/call.
 
 - **MCP Tool Name**: `detect_brand_channel_price_leak`
 - **Remote Streamable HTTP MCP Endpoint**: `https://api.unitcostlab.com/mcp/recipes/brand-counterfeit-channel-leak`

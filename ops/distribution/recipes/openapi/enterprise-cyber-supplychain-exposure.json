@@ -188,15 +188,36 @@
                     "supply_chain_advisories": {
                       "type": "object",
                       "properties": {
+                        "packages_requested": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 3
+                        },
                         "packages_checked": {
                           "type": "array",
                           "items": {
                             "type": "string"
                           },
-                          "maxItems": 4
+                          "maxItems": 3
+                        },
+                        "packages_unavailable": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 3
                         },
                         "osv_advisories_found": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "sample_advisory_ids": {
                           "type": "array",
@@ -207,7 +228,9 @@
                         }
                       },
                       "required": [
+                        "packages_requested",
                         "packages_checked",
+                        "packages_unavailable",
                         "osv_advisories_found",
                         "sample_advisory_ids"
                       ],

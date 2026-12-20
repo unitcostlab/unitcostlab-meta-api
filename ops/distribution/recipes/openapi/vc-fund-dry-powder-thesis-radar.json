@@ -3,7 +3,7 @@
   "info": {
     "title": "VC Fund Dry Powder, Recent Deals & Thesis Fit Radar | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Fuses FundMomentum closes, Fundable investor profiles, Surf portfolio lead deals, YC partners and SEC Form D into a fundraising fit verdict. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.",
+    "description": "Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Reports fundraising and lead deals. Remaining capital requires disclosed amounts raised and deployed. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "scan_vc_fund_dry_powder_thesis",
         "summary": "VC Fund Dry Powder, Recent Deals & Thesis Fit Radar",
-        "description": "Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Fuses FundMomentum closes, Fundable investor profiles, Surf portfolio lead deals, YC partners and SEC Form D into a fundraising fit verdict. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.",
+        "description": "Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Reports fundraising and lead deals. Remaining capital requires disclosed amounts raised and deployed. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.",
         "tags": [
           "recipes",
           "executive",
@@ -168,6 +168,18 @@
                         "recently_closed_sector_funds": {
                           "type": "integer"
                         },
+                        "matched_manager_funds": {
+                          "type": "integer"
+                        },
+                        "funds_with_disclosed_balance": {
+                          "type": "integer"
+                        },
+                        "remaining_capital_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "fundable_investor_matches": {
                           "type": "integer"
                         },
@@ -181,11 +193,21 @@
                           "type": "integer"
                         },
                         "sec_form_d_filings_matched": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
                         "recently_closed_sector_funds",
+                        "matched_manager_funds",
+                        "funds_with_disclosed_balance",
+                        "remaining_capital_usd",
                         "fundable_investor_matches",
                         "surf_portfolio_deals_sampled",
                         "surf_lead_deals_count",

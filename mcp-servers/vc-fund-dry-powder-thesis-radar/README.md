@@ -1,6 +1,6 @@
 # UnitCostLab — VC Fund Dry Powder, Recent Deals & Thesis Fit Radar (Remote MCP Server)
 
-Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Fuses FundMomentum closes, Fundable investor profiles, Surf portfolio lead deals, YC partners and SEC Form D into a fundraising fit verdict. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.
+Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Reports fundraising and lead deals. Remaining capital requires disclosed amounts raised and deployed. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.
 
 FundMomentum × Fundable × Surf × YC × SEC Form D VC dry powder & thesis radar — $0.75/call.
 

@@ -1,6 +1,6 @@
 ---
 name: unitcostlab-podcast-newsletter-sponsor-fit
-description: "Podcast, Long-Form Video & Newsletter Sponsor Fit Audit — Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle (optional platform, domain, sample_youtube_url). Fuses ScrapeCreators reach, transcript sponsor cues, Exa press and SimilarWeb traffic into a 0-100 fit score. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation."
+description: "Podcast, Long-Form Video & Newsletter Sponsor Fit Audit — Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. Returns reach. Fit and pricing require audience evidence and a linked episode with views. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation."
 homepage: https://api.unitcostlab.com/recipes/podcast-newsletter-sponsor-fit
 metadata:
   author: UnitCostLab
@@ -13,7 +13,7 @@ metadata:
 
 # Podcast, Long-Form Video & Newsletter Sponsor Fit Audit
 
-Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle (optional platform, domain, sample_youtube_url). Fuses ScrapeCreators reach, transcript sponsor cues, Exa press and SimilarWeb traffic into a 0-100 fit score. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.
+Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. Returns reach. Fit and pricing require audience evidence and a linked episode with views. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.
 
 - **Audience**: Growth marketers, podcast media buyers, and B2B newsletter sponsors
 - **Domain**: Creator Media Buying & Sponsorship Diligence

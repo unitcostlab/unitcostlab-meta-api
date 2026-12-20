@@ -49,7 +49,7 @@
     },
     {
       "parameters": {
-        "content": "## Web3 & AI Engineering Compensation & Hiring Health Radar\n\nUse when benchmarking Web3 or AI engineering salary bands, remote mix and hiring velocity for a specific startup or protocol. Requires company_slug and role_query (optional github_org, location). Fuses Web3.career, Wellfound, Built In salary bands, Surf funding and GitHub repos into P25/median/P75 pay and hiring verdict. $0.45/call ($0 on errors). Not for broad general-enterprise Glassdoor culture reviews or executive background checks.\n\n- **Pricing**: $0.45 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/web3-talent-compensation-radar",
+        "content": "## Web3 & AI Engineering Compensation & Hiring Health Radar\n\nUse when benchmarking Web3 or AI engineering salary bands, remote mix and hiring velocity for a specific startup or protocol. Requires company_slug and role_query (optional github_org, location). Reports Web3.career and Wellfound employer pay separately from Built In market benchmarks. $0.45/call ($0 on errors). Not for broad general-enterprise Glassdoor culture reviews or executive background checks.\n\n- **Pricing**: $0.45 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/web3-talent-compensation-radar",
         "height": 260,
         "width": 440
       },

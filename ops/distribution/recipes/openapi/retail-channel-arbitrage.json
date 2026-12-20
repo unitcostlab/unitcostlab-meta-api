@@ -49,7 +49,8 @@
           "amazon_product",
           "walmart_search",
           "google_shopping",
-          "alibaba1688_detail"
+          "alibaba1688_detail",
+          "amazon_offers"
         ],
         "security": [
           {
@@ -188,6 +189,10 @@
                           "shipping_usd": {
                             "type": "number",
                             "minimum": 0
+                          },
+                          "unit_with_shipping_usd": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
                           }
                         },
                         "required": [
@@ -197,7 +202,8 @@
                           "title",
                           "pack",
                           "price_usd",
-                          "unit_usd"
+                          "unit_usd",
+                          "unit_with_shipping_usd"
                         ],
                         "additionalProperties": false
                       },
@@ -388,6 +394,9 @@
                         },
                         "net_spread_after_shipping_usd": {
                           "type": "number"
+                        },
+                        "net_spread_after_selling_fee_usd": {
+                          "type": "number"
                         }
                       },
                       "required": [
@@ -399,7 +408,8 @@
                         "max_landed_unit_usd",
                         "cn_to_us",
                         "supplier",
-                        "headroom_vs_fob_ceiling_usd"
+                        "headroom_vs_fob_ceiling_usd",
+                        "net_spread_after_selling_fee_usd"
                       ],
                       "additionalProperties": false
                     },

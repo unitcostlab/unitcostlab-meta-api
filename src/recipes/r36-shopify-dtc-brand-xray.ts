@@ -62,12 +62,27 @@ const outputSchema = z.object({
   meta: RecipeMetaSchema,
 });
 
-function countItems(payload: unknown): number {
+function countAds(payload: unknown, brand: string, domain: string): number {
   const rec = asRecord(payload);
-  const direct = parseAnyNumber(rec?.total ?? rec?.total_count ?? rec?.count ?? rec?.ad_count);
-  const arr = asArray(rec?.ads ?? rec?.results ?? rec?.items ?? rec?.data ?? payload);
-  if (arr.length > 0) return arr.length;
-  return direct !== null && direct >= 0 ? Math.round(direct) : 0;
+  const rows = asArray(rec?.ads ?? rec?.results ?? rec?.items ?? rec?.data ?? payload);
+  const ids = new Set<string>();
+  const normalize = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  for (const entry of rows) {
+    const ad = asRecord(entry);
+    if (!ad || ad.active === false || ad.is_active === false || ad.isActive === false || /^(inactive|expired|ended|paused)$/i.test(String(ad.status))) continue;
+    const advertiser = pickString(ad, ['advertiser_name', 'advertiserName', 'advertiser', 'brand', 'brand_name', 'brandName', 'page_name', 'pageName', 'company_name']);
+    const url = pickString(ad, ['landing_page_url', 'landing_url', 'landingUrl', 'destination_url', 'link_url', 'linkUrl', 'domain']);
+    const id = ad.creative_id ?? ad.creativeId ?? ad.ad_archive_id ?? ad.adArchiveId ?? ad.ad_id ?? ad.adId ?? ad.id;
+    if ((!advertiser && !url) || (typeof id !== 'number' && typeof id !== 'string') || !String(id).trim()) continue;
+    if (advertiser && normalize(advertiser) !== normalize(brand)) continue;
+    if (url) {
+      let host: string;
+      try { host = new URL(url.includes('://') ? url : 'https://' + url).hostname; } catch { continue; }
+      if (host !== domain && !host.endsWith('.' + domain)) continue;
+    }
+    ids.add(String(id));
+  }
+  return ids.size;
 }
 
 function collectTechTools(payload: unknown): string[] {
@@ -160,7 +175,9 @@ export const r36 = defineRecipe({
           return null;
         }
         const parsed = asRecord(JSON.parse(res.bodyText));
-        const products = asArray(parsed?.products);
+        const host = new URL(res.finalUrl).hostname.replace(/^www\./, '');
+        if (res.truncated || host !== cleanDomain || !Array.isArray(parsed?.products)) throw Error('Missing Shopify products');
+        const products = asArray(parsed.products);
         scope.recordSource({ source: 'public:shopify_products_json', kind: 'official_live', status: 'OK', cost_usd: 0 });
         return products;
       })
@@ -195,9 +212,16 @@ export const r36 = defineRecipe({
     );
     const globalRank = parseAnyNumber(asRecord(swRec?.global_rank)?.rank ?? swRec?.global_rank ?? swRec?.globalRank);
 
-    const metaAds = countItems(fbRes?.value);
-    const googleAds = countItems(gAdsRes?.value);
-    const tiktokAds = countItems(ttRes?.value);
+    const metaAds = countAds(fbRes?.value, brandName, cleanDomain);
+    const googleAds = countAds(gAdsRes?.value, brandName, cleanDomain);
+    const tiktokAds = countAds(ttRes?.value, brandName, cleanDomain);
+    const months = Object.entries(asRecord(swRec?.estimatedMonthlyVisits ?? swRec?.estimated_monthly_visits) ?? {})
+      .filter(([date]) => /^\d{4}-\d{2}(-01)?$/.test(date) && Number.isFinite(Date.parse(date)))
+      .sort(([a], [b]) => a.localeCompare(b));
+    const previous = parseAnyNumber(months.at(-2)?.[1]);
+    const latest = parseAnyNumber(months.at(-1)?.[1]);
+    const growth = previous !== null && previous > 0 && latest !== null && latest > previous
+      && months.at(-1)?.[0].slice(0, 7) !== months.at(-2)?.[0].slice(0, 7);
     const activeChannels = [metaAds, googleAds, tiktokAds].filter((c) => c > 0).length;
 
     const stackTools = techRes ? collectTechTools(techRes.value) : [];
@@ -232,12 +256,12 @@ export const r36 = defineRecipe({
     const hasVerifiedTrustRating = tpRating !== null && (tpReviews === null || tpReviews > 0);
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'EARLY_STAGE_OR_QUIET_DTC';
     const liveCore = [swRes, techRes, fbRes, tpRes ?? serpFallback].filter(Boolean).length;
-    if (liveCore < 2) {
+    if (liveCore < 2 || (!totalActiveAds && !serpNegHits && (tpRating === null || tpRating >= 3.2))) {
       verdict = 'LIMITED_EVIDENCE';
     } else if ((tpRating !== null && tpRating < 3.2 && (tpReviews ?? 0) >= 20) || (tpRating === null && serpNegHits >= 3)) {
       verdict = 'REPUTATION_OR_CONVERSION_DRAG';
     } else if (
-      shopifyDetected &&
+      growth && shopifyDetected &&
       hasVerifiedTrustRating &&
       tpRating! >= 3.6 &&
       (monthlyVisits ?? 0) >= 150_000 &&
@@ -253,6 +277,8 @@ export const r36 = defineRecipe({
     }
 
     const limitations: string[] = [];
+    if (!growth) limitations.push('No verified traffic increase across two dated months. Scaling is unconfirmed.');
+    limitations.push('Active ads count unique platform creatives with linked advertisers or landing domains. Unattributed ads are excluded.');
     if (!shopifyDetected) {
       limitations.push('Shopify storefront not verified via /products.json or tech stack; DTC winner status withheld.');
     } else if (!shopifyProducts) {

@@ -1,6 +1,6 @@
 ---
 name: unitcostlab-collectible-live-market-bid
-description: "Collectible Live eBay Accepted-Offer Comps & Max Safe Bid Recipe — Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Does not guess comps or grade items; $0 HTTP 503 on outage."
+description: "Collectible Live eBay Accepted-Offer Comps & Max Safe Bid Recipe — Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Bids require matching sales and current listings."
 homepage: https://api.unitcostlab.com/recipes/collectible-live-market-bid
 metadata:
   author: UnitCostLab
@@ -13,7 +13,7 @@ metadata:
 
 # Collectible Live eBay Accepted-Offer Comps & Max Safe Bid Recipe
 
-Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Does not guess comps or grade items; $0 HTTP 503 on outage.
+Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Bids require matching sales and current listings.
 
 - **Audience**: Card dealers, consignment shops, sneaker/watch flippers & acquisition bots
 - **Domain**: Collectibles, Trading Cards & Resale Pricing Intelligence

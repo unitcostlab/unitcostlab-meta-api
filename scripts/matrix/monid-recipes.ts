@@ -46,8 +46,10 @@ function fieldSource(field: Field): string {
   }
   for (const [key, value] of Object.entries(field)) {
     if (['type', 'items', 'enum', 'description', 'default'].includes(key)) continue;
-    if (key === 'pattern') source += `.regex(new RegExp(${JSON.stringify(value)}, "u"))`;
+    if (key === 'const' && field.type === 'boolean' && typeof value === 'boolean') source = `z.literal(${value})`;
+    else if (key === 'pattern') source += `.regex(new RegExp(${JSON.stringify(value)}, "u"))`;
     else if (key === 'format' && value === 'uri') source += '.url()';
+    else if (key === 'format' && value === 'date' && field.type === 'string') source += '.date()';
     else if (checks.has(key) && typeof value === 'number') source += `.${checks.get(key)}(${value})`;
     else throw Error('Unsupported Monid schema constraint: ' + key);
   }

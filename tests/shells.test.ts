@@ -177,6 +177,80 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       assert.equal(advertised.length, tools.length);
     });
 
+    it('supports a full anonymous price scan while bounding repeat probes and preserving auth limits', async () => {
+      const scan = createAppRuntime({
+        configOverrides: {
+          htsDbPath: ':memory:', ledgerDbPath: ':memory:',
+          publicBaseUrl: runtime.config.publicBaseUrl, x402: runtime.config.x402,
+          rateLimit: { windowMs: 60_000, maxHits: 60, maxBuckets: 1000 },
+        },
+      });
+      const beforeSettles = settleCalls;
+      try {
+        const app = createHttpApp(scan, { x402FacilitatorClient: mockFacilitator, x402SyncOnStart: true });
+        type Field = { const?: unknown; default?: unknown; example?: unknown };
+        type Schema = { properties: Record<string, Field>; required?: string[]; anyOf?: Schema[]; oneOf?: Schema[] };
+        type Operation = { requestBody: { content: { 'application/json': { schema: Schema } } } };
+        const doc = await (await app.request('/openapi.json')).json() as {
+          paths: Record<string, { post?: Operation; get?: { security?: unknown } }>;
+        };
+        const post = (path: string, payload: string, headers: Record<string, string> = {}) =>
+          app.request(path, { method: 'POST', headers: {
+            'content-type': 'application/json', 'content-length': String(Buffer.byteLength(payload)),
+            'x-real-ip': '192.0.2.60', ...headers,
+          }, body: payload });
+        const tools = [...RECIPES, ...getStudioToolCatalog(scan.config)];
+        const failed: string[] = [];
+        for (const tool of tools) {
+          const path = tool.routePath;
+          // x402scan first probes without a body, then samples only required fields
+          // from the top level and the first anyOf/oneOf branch.
+          const bare = await post(path, '');
+          const schema = doc.paths[path]!.post!.requestBody.content['application/json'].schema;
+          const keys = [...(schema.required ?? []), ...((schema.anyOf ?? schema.oneOf)?.[0]?.required ?? [])];
+          const sample = Object.fromEntries(keys.map(key => {
+            const field = schema.properties[key]!;
+            return [key, field.const ?? field.default ?? field.example];
+          }));
+          const response = await post(path, JSON.stringify(sample));
+          const challenge = response.headers.get('payment-required');
+          if (bare.status !== 400 || response.status !== 402 || !challenge) {
+            failed.push(path + ' ' + bare.status + '/' + response.status);
+            continue;
+          }
+          const quote = JSON.parse(Buffer.from(challenge, 'base64').toString());
+          assert.equal(quote.resource.url, scan.config.publicBaseUrl + path);
+          assert.equal(quote.accepts[0].amount, String(Math.round(tool.priceUsd * 1_000_000)));
+        }
+        assert.deepEqual(failed, []);
+        assert.equal(settleCalls, beforeSettles);
+        assert.deepEqual(doc.paths['/v1/account/balance']!.get!.security, [{ apiKey: [] }]);
+        assert.deepEqual(doc.paths['/health']!.get!.security, []);
+        const path = tools[0]!.routePath;
+        const limited = await post(path, '');
+        assert.equal(limited.status, 429);
+        assert.ok(limited.headers.has('retry-after'));
+        // A single endpoint never receives the entire catalog's allowance.
+        for (let i = 0; i < 60; i++) {
+          assert.equal((await post(path, '', { 'x-real-ip': '192.0.2.61' })).status, 400);
+        }
+        assert.equal((await post(path, '', { 'x-real-ip': '192.0.2.61' })).status, 429);
+        // Credentialed and oversized requests still share the normal limiter.
+        const client = { 'x-real-ip': '192.0.2.62' };
+        for (let i = 0; i < 60; i++) {
+          assert.equal((await post(path, '', { ...client, 'payment-signature': 'invalid' })).status, 400);
+        }
+        for (const header of ['x-payment', 'x-ucl-actor-proof', 'x-zyla-proxy-secret', 'x-rapidapi-proxy-secret',
+          'x-unitcostlab-rapidapi-secret', 'x-mcpize-proxy-secret', 'authorization']) {
+          assert.equal((await post(path, '', { ...client, [header]: 'invalid' })).status, 429, header);
+        }
+        assert.equal((await post(path, ' '.repeat(4097), client)).status, 429);
+        assert.equal((await post(path, '', client)).status, 400);
+      } finally {
+        scan.close();
+      }
+    });
+
     it('GT-06 over HTTP: invalid payload returns 400 BEFORE x402 gate (never returns 402)', async () => {
       const app = createHttpApp(runtime, {
         x402FacilitatorClient: mockFacilitator,

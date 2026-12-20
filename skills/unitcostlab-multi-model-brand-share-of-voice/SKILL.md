@@ -1,6 +1,6 @@
 ---
 name: unitcostlab-multi-model-brand-share-of-voice
-description: "Multi-Model AI Brand Share-of-Voice (ChatGPT × Gemini × Google AI × Bing AI) — Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors. Requires prompt, brand and brand_domain (optional competitors, country). Probes 4 live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots. $0.60/call ($0 on errors). Not for classic SEO backlinks, paid ads, or site crawl checks."
+description: "Multi-Model AI Brand Share-of-Voice (ChatGPT × Gemini × Google AI × Bing AI) — Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors. Requires prompt, brand and brand_domain (optional competitors, country). Probes five live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots. $0.60/call ($0 on errors). Not for classic SEO backlinks, paid ads, or site crawl checks."
 homepage: https://api.unitcostlab.com/recipes/multi-model-brand-share-of-voice
 metadata:
   author: UnitCostLab
@@ -13,12 +13,12 @@ metadata:
 
 # Multi-Model AI Brand Share-of-Voice (ChatGPT × Gemini × Google AI × Bing AI)
 
-Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors. Requires prompt, brand and brand_domain (optional competitors, country). Probes 4 live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots. $0.60/call ($0 on errors). Not for classic SEO backlinks, paid ads, or site crawl checks.
+Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors. Requires prompt, brand and brand_domain (optional competitors, country). Probes five live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots. $0.60/call ($0 on errors). Not for classic SEO backlinks, paid ads, or site crawl checks.
 
 - **Audience**: CMOs, GEO growth teams, PR agencies, and category marketing leads
 - **Domain**: GEO & Multi-Model AI Search Analytics
 - **Pricing**: 60 credits (`$0.60` per successful HTTP 200 delivery; strictly `$0` on 400/401/402/409/429/503)
-- **Latency Target**: 10–28s parallel 4-engine live probe
+- **Latency Target**: 10–28s parallel 5-engine live probe
 - **Live Tool Page**: https://api.unitcostlab.com/recipes/multi-model-brand-share-of-voice
 - **OpenAPI 3.1**: https://api.unitcostlab.com/openapi/recipes/multi-model-brand-share-of-voice.json
 

@@ -15,9 +15,15 @@ const proof: Record<string, unknown> = {
   '/linkedin/company': { name: 'Acme', website: 'https://acme.test', employee_count: 25 },
   '/linkedin/jobs': { jobs: [{ company: 'Acme', job_id: '123', title: 'Buyer' }] },
   '/g2/profile': { slug: 'acme', name: 'Acme', rating: 4.5, rating_scale: 5, review_count: 60 },
-  '/reddit.search': { data: { posts: [] } },
+  '/reddit.search': { data: { posts: [{ id: 'demo', title: 'Review of acme.test', createdUtc: Math.floor(Date.now() / 1000) - 100 }] } },
   '/similarweb.overview': { data: { domain: input.domain, monthlyVisits: 10000 } },
 };
+async function careers(url: string) {
+  const bodyText = url === 'https://acme.test/careers' ? '<a href="https://jobs.ashbyhq.com/acme">Careers</a>' :
+    url === 'https://api.ashbyhq.com/posting-api/job-board/acme' ? JSON.stringify({ jobs: [{ id: 'ats-1', title: 'Buyer' }] }) : null;
+  if (!bodyText) throw Error('offline');
+  return { ok: true, status: 200, finalUrl: url, contentType: 'text/plain', truncated: false, bodyText };
+}
 
 // Synthetic responses, actual gateway input construction. Field names and
 // request placements checked using read-only monid inspect on 2026-12-20.
@@ -41,7 +47,7 @@ for (const recipe of [r07, r12]) {
       RECIPE_MONID_SOURCES: 'all', RECIPE_MONID_DAILY_USD: '1' });
     const rt = createAppRuntime({ configOverrides,
       recipeRunner: createMonidRecipeRunner({ gateway, apiKey: 'offline', dailyUsd: null, allowed: policy.enabled }),
-      recipePublicFetcher: async () => { throw Error('offline'); } });
+      recipePublicFetcher: careers });
     t.after(() => rt.close());
     const first = await recipe.execute(rt, input);
     const second = await recipe.execute(rt, input);
@@ -89,7 +95,7 @@ for (const recipe of [r07, r12]) {
     const rt = createAppRuntime({
       configOverrides: { ...configOverrides, auth: { required: true, adminApiToken: '', stripeWebhookSecret: '' },
         x402: { ...loadConfig().x402, enabled: true, network: 'eip155:8453', payTo, facilitatorUrl: 'https://facilitator.test' } },
-      recipePublicFetcher: async () => { throw Error('offline'); },
+      recipePublicFetcher: careers,
       recipeRunner: async id => {
         if (fault === 'timeout') throw Error('upstream timeout');
         const endpoint = ({ linkedin_company: '/linkedin/company', linkedin_jobs: '/linkedin/jobs', g2_profile: '/g2/profile' } as

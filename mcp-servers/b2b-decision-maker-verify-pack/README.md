@@ -1,8 +1,8 @@
 # UnitCostLab — B2B Org Mail-Pattern, Activity & Funding Reachability Pack (Remote MCP Server)
 
-Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Joins Hunter.io, Apollo, Fundable, LinkedPulse and DNS into a 0-100 reachability score. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.
+Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Checks Hunter.io contacts, Apollo and DNS. LinkedPulse or Fundable may supplement the result. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.
 
-Hunter.io × Apollo × LinkedPulse × Fundable × DNS B2B reachability audit — $0.65/call ($0 err).
+Hunter.io, Apollo and DNS reachability with optional activity or funding checks — $0.65/call.
 
 - **MCP Tool Name**: `verify_b2b_org_reachability`
 - **Remote Streamable HTTP MCP Endpoint**: `https://api.unitcostlab.com/mcp/recipes/b2b-decision-maker-verify-pack`

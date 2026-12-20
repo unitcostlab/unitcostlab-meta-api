@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createRecipeCallScope, RecipeUpstreamError, type RecipeCallScope } from '../core/monid-recipes.js';
 import type { AppRuntime } from '../core/runtime.js';
 import { normalizePublicDomain, safePublicFetch } from '../core/safe-http.js';
+import { isValidIsoDate } from '../core/temporal-rules.js';
 import { normalizeEntityName } from '../tools/china-supplier-audit/sanctions-store.js';
 import { OssPackageHealthInputSchema } from '../tools/oss-package-health-audit/schema.js';
 import { extractPlansFromPageText } from '../tools/saas-pricing-diff/plans.js';
@@ -124,6 +125,23 @@ function change(rows: unknown, key: 'visits' | 'employee_count', now: number, cu
 const SUNSET_NOTICE_RE =
   /\b(?:end[\s-]*of[\s-]*life|end[\s-]*of[\s-]*support|service\s+sunset|product\s+sunset|sunsetting|officially\s+deprecated|will\s+be\s+discontinued|being\s+discontinued|permanently\s+shutting\s+down|shutting\s+down\s+(?:this\s+)?(?:service|product|platform)|sunset\s+date)\b/i;
 
+function confirmsSunset(text: string, domain: string): boolean {
+  const product = domain.split('.')[0]!.replace(/[^a-z0-9]/gi, '').toLowerCase();
+  return text.split(/[.!?;\n]+/).some(sentence => {
+    if (!SUNSET_NOTICE_RE.test(sentence) && !/\bwill\s+(?:sunset|be discontinued)\b/i.test(sentence)) return false;
+    if (/\b(?:no|never|not|won['’]t|isn['’]t|without|if|unless|may(?!\s+\d)|might|could|would|policy|policies|terms|hypothetical|possible|cancelled|canceled|rescinded|rumou?rs?)\b/i.test(sentence)) return false;
+    const numeric = /\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b/.exec(sentence);
+    const named = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d{2})\b/i.exec(sentence);
+    const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+    const year = numeric?.[1] ?? named?.[3];
+    const month = numeric?.[2] ?? String(months.indexOf(named?.[1]?.slice(0, 3).toLowerCase() ?? '') + 1);
+    const day = numeric?.[3] ?? named?.[2];
+    if (!year || !day || !isValidIsoDate(year + '-' + month.padStart(2, '0') + '-' + day.padStart(2, '0'))) return false;
+    return /\b(?:this|our|the)\s+(?:product|service|platform)\b/i.test(sentence) ||
+      sentence.toLowerCase().split(/[^a-z0-9-]+/).some(token => token.replaceAll('-', '') === product);
+  });
+}
+
 const MATERIAL_DECLINE_PCT = -5;
 const RECENT_HISTORY_MONTHS = 12;
 
@@ -223,11 +241,11 @@ async function statusPage(fetcher: typeof safePublicFetch, domain: string, scope
     const incidentsText = asArray(value?.incidents)
       .slice(0, 8)
       .map(i => pickString(asRecord(i), ['name', 'title', 'body']) ?? '')
-      .join(' ');
+      .join('\n');
     const site = pickString(asRecord(value?.page), ['url']);
     if (!indicator || !['none', 'minor', 'major', 'critical', 'maintenance'].includes(indicator) ||
         (site && normalizePublicDomain(site) !== 'status.' + domain)) throw Error('Unconfirmed status');
-    const sunsetNotice = SUNSET_NOTICE_RE.test(`${description} ${incidentsText}`);
+    const sunsetNotice = confirmsSunset(description + '\n' + incidentsText, domain);
     scope.recordSource({ ...source, status: 'OK', fetched_at: new Date().toISOString() });
     return { indicator, sunsetNotice };
   } catch {
@@ -283,11 +301,11 @@ async function pricing(runtime: AppRuntime, domain: string, scope: RecipeCallSco
     const isHtml = /html/i.test(res.contentType);
     if (isHtml) html = res.bodyText;
     const visibleText = isHtml ? stripNonVisibleHtml(res.bodyText) : res.bodyText.slice(0, 128 * 1024);
-    sunsetNotice = SUNSET_NOTICE_RE.test(visibleText);
+    sunsetNotice = confirmsSunset(visibleText, domain);
     plans = extractPlansFromPageText(res.bodyText, isHtml)
       .filter(p => !p.capture_warning && (p.monthly_price_usd !== null || p.annual_price_usd !== null))
       .slice(0, 3).map(p => ({ plan: p.name, unit: p.billing_unit, monthly_usd: p.monthly_price_usd, annual_usd: p.annual_price_usd }));
-    scope.recordSource({ ...source, status: 'OK', fetched_at: new Date().toISOString() });
+    scope.recordSource({ ...source, status: plans.length || sunsetNotice ? 'OK' : 'UNAVAILABLE', fetched_at: new Date().toISOString() });
   } catch {
     scope.recordSource({ ...source, status: 'UNAVAILABLE' });
   }
@@ -387,6 +405,15 @@ export const r07 = defineRecipe({
       terms.push('Check the monthly decline with the vendor and request shorter terms.');
     const review = terms.length > 0;
     if (page.plans.length) terms.push('Compare the quote against the public billing unit and request a rate lock.');
+    const sources = scope.receipts.map(r => {
+      if (r.kind !== 'monid') return r;
+      if (r.note || (!staff && r.source.endsWith('/linkedin/company')) ||
+          (!staff?.linkedin_job_sample && r.source.endsWith('/linkedin/jobs')) ||
+          (!web && r.source.endsWith('/similarweb.overview')) ||
+          (!reddit && r.source.endsWith('/reddit.search')))
+        return { ...r, status: 'UNAVAILABLE' as const, note: 'No matched evidence.' };
+      return r;
+    });
     const output = outputSchema.parse({
       verdict: review ? 'REVIEW_BEFORE_RENEWAL' : terms.length ? 'NEGOTIATE_TERMS' : 'LIMITED_EVIDENCE',
       domain, summary: domain + ' G2 ' + g2.rating_5 + '/5 from ' + g2.reviews + ' reviews. ' +
@@ -395,11 +422,11 @@ export const r07 = defineRecipe({
       pricing_page_osv: page.script, renewal_leverage: terms.slice(0, 6),
       data_freshness: { oldest_fetch: scope.receipts.flatMap(r => r.fetched_at ? [r.fetched_at] : []).sort()[0] ?? null,
         window: 'Reddit 30 days. Changes compare adjacent months. Pricing and status are point-in-time.' },
-      limitations: limitations.slice(0, 9), sources: scope.receipts.map(r => r.kind === 'monid' && r.note ? { ...r, note: 'Feed unavailable.' } : r),
+      limitations: limitations.slice(0, 9), sources,
       meta: { recipe_id: 'R07', schema_version: '1.0', generated_at: new Date().toISOString(),
         latency_ms: Math.max(1, Math.round(performance.now() - started)), upstream_cost_usd: scope.upstreamCostUsd,
         upstream_cost_cap_usd: cap, cache_hits: scope.cacheHits, sources_total: scope.receipts.length,
-        sources_succeeded: scope.receipts.filter(r => r.status === 'OK' || r.status === 'CACHED').length },
+        sources_succeeded: sources.filter(r => r.status === 'OK' || r.status === 'CACHED').length },
     });
     const responseBytes = Buffer.byteLength(JSON.stringify(output));
     if (responseBytes > maxPayloadBytes) throw new RecipeUpstreamError('Live evidence exceeded the response limit.');

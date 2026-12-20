@@ -45,6 +45,7 @@ const outputSchema = z.object({
   commercial_comps: z.object({
     crexi_listings_sampled: z.number().int(),
     median_asking_price_usd: z.number().nullable(),
+    median_rent_per_sqft_yr: z.number().nullable(),
     median_sqft: z.number().nullable(),
     subject_price_usd: z.number().nullable(),
     subject_rent_per_sqft_yr: z.number().nullable(),
@@ -161,10 +162,10 @@ export const r21 = defineRecipe({
 
     const [crexiSearch, crexiDetail, censusRes, zillowRes, iqairRes, mapsRes] = await Promise.all([
       scope.callMonid('crexi_search', {
-        keyword: input.state_code,
+        keyword: input.city_state.split(',')[0]!.trim(),
         state: input.state_code,
         property_types: ['Retail'],
-        transaction_type: input.annual_rent_usd ? 'lease' : 'sale',
+        transaction_type: 'lease',
         limit: 20,
       }),
       input.crexi_listing_url_or_id
@@ -197,10 +198,26 @@ export const r21 = defineRecipe({
     assertMultiSourceQuorum(scope, 2, 'R21 cre-retail-site-selection-score');
 
     const crexiObj = asRecord(crexiSearch?.value);
-    const crexiRows = asArray(crexiObj?.results ?? crexiObj?.listings ?? crexiSearch?.value).slice(0, 20);
+    const city = input.city_state.split(',')[0]!.trim().toLowerCase();
+    const crexiRows = asArray(crexiObj?.results ?? crexiObj?.listings ?? crexiSearch?.value).slice(0, 20)
+      .flatMap(raw => {
+        const r = asRecord(raw);
+        if (!r || pickString(r, ['city'])?.toLowerCase() !== city ||
+            pickString(r, ['state', 'state_code'])?.toUpperCase() !== input.state_code ||
+            !/^(for )?lease$/i.test(pickString(r, ['transaction_type', 'listing_type']) ?? '') ||
+            !/^retail$/i.test(pickString(r, ['property_type', 'type']) ?? '')) return [];
+        const category = pickString(r, ['retail_category', 'subtype']);
+        if (category && input.retail_category !== 'retail' && category.toLowerCase() !== input.retail_category.toLowerCase()) return [];
+        const annual = pickNumber(r, ['annual_rent_usd', 'annual_rent']);
+        const sqft = pickNumber(r, ['area_sqft', 'sqft', 'building_size']);
+        const rate = pickNumber(r, ['annual_rent_per_sqft', 'rent_per_sqft_yr', 'asking_rent_psf_yr']) ??
+          (annual && sqft && sqft > 0 ? annual / sqft : null);
+        return rate !== null && rate > 0 ? [{ ...r, rate }] : [];
+      });
+    const medianRate = median(crexiRows.map(r => r.rate));
     const homesObj = asRecord(homesFallback?.value);
     const homesRows = asArray(homesObj?.properties ?? homesObj?.listings ?? homesObj?.results ?? homesFallback?.value).slice(0, 20);
-    const crexiPrices = crexiRows.map((r) => pickNumber(asRecord(r), ['price', 'asking_price'])).filter((v): v is number => v !== null && v > 0);
+    const crexiPrices = crexiRows.map((r) => pickNumber(asRecord(r), ['annual_rent_usd', 'annual_rent'])).filter((v): v is number => v !== null && v > 0);
     const crexiSqfts = crexiRows.map((r) => pickNumber(asRecord(r), ['area_sqft', 'sqft', 'building_size'])).filter((v): v is number => v !== null && v > 50);
     const ozCount = crexiRows.filter((r) => Boolean(asRecord(r)?.in_opportunity_zone)).length;
 
@@ -259,15 +276,15 @@ export const r21 = defineRecipe({
       riskFlags.push(`Nearby Google Maps benchmark shows weak customer rating (${localAvgRating}/5 across ${mapReviews.length} reviews) — inspect local street quality or competition.`);
     }
 
-    const hasCommercialOrRentComps = crexiRows.length > 0 || homesRows.length > 0;
+    const hasCommercialOrRentComps = medianRate !== null;
     if (!hasCommercialOrRentComps) {
-      riskFlags.push('Zero Crexi commercial or Homes.com rental comps verified; capped verdict below STRONG_SITE until comps are confirmed.');
+      riskFlags.push('No comparable commercial unit rents verified; capped verdict below STRONG_SITE until comps are confirmed.');
     }
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'NEGOTIATE_LEASE';
-    if (medianIncome === null && typicalHome === null && !hasCommercialOrRentComps) {
+    if (rentPerSqft === null || (medianIncome === null && typicalHome === null && !hasCommercialOrRentComps)) {
       verdict = 'LIMITED_EVIDENCE';
-    } else if (boundedScore >= 72 && (rentPerSqft === null || rentPerSqft <= 55) && hasCommercialOrRentComps) {
+    } else if (boundedScore >= 72 && rentPerSqft <= 55 && medianRate !== null && rentPerSqft <= medianRate) {
       verdict = 'STRONG_SITE';
     } else if (rentPerSqft !== null && rentPerSqft > 65) {
       verdict = 'HIGH_RENT_RISK';
@@ -313,7 +330,7 @@ export const r21 = defineRecipe({
     if (!crexiSearch) {
       limitations.push(
         homesFallback
-          ? `Crexi commercial search degraded; automatically corroborated local rental comps via Homes.com (${homesRows.length} listings).`
+          ? `Crexi unavailable. Homes.com residential listings (${homesRows.length}) are excluded from commercial rent comparisons.`
           : 'Crexi commercial search unavailable; site score relied on Census ACS and Zillow neighborhood wealth.',
       );
     }
@@ -333,6 +350,7 @@ export const r21 = defineRecipe({
       summary,
       commercial_comps: {
         crexi_listings_sampled: crexiRows.length,
+        median_rent_per_sqft_yr: medianRate === null ? null : round2(medianRate),
         median_asking_price_usd: crexiPrices.length ? round2(median(crexiPrices)!) : null,
         median_sqft: crexiSqfts.length ? round2(median(crexiSqfts)!) : null,
         subject_price_usd: subjectPrice,

@@ -111,6 +111,7 @@ function compareHits(primary: unknown[], secondary: unknown[], query: string, co
   const terms = [...new Set(words(query))].filter(w => !['the', 'and', 'for', 'with', 'from'].includes(w)).slice(0, 12);
   const matched = new Map<string, Hit>(), conflicts = new Set<string>();
   let excludedPostCutoff = 0;
+  const pendingDates: string[] = [];
   for (const raw of primary) {
     const row = asRecord(raw);
     const item = readHit(row, country, false);
@@ -145,14 +146,15 @@ function compareHits(primary: unknown[], secondary: unknown[], query: string, co
   }
   if (cutoffDate) {
     for (const [id, hit] of [...matched.entries()]) {
-      const disclosureDate = hit.publication.published_on ?? hit.publication.priority_date;
+      const disclosureDate = hit.publication.published_on;
+      if (!disclosureDate) pendingDates.push(id);
       if (!disclosureDate || disclosureDate > cutoffDate) {
         matched.delete(id);
         excludedPostCutoff += 1;
       }
     }
   }
-  return { hits: [...matched.values()], conflicts: [...conflicts], excludedPostCutoff };
+  return { hits: [...matched.values()], conflicts: [...conflicts], excludedPostCutoff, pendingDates };
 }
 
 // A search snippet is never treated as a claim. Only consider numbered claims
@@ -227,8 +229,10 @@ function extractDatePartsIso(field: unknown): string | null {
   if (!Array.isArray(parts) || parts.length === 0) return null;
   const year = Number(parts[0]);
   if (!Number.isInteger(year) || year < 1800 || year > 2100) return null;
-  const month = parts.length >= 2 && Number.isInteger(Number(parts[1])) ? Number(parts[1]) : 1;
-  const day = parts.length >= 3 && Number.isInteger(Number(parts[2])) ? Number(parts[2]) : 1;
+  // A partial publication date proves availability only by the end of its stated interval.
+  const month = parts.length >= 2 ? Number(parts[1]) : 12;
+  if (!Number.isInteger(month) || month < 1 || month > 12) return null;
+  const day = parts.length >= 3 ? Number(parts[2]) : new Date(Date.UTC(year, month, 0)).getUTCDate();
   const iso = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
   return isValidIsoDate(iso) ? iso : null;
 }
@@ -238,16 +242,13 @@ function paperPublishedDay(row: Row | null): string | null {
   const direct = pickString(row, ['firstPublicationDate', 'publication_date', 'published_date', 'published_on']);
   if (direct) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(direct) && isValidIsoDate(direct)) return direct;
-    if (/^\d{4}-\d{2}$/.test(direct) && isValidIsoDate(`${direct}-01`)) return `${direct}-01`;
-    if (/^\d{4}$/.test(direct)) return `${direct}-01-01`;
+    if (/^\d{4}(?:-\d{2})?$/.test(direct)) return extractDatePartsIso({ 'date-parts': [direct.split('-')] });
   }
-  for (const field of [row['published-print'], row['published-online'], row.issued, row.created]) {
-    const parsed = extractDatePartsIso(field);
-    if (parsed) return parsed;
-  }
+  const dates = [row['published-print'], row['published-online'], row.issued]
+    .map(extractDatePartsIso).filter((date): date is string => !!date).sort();
+  if (dates.length) return dates[0]!;
   const yr = row.publication_year ?? row.pubYear;
-  if (typeof yr === 'number' && Number.isInteger(yr) && yr >= 1800 && yr <= 2100) return `${yr}-01-01`;
-  if (typeof yr === 'string' && /^\d{4}$/.test(yr.trim())) return `${yr.trim()}-01-01`;
+  if (typeof yr === 'number' || typeof yr === 'string') return extractDatePartsIso({ 'date-parts': [[yr]] });
   return null;
 }
 
@@ -303,7 +304,7 @@ export const r11 = defineRecipe({
   tags: ['patent', 'prior-art', 'claims', 'cpc', 'assignee', 'crossref', 'monid-recipe'],
   requiredIngredients: ['google_patents'], optionalIngredients: ['google_patents_serper'],
   freeSources: ['Google Patents publication pages', 'Crossref', 'OpenAlex', 'Europe PMC'],
-  description: 'Screen Google Patents results by publication number, priority, CPC and assignee with claim text and academic title checks where available.',
+  description: 'Screen Google Patents publications by CPC, assignee and priority, with related academic papers by DOI. Prior-art cutoffs require publication dates.',
   inputExample: { query: 'wireless charging' }, inputSchema, outputSchema,
   discoverability: {
     slug: 'patent-prior-art-landscape', mcpName: 'patent_prior_art_landscape',
@@ -328,8 +329,11 @@ export const r11 = defineRecipe({
     ]);
     const primary = searchRows(main?.value, query, false), secondary = searchRows(other?.value, query, true);
     if (!main || !primary?.length) throw new RecipeUpstreamError('No usable primary patent search results.');
-    const { hits, conflicts, excludedPostCutoff: excludedPatents } = compareHits(primary, secondary ?? [], query, country, cutoff_date);
+    const { hits, conflicts, excludedPostCutoff: excludedPatents, pendingDates } = compareHits(primary, secondary ?? [], query, country, cutoff_date);
     if (!hits.length) {
+      if (pendingDates.length) throw new RecipeUpstreamError(
+        'No confirmed publication by the cutoff. Check publication dates for ' + pendingDates.slice(0, 5).join(', ') + '.',
+      );
       throw new RecipeUpstreamError(
         cutoff_date
           ? `No patent publication aligned to the requested query predates cutoff_date ${cutoff_date}.`
@@ -343,18 +347,20 @@ export const r11 = defineRecipe({
       papersFor(numberOf(query) ? items[0]!.title : query, fetcher),
       Promise.all(sample.map(h => readOriginal(h, fetcher).catch(() => false))),
     ]);
-    for (const { source, rows, fetched_at } of papers) {
-      scope.recordSource({ source, kind: 'official_live', status: rows ? 'OK' : 'UNAVAILABLE', cost_usd: 0, fetched_at });
+    const academic = overlap(papers, hits, cutoff_date);
+    for (const { source, fetched_at } of papers) {
+      const matched = academic.items.some(p => p.sources.includes(source));
+      scope.recordSource({ source, kind: 'official_live', status: matched ? 'OK' : 'UNAVAILABLE', cost_usd: 0, fetched_at });
     }
     for (const [i, ok] of originals.entries()) {
       scope.recordSource({ source: 'Google Patents ' + items[i]!.publication_number, kind: 'public_web',
         status: ok ? 'OK' : 'UNAVAILABLE', cost_usd: 0, fetched_at: new Date().toISOString() });
     }
-    const academic = overlap(papers, hits, cutoff_date);
     const limitations = [
       'First page only. Both patent routes query the same Google Patents index (not independent corroboration). Priority is not legal clearance.',
       'Claim terms cover up to two publication pages. DOI overlap uses shared keywords, not citations or novelty.',
     ];
+    if (pendingDates.length) limitations.push('Check missing publication dates: ' + pendingDates.slice(0, 5).join(', ') + '. Priority dates excluded from cutoff checks.');
     if (cutoff_date && (excludedPatents > 0 || academic.excludedPostCutoff > 0)) {
       limitations.push(
         `Cutoff ${cutoff_date} excluded ${excludedPatents} patent(s) and ${academic.excludedPostCutoff} paper(s) published after or undated for cutoff.`,

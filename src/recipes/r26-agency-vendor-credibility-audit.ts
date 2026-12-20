@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidIsoDate } from '../core/temporal-rules.js';
 import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipes.js';
 import { safePublicFetch } from '../core/safe-http.js';
 import {
@@ -151,7 +152,8 @@ export const r26 = defineRecipe({
     assertMultiSourceQuorum(scope, 2, 'R26 agency-vendor-credibility-audit');
 
     const cp = asRecord(cProf?.value);
-    const agencyName = pickString(cp, ['name', 'company_name', 'title']) ?? input.clutch_slug;
+    const agencyName = pickString(cp, ['name', 'company_name', 'title', 'slug']);
+    if (!agencyName) throw new RecipeUpstreamError('Clutch did not identify the agency ($0.00 charged).');
     const clutchRating = pickNumber(cp, ['rating', 'overall_rating', 'score']);
     const hourlyBand = pickString(cp, ['hourly_rate', 'hourlyRate', 'avg_hourly_rate']);
     const minProject = pickString(cp, ['min_project_size', 'minProjectSize', 'project_size']);
@@ -161,28 +163,38 @@ export const r26 = defineRecipe({
 
     const cRevObj = asRecord(cRev?.value);
     const rawReviews = asArray(cRevObj?.reviews ?? cRevObj?.results ?? cRev?.value);
+    const nameKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const target = nameKey(input.clutch_slug);
+    const seen = new Set<string>();
     const reviews = rawReviews.filter((item) => {
       const rec = asRecord(item);
-      if (!rec) return false;
-      // Require actual readable review text/summary/project commentary — star-only blank rows do not count as readable reviews
-      return Boolean(
-        pickString(rec, ['summary', 'review', 'text', 'comment', 'project', 'title', 'quote', 'feedback']),
-      );
+      const text = pickString(rec, ['summary', 'review', 'text', 'comment', 'quote', 'feedback']);
+      const day = pickString(rec, ['published_at', 'date', 'review_date', 'created_at'])?.slice(0, 10);
+      const subject = pickString(rec, ['company_slug', 'agency', 'vendor_name', 'company_name']) ??
+        pickString(cRevObj, ['company_slug', 'agency', 'company_name']);
+      if (!text || !day || !isValidIsoDate(day) || day > new Date().toISOString().slice(0, 10) ||
+          !subject || nameKey(subject) !== target || nameKey(agencyName) !== target) return false;
+      const key = text.toLowerCase().replace(/\s+/g, ' ');
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
     });
-    const tp = asRecord(tpSum?.value);
+    const tpRaw = asRecord(tpSum?.value);
+    const tpDomain = pickString(tpRaw, ['domain', 'website', 'business_domain']);
+    const tp = tpDomain && tpDomain.toLowerCase().replace(/^www\./, '') !== input.domain.toLowerCase() ? null : tpRaw;
     const tpRating = pickNumber(tp, ['rating', 'trustScore', 'trust_score', 'score', 'average_rating']);
     const tpCountRaw = pickNumber(tp, ['review_count', 'numberOfReviews', 'total_reviews', 'reviews_count']);
-    const tpCount = tpCountRaw !== null ? Math.round(tpCountRaw) : null;
+    const tpCount = tpCountRaw !== null && Number.isInteger(tpCountRaw) && tpCountRaw >= 0 ? tpCountRaw : null;
     const ahrefsObj = asRecord(ahrefsDr?.value);
     const dr = pickNumber(asRecord(ahrefsObj?.domain_rating ?? ahrefsObj), ['domain_rating', 'dr']);
     const liRec = asRecord(asRecord(liCo?.value)?.data) ?? asRecord(liCo?.value);
     const liHeadRaw = pickNumber(liRec, ['staffCount', 'employee_count', 'employeeCount', 'employees']);
     const liHead = liHeadRaw !== null ? Math.round(liHeadRaw) : null;
 
-    const ratingGap = clutchRating !== null && tpRating !== null ? round2(clutchRating - tpRating) : null;
-    const hasReadableClutch = reviews.length > 0;
-    const hasIndependentTrustpilot = tpRating !== null && (tpCount === null || tpCount > 0);
-    const hasIndependentReviewEvidence = hasReadableClutch || hasIndependentTrustpilot;
+    const ratingGap = clutchRating !== null && tpRating !== null && tpCount && tpCount > 0 ? round2(clutchRating - tpRating) : null;
+    const hasReadableClutch = reviews.length >= 3;
+    const hasIndependentTrustpilot = tpRating !== null && tpRating > 0 && tpRating <= 5 && (tpCount ?? 0) >= 3;
+    const hasIndependentReviewEvidence = hasReadableClutch && hasIndependentTrustpilot;
 
     const riskFlags: string[] = [];
     if (ratingGap !== null && ratingGap >= 1.2) {
@@ -236,7 +248,7 @@ export const r26 = defineRecipe({
       // A headline Clutch score (e.g. 4.9) with 0 readable reviews and failed/missing Trustpilot cannot certify credibility.
       verdict = 'LIMITED_EVIDENCE';
     } else if (
-      (clutchRating ?? 0) >= 4.5 &&
+      (clutchRating ?? 0) >= 4.5 && (clutchRating ?? 0) <= 5 &&
       hasReadableClutch &&
       hasIndependentTrustpilot &&
       (tpRating ?? 0) >= 3.8 &&
@@ -247,8 +259,9 @@ export const r26 = defineRecipe({
 
     const limitations: string[] = [];
     if (!hasReadableClutch) {
-      limitations.push('Zero readable Clutch project reviews were returned; summary star rating alone cannot verify vendor credibility.');
+      limitations.push('Fewer than three distinct dated Clutch reviews matched this agency. The headline rating alone cannot verify credibility.');
     }
+    if (!hasIndependentTrustpilot) limitations.push('Trustpilot verification requires a valid score and at least three reviews.');
     if (!input.linkedin_url) limitations.push('Pass linkedin_url to verify claimed Clutch headcount against live LinkedIn employee count.');
     if (tpRating === null) {
       limitations.push(

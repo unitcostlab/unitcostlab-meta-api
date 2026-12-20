@@ -1,6 +1,6 @@
 ---
 name: unitcostlab-vc-fund-dry-powder-thesis-radar
-description: "VC Fund Dry Powder, Recent Deals & Thesis Fit Radar — Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Fuses FundMomentum closes, Fundable investor profiles, Surf portfolio lead deals, YC partners and SEC Form D into a fundraising fit verdict. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings."
+description: "VC Fund Dry Powder, Recent Deals & Thesis Fit Radar — Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Reports fundraising and lead deals. Remaining capital requires disclosed amounts raised and deployed. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings."
 homepage: https://api.unitcostlab.com/recipes/vc-fund-dry-powder-thesis-radar
 metadata:
   author: UnitCostLab
@@ -13,7 +13,7 @@ metadata:
 
 # VC Fund Dry Powder, Recent Deals & Thesis Fit Radar
 
-Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Fuses FundMomentum closes, Fundable investor profiles, Surf portfolio lead deals, YC partners and SEC Form D into a fundraising fit verdict. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.
+Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Reports fundraising and lead deals. Remaining capital requires disclosed amounts raised and deployed. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.
 
 - **Audience**: Startup founders raising Seed–Series B, IR advisors, and placement agents
 - **Domain**: Fundraising Intelligence & VC Investor Targeting
