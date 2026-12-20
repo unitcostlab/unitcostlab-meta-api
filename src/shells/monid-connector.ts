@@ -3018,6 +3018,57 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
   };
 }
 
+export function buildSingleToolOpenApiSpec(
+  config: AppConfig,
+  slug: string,
+  precomputedFullSpec?: Record<string, unknown>,
+): Record<string, unknown> | null {
+  const catalog = getStudioToolCatalog(config);
+  const tool = catalog.find((entry) => entry.slug === slug);
+  if (!tool) return null;
+
+  const fullSpec = precomputedFullSpec ?? buildOpenApiSpec(config);
+  const fullPaths = (fullSpec.paths ?? {}) as Record<string, unknown>;
+  const routeEntry = fullPaths[tool.routePath];
+  if (!routeEntry) return null;
+
+  const toolPageUrl = `${config.publicBaseUrl}/tools/${tool.slug}`;
+  const mcpUrl = `${config.publicBaseUrl}/mcp/${tool.slug}`;
+
+  return {
+    openapi: '3.1.0',
+    info: {
+      title: `UnitCostLab — ${tool.title}`,
+      version: apiVersion,
+      description: `${tool.description}\n\nTarget audience: ${tool.audience}. Pricing: ${tool.creditsPerCall} credits ($${tool.priceUsd.toFixed(2)} per HTTP 200 result; $0 on 400/401/402/409/429/503 errors). Dedicated tool page: ${toolPageUrl} | Dedicated Remote MCP: ${mcpUrl}`,
+      contact: {
+        name: 'UnitCostLab Support',
+        url: 'https://api.unitcostlab.com/docs',
+        email: 'support@unitcostlab.com',
+      },
+      'x-unitcostlab': {
+        index: tool.index,
+        slug: tool.slug,
+        mcp_name: tool.mcpName,
+        mcp_url: mcpUrl,
+        tool_page_url: toolPageUrl,
+        matrix_group: tool.matrixGroup,
+        domain: tool.domain,
+        audience: tool.audience,
+        credits_per_call: tool.creditsPerCall,
+        price_usd: tool.priceUsd,
+        latency_target: tool.latencyTarget,
+      },
+    },
+    servers: [{ url: config.publicBaseUrl, description: 'UnitCostLab Production Gateway' }],
+    paths: {
+      [tool.routePath]: routeEntry,
+    },
+    components: fullSpec.components,
+    security: [{ bearerCreditKey: [] }],
+  };
+}
+
 export function buildMonidConnectorManifest(config: AppConfig): Record<string, unknown> {
   return {
     schema_version: '1.0',

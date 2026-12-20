@@ -85,6 +85,10 @@ export class BoundedTtlCache<V> {
     }
   }
 
+  delete(key: string): boolean {
+    return this.store.delete(key);
+  }
+
   clear(): void {
     this.store.clear();
   }

@@ -85,6 +85,7 @@ import { UsJobPostingComplianceService } from '../tools/us-job-posting-complianc
 import { BoundedTtlCache } from './cache.js';
 import { CreditLedger } from './credits.js';
 import type { SafeFetchResult } from './safe-http.js';
+import { createOAuthStores, type OAuthStores } from '../shells/oauth-routes.js';
 
 export interface RuntimeMetrics {
   startedAt: string;
@@ -115,6 +116,7 @@ export interface AppRuntime {
   fxRateCache: BoundedTtlCache<CachedFxTable>;
   holidayCalendarCache: BoundedTtlCache<Record<string, string>>;
   redditTopicCache: BoundedTtlCache<PlatformContentItem[]>;
+  oauthStores: OAuthStores;
   rateLimiter: ReturnType<typeof webLimiter.createBoundedRateLimiter>;
   landedCostService: CnUsLandedCostService;
   packagingCliffService: PackagingFeeCliffService;
@@ -390,6 +392,8 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
     cache: redditTopicCache,
   });
 
+  const oauthStores = createOAuthStores();
+
   const metrics: RuntimeMetrics = {
     startedAt: new Date().toISOString(),
     requestsTotal: 0,
@@ -421,6 +425,7 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
     fxRateCache,
     holidayCalendarCache,
     redditTopicCache,
+    oauthStores,
     rateLimiter,
     landedCostService,
     packagingCliffService,
@@ -482,6 +487,7 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
       fxRateCache.clear();
       holidayCalendarCache.clear();
       redditTopicCache.clear();
+      oauthStores.clear();
       rateLimiter.clear();
       htsStore.close();
       creditLedger.close();

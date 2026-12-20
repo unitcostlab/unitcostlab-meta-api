@@ -3,7 +3,7 @@ export interface RequestLogRecord {
   level: 'info' | 'warn' | 'error';
   event: string;
   request_id?: string;
-  channel?: 'x402' | 'apify' | 'stripe_credit' | 'monid' | 'open_dev';
+  channel?: 'x402' | 'apify' | 'stripe_credit' | 'monid' | 'rapidapi' | 'zyla' | 'mcpize' | 'open_dev';
   route?: string;
   status?: number;
   charged?: boolean;

@@ -48,6 +48,9 @@ export interface AppConfig {
     required: boolean;
     stripeWebhookSecret: string;
     adminApiToken: string;
+    rapidApiProxySecret?: string;
+    zylaProxySecret?: string;
+    mcpizeProxySecret?: string;
   };
   stripeLinks: {
     starter_85: string;
@@ -127,6 +130,9 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
       required: envBool('AUTH_REQUIRED', false),
       stripeWebhookSecret: (process.env.STRIPE_WEBHOOK_SECRET || '').trim(),
       adminApiToken: (process.env.ADMIN_API_TOKEN || '').trim(),
+      rapidApiProxySecret: (process.env.RAPIDAPI_PROXY_SECRET || '').trim(),
+      zylaProxySecret: (process.env.ZYLA_PROXY_SECRET || '').trim(),
+      mcpizeProxySecret: (process.env.MCPIZE_PROXY_SECRET || '').trim(),
     },
     stripeLinks: {
       starter_85: (process.env.STRIPE_LINK_STARTER || '').trim(),

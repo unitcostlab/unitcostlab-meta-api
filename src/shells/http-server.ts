@@ -18,7 +18,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import type { FacilitatorClient } from '@x402/core/server';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import type { z } from 'zod';
-import { getStudioToolCatalog } from '../core/catalog.js';
+import { getStudioToolCatalog, type StudioToolCatalogEntry } from '../core/catalog.js';
 import { BudgetGuardError } from '../core/cost-guard.js';
 import { APIFY_PPE_EVENT_NAME, CREDIT_UNIT_USD } from '../core/credits.js';
 import { logEvent } from '../core/logger.js';
@@ -114,7 +114,8 @@ import type { ApifyPpeCharger } from './apify-entry.js';
 import {
   createStudioMcpServer, InsufficientCreditsError, parseEnabledToolsEnv, prepareToolOutput, type ToolPayment,
 } from './mcp-server.js';
-import { buildMonidConnectorManifest, buildOpenApiSpec } from './monid-connector.js';
+import { buildMonidConnectorManifest, buildOpenApiSpec, buildSingleToolOpenApiSpec } from './monid-connector.js';
+import { registerMcpOAuthRoutes } from './oauth-routes.js';
 import { getStripeClaimSealSecret, handleStripeWebhook, STRIPE_CREDIT_PACKS } from './stripe-webhook.js';
 import { createX402Middleware } from './x402-middleware.js';
 
@@ -128,7 +129,7 @@ interface RequestEnv {
   Variables: {
     requestId: string;
     validatedToolInput?: unknown;
-    billingChannel?: 'x402' | 'apify' | 'stripe_credit' | 'monid' | 'open_dev';
+    billingChannel?: 'x402' | 'apify' | 'stripe_credit' | 'monid' | 'rapidapi' | 'zyla' | 'mcpize' | 'open_dev';
     stripeRawKey?: string;
     onSettlement?: (status: number, charged: boolean) => void;
   };
@@ -217,6 +218,29 @@ function extractBearerKey(c: Context): string | null {
   return match?.[1]?.trim() || null;
 }
 
+function safeSecretEqual(provided: string | undefined, expected: string | undefined): boolean {
+  if (!provided || !expected) return false;
+  const a = crypto.createHash('sha256').update(provided.trim(), 'utf8').digest();
+  const b = crypto.createHash('sha256').update(expected, 'utf8').digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+function detectMarketplaceProxyChannel(
+  c: Context,
+  config: AppRuntime['config'],
+): 'rapidapi' | 'zyla' | 'mcpize' | null {
+  if (safeSecretEqual(c.req.header('x-rapidapi-proxy-secret'), config.auth.rapidApiProxySecret)) {
+    return 'rapidapi';
+  }
+  if (safeSecretEqual(c.req.header('x-zyla-proxy-secret'), config.auth.zylaProxySecret)) {
+    return 'zyla';
+  }
+  if (safeSecretEqual(c.req.header('x-mcpize-proxy-secret'), config.auth.mcpizeProxySecret)) {
+    return 'mcpize';
+  }
+  return null;
+}
+
 export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOptions = {}): Hono<RequestEnv> {
   const app = new Hono<RequestEnv>();
   const { config } = runtime;
@@ -287,6 +311,8 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
   const enabledTools = parseEnabledToolsEnv(process.env.UNITCOSTLAB_ENABLED_TOOLS);
   const studioCatalog = getStudioToolCatalog(config).filter(t => !enabledTools || enabledTools.has(t.mcpName));
   const byRoute = new Map(studioCatalog.map(t => [t.routePath, t]));
+  const bySlug = new Map(studioCatalog.map(t => [t.slug, t]));
+  const singleOpenApiCache = new Map<string, Record<string, unknown>>();
   const openApiDoc = buildOpenApiSpec(config);
   const monidManifest = buildMonidConnectorManifest(config);
   if (enabledTools || isApify) {
@@ -409,6 +435,8 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
         method: 'POST',
         path: tool.routePath,
         page_url: `${config.publicBaseUrl}/tools/${tool.slug}`,
+        openapi_url: `${config.publicBaseUrl}/openapi/${tool.slug}.json`,
+        mcp_url: `${config.publicBaseUrl}/mcp/${tool.slug}`,
         mcp_tool: tool.mcpName,
         title: tool.title,
         description: tool.description,
@@ -430,6 +458,24 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
   app.get('/healthz', (c) => c.json(healthPayload()));
 
   app.get('/openapi.json', (c) => c.json(openApiDoc));
+  app.get('/openapi/:file', (c) => {
+    const file = c.req.param('file');
+    if (!file.endsWith('.json')) {
+      return c.json({ error: 'NOT_FOUND' }, 404);
+    }
+    const slug = file.slice(0, -5);
+    if (!bySlug.has(slug)) {
+      return c.json({ error: 'TOOL_NOT_FOUND', slug }, 404);
+    }
+    let spec = singleOpenApiCache.get(slug);
+    if (!spec) {
+      const built = buildSingleToolOpenApiSpec(config, slug, openApiDoc);
+      if (!built) return c.json({ error: 'TOOL_NOT_FOUND', slug }, 404);
+      singleOpenApiCache.set(slug, built);
+      spec = built;
+    }
+    return c.json(spec);
+  });
   app.get('/monid-connector.json', (c) => c.json(monidManifest));
 
   app.get('/metrics', (c) => {
@@ -678,6 +724,15 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
           return;
         }
 
+        if (!isApify) {
+          const proxyChannel = detectMarketplaceProxyChannel(c, config);
+          if (proxyChannel) {
+            c.set('billingChannel', proxyChannel);
+            await next();
+            return;
+          }
+        }
+
         if (x402Middleware) {
           c.set('billingChannel', 'x402');
           // The SDK may replace a successful calculation with a failed
@@ -754,6 +809,8 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
             success.headers.set('X-Credits-Charged', String(params.creditsPerCall));
           } else if (payment) {
             await payment.charge(result);
+            charged = true;
+          } else if (channel === 'rapidapi' || channel === 'zyla' || channel === 'mcpize') {
             charged = true;
           }
 
@@ -1208,15 +1265,24 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     });
   }
 
-  // --- Stateless Streamable HTTP MCP Endpoint (/mcp) ---
-  app.all('/mcp', rateLimitGuard, async (c) => {
+  // --- Stateless Streamable HTTP MCP Endpoint (/mcp and per-tool /mcp/:slug) ---
+  async function handleMcpRequest(c: Context<RequestEnv>, singleTool?: StudioToolCatalogEntry) {
     const requestId = c.get('requestId');
     const bearer = extractBearerKey(c);
     const idem = c.req.header('idempotency-key')?.trim();
+    const proxyChannel = !isApify ? detectMarketplaceProxyChannel(c, config) : null;
+    const mcpResourceMetadataUrl = `${config.publicBaseUrl}/.well-known/oauth-protected-resource${
+      singleTool ? `/mcp/${singleTool.slug}` : '/mcp'
+    }`;
 
-    let channel: 'apify' | 'stripe_credit' | 'open_dev' = options.apifyChargeFn ? 'apify' : 'open_dev';
+    let channel: 'apify' | 'stripe_credit' | 'mcpize' | 'open_dev' = options.apifyChargeFn
+      ? 'apify'
+      : proxyChannel === 'mcpize'
+        ? 'mcpize'
+        : 'open_dev';
     let stripeRawKey: string | undefined;
-    const discoveryOnly = missingPpe || (config.auth.required && !options.apifyChargeFn && !bearer);
+    const discoveryOnly =
+      missingPpe || (config.auth.required && !options.apifyChargeFn && channel !== 'mcpize' && !bearer);
     let parsedBody: unknown;
     let exhaustedKeyHash: string | undefined;
 
@@ -1228,13 +1294,15 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
       const bal = runtime.creditLedger.getBalanceByRawKey(bearer);
       if (!bal.exists) {
         runtime.recordMetric({ status: 401, charged: false });
+        if (!isApify) c.header('WWW-Authenticate', `Bearer resource_metadata="${mcpResourceMetadataUrl}"`);
         return c.json({ error: 'INVALID_API_KEY' }, 401);
       }
       if (bal.creditsRemaining < 1) exhaustedKeyHash = bal.keyHash;
       channel = 'stripe_credit';
       stripeRawKey = bearer;
-    } else if (bearer && config.auth.required && !options.apifyChargeFn) {
+    } else if (bearer && config.auth.required && !options.apifyChargeFn && channel !== 'mcpize') {
       runtime.recordMetric({ status: 401, charged: false });
+      if (!isApify) c.header('WWW-Authenticate', `Bearer resource_metadata="${mcpResourceMetadataUrl}"`);
       return c.json({ error: 'INVALID_API_KEY' }, 401);
     }
 
@@ -1271,9 +1339,10 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
         return c.json({ error: 'APIFY_BILLING_UNAVAILABLE', charged: false }, 503);
       }
       runtime.recordMetric({ status: 401, charged: false });
+      if (!isApify) c.header('WWW-Authenticate', `Bearer resource_metadata="${mcpResourceMetadataUrl}"`);
       return c.json({
         error: 'AUTH_REQUIRED',
-        message: 'Provide Authorization: Bearer ama_live_... to execute MCP tools. initialize and tools/list are publicly discoverable.',
+        message: 'Provide Authorization: Bearer ama_live_... or complete OAuth 2.1 authorization to execute MCP tools. initialize and tools/list are publicly discoverable.',
       }, 401);
     }
     if (Array.isArray(parsedBody)) {
@@ -1305,10 +1374,12 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
       maxRequestBodySize,
     });
 
+    const scopedEnabledTools = singleTool ? new Set([singleTool.mcpName]) : enabledTools;
     const mcpServer = createStudioMcpServer(runtime, {
       channel,
       discoveryOnly,
-      enabledTools,
+      enabledTools: scopedEnabledTools,
+      serverName: singleTool ? `unitcostlab-${singleTool.slug}` : 'agent-meta-api-studio',
       onPreCheckCredits:
         channel === 'stripe_credit' && stripeRawKey
           ? (creditsPerCall, toolName) => {
@@ -1359,8 +1430,21 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     } finally {
       await mcpServer.close().catch(() => undefined);
     }
+  }
+
+  app.all('/mcp', rateLimitGuard, (c) => handleMcpRequest(c));
+  app.all('/mcp/:slug', rateLimitGuard, (c) => {
+    const slug = c.req.param('slug');
+    const tool = bySlug.get(slug);
+    if (!tool) {
+      return c.json({ error: 'TOOL_NOT_FOUND', slug }, 404);
+    }
+    return handleMcpRequest(c, tool);
   });
 
-  if (!isApify) registerMonitorRoutes(app, runtime, rateLimitGuard);
+  if (!isApify) {
+    registerMcpOAuthRoutes(app, runtime, bySlug, runtime.oauthStores);
+    registerMonitorRoutes(app, runtime, rateLimitGuard);
+  }
   return app;
 }

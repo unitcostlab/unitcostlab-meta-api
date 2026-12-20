@@ -161,9 +161,10 @@ export interface ToolPayment {
 }
 
 export interface CreateMcpServerOptions {
-  channel?: 'apify' | 'stripe_credit' | 'open_dev';
+  channel?: 'apify' | 'stripe_credit' | 'mcpize' | 'open_dev';
   discoveryOnly?: boolean;
   enabledTools?: ReadonlySet<string>;
+  serverName?: string;
   onPreCheckCredits?: (creditsPerCall: number, toolName: string, requestId: string | number) =>
     void | ToolPayment | Promise<ToolPayment>;
   onPostSuccessCharge?: (info: McpToolChargeInfo) => Promise<void> | void;
@@ -196,7 +197,7 @@ export function createStudioMcpServer(
   options: CreateMcpServerOptions = {},
 ): McpServer {
   const server = new McpServer({
-    name: 'agent-meta-api-studio',
+    name: options.serverName ?? 'agent-meta-api-studio',
     version: '1.6.0',
   });
 
