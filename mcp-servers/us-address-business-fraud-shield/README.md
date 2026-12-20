@@ -1,6 +1,6 @@
 # UnitCostLab — US Merchant Physical Address & Shell-Company Fraud Shield (Remote MCP Server)
 
-Use before onboarding a US merchant or extending B2B credit to detect virtual mailboxes (CMRA), vacant addresses, young domains and shell-company risk. Requires business_name, US primary_line/city/state/zip_code and domain. Fuses Lob USPS CMRA/DPV verification, SimilarWeb visits, Maps reviews, GLEIF LEI, RDAP age and OFAC screening into a 0-100 fraud score. $0.40/call ($0 on errors). Not for non-US postal addresses, consumer credit bureau scores, or personal identity KYC.
+Use before onboarding a US merchant to detect virtual mailboxes (CMRA), vacant addresses, young domains and shell-company risk. Requires business_name, domain, and single-line US address (or primary_line/city/state/zip_code). Fuses Lob USPS CMRA, SimilarWeb, Maps, GLEIF LEI, RDAP age and OFAC screening into a 0-100 fraud score. $0.40/call ($0 on errors). Not for non-US postal addresses, consumer credit bureau scores, or personal identity KYC.
 
 Lob USPS/CMRA × SimilarWeb × Maps × GLEIF × RDAP × OFAC merchant fraud shield — $0.40/call.
 
@@ -32,10 +32,11 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 ## Input Parameters
 
 - `business_name` *(required)* — Legal or DBA name of the US merchant or counterparty being onboarded (e.g. "Cloudflare Inc").
-- `primary_line` *(required)* — US street address line 1 to verify via USPS/Lob CASS (e.g. "101 Townsend St").
-- `city` *(required)* — US city name (e.g. "San Francisco").
-- `state` *(required)* — Two-letter uppercase US state code (e.g. "CA", "DE", "WY").
-- `zip_code` *(required)* — 5-digit US ZIP or ZIP+4 code (e.g. "94107").
+- `address` — Single-line US mailing address (e.g. "101 Townsend St, San Francisco, CA 94107"). Alternative to supplying separate primary_line, city, state and zip_code.
+- `primary_line` — US street address line 1 to verify via USPS/Lob CASS (e.g. "101 Townsend St"). Required if single-line address is omitted.
+- `city` — US city name (e.g. "San Francisco"). Required if single-line address is omitted.
+- `state` — Two-letter uppercase US state code (e.g. "CA", "DE", "WY"). Required if single-line address is omitted.
+- `zip_code` — 5-digit US ZIP or ZIP+4 code (e.g. "94107"). Required if single-line address is omitted.
 - `domain` *(required)* — Merchant website root domain for SimilarWeb traffic and RDAP registration-age checks (e.g. "cloudflare.com").
 - `google_maps_place` — Optional Google Maps place query or place ID override for storefront review verification.
 

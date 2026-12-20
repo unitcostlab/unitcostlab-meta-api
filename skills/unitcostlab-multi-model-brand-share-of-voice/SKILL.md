@@ -5,7 +5,7 @@ homepage: https://api.unitcostlab.com/recipes/multi-model-brand-share-of-voice
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: ecommerce-intel
+  category: seo-geo-creator
   pricing_usd: "0.60"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/multi-model-brand-share-of-voice
   openapi_url: https://api.unitcostlab.com/openapi/recipes/multi-model-brand-share-of-voice.json
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-multi-model-brand-share-of-voice": {
       "url": "https://api.unitcostlab.com/mcp/recipes/multi-model-brand-share-of-voice",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/multi-model-brand-share-of-voice" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"prompt":"best cloud data warehouse for enterprise analytics","brand":"Snowflake","brand_domain":"snowflake.com","competitors":["Databricks","BigQuery","Redshift"],"country":"US"}'

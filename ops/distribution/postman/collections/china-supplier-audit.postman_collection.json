@@ -1,0 +1,149 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-china-supplier-audit-v1",
+    "name": "UnitCostLab — China & HK Supplier Due Diligence, USCC, UFLPA & OFAC Screener",
+    "description": "Use before wiring a China/HK supplier deposit (中国验厂) to check USCC, wire beneficiary red flags, business scope and DHS UFLPA/OFAC SDN/BIS sanctions. Supply supplier_name (plus optional USCC, exporter/beneficiary names, or business_scope). Returns risk verdict, sanctions/50%-rule hits, factory-vs-trader check, and evidence gaps. $0.24/call ($0 on errors). Screening only; not legal clearance or on-site audit.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/china-supplier-audit`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/china-supplier-audit`\n- **Tool Landing Page**: https://api.unitcostlab.com/tools/china-supplier-audit\n- **Pricing**: 24 credits ($0.24 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "#4 Supplier Audit (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "china-supplier-audit-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"supplier_name\": \"东莞市华创精密模塑制造有限公司\",\n  \"supplier_name_en\": \"Dongguan Huachuang Precision Molding Manufacturing Co., Ltd.\",\n  \"uscc\": \"91441900MA51ABCD10\",\n  \"city_or_address\": \"Dongguan, Guangdong\",\n  \"business_scope\": \"塑料制品生产、注塑加工、开模、玩具及包装组装、ISO9001\",\n  \"product_category\": \"molding\",\n  \"claimed_certifications\": [\n    \"ISO 9001\",\n    \"BSCI\"\n  ],\n  \"claimed_direct_us_exports\": false,\n  \"provided_bol_count\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/china-supplier-audit",
+        "description": "Primary example payload for China & HK Supplier Due Diligence, USCC, UFLPA & OFAC Screener."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/china-supplier-audit",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    },
+    {
+      "name": "Scenario: DHS UFLPA & OFAC SDN China Supplier Pre-Deposit Screen",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "china-supplier-audit-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"supplier_name\": \"三河市戎邦光电设备股份有限公司\",\n  \"provided_bol_count\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/china-supplier-audit",
+        "description": "Compare seller, payee, exporter, factory and direct owners. Distinguish DHS and OFAC matches from BIS and CMIC review before a deposit."
+      }
+    },
+    {
+      "name": "Scenario: China GB 32100 USCC & Factory vs. Trading Company Audit",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "china-supplier-audit-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"supplier_name\": \"东莞市华创精密模塑制造有限公司\",\n  \"supplier_name_en\": \"Dongguan Huachuang Precision Molding Manufacturing Co., Ltd.\",\n  \"uscc\": \"91441900MA51ABCD10\",\n  \"city_or_address\": \"Dongguan, Guangdong\",\n  \"business_scope\": \"塑料制品生产、注塑加工、开模、玩具及包装组装、ISO9001\",\n  \"product_category\": \"molding\",\n  \"claimed_certifications\": [\n    \"ISO 9001\",\n    \"BSCI\"\n  ],\n  \"claimed_direct_us_exports\": false,\n  \"provided_bol_count\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/china-supplier-audit",
+        "description": "Compare a seller USCC with GLEIF legal names using verify_registration. Verify factory status, ownership and proxy exports separately."
+      }
+    }
+  ]
+}

@@ -3,7 +3,7 @@
   "info": {
     "title": "SaaS Renewal Leverage and Churn Risk Signals | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use before a SaaS contract renewal to assess churn signals, public pricing and negotiation leverage. Supply the vendor domain. Checks G2 reputation, Similarweb traffic, LinkedIn hiring, Reddit and vendor status to suggest renewal terms. $0.25/call ($0 on errors). No measured churn rate, guaranteed savings or security clearance.",
+    "description": "Use before a SaaS subscription renewal to assess churn risk, customer sentiment, public pricing and negotiation leverage. Supply the vendor domain. Checks G2 sentiment, Similarweb traffic, LinkedIn hiring, Reddit and vendor status for renewal talking points. $0.25/call ($0 on errors). No measured churn rate, guaranteed savings or security clearance.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "saas_renewal_churn_intel",
         "summary": "SaaS Renewal Leverage and Churn Risk Signals",
-        "description": "Use before a SaaS contract renewal to assess churn signals, public pricing and negotiation leverage. Supply the vendor domain. Checks G2 reputation, Similarweb traffic, LinkedIn hiring, Reddit and vendor status to suggest renewal terms. $0.25/call ($0 on errors). No measured churn rate, guaranteed savings or security clearance.",
+        "description": "Use before a SaaS subscription renewal to assess churn risk, customer sentiment, public pricing and negotiation leverage. Supply the vendor domain. Checks G2 sentiment, Similarweb traffic, LinkedIn hiring, Reddit and vendor status for renewal talking points. $0.25/call ($0 on errors). No measured churn rate, guaranteed savings or security clearance.",
         "tags": [
           "saas",
           "renewal",
@@ -38,18 +38,20 @@
           "g2",
           "similarweb",
           "procurement",
-          "monid-recipe"
+          "live-recipe"
         ],
         "x-unitcostlab-recipe-id": "R07",
         "x-unitcostlab-credits": 25,
         "x-unitcostlab-price-usd": 0.25,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.015,
-        "x-unitcostlab-monid-ingredients": [
-          "g2_profile",
-          "similarweb_overview",
-          "linkedin_company",
-          "linkedin_jobs",
-          "reddit_search"
+        "x-unitcostlab-data-sources": [
+          "G2 Software Profile",
+          "Similarweb Web Traffic",
+          "LinkedIn Company Profiles",
+          "LinkedIn Job Postings",
+          "Reddit Discussions",
+          "Vendor pricing page",
+          "Vendor Statuspage API",
+          "npm and OSV for pinned pricing page scripts"
         ],
         "security": [
           {
@@ -89,7 +91,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -130,107 +132,83 @@
                         "slug",
                         "rating_5",
                         "reviews"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "traffic": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "monthly_visits": {
-                              "type": "integer"
-                            },
-                            "month": {
-                              "type": [
-                                "string",
-                                "null"
-                              ]
-                            },
-                            "change_pct": {
-                              "type": [
-                                "number",
-                                "null"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "monthly_visits",
-                            "month",
-                            "change_pct"
-                          ],
-                          "additionalProperties": false
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "monthly_visits": {
+                          "type": "integer"
                         },
-                        {
-                          "type": "null"
+                        "month": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "change_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         }
+                      },
+                      "required": [
+                        "monthly_visits",
+                        "month",
+                        "change_pct"
                       ]
                     },
                     "team": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "employees": {
-                              "anyOf": [
-                                {
-                                  "type": "integer"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "change_pct": {
-                              "type": [
-                                "number",
-                                "null"
-                              ]
-                            },
-                            "linkedin_job_sample": {
-                              "anyOf": [
-                                {
-                                  "type": "integer"
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            }
-                          },
-                          "required": [
-                            "employees",
-                            "change_pct",
-                            "linkedin_job_sample"
-                          ],
-                          "additionalProperties": false
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "employees": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
                         },
-                        {
-                          "type": "null"
+                        "change_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "linkedin_job_sample": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
                         }
+                      },
+                      "required": [
+                        "employees",
+                        "change_pct",
+                        "linkedin_job_sample"
                       ]
                     },
                     "reddit": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "matched_posts": {
-                              "type": "integer"
-                            },
-                            "switching_mentions": {
-                              "type": "integer"
-                            }
-                          },
-                          "required": [
-                            "matched_posts",
-                            "switching_mentions"
-                          ],
-                          "additionalProperties": false
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "matched_posts": {
+                          "type": "integer"
                         },
-                        {
-                          "type": "null"
+                        "switching_mentions": {
+                          "type": "integer"
                         }
+                      },
+                      "required": [
+                        "matched_posts",
+                        "switching_mentions"
                       ]
                     },
                     "public_pricing": {
@@ -262,8 +240,7 @@
                           "unit",
                           "monthly_usd",
                           "annual_usd"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "maxItems": 3
                     },
@@ -274,26 +251,21 @@
                       ]
                     },
                     "pricing_page_osv": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "npm_release": {
-                              "type": "string"
-                            },
-                            "advisories": {
-                              "type": "integer"
-                            }
-                          },
-                          "required": [
-                            "npm_release",
-                            "advisories"
-                          ],
-                          "additionalProperties": false
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "npm_release": {
+                          "type": "string"
                         },
-                        {
-                          "type": "null"
+                        "advisories": {
+                          "type": "integer"
                         }
+                      },
+                      "required": [
+                        "npm_release",
+                        "advisories"
                       ]
                     },
                     "renewal_leverage": {
@@ -319,8 +291,7 @@
                       "required": [
                         "oldest_fetch",
                         "window"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "limitations": {
                       "type": "array",
@@ -340,7 +311,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -355,13 +326,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -371,10 +336,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -394,14 +357,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -429,6 +384,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -436,13 +424,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -461,8 +446,87 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "REVIEW_BEFORE_RENEWAL",
+                  "domain": "slack.com",
+                  "summary": "Illustrative sanitized R07 (R07 SaaS Renewal) sample report. Call /v1/recipes/saas-renewal-churn-intel for live data.",
+                  "g2": {
+                    "product": "sample_product",
+                    "slug": "sample_slug",
+                    "rating_5": 4.4,
+                    "reviews": 12
+                  },
+                  "traffic": {
+                    "monthly_visits": 12,
+                    "month": "sample_month",
+                    "change_pct": 24.5
+                  },
+                  "team": {
+                    "employees": 12,
+                    "change_pct": 24.5,
+                    "linkedin_job_sample": 12
+                  },
+                  "reddit": {
+                    "matched_posts": 12,
+                    "switching_mentions": 12
+                  },
+                  "public_pricing": [
+                    {
+                      "plan": "sample_plan",
+                      "unit": "sample_unit",
+                      "monthly_usd": 49.99,
+                      "annual_usd": 49.99
+                    }
                   ],
-                  "additionalProperties": false
+                  "status_indicator": "sample_status_indicator",
+                  "pricing_page_osv": {
+                    "npm_release": "sample_npm_release",
+                    "advisories": 12
+                  },
+                  "renewal_leverage": [
+                    "sample_renewal_leverage_0"
+                  ],
+                  "data_freshness": {
+                    "oldest_fetch": "2026-12-20T12:00:00.000Z",
+                    "window": "sample_window"
+                  },
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "G2 Software Profile",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Similarweb Web Traffic",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Vendor pricing page",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R07",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R07-sample-001"
+                  }
                 }
               }
             }
@@ -483,7 +547,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

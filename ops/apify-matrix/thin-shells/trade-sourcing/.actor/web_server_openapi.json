@@ -15,7 +15,7 @@
       "post": {
         "operationId": "calculate_cn_us_landed_cost",
         "summary": "China to US Landed Cost, Tariff, Freight & Margin Calculator",
-        "description": "Use when quoting China/HK-to-US landed cost, 2026 HTSUS MFN + Sec. 301 (9903.05.31)/232 duties, CBP MPF/HMF, or air/ocean freight. Supply unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Returns itemized landed cost, duty stack, freight quotes, margin math, and AD/CVD/UFLPA flags. $0.12/call ($0 on errors). Dated USITC estimate; confirm final entry with a licensed broker.",
+        "description": "Use when quoting China/HK-to-US landed cost (中国出口美国/关税), 2026 HTSUS MFN + Sec. 301/232 & 9903.05.31 duties, CBP MPF/HMF, or freight. Supply unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Returns itemized landed cost, duty stack, freight quotes, margin math, and AD/CVD/UFLPA flags. $0.12/call ($0 on errors). Dated USITC estimate; confirm final entry with a licensed broker.",
         "tags": [
           "customs",
           "tariff",
@@ -641,7 +641,7 @@
       "post": {
         "operationId": "audit_china_supplier",
         "summary": "China & HK Supplier Due Diligence, USCC, UFLPA & OFAC Screener",
-        "description": "Use before wiring a deposit to a China/HK factory or trader to check 18-digit GB 32100 USCC, proxy-export risk, and DHS UFLPA/OFAC/BIS/CMIC sanctions. Supply supplier_name (plus optional USCC, exporter/beneficiary names, or business_scope). Returns risk verdict, sanctions/50%-rule hits, factory-vs-trader check, and evidence gaps. $0.24/call ($0 on errors). Screening only; not legal clearance or on-site audit.",
+        "description": "Use before wiring a China/HK supplier deposit (中国验厂) to check USCC, wire beneficiary red flags, business scope and DHS UFLPA/OFAC SDN/BIS sanctions. Supply supplier_name (plus optional USCC, exporter/beneficiary names, or business_scope). Returns risk verdict, sanctions/50%-rule hits, factory-vs-trader check, and evidence gaps. $0.24/call ($0 on errors). Screening only; not legal clearance or on-site audit.",
         "tags": [
           "china-sourcing",
           "hong-kong-supplier",
@@ -819,7 +819,7 @@
                   "include_trade_signals": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Opt in to send only the supplier name to Monid/Tendata for candidate and prior-year import-line counts. Requires configured gateway."
+                    "description": "Opt in to send only the supplier name to Tendata customs records for candidate and prior-year import-line counts. Requires configured gateway."
                   },
                   "uscc": {
                     "type": "string",

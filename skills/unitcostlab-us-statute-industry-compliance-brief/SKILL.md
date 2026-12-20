@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-us-statute-industry-compliance-brief
-description: "US Federal/State Statute & Live Recall Compliance Brief — Use when verifying US federal or state Bluebook statute/CFR citations alongside live CPSC/FDA recalls and recent enforcement actions. Requires 1–4 Bluebook citations and product_or_topic (optional state, agency_focus). Fuses Vaquill statutory text resolution, Exa regulatory guidance and CPSC/openFDA recall APIs into a cited compliance brief. $0.55/call ($0 on errors). Not for formal legal representation, non-US statutory codes, or patent prior-art searches."
+description: "US Federal/State Statute & Live Recall Compliance Brief — Use when verifying US statute/CFR citations alongside live CPSC/FDA recalls and enforcement alerts. Requires product_or_topic (citations auto-inferred if omitted; optional citations, state, agency_focus). Fuses US statutory text, Exa regulatory guidance and CPSC/openFDA recall APIs into a cited compliance brief. $0.55/call ($0 on errors). Not for formal legal representation, non-US statutory codes, or patent prior-art searches."
 homepage: https://api.unitcostlab.com/recipes/us-statute-industry-compliance-brief
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: compliance-legal
+  category: tech-talent-ip
   pricing_usd: "0.55"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/us-statute-industry-compliance-brief
   openapi_url: https://api.unitcostlab.com/openapi/recipes/us-statute-industry-compliance-brief.json
@@ -13,12 +13,12 @@ metadata:
 
 # US Federal/State Statute & Live Recall Compliance Brief
 
-Use when verifying US federal or state Bluebook statute/CFR citations alongside live CPSC/FDA recalls and recent enforcement actions. Requires 1–4 Bluebook citations and product_or_topic (optional state, agency_focus). Fuses Vaquill statutory text resolution, Exa regulatory guidance and CPSC/openFDA recall APIs into a cited compliance brief. $0.55/call ($0 on errors). Not for formal legal representation, non-US statutory codes, or patent prior-art searches.
+Use when verifying US statute/CFR citations alongside live CPSC/FDA recalls and enforcement alerts. Requires product_or_topic (citations auto-inferred if omitted; optional citations, state, agency_focus). Fuses US statutory text, Exa regulatory guidance and CPSC/openFDA recall APIs into a cited compliance brief. $0.55/call ($0 on errors). Not for formal legal representation, non-US statutory codes, or patent prior-art searches.
 
 - **Audience**: Compliance counsel, regulatory ops teams, and US consumer/healthcare importers
 - **Domain**: US Legal, Regulatory & Product Safety Compliance
 - **Pricing**: 55 credits (`$0.55` per successful HTTP 200 delivery; strictly `$0` on 400/401/402/409/429/503)
-- **Latency Target**: 4–14s live Vaquill × Exa × CPSC/openFDA compliance brief
+- **Latency Target**: 4–14s live US Statutes × Exa × CPSC/openFDA compliance brief
 - **Live Tool Page**: https://api.unitcostlab.com/recipes/us-statute-industry-compliance-brief
 - **OpenAPI 3.1**: https://api.unitcostlab.com/openapi/recipes/us-statute-industry-compliance-brief.json
 
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-us-statute-industry-compliance-brief": {
       "url": "https://api.unitcostlab.com/mcp/recipes/us-statute-industry-compliance-brief",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/us-statute-industry-compliance-brief" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"citations":["16 C.F.R. 1213","15 U.S.C. 2063"],"product_or_topic":"bunk bed guardrail consumer safety","agency_focus":"cpsc"}'

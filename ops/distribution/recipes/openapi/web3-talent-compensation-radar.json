@@ -44,12 +44,12 @@
         "x-unitcostlab-recipe-id": "R44",
         "x-unitcostlab-credits": 45,
         "x-unitcostlab-price-usd": 0.45,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.09,
-        "x-unitcostlab-monid-ingredients": [
-          "web3_career_company_jobs",
-          "wellfound_company_jobs",
-          "builtin_search_jobs",
-          "surf_project_detail"
+        "x-unitcostlab-data-sources": [
+          "Web3.career Job Postings",
+          "Wellfound Startup Job Openings",
+          "Built In Tech Job Postings",
+          "Web3 Protocol Overview",
+          "GitHub Public Organization API"
         ],
         "security": [
           {
@@ -102,7 +102,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -146,43 +146,27 @@
                           "type": "integer"
                         },
                         "benchmark_median_salary_usd": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "median_salary_usd": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "p25_salary_usd": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "p75_salary_usd": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "remote_role_share_pct": {
@@ -203,8 +187,7 @@
                         "p25_salary_usd",
                         "p75_salary_usd",
                         "remote_role_share_pct"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "org_engineering_health": {
                       "type": "object",
@@ -219,23 +202,15 @@
                           ]
                         },
                         "github_public_repos": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "github_followers": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         }
                       },
@@ -244,8 +219,7 @@
                         "surf_total_raise_usd",
                         "github_public_repos",
                         "github_followers"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "sample_roles": {
                       "type": "array",
@@ -272,7 +246,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -287,13 +261,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -303,10 +271,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -326,14 +292,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -361,6 +319,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -368,13 +359,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -388,8 +376,69 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "AGGRESSIVE_FUNDED_HIRING",
+                  "company_slug": "coinbase",
+                  "role_query": "Rust Engineer",
+                  "summary": "Illustrative sanitized R44 (Web3/AI Comp Radar) sample report. Call /v1/recipes/web3-talent-compensation-radar for live data.",
+                  "hiring_and_comp": {
+                    "web3_career_open_roles": 12,
+                    "wellfound_open_roles": 12,
+                    "builtin_benchmark_roles": 12,
+                    "company_salary_samples": 12,
+                    "benchmark_salary_samples": 12,
+                    "benchmark_median_salary_usd": 12,
+                    "median_salary_usd": 12,
+                    "p25_salary_usd": 12,
+                    "p75_salary_usd": 12,
+                    "remote_role_share_pct": 24.5
+                  },
+                  "org_engineering_health": {
+                    "surf_project_tracked": false,
+                    "surf_total_raise_usd": 49.99,
+                    "github_public_repos": 12,
+                    "github_followers": 12
+                  },
+                  "sample_roles": [
+                    "sample_sample_roles_0"
                   ],
-                  "additionalProperties": false
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Web3.career Job Postings",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Wellfound Startup Job Openings",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "GitHub Public Organization API",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R44",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R44-sample-001"
+                  }
                 }
               }
             }
@@ -410,7 +459,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

@@ -3,7 +3,7 @@
   "info": {
     "title": "SaaS Category Churn & Switching Matrix (G2 × Capterra × Reddit) | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when building a SaaS competitor switching matrix comparing G2 alternatives, Capterra cons and Reddit migration discussions. Requires product_name (optional g2_slug, capterra_product_id, capterra_slug). Fuses live G2 alternatives, Capterra buyer reviews and Reddit migration chatter into top challengers and churn drivers. $0.55/call ($0 on errors). Not for single-vendor SaaS renewal leverage checks or B2B agency Clutch audits.",
+    "description": "Use when building a SaaS competitor switching matrix comparing G2 alternatives, Capterra cons and Reddit migration discussions. Requires product_name (optional g2_slug, capterra_product_id, capterra_slug). Fuses live G2 alternatives, Capterra buyer reviews and Reddit migration chatter into top challengers and churn drivers. $0.55/call ($0 on errors). Not for single-vendor contract negotiation or B2B agency Clutch audits.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "build_saas_switching_matrix",
         "summary": "SaaS Category Churn & Switching Matrix (G2 × Capterra × Reddit)",
-        "description": "Use when building a SaaS competitor switching matrix comparing G2 alternatives, Capterra cons and Reddit migration discussions. Requires product_name (optional g2_slug, capterra_product_id, capterra_slug). Fuses live G2 alternatives, Capterra buyer reviews and Reddit migration chatter into top challengers and churn drivers. $0.55/call ($0 on errors). Not for single-vendor SaaS renewal leverage checks or B2B agency Clutch audits.",
+        "description": "Use when building a SaaS competitor switching matrix comparing G2 alternatives, Capterra cons and Reddit migration discussions. Requires product_name (optional g2_slug, capterra_product_id, capterra_slug). Fuses live G2 alternatives, Capterra buyer reviews and Reddit migration chatter into top challengers and churn drivers. $0.55/call ($0 on errors). Not for single-vendor contract negotiation or B2B agency Clutch audits.",
         "tags": [
           "recipes",
           "pro",
@@ -44,14 +44,14 @@
         "x-unitcostlab-recipe-id": "R37",
         "x-unitcostlab-credits": 55,
         "x-unitcostlab-price-usd": 0.55,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.11,
-        "x-unitcostlab-monid-ingredients": [
-          "g2_search_software",
-          "g2_alternatives",
-          "capterra_search_software",
-          "reddit_search",
-          "capterra_product_reviews",
-          "g2_profile"
+        "x-unitcostlab-data-sources": [
+          "G2 Software Directory",
+          "G2 Software Alternatives",
+          "Capterra Software Directory",
+          "Reddit Discussions",
+          "Capterra Verified Software Reviews",
+          "G2 Software Profile",
+          "Deterministic switching-intent & buyer complaint taxonomy classifier"
         ],
         "security": [
           {
@@ -107,7 +107,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -144,13 +144,9 @@
                           ]
                         },
                         "g2_reviews": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "capterra_reviews_sampled": {
@@ -173,8 +169,7 @@
                         "capterra_reviews_sampled",
                         "capterra_avg_rating",
                         "reddit_switching_threads"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "top_alternatives": {
                       "type": "array",
@@ -197,13 +192,9 @@
                             ]
                           },
                           "review_count": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
-                              {
-                                "type": "null"
-                              }
+                            "type": [
+                              "integer",
+                              "null"
                             ]
                           },
                           "entry_price": {
@@ -219,8 +210,7 @@
                           "rating",
                           "review_count",
                           "entry_price"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "maxItems": 6
                     },
@@ -249,7 +239,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -264,13 +254,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -280,10 +264,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -303,14 +285,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -338,6 +312,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -345,13 +352,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -364,8 +368,67 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "HIGH_SWITCH_PRESSURE_OPENING",
+                  "product_name": "HubSpot CRM",
+                  "summary": "Illustrative sanitized R37 (SaaS Switching Matrix) sample report. Call /v1/recipes/saas-category-switching-matrix for live data.",
+                  "incumbent_baseline": {
+                    "g2_slug": "hubspot-crm",
+                    "g2_rating": 4.4,
+                    "g2_reviews": 12,
+                    "capterra_reviews_sampled": 12,
+                    "capterra_avg_rating": 4.4,
+                    "reddit_switching_threads": 12
+                  },
+                  "top_alternatives": [
+                    {
+                      "name": "sample_name",
+                      "slug": "sample_slug",
+                      "rating": 4.4,
+                      "review_count": 12,
+                      "entry_price": "sample_entry_price"
+                    }
                   ],
-                  "additionalProperties": false
+                  "top_switch_drivers": [
+                    "sample_top_switch_drivers_0"
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "G2 Software Directory",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "G2 Software Alternatives",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Deterministic switching-intent & buyer complaint taxonomy classifier",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R37",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R37-sample-001"
+                  }
                 }
               }
             }
@@ -386,7 +449,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

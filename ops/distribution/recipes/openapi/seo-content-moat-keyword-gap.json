@@ -43,12 +43,12 @@
         "x-unitcostlab-recipe-id": "R40",
         "x-unitcostlab-credits": 55,
         "x-unitcostlab-price-usd": 0.55,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.11,
-        "x-unitcostlab-monid-ingredients": [
-          "ahrefs_keywords_overview",
-          "ahrefs_domain_rating",
-          "google_ai_overview",
-          "google_trends_interest"
+        "x-unitcostlab-data-sources": [
+          "Ahrefs Keyword Search Metrics",
+          "Ahrefs Domain Authority Metrics",
+          "Google AI Overview",
+          "Google Trends Search Interest",
+          "Deterministic Domain-Rating vs KD winnability & AI-Overview cannibalization scorer"
         ],
         "security": [
           {
@@ -104,7 +104,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -136,13 +136,9 @@
                           ]
                         },
                         "ahrefs_rank": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "primary_keyword_ai_overview_present": {
@@ -177,8 +173,7 @@
                         "trends_latest_index",
                         "trends_period_avg",
                         "trends_momentum_ratio"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "keyword_blueprint": {
                       "type": "array",
@@ -189,13 +184,9 @@
                             "type": "string"
                           },
                           "search_volume": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
-                              {
-                                "type": "null"
-                              }
+                            "type": [
+                              "integer",
+                              "null"
                             ]
                           },
                           "keyword_difficulty": {
@@ -211,13 +202,9 @@
                             ]
                           },
                           "traffic_potential": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
-                              {
-                                "type": "null"
-                              }
+                            "type": [
+                              "integer",
+                              "null"
                             ]
                           },
                           "winnable_for_domain": {
@@ -250,8 +237,7 @@
                           "traffic_potential",
                           "winnable_for_domain",
                           "ai_cannibalization_risk"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "maxItems": 3
                     },
@@ -273,7 +259,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -288,13 +274,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -304,10 +284,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -327,14 +305,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -362,6 +332,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -369,13 +372,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -387,8 +387,66 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "HIGH_MOAT_WINNABLE_GAP",
+                  "domain": "linear.app",
+                  "summary": "Illustrative sanitized R40 (AI-Resistant SEO Gaps) sample report. Call /v1/recipes/seo-content-moat-keyword-gap for live data.",
+                  "domain_authority": {
+                    "ahrefs_domain_rating": 4.4,
+                    "ahrefs_rank": 12,
+                    "primary_keyword_ai_overview_present": false,
+                    "trends_latest_index": 15,
+                    "trends_period_avg": 15,
+                    "trends_momentum_ratio": 15
+                  },
+                  "keyword_blueprint": [
+                    {
+                      "keyword": "sample_keyword",
+                      "search_volume": 12,
+                      "keyword_difficulty": 15,
+                      "cpc_usd": 49.99,
+                      "traffic_potential": 12,
+                      "winnable_for_domain": false,
+                      "ai_cannibalization_risk": "low"
+                    }
                   ],
-                  "additionalProperties": false
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Ahrefs Keyword Search Metrics",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Ahrefs Domain Authority Metrics",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Deterministic Domain-Rating vs KD winnability & AI-Overview cannibalization scorer",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R40",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R40-sample-001"
+                  }
                 }
               }
             }
@@ -409,7 +467,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

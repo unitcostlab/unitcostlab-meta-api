@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Collectible Live eBay Accepted-Offer Comps & Max Safe Bid Recipe | UnitCostLab",
+    "title": "Collectible Live eBay Accepted-Offer Comps & Max Safe Bid | UnitCostLab",
     "version": "2.0.0",
     "description": "Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Bids require matching sales and current listings.",
     "contact": {
@@ -29,7 +29,7 @@
     "/v1/recipes/collectible-live-market-bid": {
       "post": {
         "operationId": "price_collectible_live_market_bid",
-        "summary": "Collectible Live eBay Accepted-Offer Comps & Max Safe Bid Recipe",
+        "summary": "Collectible Live eBay Accepted-Offer Comps & Max Safe Bid",
         "description": "Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Bids require matching sales and current listings.",
         "tags": [
           "collectibles",
@@ -38,15 +38,16 @@
           "psa",
           "comps",
           "resale-bid",
-          "monid-recipe"
+          "live-recipe"
         ],
         "x-unitcostlab-recipe-id": "R05",
         "x-unitcostlab-credits": 15,
         "x-unitcostlab-price-usd": 0.15,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.01,
-        "x-unitcostlab-monid-ingredients": [
-          "ebay_accepted_offers",
-          "ebay_search"
+        "x-unitcostlab-data-sources": [
+          "eBay Completed & Accepted Sales",
+          "eBay Active Listings",
+          "Deterministic Noise/Proxy/Grade Filter & IQR Outlier Stripper",
+          "Net Resale Max-Safe-Buy Calculator"
         ],
         "security": [
           {
@@ -135,7 +136,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -177,8 +178,7 @@
                         "item_query",
                         "grade_filter",
                         "asking_price_usd"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "sold_comps": {
                       "type": "object",
@@ -251,8 +251,7 @@
                             "wrong_grade",
                             "caller_excluded",
                             "iqr_outlier"
-                          ],
-                          "additionalProperties": false
+                          ]
                         },
                         "sample_clean_comps": {
                           "type": "array",
@@ -276,8 +275,7 @@
                               "title",
                               "sold_price_usd",
                               "sold_date"
-                            ],
-                            "additionalProperties": false
+                            ]
                           },
                           "maxItems": 5
                         }
@@ -292,8 +290,7 @@
                         "max_usd",
                         "excluded_breakdown",
                         "sample_clean_comps"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "active_market": {
                       "type": "object",
@@ -326,8 +323,7 @@
                         "active_median_usd",
                         "active_lowest_usd",
                         "ask_vs_sold_premium_pct"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "bid_decision": {
                       "type": "object",
@@ -369,8 +365,7 @@
                         "max_safe_buy_usd",
                         "counter_offer_delta_usd",
                         "ask_discount_needed_pct"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "coverage_gaps": {
                       "type": "array",
@@ -390,7 +385,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -405,13 +400,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -421,10 +410,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       }
                     },
                     "meta": {
@@ -443,14 +430,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -478,6 +457,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -485,13 +497,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -504,8 +513,87 @@
                     "coverage_gaps",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "HOLD_THIN_COMPS",
+                  "summary": "Illustrative sanitized R05 (R05 Collectible Live Comps & Bid) sample report. Call /v1/recipes/collectible-live-market-bid for live data.",
+                  "query_context": {
+                    "item_query": "1999 Pokemon Base Set Charizard Holo",
+                    "grade_filter": "sample_grade_filter",
+                    "asking_price_usd": 49.99
+                  },
+                  "sold_comps": {
+                    "raw_records_fetched": 12,
+                    "clean_comps_count": 12,
+                    "p25_usd": 49.99,
+                    "median_p50_usd": 49.99,
+                    "p75_usd": 49.99,
+                    "min_usd": 49.99,
+                    "max_usd": 49.99,
+                    "excluded_breakdown": {
+                      "non_usd_or_invalid_price": 12,
+                      "noise_proxy_reprint_lot": 12,
+                      "wrong_grade": 12,
+                      "caller_excluded": 12,
+                      "iqr_outlier": 12
+                    },
+                    "sample_clean_comps": [
+                      {
+                        "title": "sample_title",
+                        "sold_price_usd": 49.99,
+                        "sold_date": "2026-12-20"
+                      }
+                    ]
+                  },
+                  "active_market": {
+                    "clean_listings_count": 12,
+                    "active_median_usd": 49.99,
+                    "active_lowest_usd": 49.99,
+                    "ask_vs_sold_premium_pct": 24.5
+                  },
+                  "bid_decision": {
+                    "expected_resale_usd": 49.99,
+                    "net_resale_after_fees_usd": 49.99,
+                    "max_safe_buy_usd": 49.99,
+                    "counter_offer_delta_usd": 49.99,
+                    "ask_discount_needed_pct": 24.5
+                  },
+                  "coverage_gaps": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "sources": [
+                    {
+                      "source": "eBay Completed & Accepted Sales",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "eBay Active Listings",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Deterministic Noise/Proxy/Grade Filter & IQR Outlier Stripper",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R05",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R05-sample-001"
+                  }
                 }
               }
             }
@@ -526,7 +614,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

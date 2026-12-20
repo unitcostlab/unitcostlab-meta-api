@@ -1,6 +1,6 @@
 # UnitCostLab — China to US Landed Cost, Tariff, Freight & Margin Calculator (Remote MCP Server)
 
-Use when quoting China/HK-to-US landed cost, 2026 HTSUS MFN + Sec. 301 (9903.05.31)/232 duties, CBP MPF/HMF, or air/ocean freight. Supply unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Returns itemized landed cost, duty stack, freight quotes, margin math, and AD/CVD/UFLPA flags. $0.12/call ($0 on errors). Dated USITC estimate; confirm final entry with a licensed broker.
+Use when quoting China/HK-to-US landed cost (中国出口美国/关税), 2026 HTSUS MFN + Sec. 301/232 & 9903.05.31 duties, CBP MPF/HMF, or freight. Supply unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Returns itemized landed cost, duty stack, freight quotes, margin math, and AD/CVD/UFLPA flags. $0.12/call ($0 on errors). Dated USITC estimate; confirm final entry with a licensed broker.
 
 Calculate CN/HK-to-US HTSUS 2026 tariffs, Sec 301/232, CBP fees, freight & margin ($0.12/call).
 

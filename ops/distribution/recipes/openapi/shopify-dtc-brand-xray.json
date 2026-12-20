@@ -3,7 +3,7 @@
   "info": {
     "title": "Shopify DTC Brand Full X-Ray (Traffic × Ads × Stack × Catalog × Trust) | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when running a full competitive X-ray on a Shopify or DTC ecommerce brand across traffic, ads, tech stack, catalog and Trustpilot. Requires domain (optional brand_name, country). Fuses SimilarWeb, Meta/Google/TikTok ads, DataForSEO tech stack, Trustpilot and /products.json into a growth & risk X-ray. $0.60/call ($0 on errors). Not for B2B SaaS account attack briefs or Amazon ASIN FBA fee modeling.",
+    "description": "Use when running a full competitive X-ray on a Shopify or DTC ecommerce brand across traffic, ads, tech stack, catalog and Trustpilot. Requires domain (optional brand_name, country). Fuses SimilarWeb, Meta/Google/TikTok ads, domain tech-stack detection, Trustpilot and /products.json into a growth & risk X-ray. $0.60/call ($0 on errors). Not for B2B SaaS account attack briefs or Amazon ASIN FBA fee modeling.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "xray_shopify_dtc_brand",
         "summary": "Shopify DTC Brand Full X-Ray (Traffic × Ads × Stack × Catalog × Trust)",
-        "description": "Use when running a full competitive X-ray on a Shopify or DTC ecommerce brand across traffic, ads, tech stack, catalog and Trustpilot. Requires domain (optional brand_name, country). Fuses SimilarWeb, Meta/Google/TikTok ads, DataForSEO tech stack, Trustpilot and /products.json into a growth & risk X-ray. $0.60/call ($0 on errors). Not for B2B SaaS account attack briefs or Amazon ASIN FBA fee modeling.",
+        "description": "Use when running a full competitive X-ray on a Shopify or DTC ecommerce brand across traffic, ads, tech stack, catalog and Trustpilot. Requires domain (optional brand_name, country). Fuses SimilarWeb, Meta/Google/TikTok ads, domain tech-stack detection, Trustpilot and /products.json into a growth & risk X-ray. $0.60/call ($0 on errors). Not for B2B SaaS account attack briefs or Amazon ASIN FBA fee modeling.",
         "tags": [
           "recipes",
           "pro",
@@ -44,15 +44,15 @@
         "x-unitcostlab-recipe-id": "R36",
         "x-unitcostlab-credits": 60,
         "x-unitcostlab-price-usd": 0.6,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.12,
-        "x-unitcostlab-monid-ingredients": [
-          "similarweb_overview",
-          "dataforseo_domain_tech",
-          "facebook_ads",
-          "trustpilot_review_summary",
-          "google_ads_company",
-          "tiktok_ads",
-          "google_search"
+        "x-unitcostlab-data-sources": [
+          "Similarweb Web Traffic",
+          "Web Technology Stack Detection",
+          "Meta Ad Library",
+          "Trustpilot Business Review Summary",
+          "Google Ads Transparency Center",
+          "TikTok Ad Library",
+          "Google Search Results",
+          "Public Shopify /products.json live SKU catalog probe"
         ],
         "security": [
           {
@@ -99,7 +99,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -128,23 +128,15 @@
                       "type": "object",
                       "properties": {
                         "monthly_visits": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "global_rank": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "meta_active_ads": {
@@ -167,8 +159,7 @@
                         "google_active_ads",
                         "tiktok_active_ads",
                         "total_active_ad_channels"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "store_and_stack": {
                       "type": "object",
@@ -202,8 +193,7 @@
                         "median_product_price_usd",
                         "detected_tech_count",
                         "top_stack_tools"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "customer_trust": {
                       "type": "object",
@@ -215,21 +205,16 @@
                           ]
                         },
                         "trustpilot_reviews": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         }
                       },
                       "required": [
                         "trustpilot_rating",
                         "trustpilot_reviews"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "limitations": {
                       "type": "array",
@@ -249,7 +234,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -264,13 +249,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -280,10 +259,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -303,14 +280,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -338,6 +307,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -345,13 +347,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -365,8 +364,69 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "SCALING_OMNICHANNEL_WINNER",
+                  "domain": "allbirds.com",
+                  "brand_name": "Allbirds",
+                  "summary": "Illustrative sanitized R36 (Shopify DTC X-Ray) sample report. Call /v1/recipes/shopify-dtc-brand-xray for live data.",
+                  "traffic_and_ads": {
+                    "monthly_visits": 12,
+                    "global_rank": 12,
+                    "meta_active_ads": 12,
+                    "google_active_ads": 12,
+                    "tiktok_active_ads": 12,
+                    "total_active_ad_channels": 12
+                  },
+                  "store_and_stack": {
+                    "shopify_detected": false,
+                    "catalog_products_sampled": 12,
+                    "median_product_price_usd": 49.99,
+                    "detected_tech_count": 12,
+                    "top_stack_tools": [
+                      "sample_top_stack_tools_0"
+                    ]
+                  },
+                  "customer_trust": {
+                    "trustpilot_rating": 4.4,
+                    "trustpilot_reviews": 12
+                  },
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "sources": [
+                    {
+                      "source": "Similarweb Web Traffic",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Web Technology Stack Detection",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Public Shopify /products.json live SKU catalog probe",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R36",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R36-sample-001"
+                  }
                 }
               }
             }
@@ -387,7 +447,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

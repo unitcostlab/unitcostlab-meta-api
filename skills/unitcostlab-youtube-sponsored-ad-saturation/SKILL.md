@@ -5,7 +5,7 @@ homepage: https://api.unitcostlab.com/recipes/youtube-sponsored-ad-saturation
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: ecommerce-intel
+  category: seo-geo-creator
   pricing_usd: "0.45"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/youtube-sponsored-ad-saturation
   openapi_url: https://api.unitcostlab.com/openapi/recipes/youtube-sponsored-ad-saturation.json
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-youtube-sponsored-ad-saturation": {
       "url": "https://api.unitcostlab.com/mcp/recipes/youtube-sponsored-ad-saturation",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/youtube-sponsored-ad-saturation" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"category_query":"best standing desk review 2026","brand_name":"FlexiSpot","country":"US"}'

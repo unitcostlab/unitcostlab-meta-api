@@ -1,6 +1,6 @@
 # UnitCostLab — B2B Org Mail-Pattern, Activity & Funding Reachability Pack (Remote MCP Server)
 
-Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Checks Hunter.io contacts, Apollo and DNS. LinkedPulse or Fundable may supplement the result. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.
+Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Checks Hunter.io contacts, Apollo and DNS. LinkedIn profile activity or Fundable may supplement the result. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.
 
 Hunter.io, Apollo and DNS reachability with optional activity or funding checks — $0.65/call.
 
@@ -34,7 +34,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `domain` *(required)* — Target B2B company root domain (e.g. "cloudflare.com", "linear.app").
 - `company_name` — Optional display name to improve Apollo and Fundable entity matching.
 - `department` — Optional Hunter.io department filter for decision-maker contact discovery.
-- `linkedin_profile_url` — Optional personal LinkedIn profile URL (https://www.linkedin.com/in/...) to verify recent posting activity via LinkedPulse.
+- `linkedin_profile_url` — Optional personal LinkedIn profile URL (https://www.linkedin.com/in/...) to verify recent posting activity.
 
 ## Get an API Key
 

@@ -1,8 +1,8 @@
 # UnitCostLab — Podcast, Long-Form Video & Newsletter Sponsor Fit Audit (Remote MCP Server)
 
-Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. Returns reach. Fit and pricing require audience evidence and a linked episode with views. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.
+Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. Returns cross-channel reach, transcript ad density, press safety checks, fair-CPM band and sponsor-fit verdict. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.
 
-ScrapeCreators × transcripts × Exa × SimilarWeb podcast/newsletter sponsor fit — $0.40/call.
+Social profiles × transcripts × Exa × SimilarWeb podcast/newsletter sponsor fit — $0.40/call.
 
 - **MCP Tool Name**: `audit_creator_newsletter_sponsor_fit`
 - **Remote Streamable HTTP MCP Endpoint**: `https://api.unitcostlab.com/mcp/recipes/podcast-newsletter-sponsor-fit`
@@ -32,8 +32,8 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 ## Input Parameters
 
 - `creator_name` *(required)* — Podcast host, newsletter author or long-form YouTube creator name (e.g. "Lenny Rachitsky", "Lex Fridman").
-- `handle` *(required)* — Primary social handle (without @) for ScrapeCreators profile lookup (e.g. "lennysan", "lexfridman").
-- `platform` — Social platform for ScrapeCreators profile check (default "youtube").
+- `handle` *(required)* — Primary social handle (without @) for creator audience profile lookup (e.g. "lennysan", "lexfridman").
+- `platform` — Social platform for creator audience profile check (default "youtube").
 - `newsletter_or_site_domain` — Optional newsletter or podcast website root domain (e.g. "lennysnewsletter.com") for SimilarWeb readership volume.
 - `sample_youtube_url` — Optional long-form YouTube episode URL to measure real ad-read density inside the transcript.
 - `sponsor_category` — Optional advertiser category (e.g. "B2B SaaS", "fintech") to check historical sponsor overlap.

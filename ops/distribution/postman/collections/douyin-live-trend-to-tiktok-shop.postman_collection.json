@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-douyin-live-trend-to-tiktok-shop-v1",
+    "name": "UnitCostLab — Douyin Live Breakout to TikTok Shop Arbitrage Scanner",
+    "description": "Use when spotting China Douyin live-stream breakouts (抖音直播/1688选品) for TikTok Shop with 1688 FOB and US velocity. Requires cn_keyword and en_keyword (optional target_us_retail_usd, target_country, tiktok_creator_handle). Fuses live Douyin live SKUs, 1688 factory medians, Google Trends slope and creator reach into an arbitrage verdict. $0.55/call ($0 on errors). Not for Amazon ASIN FBA fee calculation or Xiaohongshu seeding audits.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/douyin-live-trend-to-tiktok-shop`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/douyin-live-trend-to-tiktok-shop`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/douyin-live-trend-to-tiktok-shop\n- **Pricing**: 55 credits ($0.55 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Douyin→TikTok Arbitrage (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "douyin-live-trend-to-tiktok-shop-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cn_keyword\": \"磁吸充电宝\",\n  \"en_keyword\": \"magnetic power bank\",\n  \"target_us_retail_usd\": 34.99,\n  \"target_country\": \"us\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/douyin-live-trend-to-tiktok-shop",
+        "description": "Primary example payload for Douyin Live Breakout to TikTok Shop Arbitrage Scanner."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/douyin-live-trend-to-tiktok-shop",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

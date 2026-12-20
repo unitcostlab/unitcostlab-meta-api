@@ -15,7 +15,7 @@
               "observed_at": "2026-06-01T09:00:00Z",
               "model": "answer-v1",
               "market": "US-en",
-              "source_id": "anyapi.bright-data",
+              "source_id": "chatgpt.search",
               "organic_urls": [
                 "https://shop.example/bags",
                 "https://guide.example/bags"
@@ -32,7 +32,7 @@
               "observed_at": "2026-06-01T12:00:00Z",
               "model": "answer-v1",
               "market": "US-en",
-              "source_id": "anyapi.bright-data",
+              "source_id": "chatgpt.search",
               "organic_urls": [
                 "https://shop.example/bags",
                 "https://guide.example/bags"
@@ -47,7 +47,7 @@
               "observed_at": "2026-06-02T09:00:00Z",
               "model": "answer-v1",
               "market": "US-en",
-              "source_id": "anyapi.bright-data",
+              "source_id": "chatgpt.search",
               "organic_urls": [
                 "https://shop.example/bags",
                 "https://guide.example/bags"
@@ -64,7 +64,7 @@
               "observed_at": "2026-06-02T10:00:00Z",
               "model": "answer-v1",
               "market": "US-en",
-              "source_id": "anyapi.bright-data",
+              "source_id": "chatgpt.search",
               "organic_urls": [
                 "https://shop.example/bags",
                 "https://guide.example/bags"
@@ -85,7 +85,7 @@
               "query_id": "carry-on",
               "model": "answer-v1",
               "market": "US-en",
-              "source_id": "anyapi.bright-data",
+              "source_id": "chatgpt.search",
               "page": "https://guide.example/bags",
               "reason": "RETRIEVED_NOT_CITED",
               "gap_days": 2,
@@ -107,7 +107,7 @@
               "query_id": "carry-on",
               "model": "answer-v1",
               "market": "US-en",
-              "source_id": "anyapi.bright-data",
+              "source_id": "chatgpt.search",
               "samples": 3,
               "comparison_basis": "SEARCH_SURFACE",
               "visible": {
@@ -153,7 +153,7 @@
               "query_id": "daypack",
               "model": "answer-v1",
               "market": "US-en",
-              "source_id": "anyapi.bright-data",
+              "source_id": "chatgpt.search",
               "samples": 1,
               "comparison_basis": "SEARCH_SURFACE",
               "visible": {
@@ -193,7 +193,7 @@
             {
               "model": "answer-v1",
               "market": "US-en",
-              "source_id": "anyapi.bright-data",
+              "source_id": "chatgpt.search",
               "compared_queries": 0,
               "retested_queries": 0,
               "three_queries_retested": false,
@@ -235,35 +235,21 @@
               "query_id": "carry-on",
               "market": "US-en",
               "model": "google-overview",
+              "source_id": "google.ai-overview",
               "coverage_complete": false,
-              "organic_results": [
-                {
-                  "position": 1,
-                  "link": "https://shop.example/bags"
-                },
-                {
-                  "position": 2,
-                  "link": "https://guide.example/bags"
-                }
+              "organic_urls": [
+                "https://shop.example/bags",
+                "https://guide.example/bags"
               ],
-              "answer": {
-                "source": "litescrape",
-                "ai_overview": {
-                  "references": [
-                    {
-                      "link": "https://guide.example/bags"
-                    }
-                  ]
-                }
-              },
-              "ahrefs": {
-                "target": "guide.example",
-                "date": "2026-06-01",
-                "mode": "subdomains",
-                "protocol": "both",
-                "metrics": {
-                  "live": 0
-                }
+              "visible_citations": [
+                "https://guide.example/bags"
+              ],
+              "background_links": null,
+              "backlinks": {
+                "domain": "guide.example",
+                "as_of": "2026-06-01",
+                "count": 0,
+                "source": "ahrefs"
               }
             },
             {
@@ -271,35 +257,21 @@
               "query_id": "daypack",
               "market": "US-en",
               "model": "google-overview",
+              "source_id": "google.ai-overview",
               "coverage_complete": false,
-              "organic_results": [
-                {
-                  "position": 1,
-                  "link": "https://shop.example/bags"
-                },
-                {
-                  "position": 2,
-                  "link": "https://guide.example/bags"
-                }
+              "organic_urls": [
+                "https://shop.example/bags",
+                "https://guide.example/bags"
               ],
-              "answer": {
-                "source": "litescrape",
-                "ai_overview": {
-                  "references": [
-                    {
-                      "link": "https://guide.example/bags"
-                    }
-                  ]
-                }
-              },
-              "ahrefs": {
-                "target": "guide.example",
-                "date": "2026-06-01",
-                "mode": "subdomains",
-                "protocol": "both",
-                "metrics": {
-                  "live": 0
-                }
+              "visible_citations": [
+                "https://guide.example/bags"
+              ],
+              "background_links": null,
+              "backlinks": {
+                "domain": "guide.example",
+                "as_of": "2026-06-01",
+                "count": 0,
+                "source": "ahrefs"
               }
             },
             {
@@ -307,35 +279,21 @@
               "query_id": "duffel",
               "market": "US-en",
               "model": "google-overview",
+              "source_id": "google.ai-overview",
               "coverage_complete": false,
-              "organic_results": [
-                {
-                  "position": 1,
-                  "link": "https://shop.example/bags"
-                },
-                {
-                  "position": 2,
-                  "link": "https://guide.example/bags"
-                }
+              "organic_urls": [
+                "https://shop.example/bags",
+                "https://guide.example/bags"
               ],
-              "answer": {
-                "source": "litescrape",
-                "ai_overview": {
-                  "references": [
-                    {
-                      "link": "https://shop.example/bags"
-                    }
-                  ]
-                }
-              },
-              "ahrefs": {
-                "target": "guide.example",
-                "date": "2026-06-01",
-                "mode": "subdomains",
-                "protocol": "both",
-                "metrics": {
-                  "live": 0
-                }
+              "visible_citations": [
+                "https://shop.example/bags"
+              ],
+              "background_links": null,
+              "backlinks": {
+                "domain": "guide.example",
+                "as_of": "2026-06-01",
+                "count": 0,
+                "source": "ahrefs"
               }
             },
             {
@@ -343,35 +301,21 @@
               "query_id": "carry-on",
               "market": "US-en",
               "model": "google-overview",
+              "source_id": "google.ai-overview",
               "coverage_complete": false,
-              "organic_results": [
-                {
-                  "position": 1,
-                  "link": "https://shop.example/bags"
-                },
-                {
-                  "position": 2,
-                  "link": "https://guide.example/bags"
-                }
+              "organic_urls": [
+                "https://shop.example/bags",
+                "https://guide.example/bags"
               ],
-              "answer": {
-                "source": "litescrape",
-                "ai_overview": {
-                  "references": [
-                    {
-                      "link": "https://guide.example/bags"
-                    }
-                  ]
-                }
-              },
-              "ahrefs": {
-                "target": "guide.example",
-                "date": "2026-06-02",
-                "mode": "subdomains",
-                "protocol": "both",
-                "metrics": {
-                  "live": 3
-                }
+              "visible_citations": [
+                "https://guide.example/bags"
+              ],
+              "background_links": null,
+              "backlinks": {
+                "domain": "guide.example",
+                "as_of": "2026-06-02",
+                "count": 3,
+                "source": "ahrefs"
               }
             },
             {
@@ -379,35 +323,21 @@
               "query_id": "daypack",
               "market": "US-en",
               "model": "google-overview",
+              "source_id": "google.ai-overview",
               "coverage_complete": false,
-              "organic_results": [
-                {
-                  "position": 1,
-                  "link": "https://shop.example/bags"
-                },
-                {
-                  "position": 2,
-                  "link": "https://guide.example/bags"
-                }
+              "organic_urls": [
+                "https://shop.example/bags",
+                "https://guide.example/bags"
               ],
-              "answer": {
-                "source": "litescrape",
-                "ai_overview": {
-                  "references": [
-                    {
-                      "link": "https://guide.example/bags"
-                    }
-                  ]
-                }
-              },
-              "ahrefs": {
-                "target": "guide.example",
-                "date": "2026-06-02",
-                "mode": "subdomains",
-                "protocol": "both",
-                "metrics": {
-                  "live": 3
-                }
+              "visible_citations": [
+                "https://guide.example/bags"
+              ],
+              "background_links": null,
+              "backlinks": {
+                "domain": "guide.example",
+                "as_of": "2026-06-02",
+                "count": 3,
+                "source": "ahrefs"
               }
             },
             {
@@ -415,35 +345,21 @@
               "query_id": "duffel",
               "market": "US-en",
               "model": "google-overview",
+              "source_id": "google.ai-overview",
               "coverage_complete": false,
-              "organic_results": [
-                {
-                  "position": 1,
-                  "link": "https://shop.example/bags"
-                },
-                {
-                  "position": 2,
-                  "link": "https://guide.example/bags"
-                }
+              "organic_urls": [
+                "https://shop.example/bags",
+                "https://guide.example/bags"
               ],
-              "answer": {
-                "source": "litescrape",
-                "ai_overview": {
-                  "references": [
-                    {
-                      "link": "https://shop.example/bags"
-                    }
-                  ]
-                }
-              },
-              "ahrefs": {
-                "target": "guide.example",
-                "date": "2026-06-02",
-                "mode": "subdomains",
-                "protocol": "both",
-                "metrics": {
-                  "live": 3
-                }
+              "visible_citations": [
+                "https://shop.example/bags"
+              ],
+              "background_links": null,
+              "backlinks": {
+                "domain": "guide.example",
+                "as_of": "2026-06-02",
+                "count": 3,
+                "source": "ahrefs"
               }
             }
           ]
@@ -456,7 +372,7 @@
               "page": "https://guide.example/bags",
               "model": "google-overview",
               "market": "US-en",
-              "source_id": "litescrape.google-overview",
+              "source_id": "google.ai-overview",
               "source": "ahrefs",
               "retested_queries": 2,
               "tested_queries": 3,
@@ -478,7 +394,7 @@
               "query_id": "carry-on",
               "model": "google-overview",
               "market": "US-en",
-              "source_id": "litescrape.google-overview",
+              "source_id": "google.ai-overview",
               "samples": 2,
               "comparison_basis": "SEARCH_SURFACE",
               "visible": {
@@ -516,7 +432,7 @@
               "query_id": "daypack",
               "model": "google-overview",
               "market": "US-en",
-              "source_id": "litescrape.google-overview",
+              "source_id": "google.ai-overview",
               "samples": 2,
               "comparison_basis": "SEARCH_SURFACE",
               "visible": {
@@ -554,7 +470,7 @@
               "query_id": "duffel",
               "model": "google-overview",
               "market": "US-en",
-              "source_id": "litescrape.google-overview",
+              "source_id": "google.ai-overview",
               "samples": 2,
               "comparison_basis": "SEARCH_SURFACE",
               "visible": {
@@ -602,7 +518,7 @@
             {
               "model": "google-overview",
               "market": "US-en",
-              "source_id": "litescrape.google-overview",
+              "source_id": "google.ai-overview",
               "source": "ahrefs",
               "compared_queries": 3,
               "retested_queries": 3,

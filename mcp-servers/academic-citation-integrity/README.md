@@ -1,6 +1,6 @@
 # UnitCostLab — Academic DOI Retraction & Study Lineage Audit (Remote MCP Server)
 
-Use before journal submission or press handoff to audit academic DOIs or JATS proofs against Crossref/OpenAlex/Europe PMC for retractions, errata, and preprint/trial overlap. Send works with up to 10 DOIs and live=true, or a JATS proof with registry evidence. Returns press_gate holds and per-DOI retraction/lineage alerts to prevent citing retracted papers. $0.05/call ($0 on errors). Live lookup accepts up to 10 DOIs; citation audit only, not peer review.
+Use before journal or press handoff to audit academic DOIs/JATS proofs via Crossref/OpenAlex/Europe PMC for retractions, errata, and trials. Send works with up to 10 DOIs and live=true, or a JATS proof with registry evidence. Returns press_gate holds and per-DOI retraction/lineage alerts to prevent citing retracted papers. $0.05/call ($0 on errors). Live lookup accepts up to 10 DOIs; citation audit only, not peer review.
 
 Audit academic DOIs & JATS proofs for retractions, errata & preprint/trial overlap ($0.05/call).
 

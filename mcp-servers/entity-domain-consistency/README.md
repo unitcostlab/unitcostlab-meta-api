@@ -1,6 +1,6 @@
 # UnitCostLab — B2B Vendor Payee, Email Domain, RDAP Age & Sanctions Check (Remote MCP Server)
 
-Use before wiring B2B funds or accepting changed payee details to spot BEC spoofing, lookalike Reply-To domains, webmail, new RDAP domains, MX/SPF/DMARC gaps, and sanctions. Supply claimed_entity_name plus website_domain, contact_email, or payee_or_beneficiary_name. Returns payment_review.action, BEC risk flags, RDAP/DNS findings, and evidence gaps. $0.08/call ($0 on errors). Never send bank numbers; screening only, no payment authorization.
+Use before wiring B2B funds or payee changes to spot BEC spoofing, lookalike domains, webmail, new RDAP, MX/SPF/DMARC gaps, and sanctions. Supply claimed_entity_name plus website_domain, contact_email, or payee_or_beneficiary_name. Returns payment_review.action, BEC risk flags, RDAP/DNS findings, and evidence gaps. $0.08/call ($0 on errors). Never send bank numbers; screening only, no payment authorization.
 
 Detect B2B wire BEC spoofing, lookalike domains, RDAP age, SPF/DMARC & sanctions ($0.08/call).
 

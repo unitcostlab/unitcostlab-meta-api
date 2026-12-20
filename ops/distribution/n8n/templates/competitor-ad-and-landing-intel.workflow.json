@@ -1,5 +1,5 @@
 {
-  "name": "UnitCostLab — Competitor Live Ad Library & Landing-Page Offer Drift Recipe",
+  "name": "UnitCostLab — Competitor Live Ad Library & Landing-Page Offer Drift Audit",
   "nodes": [
     {
       "parameters": {},
@@ -26,6 +26,10 @@
               "value": "application/json"
             },
             {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
               "name": "Idempotency-Key",
               "value": "={{ \"competitor-ad-and-landing-intel-\" + $execution.id }}"
             }
@@ -49,7 +53,7 @@
     },
     {
       "parameters": {
-        "content": "## Competitor Live Ad Library & Landing-Page Offer Drift Recipe\n\nUse when auditing a competitor’s live Meta, Google, or TikTok ads, ranking long-running creatives, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Returns the current ad inventory, creative age, common hooks and verified landing-page mismatches. $0.20/call ($0 on errors). One snapshot cannot prove spend growth. HTTP 503 costs $0.\n\n- **Pricing**: $0.20 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/competitor-ad-and-landing-intel",
+        "content": "## Competitor Live Ad Library & Landing-Page Offer Drift Audit\n\nUse when auditing a competitor’s live Meta, Google, or TikTok ads, ranking long-running creatives, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Returns the current ad inventory, creative age, common hooks and verified landing-page mismatches. $0.20/call ($0 on errors). One snapshot cannot prove spend growth. HTTP 503 costs $0.\n\n- **Pricing**: $0.20 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/competitor-ad-and-landing-intel",
         "height": 260,
         "width": 440
       },

@@ -3,7 +3,7 @@
   "info": {
     "title": "Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.",
+    "description": "Use when auditing a brand SKU for MAP violations, unauthorized sellers, gray-market cuts and 1688 leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "detect_brand_channel_price_leak",
         "summary": "Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit",
-        "description": "Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.",
+        "description": "Use when auditing a brand SKU for MAP violations, unauthorized sellers, gray-market cuts and 1688 leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.",
         "tags": [
           "recipes",
           "pro",
@@ -44,15 +44,15 @@
         "x-unitcostlab-recipe-id": "R33",
         "x-unitcostlab-credits": 50,
         "x-unitcostlab-price-usd": 0.5,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.1,
-        "x-unitcostlab-monid-ingredients": [
-          "channel3_brands_search",
-          "walmart_search",
-          "ebay_search",
-          "google_shopping",
-          "alibaba1688_search",
-          "amazon_offers",
-          "amazon_search"
+        "x-unitcostlab-data-sources": [
+          "Brand Authorized Catalog Index",
+          "Walmart Marketplace Catalog",
+          "eBay Active Listings",
+          "Google Shopping Listings",
+          "1688 Wholesale Search",
+          "Amazon Marketplace Offers",
+          "Amazon Search Results",
+          "Deterministic MAP undercut deviation & gray-market leakage scorer"
         ],
         "security": [
           {
@@ -86,14 +86,25 @@
                   },
                   "asin": {
                     "type": "string",
-                    "pattern": "^[A-Z0-9]{10}$",
-                    "description": "Optional 10-character Amazon US ASIN to pull live BuyBox and third-party seller offer counts."
+                    "minLength": 10,
+                    "maxLength": 500,
+                    "description": "Optional 10-character Amazon US ASIN or Amazon product URL to pull live BuyBox and third-party seller offer counts."
                   },
                   "cn_wholesale_query": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100,
                     "description": "Optional Chinese 1688 search keyword to check for unauthorized factory overruns or knockoffs."
+                  },
+                  "previous_report_id": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 64,
+                    "description": "Optional prior R33 report_id to compute delta changes in MAP violations and worst undercut."
+                  },
+                  "compare_previous": {
+                    "type": "boolean",
+                    "description": "When true, automatically compares against the latest cached R33 snapshot for this brand/SKU."
                   }
                 },
                 "required": [
@@ -114,7 +125,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -156,13 +167,9 @@
                           ]
                         },
                         "amazon_third_party_sellers": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         }
                       },
@@ -170,8 +177,7 @@
                         "channel3_brand_id",
                         "channel3_canonical_name",
                         "amazon_third_party_sellers"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "leak_metrics": {
                       "type": "object",
@@ -211,8 +217,7 @@
                         "worst_undercut_price_usd",
                         "worst_undercut_pct",
                         "wholesale_1688_matches"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "channel_matrix": {
                       "type": "array",
@@ -269,8 +274,7 @@
                           "unauthorized_undercuts",
                           "map_violations",
                           "max_undercut_pct"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "maxItems": 5
                     },
@@ -292,7 +296,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -307,13 +311,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -323,10 +321,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -346,14 +342,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -381,6 +369,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -388,13 +409,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -408,8 +426,73 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "SEVERE_MAP_AND_GRAY_MARKET_LEAK",
+                  "brand_name": "Stanley",
+                  "map_price_usd": 49.99,
+                  "summary": "Illustrative sanitized R33 (Brand MAP & Leak Audit) sample report. Call /v1/recipes/brand-counterfeit-channel-leak for live data.",
+                  "brand_registry": {
+                    "channel3_brand_id": "sample_channel3_brand_id",
+                    "channel3_canonical_name": "sample_channel3_canonical_name",
+                    "amazon_third_party_sellers": 12
+                  },
+                  "leak_metrics": {
+                    "channels_with_data": 12,
+                    "total_map_violations": 12,
+                    "worst_undercut_channel": "sample_worst_undercut_channel",
+                    "worst_undercut_price_usd": 49.99,
+                    "worst_undercut_pct": 24.5,
+                    "wholesale_1688_matches": 12
+                  },
+                  "channel_matrix": [
+                    {
+                      "channel": "amazon",
+                      "listings_checked": 12,
+                      "lowest_price_usd": 49.99,
+                      "median_price_usd": 49.99,
+                      "sku_matches": 12,
+                      "unauthorized_undercuts": 12,
+                      "map_violations": 12,
+                      "max_undercut_pct": 24.5
+                    }
                   ],
-                  "additionalProperties": false
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Brand Authorized Catalog Index",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Walmart Marketplace Catalog",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Deterministic MAP undercut deviation & gray-market leakage scorer",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R33",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R33-sample-001"
+                  }
                 }
               }
             }
@@ -430,7 +513,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

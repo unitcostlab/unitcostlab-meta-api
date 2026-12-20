@@ -3,7 +3,7 @@
   "info": {
     "title": "US Merchant Physical Address & Shell-Company Fraud Shield | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use before onboarding a US merchant or extending B2B credit to detect virtual mailboxes (CMRA), vacant addresses, young domains and shell-company risk. Requires business_name, US primary_line/city/state/zip_code and domain. Fuses Lob USPS CMRA/DPV verification, SimilarWeb visits, Maps reviews, GLEIF LEI, RDAP age and OFAC screening into a 0-100 fraud score. $0.40/call ($0 on errors). Not for non-US postal addresses, consumer credit bureau scores, or personal identity KYC.",
+    "description": "Use before onboarding a US merchant to detect virtual mailboxes (CMRA), vacant addresses, young domains and shell-company risk. Requires business_name, domain, and single-line US address (or primary_line/city/state/zip_code). Fuses Lob USPS CMRA, SimilarWeb, Maps, GLEIF LEI, RDAP age and OFAC screening into a 0-100 fraud score. $0.40/call ($0 on errors). Not for non-US postal addresses, consumer credit bureau scores, or personal identity KYC.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "shield_us_business_address_fraud",
         "summary": "US Merchant Physical Address & Shell-Company Fraud Shield",
-        "description": "Use before onboarding a US merchant or extending B2B credit to detect virtual mailboxes (CMRA), vacant addresses, young domains and shell-company risk. Requires business_name, US primary_line/city/state/zip_code and domain. Fuses Lob USPS CMRA/DPV verification, SimilarWeb visits, Maps reviews, GLEIF LEI, RDAP age and OFAC screening into a 0-100 fraud score. $0.40/call ($0 on errors). Not for non-US postal addresses, consumer credit bureau scores, or personal identity KYC.",
+        "description": "Use before onboarding a US merchant to detect virtual mailboxes (CMRA), vacant addresses, young domains and shell-company risk. Requires business_name, domain, and single-line US address (or primary_line/city/state/zip_code). Fuses Lob USPS CMRA, SimilarWeb, Maps, GLEIF LEI, RDAP age and OFAC screening into a 0-100 fraud score. $0.40/call ($0 on errors). Not for non-US postal addresses, consumer credit bureau scores, or personal identity KYC.",
         "tags": [
           "recipes",
           "pro",
@@ -45,11 +45,13 @@
         "x-unitcostlab-recipe-id": "R43",
         "x-unitcostlab-credits": 40,
         "x-unitcostlab-price-usd": 0.4,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.08,
-        "x-unitcostlab-monid-ingredients": [
-          "lob_address_verify",
-          "similarweb_overview",
-          "google_maps_reviews"
+        "x-unitcostlab-data-sources": [
+          "USPS Address Deliverability Verification",
+          "Similarweb Web Traffic",
+          "Google Maps Business Reviews",
+          "GLEIF LEI Entity API",
+          "RDAP Domain Registration Age",
+          "OFAC/BIS/UFLPA Sanctions Store"
         ],
         "security": [
           {
@@ -69,27 +71,33 @@
                     "maxLength": 140,
                     "description": "Legal or DBA name of the US merchant or counterparty being onboarded (e.g. \"Cloudflare Inc\")."
                   },
+                  "address": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 300,
+                    "description": "Single-line US mailing address (e.g. \"101 Townsend St, San Francisco, CA 94107\"). Alternative to supplying separate primary_line, city, state and zip_code."
+                  },
                   "primary_line": {
                     "type": "string",
                     "minLength": 3,
                     "maxLength": 200,
-                    "description": "US street address line 1 to verify via USPS/Lob CASS (e.g. \"101 Townsend St\")."
+                    "description": "US street address line 1 to verify via USPS/Lob CASS (e.g. \"101 Townsend St\"). Required if single-line address is omitted."
                   },
                   "city": {
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 80,
-                    "description": "US city name (e.g. \"San Francisco\")."
+                    "description": "US city name (e.g. \"San Francisco\"). Required if single-line address is omitted."
                   },
                   "state": {
                     "type": "string",
                     "pattern": "^[A-Z]{2}$",
-                    "description": "Two-letter uppercase US state code (e.g. \"CA\", \"DE\", \"WY\")."
+                    "description": "Two-letter uppercase US state code (e.g. \"CA\", \"DE\", \"WY\"). Required if single-line address is omitted."
                   },
                   "zip_code": {
                     "type": "string",
                     "pattern": "^\\d{5}(-\\d{4})?$",
-                    "description": "5-digit US ZIP or ZIP+4 code (e.g. \"94107\")."
+                    "description": "5-digit US ZIP or ZIP+4 code (e.g. \"94107\"). Required if single-line address is omitted."
                   },
                   "domain": {
                     "type": "string",
@@ -105,10 +113,6 @@
                 },
                 "required": [
                   "business_name",
-                  "primary_line",
-                  "city",
-                  "state",
-                  "zip_code",
                   "domain"
                 ],
                 "additionalProperties": false
@@ -126,7 +130,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -193,33 +197,24 @@
                         "cmra_virtual_mailbox",
                         "vacant_flag",
                         "residential_or_commercial"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "digital_and_entity_footprint": {
                       "type": "object",
                       "properties": {
                         "similarweb_monthly_visits": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "google_maps_reviews_sampled": {
                           "type": "integer"
                         },
                         "rdap_domain_age_days": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "gleif_lei_found": {
@@ -235,8 +230,7 @@
                         "rdap_domain_age_days",
                         "gleif_lei_found",
                         "sanctions_hit"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "risk_flags": {
                       "type": "array",
@@ -263,7 +257,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -278,13 +272,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -294,10 +282,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -317,14 +303,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -352,6 +330,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -359,13 +370,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -379,8 +387,65 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "VERIFIED_PHYSICAL_MERCHANT",
+                  "business_name": "Cloudflare Inc",
+                  "fraud_risk_score_0_to_100": 72,
+                  "summary": "Illustrative sanitized R43 (US Merchant Fraud Shield) sample report. Call /v1/recipes/us-address-business-fraud-shield for live data.",
+                  "address_verification": {
+                    "standardized_address": "sample_standardized_address",
+                    "deliverability": "sample_deliverability",
+                    "cmra_virtual_mailbox": false,
+                    "vacant_flag": false,
+                    "residential_or_commercial": "sample_residential_or_commercia"
+                  },
+                  "digital_and_entity_footprint": {
+                    "similarweb_monthly_visits": 12,
+                    "google_maps_reviews_sampled": 12,
+                    "rdap_domain_age_days": 12,
+                    "gleif_lei_found": false,
+                    "sanctions_hit": false
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "USPS Address Deliverability Verification",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Similarweb Web Traffic",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "GLEIF LEI Entity API",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R43",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R43-sample-001"
+                  }
                 }
               }
             }
@@ -401,7 +466,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

@@ -2,7 +2,7 @@
 
 [Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
-> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/ipo-s1-market-readiness-brief` · MCP `audit_ipo_s1_market_readiness` · **85 credits (`$0.85`)** · Upstream Cost Cap `$0.1800` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
+> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/ipo-s1-market-readiness-brief` · MCP `audit_ipo_s1_market_readiness` · **85 credits (`$0.85`)** · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
 ## Overview
 
@@ -28,20 +28,20 @@ Use before investing in an upcoming IPO or pre-IPO shares to verify IPO calendar
 | `app_store_id` | string | no | Optional Apple App Store numeric app ID to sample recent consumer complaints. |
 | `glassdoor_url` | string | no | Optional Glassdoor company Overview/Reviews URL for employer profile corroboration. |
 
-## Monid Ingredients
+## Data Sources & Composition
 
-Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
+Delivery requires independent external evidence across multiple live sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source provenance, coverage and limitations before acting.
 
-| Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
-|---|---|---|---:|---|---|
-| `stockanalysis_ipo_calendar` | `stockanalysis:/get_ipo_calendar` | Required | `$0.01` | `default` | StockAnalysis upcoming IPO calendar: ticker, IPO date, exchange, price range, shares and valuation |
-| `similarweb_overview` | `anyapi:/similarweb.overview` | Required | `$0.00081` | `albatross` | Similarweb monthly visits, global rank & traffic footprint (locked route: albatross) |
-| `indeed_company_reviews` | `everyinfra:/indeed/company_reviews` | Required | `$0.001389` | `default` | Indeed employee reviews capped to 20 rows: pay, culture, job security, management & work-life sub-ratings |
-| `g2_profile` | `everyinfra:/g2/profile` | Optional | `$0.001389` | `default` | G2 SaaS product rating, review count & category positioning |
-| `app_store_reviews` | `litescrape:/app-store/reviews` | Optional | `$0.00015` | `default` | Recent App Store reviews for one storefront and app ID |
-| `glassdoor_profile` | `everyinfra:/glassdoor/profile` | Optional | `$0.001389` | `default` | Glassdoor employer overview, headcount/revenue band, awards and competitor benchmarks |
+### Live Market Data Sources
 
-## Free Official Feeds & Local Engines
+- StockAnalysis IPO Calendar
+- Similarweb Web Traffic
+- Indeed Employee Reviews
+- G2 Software Profile
+- Apple App Store Reviews
+- Glassdoor Employer Profiles
+
+### Official, Public & Analytical Sources
 
 - SEC EDGAR official S-1 submissions API
 - IPO narrative vs ground-truth divergence checker
@@ -66,6 +66,74 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/ipo-s1-market-readiness-
 }
 ```
 
+## Sanitized Sample Output (Illustrative · `$0.00`)
+
+> Illustrative sanitized response schema example (also readable free via MCP resource `unitcostlab://recipes/ipo-s1-market-readiness-brief/sample`). Run a live call for real-time market values.
+
+```json
+{
+  "verdict": "STRONG_MARKET_READINESS",
+  "company": "sample_company",
+  "summary": "Illustrative sanitized R29 (IPO S-1 Reality Audit) sample report. Call /v1/recipes/ipo-s1-market-readiness-brief for live data.",
+  "ipo_filing_status": {
+    "calendar_matched": false,
+    "proposed_ticker": "sample_proposed_ticker",
+    "ipo_date": "2026-12-20",
+    "exchange": "sample_exchange",
+    "price_range": "sample_price_range",
+    "est_market_cap_usd": 49.99,
+    "edgar_s1_filings_count": 12,
+    "latest_s1_date": "2026-12-20"
+  },
+  "live_reality_check": {
+    "similarweb_monthly_visits": 15,
+    "g2_rating": 4.4,
+    "app_store_avg_rating": 4.4,
+    "indeed_morale_rating": 4.4,
+    "indeed_reviews_sampled": 12,
+    "glassdoor_size_band": "sample_glassdoor_size_band"
+  },
+  "risk_flags": [
+    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+  ],
+  "limitations": [
+    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+  ],
+  "sources": [
+    {
+      "source": "StockAnalysis IPO Calendar",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "Similarweb Web Traffic",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "SEC EDGAR official S-1 submissions API",
+      "kind": "official_live",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "recipe_id": "R29",
+    "schema_version": "1.0",
+    "generated_at": "2026-12-20T12:00:00.000Z",
+    "latency_ms": 2180,
+    "cache_hits": 0,
+    "sources_succeeded": 4,
+    "sources_total": 4,
+    "distinct_providers_succeeded": 2,
+    "evidence_grade": "MULTI_SOURCE_FULL",
+    "report_id": "R29-sample-001"
+  }
+}
+```
+
 ## Remote MCP Invocation
 
 ```json
@@ -87,5 +155,5 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/ipo-s1-market-readiness-
 ## Billing & Fail-Closed Contract
 
 - Valid HTTP 200 results debit **85 credits** (`$0.85` list) or settle via x402 Base Mainnet USDC.
-- Upstream Monid spend is hard-capped at **`$0.1800`** per request (<= 25% of list price) with server-locked routes and TTL caching.
+- Multi-source verification fails closed with cached/live provenance stamps on every delivered report.
 - Validation failures (`400`), auth failures (`401`/`402`), duplicate `Idempotency-Key` (`409`), rate limits (`429`), and unconfigured/unavailable upstream feeds (`503`) always charge **`$0.00`**.

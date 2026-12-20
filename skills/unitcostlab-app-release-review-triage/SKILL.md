@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-app-release-review-triage
-description: "Mobile App Release, Crash & Review Triage — Use when App Store ratings drop after an iOS update or users report crashes and billing issues. Supply numeric Apple app_id and optionally google_play_id for Android. Checks Apple Lookup and recent reviews for version rating changes and low-star complaint counts by store. $0.15/call ($0 on errors). Review samples only. No crash telemetry or causal diagnosis."
+description: "Mobile App Release, Crash & Review Triage — Use when App Store ratings drop after an iOS update or users report crashes and billing issues. Supply numeric Apple app_id or app_name, and optionally google_play_id for Android. Checks Apple Lookup and recent reviews for version rating changes and low-star complaint counts by store. $0.15/call ($0 on errors). Review samples only. No crash telemetry or causal diagnosis."
 homepage: https://api.unitcostlab.com/recipes/app-release-review-triage
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: devops-software
+  category: tech-talent-ip
   pricing_usd: "0.15"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/app-release-review-triage
   openapi_url: https://api.unitcostlab.com/openapi/recipes/app-release-review-triage.json
@@ -13,7 +13,7 @@ metadata:
 
 # Mobile App Release, Crash & Review Triage
 
-Use when App Store ratings drop after an iOS update or users report crashes and billing issues. Supply numeric Apple app_id and optionally google_play_id for Android. Checks Apple Lookup and recent reviews for version rating changes and low-star complaint counts by store. $0.15/call ($0 on errors). Review samples only. No crash telemetry or causal diagnosis.
+Use when App Store ratings drop after an iOS update or users report crashes and billing issues. Supply numeric Apple app_id or app_name, and optionally google_play_id for Android. Checks Apple Lookup and recent reviews for version rating changes and low-star complaint counts by store. $0.15/call ($0 on errors). Review samples only. No crash telemetry or causal diagnosis.
 
 - **Audience**: Mobile QA, product and app store operations teams
 - **Domain**: Mobile release quality
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-app-release-review-triage": {
       "url": "https://api.unitcostlab.com/mcp/recipes/app-release-review-triage",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/app-release-review-triage" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"app_id":"570060128","country":"us","google_play_id":"com.duolingo"}'

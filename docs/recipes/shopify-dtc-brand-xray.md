@@ -2,11 +2,11 @@
 
 [Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
-> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/shopify-dtc-brand-xray` · MCP `xray_shopify_dtc_brand` · **60 credits (`$0.60`)** · Upstream Cost Cap `$0.1200` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
+> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/shopify-dtc-brand-xray` · MCP `xray_shopify_dtc_brand` · **60 credits (`$0.60`)** · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
 ## Overview
 
-Use when running a full competitive X-ray on a Shopify or DTC ecommerce brand across traffic, ads, tech stack, catalog and Trustpilot. Requires domain (optional brand_name, country). Fuses SimilarWeb, Meta/Google/TikTok ads, DataForSEO tech stack, Trustpilot and /products.json into a growth & risk X-ray. $0.60/call ($0 on errors). Not for B2B SaaS account attack briefs or Amazon ASIN FBA fee modeling.
+Use when running a full competitive X-ray on a Shopify or DTC ecommerce brand across traffic, ads, tech stack, catalog and Trustpilot. Requires domain (optional brand_name, country). Fuses SimilarWeb, Meta/Google/TikTok ads, domain tech-stack detection, Trustpilot and /products.json into a growth & risk X-ray. $0.60/call ($0 on errors). Not for B2B SaaS account attack briefs or Amazon ASIN FBA fee modeling.
 
 - **Domain**: DTC Ecommerce Intelligence
 - **Built For**: DTC founders, ecommerce investors, ad agencies, and competitive intel analysts
@@ -24,21 +24,21 @@ Use when running a full competitive X-ray on a Shopify or DTC ecommerce brand ac
 | `brand_name` | string | no | Optional brand name override for Meta and TikTok ad-library searches. |
 | `country` | string | no | Two-letter ISO country code for active ad-library probes (default "US"). |
 
-## Monid Ingredients
+## Data Sources & Composition
 
-Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
+Delivery requires independent external evidence across multiple live sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source provenance, coverage and limitations before acting.
 
-| Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
-|---|---|---|---:|---|---|
-| `similarweb_overview` | `anyapi:/similarweb.overview` | Required | `$0.00081` | `albatross` | Similarweb monthly visits, global rank & traffic footprint (locked route: albatross) |
-| `dataforseo_domain_tech` | `dataforseo:/domain/domain-technologies` | Required | `$0.012` | `default` | DataForSEO detected domain technology stack tree (CMS, analytics, CRM, CDN, ecommerce, ads) |
-| `facebook_ads` | `anyapi:/facebook.ads_search` | Required | `$0.00075` | `albatross` | Meta Ad Library active creatives, start dates & landing URLs (locked route: albatross) |
-| `trustpilot_review_summary` | `trustpilot:/get_company_review_summary` | Required | `$0.05` | `default` | Trustpilot company rating breakdown, review topics, AI complaint summary and recent review texts |
-| `google_ads_company` | `anyapi:/google_ads.company_ads` | Optional | `$0.00039` | `armadillo` | Google Ads Transparency Center active creatives by advertiser domain (locked route: armadillo) |
-| `tiktok_ads` | `anyapi:/tiktok.ad_library_search` | Optional | `$0.0008` | `lemur` | TikTok Commercial Content Library active ads by brand/query (locked route: lemur) |
-| `google_search` | `litescrape:/google/search` | Optional | `$0.00015` | `default` | Google organic SERP top results & rank positions |
+### Live Market Data Sources
 
-## Free Official Feeds & Local Engines
+- Similarweb Web Traffic
+- Web Technology Stack Detection
+- Meta Ad Library
+- Trustpilot Business Review Summary
+- Google Ads Transparency Center
+- TikTok Ad Library
+- Google Search Results
+
+### Official, Public & Analytical Sources
 
 - Public Shopify /products.json live SKU catalog probe
 
@@ -59,6 +59,75 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/shopify-dtc-brand-xray \
   "domain": "allbirds.com",
   "brand_name": "Allbirds",
   "country": "US"
+}
+```
+
+## Sanitized Sample Output (Illustrative · `$0.00`)
+
+> Illustrative sanitized response schema example (also readable free via MCP resource `unitcostlab://recipes/shopify-dtc-brand-xray/sample`). Run a live call for real-time market values.
+
+```json
+{
+  "verdict": "SCALING_OMNICHANNEL_WINNER",
+  "domain": "allbirds.com",
+  "brand_name": "Allbirds",
+  "summary": "Illustrative sanitized R36 (Shopify DTC X-Ray) sample report. Call /v1/recipes/shopify-dtc-brand-xray for live data.",
+  "traffic_and_ads": {
+    "monthly_visits": 12,
+    "global_rank": 12,
+    "meta_active_ads": 12,
+    "google_active_ads": 12,
+    "tiktok_active_ads": 12,
+    "total_active_ad_channels": 12
+  },
+  "store_and_stack": {
+    "shopify_detected": false,
+    "catalog_products_sampled": 12,
+    "median_product_price_usd": 49.99,
+    "detected_tech_count": 12,
+    "top_stack_tools": [
+      "sample_top_stack_tools_0"
+    ]
+  },
+  "customer_trust": {
+    "trustpilot_rating": 4.4,
+    "trustpilot_reviews": 12
+  },
+  "limitations": [
+    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+  ],
+  "sources": [
+    {
+      "source": "Similarweb Web Traffic",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "Web Technology Stack Detection",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "Public Shopify /products.json live SKU catalog probe",
+      "kind": "official_live",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "recipe_id": "R36",
+    "schema_version": "1.0",
+    "generated_at": "2026-12-20T12:00:00.000Z",
+    "latency_ms": 2180,
+    "cache_hits": 0,
+    "sources_succeeded": 4,
+    "sources_total": 4,
+    "distinct_providers_succeeded": 2,
+    "evidence_grade": "MULTI_SOURCE_FULL",
+    "report_id": "R36-sample-001"
+  }
 }
 ```
 
@@ -83,5 +152,5 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/shopify-dtc-brand-xray \
 ## Billing & Fail-Closed Contract
 
 - Valid HTTP 200 results debit **60 credits** (`$0.60` list) or settle via x402 Base Mainnet USDC.
-- Upstream Monid spend is hard-capped at **`$0.1200`** per request (<= 25% of list price) with server-locked routes and TTL caching.
+- Multi-source verification fails closed with cached/live provenance stamps on every delivered report.
 - Validation failures (`400`), auth failures (`401`/`402`), duplicate `Idempotency-Key` (`409`), rate limits (`429`), and unconfigured/unavailable upstream feeds (`503`) always charge **`$0.00`**.

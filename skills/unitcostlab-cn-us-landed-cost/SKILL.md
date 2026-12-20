@@ -1,6 +1,6 @@
 ---
 name: unitcostlab-cn-us-landed-cost
-description: "China to US Landed Cost, Tariff, Freight & Margin Calculator — Use when quoting China/HK-to-US landed cost, 2026 HTSUS MFN + Sec. 301 (9903.05.31)/232 duties, CBP MPF/HMF, or air/ocean freight. Supply unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Returns itemized landed cost, duty stack, freight quotes, margin math, and AD/CVD/UFLPA flags. $0.12/call ($0 on errors). Dated USITC estimate; confirm final entry with a licensed broker."
+description: "China to US Landed Cost, Tariff, Freight & Margin Calculator — Use when quoting China/HK-to-US landed cost (中国出口美国/关税), 2026 HTSUS MFN + Sec. 301/232 & 9903.05.31 duties, CBP MPF/HMF, or freight. Supply unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Returns itemized landed cost, duty stack, freight quotes, margin math, and AD/CVD/UFLPA flags. $0.12/call ($0 on errors). Dated USITC estimate; confirm final entry with a licensed broker."
 homepage: https://api.unitcostlab.com/tools/cn-us-landed-cost
 metadata:
   author: UnitCostLab
@@ -13,7 +13,7 @@ metadata:
 
 # China to US Landed Cost, Tariff, Freight & Margin Calculator
 
-Use when quoting China/HK-to-US landed cost, 2026 HTSUS MFN + Sec. 301 (9903.05.31)/232 duties, CBP MPF/HMF, or air/ocean freight. Supply unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Returns itemized landed cost, duty stack, freight quotes, margin math, and AD/CVD/UFLPA flags. $0.12/call ($0 on errors). Dated USITC estimate; confirm final entry with a licensed broker.
+Use when quoting China/HK-to-US landed cost (中国出口美国/关税), 2026 HTSUS MFN + Sec. 301/232 & 9903.05.31 duties, CBP MPF/HMF, or freight. Supply unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Returns itemized landed cost, duty stack, freight quotes, margin math, and AD/CVD/UFLPA flags. $0.12/call ($0 on errors). Dated USITC estimate; confirm final entry with a licensed broker.
 
 - **Audience**: Sourcing agents, ERP pricing engines & US importers
 - **Domain**: Cross-Border Trade & Customs
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-cn-us-landed-cost": {
       "url": "https://api.unitcostlab.com/mcp/cn-us-landed-cost",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/cn-us-landed-cost" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"hts_code":"9504.40.0000","origin_country":"CN","destination_country":"US","unit_fob_usd":2.4,"quantity":500,"shipping_mode":"express_air","unit_weight_kg":0.08,"carton_cm":{"length":50,"width":40,"height":30},"units_per_carton":100,"target_audience":"adult_collectible_14plus","include_cpsc_recalls":false,"compare_shipping":true,"other_costs_usd":150,"pricing":{"sale_price_usd":12.99,"selling_fee_pct":15,"fulfillment_per_unit_usd":2.5,"sellable_units":480,"target_margin_pct":30}}'

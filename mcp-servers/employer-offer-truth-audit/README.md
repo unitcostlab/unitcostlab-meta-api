@@ -2,7 +2,7 @@
 
 Use before accepting or negotiating a tech job offer to audit Levels.fyi comp bands, H-1B wages and morale. Requires company_slug and company_name (optional offer_total_comp_usd, offer_base_usd). Fuses Levels.fyi bands, H-1B LCA wages, Indeed morale and LinkedIn hiring into an offer verdict and counter-offer. $0.45/call ($0 on errors). Not for background checks, payroll tax, or employment law.
 
-Levels.fyi × H-1B LCA × Indeed/Glassdoor offer & morale audit — $0.45/call ($0 on err).
+Audit tech job offers vs Levels.fyi comp bands, H-1B LCA wages & morale ($0.45/call).
 
 - **MCP Tool Name**: `audit_employer_offer_truth`
 - **Remote Streamable HTTP MCP Endpoint**: `https://api.unitcostlab.com/mcp/recipes/employer-offer-truth-audit`

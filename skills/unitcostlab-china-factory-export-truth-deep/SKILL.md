@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-china-factory-export-truth-deep
-description: "Deep China Factory Customs, 1688 & Sanctions Penetration Pack — Use before wiring large deposits to a China factory to verify customs exports, middleman risk, 1688 pricing and UFLPA/OFAC sanctions. Requires supplier_name and product_keyword_cn (optional uscc, alibaba_1688_url). Fuses Tendata exports, 1688 wholesale medians, LinkedIn staff, USCC checksum and UFLPA/OFAC lists into a factory verdict. $0.85/call ($0 on errors). Not for general Western B2B due diligence or US retail MAP violation audits."
+description: "Deep China Factory Customs, 1688 & Sanctions Penetration Pack — Use before wiring deposits to a China factory (中国验厂/1688海关) to verify customs exports, 1688 pricing and UFLPA/OFAC. Requires supplier_name and product_keyword_cn (optional uscc, alibaba_1688_url). Fuses Tendata exports, 1688 wholesale medians, LinkedIn staff, USCC checksum and UFLPA/OFAC lists into a factory verdict. $0.85/call ($0 on errors). Not for general Western B2B due diligence or US retail MAP violation audits."
 homepage: https://api.unitcostlab.com/recipes/china-factory-export-truth-deep
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: trade-sourcing
+  category: ecommerce-sourcing
   pricing_usd: "0.85"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/china-factory-export-truth-deep
   openapi_url: https://api.unitcostlab.com/openapi/recipes/china-factory-export-truth-deep.json
@@ -13,7 +13,7 @@ metadata:
 
 # Deep China Factory Customs, 1688 & Sanctions Penetration Pack
 
-Use before wiring large deposits to a China factory to verify customs exports, middleman risk, 1688 pricing and UFLPA/OFAC sanctions. Requires supplier_name and product_keyword_cn (optional uscc, alibaba_1688_url). Fuses Tendata exports, 1688 wholesale medians, LinkedIn staff, USCC checksum and UFLPA/OFAC lists into a factory verdict. $0.85/call ($0 on errors). Not for general Western B2B due diligence or US retail MAP violation audits.
+Use before wiring deposits to a China factory (中国验厂/1688海关) to verify customs exports, 1688 pricing and UFLPA/OFAC. Requires supplier_name and product_keyword_cn (optional uscc, alibaba_1688_url). Fuses Tendata exports, 1688 wholesale medians, LinkedIn staff, USCC checksum and UFLPA/OFAC lists into a factory verdict. $0.85/call ($0 on errors). Not for general Western B2B due diligence or US retail MAP violation audits.
 
 - **Audience**: Global procurement directors, compliance teams, and importers wiring >$25k POs
 - **Domain**: Global Sourcing & Supply-Chain KYB
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-china-factory-export-truth-deep": {
       "url": "https://api.unitcostlab.com/mcp/recipes/china-factory-export-truth-deep",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/china-factory-export-truth-deep" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"supplier_name":"Shenzhen Anker Innovations Co., Ltd.","product_keyword_cn":"氮化镓充电器","uscc":"914403005879045692"}'

@@ -43,13 +43,13 @@
         "x-unitcostlab-recipe-id": "R27",
         "x-unitcostlab-credits": 60,
         "x-unitcostlab-price-usd": 0.6,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.12,
-        "x-unitcostlab-monid-ingredients": [
-          "chatgpt_ask",
-          "gemini_ask",
-          "google_ai_mode",
-          "bing_ai_mode",
-          "google_ai_overview"
+        "x-unitcostlab-data-sources": [
+          "ChatGPT Live Answer",
+          "Google Gemini Live Answer",
+          "Google AI Mode Live Answer",
+          "Bing Copilot / AI Search Answer",
+          "Google AI Overview",
+          "Cross-engine brand mention, citation attribution & competitor SOV matrix"
         ],
         "security": [
           {
@@ -102,6 +102,16 @@
                     "const": true,
                     "default": true,
                     "description": "Omit or pass true. Google AI Overview supplies the second independent provider required for this comparison."
+                  },
+                  "previous_report_id": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 64,
+                    "description": "Optional prior R27 report_id to measure share-of-voice and citation deltas across AI engines."
+                  },
+                  "compare_previous": {
+                    "type": "boolean",
+                    "description": "When true, automatically compares against the latest cached R27 snapshot for this brand and prompt."
                   }
                 },
                 "required": [
@@ -127,7 +137,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -188,8 +198,7 @@
                         "brand_citation_rate_pct",
                         "top_competitor_by_mentions",
                         "top_competitor_engine_count"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "engine_matrix": {
                       "type": "array",
@@ -233,8 +242,7 @@
                           "brand_domain_cited",
                           "total_citations",
                           "competitors_mentioned"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "maxItems": 5
                     },
@@ -263,7 +271,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -278,13 +286,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -294,10 +296,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -317,14 +317,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -352,6 +344,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -359,13 +384,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -379,8 +401,101 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "DOMINANT_AI_SOV",
+                  "brand": "Snowflake",
+                  "prompt": "best cloud data warehouse for enterprise analytics",
+                  "summary": "Sanitized illustrative sample: Brand mentioned on 4/5 live AI engines (80.0%) and directly cited on 3/5 (60.0%); primary blind spot is Bing AI Mode where Databricks leads.",
+                  "share_of_voice": {
+                    "engines_checked": 5,
+                    "engines_mentioning_brand": 4,
+                    "engines_citing_domain": 3,
+                    "brand_mention_rate_pct": 80,
+                    "brand_citation_rate_pct": 60,
+                    "top_competitor_by_mentions": "Databricks",
+                    "top_competitor_engine_count": 5
+                  },
+                  "engine_matrix": [
+                    {
+                      "engine": "chatgpt",
+                      "available": true,
+                      "brand_mentioned": true,
+                      "brand_domain_cited": true,
+                      "total_citations": 6,
+                      "competitors_mentioned": [
+                        "Databricks",
+                        "BigQuery"
+                      ]
+                    },
+                    {
+                      "engine": "gemini",
+                      "available": true,
+                      "brand_mentioned": true,
+                      "brand_domain_cited": true,
+                      "total_citations": 5,
+                      "competitors_mentioned": [
+                        "BigQuery",
+                        "Databricks"
+                      ]
+                    },
+                    {
+                      "engine": "bing_ai_mode",
+                      "available": true,
+                      "brand_mentioned": false,
+                      "brand_domain_cited": false,
+                      "total_citations": 4,
+                      "competitors_mentioned": [
+                        "Databricks",
+                        "Microsoft Fabric"
+                      ]
+                    }
                   ],
-                  "additionalProperties": false
+                  "blind_spot_engines": [
+                    "bing_ai_mode"
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Run a live call for real-time cross-engine citations."
+                  ],
+                  "sources": [
+                    {
+                      "source": "ChatGPT Live Answer",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Google Gemini Live Answer",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Google AI Mode",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Bing AI Mode",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R27",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 3,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R27-sample-001"
+                  }
                 }
               }
             }
@@ -401,7 +516,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-cn-to-global-product-arbitrage
-description: "China Viral Trend to Global Retail Arbitrage Radar — Use when scouting viral Chinese products on Xiaohongshu, Douyin Mall and 1688 for cross-border retail gaps on Walmart and Google Shopping. Requires cn_keyword (Chinese term) and en_keyword (English term). Fuses Xiaohongshu engagement, Douyin 30-day sales, 1688 wholesale quotes and overseas medians into an arbitrage multiple. $0.50/call ($0 on errors). Not for single-listing landed-cost audits or domestic spread checks."
+description: "China Viral Trend to Global Retail Arbitrage Radar — Use when scouting viral China products (小红书/抖音/1688跨境选品) for overseas supply gaps and retail-to-factory multiples. Requires cn_keyword (Chinese term) and en_keyword (English term). Fuses Xiaohongshu, Douyin, 1688 factory quotes and Amazon/Walmart overseas medians into a price multiple. $0.50/call ($0 on errors). Not for single-listing landed-cost audits or domestic spread checks."
 homepage: https://api.unitcostlab.com/recipes/cn-to-global-product-arbitrage
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: trade-sourcing
+  category: ecommerce-sourcing
   pricing_usd: "0.50"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/cn-to-global-product-arbitrage
   openapi_url: https://api.unitcostlab.com/openapi/recipes/cn-to-global-product-arbitrage.json
@@ -13,7 +13,7 @@ metadata:
 
 # China Viral Trend to Global Retail Arbitrage Radar
 
-Use when scouting viral Chinese products on Xiaohongshu, Douyin Mall and 1688 for cross-border retail gaps on Walmart and Google Shopping. Requires cn_keyword (Chinese term) and en_keyword (English term). Fuses Xiaohongshu engagement, Douyin 30-day sales, 1688 wholesale quotes and overseas medians into an arbitrage multiple. $0.50/call ($0 on errors). Not for single-listing landed-cost audits or domestic spread checks.
+Use when scouting viral China products (小红书/抖音/1688跨境选品) for overseas supply gaps and retail-to-factory multiples. Requires cn_keyword (Chinese term) and en_keyword (English term). Fuses Xiaohongshu, Douyin, 1688 factory quotes and Amazon/Walmart overseas medians into a price multiple. $0.50/call ($0 on errors). Not for single-listing landed-cost audits or domestic spread checks.
 
 - **Audience**: Cross-border sellers, sourcing directors, TikTok Shop brands, and product-scout agents
 - **Domain**: Cross-Border Product Discovery & Supply Arbitrage
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-cn-to-global-product-arbitrage": {
       "url": "https://api.unitcostlab.com/mcp/recipes/cn-to-global-product-arbitrage",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/cn-to-global-product-arbitrage" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"cn_keyword":"磁吸手机支架","en_keyword":"magnetic phone stand desk","fx_cny_per_usd":7.2,"amazon_domain":"amazon.com"}'

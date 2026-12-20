@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Amazon ASIN Live Profit, FBA Cliff, Tariff & Compliance Recipe | UnitCostLab",
+    "title": "Amazon ASIN Live Profit, FBA Cliff, Tariff & Compliance Audit | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Returns max FOB. Test orders need package data, confirmed FOB, 10-digit HTS and target margins under stress. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage.",
+    "description": "Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin or product URL (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Returns BuyBox offers, 2026 FBA cliff, US tariff stack, compliance risks and stress-tested max FOB ceiling. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -29,8 +29,8 @@
     "/v1/recipes/amazon-asin-profit-compliance": {
       "post": {
         "operationId": "analyze_amazon_asin_profit_compliance",
-        "summary": "Amazon ASIN Live Profit, FBA Cliff, Tariff & Compliance Recipe",
-        "description": "Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Returns max FOB. Test orders need package data, confirmed FOB, 10-digit HTS and target margins under stress. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage.",
+        "summary": "Amazon ASIN Live Profit, FBA Cliff, Tariff & Compliance Audit",
+        "description": "Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin or product URL (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Returns BuyBox offers, 2026 FBA cliff, US tariff stack, compliance risks and stress-tested max FOB ceiling. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage.",
         "tags": [
           "amazon",
           "asin",
@@ -39,17 +39,20 @@
           "cpsc",
           "sourcing",
           "1688",
-          "monid-recipe"
+          "live-recipe"
         ],
         "x-unitcostlab-recipe-id": "R01",
         "x-unitcostlab-credits": 20,
         "x-unitcostlab-price-usd": 0.2,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.015,
-        "x-unitcostlab-monid-ingredients": [
-          "amazon_product",
-          "amazon_offers",
-          "amazon_reviews",
-          "alibaba1688_detail"
+        "x-unitcostlab-data-sources": [
+          "Amazon Product Catalog",
+          "Amazon Marketplace Offers",
+          "Amazon Customer Reviews",
+          "1688 Wholesale Product Catalog",
+          "USITC HTSUS 2026 + Ch.99",
+          "2026 FBA Fee-Cliff Engine",
+          "CPSC Recall Index & US Listing Linter",
+          "Max-FOB Reverse Solver"
         ],
         "security": [
           {
@@ -65,7 +68,9 @@
                 "properties": {
                   "asin": {
                     "type": "string",
-                    "description": "10-character Amazon ASIN to evaluate (e.g. B0F3PQHWTZ)."
+                    "minLength": 10,
+                    "maxLength": 500,
+                    "description": "10-character Amazon ASIN or official Amazon product URL (e.g. B0F3PQHWTZ or https://www.amazon.com/dp/B0F3PQHWTZ)."
                   },
                   "amazon_domain": {
                     "type": "string",
@@ -97,7 +102,7 @@
                   "alibaba_1688_url": {
                     "type": "string",
                     "format": "uri",
-                    "description": "Optional 1688.com product URL to fetch live Chinese factory tier pricing via Monid."
+                    "description": "Optional 1688.com product URL to fetch live Chinese factory tier pricing."
                   },
                   "hts_code": {
                     "type": "string",
@@ -128,7 +133,7 @@
                   "include_reviews": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Set true to also fetch live Amazon customer reviews via Monid and cluster return/defect pain points."
+                    "description": "Set true to also fetch live Amazon customer reviews and cluster return/defect pain points."
                   },
                   "pack_units": {
                     "type": "integer",
@@ -136,6 +141,16 @@
                     "maximum": 100,
                     "default": 1,
                     "description": "Optional number of identical units per retail pack (default 1) to normalize per-unit retail price and max FOB."
+                  },
+                  "previous_report_id": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 64,
+                    "description": "Optional prior R01 report_id to compute delta changes in retail price, duty rate, and net margin."
+                  },
+                  "compare_previous": {
+                    "type": "boolean",
+                    "description": "When true, automatically compares against the latest cached R01 snapshot for this ASIN."
                   }
                 },
                 "required": [
@@ -157,7 +172,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -209,13 +224,9 @@
                           ]
                         },
                         "review_count": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "buybox_seller": {
@@ -228,23 +239,15 @@
                           "type": "boolean"
                         },
                         "active_offers_count": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "fba_sellers_count": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "lowest_offer_usd": {
@@ -268,8 +271,7 @@
                         "active_offers_count",
                         "fba_sellers_count",
                         "lowest_offer_usd"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "economics": {
                       "type": "object",
@@ -318,7 +320,7 @@
                           "type": "string",
                           "enum": [
                             "CALLER_INPUT",
-                            "MONID_1688_LIVE",
+                            "LIVE_1688_QUOTE",
                             "NONE"
                           ]
                         },
@@ -351,8 +353,7 @@
                         "quoted_fob_source",
                         "fob_headroom_usd",
                         "estimated_net_margin_pct"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "decision_boundaries": {
                       "type": "object",
@@ -398,8 +399,7 @@
                         "stress_fba_fee_per_pack_usd",
                         "stress_duty_pct",
                         "top_sensitivity_driver"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "stress_scenarios": {
                       "type": "array",
@@ -427,8 +427,7 @@
                           "max_fob_usd",
                           "net_margin_pct",
                           "viable"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "maxItems": 3
                     },
@@ -476,8 +475,7 @@
                             "required": [
                               "theme",
                               "mentions"
-                            ],
-                            "additionalProperties": false
+                            ]
                           },
                           "maxItems": 5
                         }
@@ -488,8 +486,7 @@
                         "mandatory_document_codes",
                         "cpsc_recall_hits",
                         "review_pain_themes"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "coverage_gaps": {
                       "type": "array",
@@ -509,7 +506,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -524,13 +521,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -540,10 +531,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       }
                     },
                     "meta": {
@@ -562,14 +551,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -597,6 +578,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -604,13 +618,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -622,8 +633,125 @@
                     "coverage_gaps",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "BUY_TEST_VIABLE",
+                  "summary": "Sanitized illustrative sample: $39.99 BuyBox clears 2026 FBA Large Standard fees ($5.18) and 27.5% US duty stack with $8.40 max FOB ceiling (+2.90 headroom over $5.50 quote).",
+                  "market_snapshot": {
+                    "asin": "B0F3PQHWTZ",
+                    "amazon_domain": "amazon.com",
+                    "title": "Portable Magnetic MagSafe Power Bank 10000mAh Qi2",
+                    "brand": "SampleVolt",
+                    "category": "Cell Phones & Accessories",
+                    "retail_price_usd": 39.99,
+                    "rating": 4.5,
+                    "review_count": 1420,
+                    "buybox_seller": "SampleVolt Direct",
+                    "buybox_is_amazon": false,
+                    "active_offers_count": 6,
+                    "fba_sellers_count": 4,
+                    "lowest_offer_usd": 37.99
+                  },
+                  "economics": {
+                    "fba_size_tier": "Large Standard (12–16 oz)",
+                    "fba_fee_usd": 5.18,
+                    "fba_trim_savings_per_unit_usd": 0.42,
+                    "dimensions_source": "LIVE_AMAZON_PARSED",
+                    "hts_code": "8507.60.0020",
+                    "effective_duty_pct": 27.5,
+                    "landed_duty_basis": "USITC 2026 MFN + Section 301 List 4A",
+                    "max_allowable_fob_usd": 8.4,
+                    "quoted_fob_usd": 5.5,
+                    "quoted_fob_source": "CALLER_INPUT",
+                    "fob_headroom_usd": 2.9,
+                    "estimated_net_margin_pct": 24.8,
+                    "unit_retail_price_usd": 39.99
+                  },
+                  "decision_boundaries": {
+                    "max_allowable_fob_usd": 8.4,
+                    "max_tolerable_freight_per_unit_usd": 4.15,
+                    "breakeven_retail_price_usd": 31.6,
+                    "stress_fba_fee_per_pack_usd": 5.6,
+                    "stress_duty_pct": 37.5,
+                    "top_sensitivity_driver": "retail_price"
+                  },
+                  "stress_scenarios": [
+                    {
+                      "scenario": "Base Case ($39.99 retail / 27.5% duty)",
+                      "max_fob_usd": 8.4,
+                      "net_margin_pct": 24.8,
+                      "viable": true
+                    },
+                    {
+                      "scenario": "Price War (-10% retail) + Tariff (+10%)",
+                      "max_fob_usd": 5.95,
+                      "net_margin_pct": 17.2,
+                      "viable": true
+                    }
                   ],
-                  "additionalProperties": false
+                  "compliance_and_risk": {
+                    "risk_level": "MEDIUM",
+                    "listing_violation_codes": [
+                      "UN38_3_LITHIUM_BATTERY_REQUIRED"
+                    ],
+                    "mandatory_document_codes": [
+                      "UL_2056_TEST_REPORT",
+                      "UN38_3_SUMMARY"
+                    ],
+                    "cpsc_recall_hits": 0,
+                    "review_pain_themes": [
+                      {
+                        "theme": "wireless_charging_heat",
+                        "mentions": 14
+                      },
+                      {
+                        "theme": "magnet_alignment_slip",
+                        "mentions": 7
+                      }
+                    ]
+                  },
+                  "coverage_gaps": [
+                    "Illustrative sanitized sample output. Run a live call for real-time ASIN pricing and recalls."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Amazon Product Catalog",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Amazon Marketplace Offers",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "USITC HTSUS 2026 + Ch.99",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "CPSC SaferProducts Recalls",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R01",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 3,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R01-sample-001"
+                  }
                 }
               }
             }
@@ -644,7 +772,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

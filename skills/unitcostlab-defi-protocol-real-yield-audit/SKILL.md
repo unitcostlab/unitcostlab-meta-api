@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-defi-protocol-real-yield-audit
-description: "DeFi Protocol Real Yield vs Token Emission & Mindshare Audit — Use before allocating to a DeFi protocol or governance token to audit real protocol revenue vs FDV unlock dilution and social mindshare. Requires protocol slug/name (optional token_symbol, x_handle, chain). Fuses Surf TVL/revenue/tokenomics, DefiLlama emissions and TwitterData mindshare into real-yield %, FDV overhang and a dilution verdict. $0.45/call ($0 on errors). Not for wallet custody, DEX swap routing, or smart-contract bytecode verification."
+description: "DeFi Protocol Real Yield vs Token Emission & Mindshare Audit — Use before allocating to a DeFi protocol or governance token to audit real protocol revenue vs FDV unlock dilution and social mindshare. Requires protocol slug/name (optional token_symbol, x_handle, chain). Fuses Surf TVL/revenue/tokenomics, DefiLlama emissions and X mindshare into real-yield %, FDV overhang and a dilution verdict. $0.45/call ($0 on errors). Not for wallet custody, DEX swap routing, or smart-contract bytecode verification."
 homepage: https://api.unitcostlab.com/recipes/defi-protocol-real-yield-audit
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: devops-software
+  category: equities-defi
   pricing_usd: "0.45"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/defi-protocol-real-yield-audit
   openapi_url: https://api.unitcostlab.com/openapi/recipes/defi-protocol-real-yield-audit.json
@@ -13,7 +13,7 @@ metadata:
 
 # DeFi Protocol Real Yield vs Token Emission & Mindshare Audit
 
-Use before allocating to a DeFi protocol or governance token to audit real protocol revenue vs FDV unlock dilution and social mindshare. Requires protocol slug/name (optional token_symbol, x_handle, chain). Fuses Surf TVL/revenue/tokenomics, DefiLlama emissions and TwitterData mindshare into real-yield %, FDV overhang and a dilution verdict. $0.45/call ($0 on errors). Not for wallet custody, DEX swap routing, or smart-contract bytecode verification.
+Use before allocating to a DeFi protocol or governance token to audit real protocol revenue vs FDV unlock dilution and social mindshare. Requires protocol slug/name (optional token_symbol, x_handle, chain). Fuses Surf TVL/revenue/tokenomics, DefiLlama emissions and X mindshare into real-yield %, FDV overhang and a dilution verdict. $0.45/call ($0 on errors). Not for wallet custody, DEX swap routing, or smart-contract bytecode verification.
 
 - **Audience**: Crypto funds, DAO treasuries, DeFi yield allocators, and on-chain analysts
 - **Domain**: DeFi Fundamental Research & Tokenomics
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-defi-protocol-real-yield-audit": {
       "url": "https://api.unitcostlab.com/mcp/recipes/defi-protocol-real-yield-audit",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/defi-protocol-real-yield-audit" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"protocol":"aave","token_symbol":"AAVE","x_handle":"aave"}'

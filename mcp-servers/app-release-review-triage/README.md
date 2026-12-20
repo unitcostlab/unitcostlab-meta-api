@@ -1,6 +1,6 @@
 # UnitCostLab — Mobile App Release, Crash & Review Triage (Remote MCP Server)
 
-Use when App Store ratings drop after an iOS update or users report crashes and billing issues. Supply numeric Apple app_id and optionally google_play_id for Android. Checks Apple Lookup and recent reviews for version rating changes and low-star complaint counts by store. $0.15/call ($0 on errors). Review samples only. No crash telemetry or causal diagnosis.
+Use when App Store ratings drop after an iOS update or users report crashes and billing issues. Supply numeric Apple app_id or app_name, and optionally google_play_id for Android. Checks Apple Lookup and recent reviews for version rating changes and low-star complaint counts by store. $0.15/call ($0 on errors). Review samples only. No crash telemetry or causal diagnosis.
 
 Compare version ratings, crashes and billing complaints across app stores ($0.15/call).
 
@@ -31,7 +31,8 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 
 ## Input Parameters
 
-- `app_id` *(required)* — Numeric Apple App Store ID as a string, e.g. 570060128. Required even for a cross-store comparison.
+- `app_id` — Numeric Apple App Store ID as a string, e.g. 570060128. Supply app_id or app_name.
+- `app_name` — Human-readable iOS app name (e.g. "Duolingo") auto-resolved via Apple iTunes Search when app_id is omitted.
 - `country` — Two-letter ISO storefront country for both stores, e.g. us or gb. Defaults to us.
 - `google_play_id` — Optional matching Android package ID, e.g. com.duolingo. Omit for Apple only. Never inferred from an iOS ID.
 

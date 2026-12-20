@@ -3,7 +3,7 @@
   "info": {
     "title": "China Viral Trend to Global Retail Arbitrage Radar | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when scouting viral Chinese products on Xiaohongshu, Douyin Mall and 1688 for cross-border retail gaps on Walmart and Google Shopping. Requires cn_keyword (Chinese term) and en_keyword (English term). Fuses Xiaohongshu engagement, Douyin 30-day sales, 1688 wholesale quotes and overseas medians into an arbitrage multiple. $0.50/call ($0 on errors). Not for single-listing landed-cost audits or domestic spread checks.",
+    "description": "Use when scouting viral China products (小红书/抖音/1688跨境选品) for overseas supply gaps and retail-to-factory multiples. Requires cn_keyword (Chinese term) and en_keyword (English term). Fuses Xiaohongshu, Douyin, 1688 factory quotes and Amazon/Walmart overseas medians into a price multiple. $0.50/call ($0 on errors). Not for single-listing landed-cost audits or domestic spread checks.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "scan_cn_to_global_product_arbitrage",
         "summary": "China Viral Trend to Global Retail Arbitrage Radar",
-        "description": "Use when scouting viral Chinese products on Xiaohongshu, Douyin Mall and 1688 for cross-border retail gaps on Walmart and Google Shopping. Requires cn_keyword (Chinese term) and en_keyword (English term). Fuses Xiaohongshu engagement, Douyin 30-day sales, 1688 wholesale quotes and overseas medians into an arbitrage multiple. $0.50/call ($0 on errors). Not for single-listing landed-cost audits or domestic spread checks.",
+        "description": "Use when scouting viral China products (小红书/抖音/1688跨境选品) for overseas supply gaps and retail-to-factory multiples. Requires cn_keyword (Chinese term) and en_keyword (English term). Fuses Xiaohongshu, Douyin, 1688 factory quotes and Amazon/Walmart overseas medians into a price multiple. $0.50/call ($0 on errors). Not for single-listing landed-cost audits or domestic spread checks.",
         "tags": [
           "recipes",
           "pro",
@@ -42,14 +42,14 @@
         "x-unitcostlab-recipe-id": "R16",
         "x-unitcostlab-credits": 50,
         "x-unitcostlab-price-usd": 0.5,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.1,
-        "x-unitcostlab-monid-ingredients": [
-          "xiaohongshu_search",
-          "alibaba1688_search",
-          "amazon_search",
-          "douyin_product_search",
-          "walmart_search",
-          "google_shopping"
+        "x-unitcostlab-data-sources": [
+          "Xiaohongshu (RED) Content Search",
+          "1688 Wholesale Search",
+          "Amazon Search Results",
+          "Douyin Commerce Product Search",
+          "Walmart Marketplace Catalog",
+          "Google Shopping Listings",
+          "Deterministic CN-to-US retail-to-factory multiple and supply-gap scoring engine"
         ],
         "security": [
           {
@@ -79,8 +79,7 @@
                     "type": "number",
                     "minimum": 4,
                     "maximum": 12,
-                    "default": 7.2,
-                    "description": "CNY per USD exchange rate used to convert 1688/Douyin factory prices to USD (default 7.2)."
+                    "description": "Optional CNY per USD exchange rate override; defaults to live ECB/Frankfurter daily reference rate (fallback 7.2)."
                   },
                   "amazon_domain": {
                     "type": "string",
@@ -107,7 +106,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -168,13 +167,9 @@
                           ]
                         },
                         "factory_1688_min_moq": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         }
                       },
@@ -188,8 +183,7 @@
                         "factory_1688_offers",
                         "factory_1688_median_usd",
                         "factory_1688_min_moq"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "global_retail_gap": {
                       "type": "object",
@@ -246,8 +240,7 @@
                         "google_shopping_median_usd",
                         "retail_to_factory_multiple",
                         "est_gross_margin_after_35pct_ops_pct"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "action_notes": {
                       "type": "array",
@@ -274,7 +267,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -289,13 +282,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -305,10 +292,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -328,14 +313,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -363,6 +340,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -370,13 +380,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -390,8 +397,79 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "HIGH_ARBITRAGE_OPPORTUNITY",
+                  "cn_keyword": "磁吸手机支架",
+                  "en_keyword": "magnetic phone stand desk",
+                  "summary": "Sanitized illustrative sample: Strong Xiaohongshu & Douyin velocity backed by $2.15 1688 factory median vs $29.99 Amazon US median yields a 13.9x retail-to-factory multiple.",
+                  "china_demand_and_supply": {
+                    "xiaohongshu_notes": 48,
+                    "xiaohongshu_total_engagement": 186400,
+                    "xiaohongshu_commercial_share_pct": 18.5,
+                    "douyin_products": 22,
+                    "douyin_median_cny": 39,
+                    "douyin_total_monthly_sales": 42800,
+                    "factory_1688_offers": 35,
+                    "factory_1688_median_usd": 2.15,
+                    "factory_1688_min_moq": 50
+                  },
+                  "global_retail_gap": {
+                    "amazon_results": 24,
+                    "amazon_median_usd": 29.99,
+                    "amazon_avg_rating": 4.3,
+                    "walmart_results": 16,
+                    "walmart_median_usd": 26.5,
+                    "google_shopping_median_usd": 28,
+                    "retail_to_factory_multiple": 13.95,
+                    "est_gross_margin_after_35pct_ops_pct": 57.8
+                  },
+                  "action_notes": [
+                    "Retail-to-factory multiple (13.95x) clears typical cross-border air/FBA buffer.",
+                    "Validate target ASIN dimensions and US patents before ordering initial 50-unit test lot."
                   ],
-                  "additionalProperties": false
+                  "limitations": [
+                    "Illustrative sanitized sample output. Run a live call for current 1688 and US retail medians."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Xiaohongshu (RED) Content Search",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Douyin Mall Product Search",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "1688 Wholesale Search",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Amazon Search Results",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R16",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 3,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R16-sample-001"
+                  }
                 }
               }
             }
@@ -412,7 +490,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

@@ -1,4 +1,4 @@
-# UnitCostLab — Competitor Live Ad Library & Landing-Page Offer Drift Recipe (Remote MCP Server)
+# UnitCostLab — Competitor Live Ad Library & Landing-Page Offer Drift Audit (Remote MCP Server)
 
 Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking long-running creatives, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Returns the current ad inventory, creative age, common hooks and verified landing-page mismatches. $0.20/call ($0 on errors). One snapshot cannot prove spend growth. HTTP 503 costs $0.
 
@@ -33,8 +33,10 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 
 - `brand_or_domain` *(required)* — Competitor brand name or public domain to audit across live ad libraries (e.g. "ridge.com" or "Ridge Wallet").
 - `country` — Two-letter ISO country code for live ad library filtering (default: US).
-- `platforms` — Ad libraries to query in parallel via Monid: meta, google, and/or tiktok (default: ["meta", "google"]).
+- `platforms` — Ad libraries to query in parallel: meta, google, and/or tiktok (default: ["meta", "google"]).
 - `verify_landing_pages` — Set true to fetch up to 2 unique public ad landing pages and audit live price, stock, and promo drift.
+- `previous_report_id` — Optional prior R03 report_id to compute delta changes in active ad volume and landing-page drift.
+- `compare_previous` — When true, automatically compares against the latest cached R03 snapshot for this brand.
 
 ## Get an API Key
 
