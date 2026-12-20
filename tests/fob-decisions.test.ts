@@ -166,6 +166,29 @@ describe('Max FOB order proof and supplier negotiation', () => {
     }
   });
 
+  it('tests the unchanged supplier quote before asking for a discount and respects each shipping basis', () => {
+    const supplier = { moq: 1000, quoted_fob_usd: 5.5 };
+    const args = {
+      retail_price_usd: 44.99, target_net_margin_pct: 22, duty_rate_pct: 12.5, chapter99_applies: true,
+      quantity: 1000, shipping_mode: 'express_air', fulfillment_fee_usd: 12.93,
+      freight_quotes_usd: { express_air: 1750, air_freight: 1290, ocean_lcl: 950 }, supplier_quotes: [supplier],
+    };
+    const original = calculate(args);
+    const bySea = calculate({ ...args, shipping_mode: 'ocean_lcl' });
+    assert.equal(original.decision.action, 'CHECK_FREIGHT');
+    assert.equal(original.decision.counter_fob_usd, 4.91);
+    assert.equal(bySea.decision.action, 'SHORTLIST');
+    assert.deepEqual(original.decision.shipping_option, {
+      mode: 'ocean_lcl', source: 'carrier_quote', freight_usd: 950, landed_savings_usd: 793.12,
+      margin_pct: bySea.quote_tier_comparisons[0]!.projected_net_margin_pct,
+    });
+    assert.equal(bySea.decision.shipping_option, undefined);
+    for (const override of [{ sellable_units: 850 }, { freight_usd: 1750 }, { moq: 2000, freight_usd: 3500 }]) {
+      const alternate = calculate({ ...args, supplier_quotes: [{ ...supplier, ...override }] });
+      assert.equal(alternate.decision.shipping_option, undefined);
+    }
+  });
+
   it('recomputes carton count, minimum freight and sellable volume at each MOQ', () => {
     const base = { ...cards, ...packing, quantity: 100, retail_price_usd: 69.99,
       freight_per_unit_usd: undefined, compare_shipping: true, shipping_mode: 'express_air' };
@@ -203,6 +226,55 @@ describe('Max FOB order proof and supplier negotiation', () => {
     const over = calculate({ ...example, supplier_quotes: [example.supplier_quotes[2]] });
     assert.equal(over.decision.action, 'CHECK_DEMAND');
     assert.equal(over.decision.extra_units, 2000);
+  });
+
+  it('shows how many units must sell before committing to a cheaper but larger MOQ', () => {
+    const quote = example.supplier_quotes[2];
+    const at = (sellable_units: number) => calculate({ ...example,
+      supplier_quotes: [{ ...quote, sellable_units }] }).quote_tier_comparisons[0]!;
+    const result = calculate(example);
+    assert.deepEqual(result.quote_tier_comparisons.map(t => t.min_units_to_sell), [null, null, 2938]);
+    assert.equal(at(2938).verdict, 'PASS');
+    assert.notEqual(at(2937).verdict, 'PASS');
+    assert.equal(at(1000).projected_net_margin_pct, -9.5065);
+    const fractional = { ...manual, quantity: 500, retail_price_usd: 2.99,
+      fulfillment_fee_usd: 0.435, other_variable_cost_usd: 0.079,
+      supplier_quotes: [{ moq: 500, quoted_fob_usd: 1.95 }] };
+    const floor = calculate(fractional).quote_tier_comparisons[0]!.min_units_to_sell!;
+    assert.equal(calculate({ ...fractional, sellable_units: floor }).quote_tier_comparisons[0]!.verdict, 'PASS');
+    assert.notEqual(calculate({ ...fractional, sellable_units: floor - 1 }).quote_tier_comparisons[0]!.verdict, 'PASS');
+  });
+
+  it('keeps exact whole-cent fees in the sales threshold alongside sub-cent costs', () => {
+    const args = { ...manual, shipping_mode: 'express_air', retail_price_usd: 0.09, quantity: 1000,
+      fulfillment_fee_usd: 0.07, other_variable_cost_usd: 0.001,
+      supplier_quotes: [{ moq: 1000, quoted_fob_usd: 0.005 }] };
+    const tier = (sold: number) => calculate({ ...args, sellable_units: sold }).quote_tier_comparisons[0]!;
+    assert.equal(tier(1000).min_units_to_sell, 537);
+    assert.equal(tier(537).verdict, 'PASS');
+    assert.notEqual(tier(536).verdict, 'PASS');
+    const underwater = calculate({ ...args, retail_price_usd: 0.07 }).quote_tier_comparisons[0]!;
+    assert.equal(underwater.verdict, 'REJECT');
+    assert.equal(underwater.min_units_to_sell, null);
+  });
+
+  it('rechecks price-dependent fulfillment at the minimum retail price and one cent below', () => {
+    const common = { ...manual, quantity: 1000, fulfillment_fee_usd: undefined,
+      package_dims: { length_cm: 20, width_cm: 12, height_cm: 3, unit_weight_kg: 0.1 } };
+    for (const [start, quote] of [[9.99, 7.5], [49.99, 44.99]] as const) {
+      const priceAt = (retail_price_usd: number) => calculate({ ...common, retail_price_usd,
+        supplier_quotes: [{ moq: 1000, quoted_fob_usd: quote }] });
+      const source = priceAt(start);
+      const price = source.decision.min_retail_price_usd!;
+      assert.ok(price > start + 0.01);
+      const target = priceAt(price);
+      assert.notEqual(target.unit_economics.fulfillment_fee_usd, source.unit_economics.fulfillment_fee_usd);
+      assert.equal(target.quote_tier_comparisons[0]!.verdict, 'PASS');
+      assert.notEqual(priceAt(Number((price - 0.01).toFixed(2))).quote_tier_comparisons[0]!.verdict, 'PASS');
+    }
+    assert.equal(calculate(example).decision.min_retail_price_usd, 46.32);
+    const impossible = calculate({ ...manual, supplier_quotes: [{ moq: 1, quoted_fob_usd: 150000 }] });
+    assert.equal(impossible.decision.min_retail_price_usd, null);
   });
 
   it('allows a resize only against the modeled fee, tests fit and subtracts all incremental costs', () => {

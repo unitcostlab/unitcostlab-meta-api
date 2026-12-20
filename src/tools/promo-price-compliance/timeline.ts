@@ -17,6 +17,7 @@ export function selectHistory(input: Input, asOf: string) {
   const rows: Point[] = [];
   const source = input.price_history;
   const usesChannel = source.some(row => row.channel_id);
+  const usesSeller = source.some(row => row.seller_id);
   const usesSku = source.some(row => row.sku);
   const usesCurrency = source.some(row => row.currency);
   const target = input.channel_id.toLowerCase();
@@ -28,12 +29,17 @@ export function selectHistory(input: Input, asOf: string) {
     ignored_other_currency_points: 0,
     ambiguous_points: 0,
   };
+  let otherSellers = 0;
   for (const point of source) {
     if (point.channel_id && point.channel_id.toLowerCase() !== target) {
       counts.ignored_other_channel_points++;
       continue;
     }
     if (point.channel_id || !usesChannel) counts.matching_channel_points++;
+    if (point.seller_id && point.seller_id !== input.seller_id) {
+      otherSellers++;
+      continue;
+    }
     if (point.sku && point.sku !== input.sku) {
       counts.ignored_other_sku_points++;
       continue;
@@ -44,14 +50,18 @@ export function selectHistory(input: Input, asOf: string) {
     }
     if (point.date >= input.promo_start_date || point.date > asOf ||
         (input.product_launch_date && point.date < input.product_launch_date)) continue;
-    if ((usesChannel && !point.channel_id) || (usesSku && !point.sku) || (usesCurrency && !point.currency)) {
+    if ((usesSeller && !point.seller_id) || (usesChannel && !point.channel_id) ||
+        (usesSku && !point.sku) || (usesCurrency && !point.currency)) {
       counts.ambiguous_points++;
       continue;
     }
     rows.push(point);
   }
   rows.sort((a, b) => a.date.localeCompare(b.date) || a.price - b.price);
-  return { rows, counts };
+  return { rows, counts: {
+    ...counts,
+    ...(input.seller_id ? { seller_id: input.seller_id, ignored_other_seller_points: otherSellers } : {}),
+  } };
 }
 
 /** The loop covers only the statutory or screening window (max 3 months), never the age of the feed. */

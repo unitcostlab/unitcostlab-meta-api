@@ -6,6 +6,8 @@ import {
 } from '../core/catalog.js';
 import type { AppRuntime } from '../core/runtime.js';
 import { STRIPE_CREDIT_PACKS } from '../shells/stripe-webhook.js';
+import { PORTAL_VERSION, curlBody, mcpRequest, routingTask, scenarioCount, scenarioInput, scenarioUrl } from './discovery.js';
+import type { DirectoryResult, ScenarioSelection } from './finder.js';
 import { findWorkbenchPresetForToolSlug, releaseGuidance, type PortalShowcaseData } from './presets.js';
 
 function packUnitPrice(priceUsd: number, credits: number): string {
@@ -18,6 +20,12 @@ const GROUP_ORDER: readonly MatrixGroupId[] = [
   'devops-software',
   'ecommerce-intel',
 ];
+
+function quickRoutingGuide(catalog: readonly StudioToolCatalogEntry[]): string[] {
+  return catalog.map((t) =>
+    `- ${routingTask(t)} -> \`${t.mcpName}\` (\`POST ${t.routePath}\`, ${t.creditsPerCall} cr)`,
+  );
+}
 
 export function renderHomeMarkdown(runtime: AppRuntime, showcase: PortalShowcaseData): string {
   const { config, htsStore, sanctionsStore } = runtime;
@@ -69,13 +77,17 @@ export function renderHomeMarkdown(runtime: AppRuntime, showcase: PortalShowcase
     '',
     'UnitCostLab is a domain-agnostic Meta-API studio for AI agents and automated backends — one fine-grained prepaid credit ledger (`$0.01/credit` list), one Remote MCP gateway (`/mcp`), and a strict `HTTP 400/429/503 = $0.00` zero-charge contract. Each endpoint defines its own domain, target audience, and deterministic task.',
     '',
-    `Twelve live v1.4 production APIs ($0.03–$0.24 per call) backed by USITC \`${htsStore.meta.releaseName}\` (${htsStore.meta.recordCount.toLocaleString('en-US')} HTS rows), ${sanctionsStore.totalEntries.toLocaleString('en-US')} official DHS UFLPA & OFAC SDN records, US ITA AD/CVD rules, live openFDA, US pay transparency statutes, EU Omnibus / UK DMCC / US FTC pricing rules, Apple/Google SDK privacy catalogs, live RDAP/DNS, Google OSV.dev + deps.dev OpenSSF, and stateless Shopify catalog diffing.`,
+    `v${PORTAL_VERSION} includes ${catalog.length} synchronous APIs and ${scenarioCount(catalog)} scenarios ($0.03–$0.24 per call). The workbench offers ${showcase.workbenchPresets.length} computed samples for ${new Set(showcase.workbenchPresets.map(p => p.endpointPath)).size} APIs. Each tool page includes example inputs. Sources vary by task and include user snapshots, USITC \`${htsStore.meta.releaseName}\` (${htsStore.meta.recordCount.toLocaleString('en-US')} HTS rows) and ${sanctionsStore.totalEntries.toLocaleString('en-US')} official DHS UFLPA and OFAC SDN records.`,
+    '',
+    '## When to Call Which Tool (Quick Agent Routing Map)',
+    '',
+    ...quickRoutingGuide(catalog),
     '',
     ...groupSections,
     '## Studio Scope & Expansion Policy',
     '',
     '- UnitCostLab is a unified, domain-agnostic Meta-API brand. New deterministic APIs across any industry ship on the same `ama_live_` credit ledger (`1 credit = $0.01`), Remote MCP (`/mcp`) gateway, and `400/429/503 = $0.00` contract.',
-    `- Access Channels (all ${catalog.length} live tools): Stripe Prepaid Credits (Live), Streamable HTTP MCP (Live), Apify Standby & Dataset PPE (Live), Monid Connector (Live), x402 Base USDC (${x402Status}).`,
+    `- All ${catalog.length} tools share REST and Streamable HTTP MCP access. Check Apify and Monid availability per channel. x402 Base USDC (${x402Status}).`,
     '- Billing Guarantee: HTTP 400 / 401 / 402 / 413 / 429 / 503 = $0.00; charged strictly on HTTP 200.',
     '',
     '## Deterministic Landed Cost Golden Samples (Computed Live)',
@@ -90,7 +102,7 @@ export function renderHomeMarkdown(runtime: AppRuntime, showcase: PortalShowcase
     '',
     '## Machine Discovery & Documentation',
     '',
-    `- Full Tool Directory (12 Pages): ${base}/tools`,
+    `- Full Tool Directory (${catalog.length} Pages): ${base}/tools`,
     `- API Reference: ${base}/docs`,
     `- Pricing & Channels: ${base}/pricing`,
     `- OpenAPI 3.1 Spec: ${base}/openapi.json`,
@@ -104,15 +116,44 @@ export function renderHomeMarkdown(runtime: AppRuntime, showcase: PortalShowcase
   ].join('\n');
 }
 
-export function renderToolsDirectoryMarkdown(runtime: AppRuntime): string {
+export function renderScenarioMarkdown(base: string, { tool, scenario }: ScenarioSelection) {
+  const body = scenarioInput(tool, scenario);
+  return [
+    `# ${scenario.title}`, '', scenario.summary, '',
+    `Free preview. A successful call costs ${tool.creditsPerCall} credits ($${tool.priceUsd.toFixed(2)} list).`,
+    `Edit the sample at ${base}${scenarioUrl(scenario)} or inspect ${base}/tools/${tool.slug}#${scenario.taskSlug}.`,
+    '', `## POST ${base}${tool.routePath}`, '', '```json', JSON.stringify(body, null, 2), '```',
+    '', `## POST ${base}/mcp`, '', '```json', JSON.stringify(mcpRequest(tool, body), null, 2), '```', '',
+  ].join('\n');
+}
+
+export function renderToolsDirectoryMarkdown(runtime: AppRuntime, search?: DirectoryResult): string {
   const { config } = runtime;
   const base = config.publicBaseUrl;
   const catalog = getStudioToolCatalog(config);
+  const lookup = `Free task lookup: GET ${base}/tools?format=json&q=FOB&max_credits=3. Filter by task, field, route, MCP name or scenario ID. Follow a preview for REST and MCP inputs.`;
+  if (search) {
+    return [
+      `# ${search.matches.length} matching APIs · ${search.overBudget} over budget`, '',
+      ...(search.minimumCredits !== undefined ? [`The lowest match costs ${search.minimumCredits} credits per successful call.`, ''] : []),
+      lookup, '',
+      ...search.matches.flatMap(({ tool, scenarios }) => [
+        `## ${tool.shortLabel} · ${tool.creditsPerCall} credits ($${tool.priceUsd.toFixed(2)})`,
+        `${routingTask(tool)} — POST ${tool.routePath} · ${tool.mcpName}`, '',
+        ...scenarios.map(s => `- [${s.title}](${base}${scenarioUrl(s, true)})`), '',
+      ]),
+    ].join('\n');
+  }
 
   const lines: string[] = [
-    `# UnitCostLab Meta-API Matrix Directory (${catalog.length} Live APIs — v1.4)`,
+    `# UnitCostLab Meta-API Matrix Directory (${catalog.length} Live APIs — v${PORTAL_VERSION})`,
     '',
-    `One prepaid credit balance (\`$0.01/credit\` list), one Remote MCP server (\`${base}/mcp\`), and strict \`HTTP 400/429/503 = $0.00\` across all ${catalog.length} deterministic endpoints.`,
+    lookup, '',
+    `${scenarioCount(catalog)} automation scenarios. One prepaid credit balance (\`$0.01/credit\` list), one Remote MCP server (\`${base}/mcp\`), and strict \`HTTP 400/429/503 = $0.00\` across all ${catalog.length} deterministic endpoints.`,
+    '',
+    '## When to Call Which Tool (Quick Agent Routing Map)',
+    '',
+    ...quickRoutingGuide(catalog),
     '',
   ];
 
@@ -127,7 +168,7 @@ export function renderToolsDirectoryMarkdown(runtime: AppRuntime): string {
         `- Endpoint: \`POST ${tool.routePath}\` · MCP: \`${tool.mcpName}\``,
         `- Rate: ${tool.creditsPerCall} credits ($${tool.priceUsd.toFixed(2)} list) · Latency: ${tool.latencyTarget}`,
         `- Audience: ${tool.audience}`,
-        `- Scenarios: ${tool.scenarios.map((s) => `\`${s.searchIntentQuery}\``).join(' · ')}`,
+        `- Scenarios: ${tool.scenarios.map((s) => `[\`${s.searchIntentQuery}\`](${base}/tools/${tool.slug}#${s.taskSlug})`).join(' · ')}`,
         '',
       );
     }
@@ -141,7 +182,7 @@ const LANDED_COST_GUIDE = [
   '- Read `meta.quote_status` and `warnings`. Paid `partial` totals exclude freight. Enter shipment `freight_usd` or packed `unit_weight_kg`, `carton_cm` and `units_per_carton`. Add `compare_shipping` for landed totals across four modes.',
   '- For carrier-only comparisons use `freight_quotes_usd` with 2–4 comparable totals including `shipping_mode`. Leave `freight_usd` unset. Confirm `informational_material` for Chapter 49 if relevant.',
   '- With a sale price, use `pricing` for the selected mode and `shipping_comparison.lowest_margin_pct`, `lowest_meets_target` and `lowest_max_unit_fob_usd` for the lowest landed total.',
-  '- A prepaid `Idempotency-Key` avoids charging twice for the same landed-cost request across REST and MCP. A repeat returns a conflict without replaying output. `X-Request-Id` is for tracing only.',
+  '- A prepaid `Idempotency-Key` protects retries for this endpoint across REST and MCP. Use the same key for the same account, tool and operation. A repeat returns a conflict without replaying output. `X-Request-Id` is for tracing only.',
   '- Provide `net_weight_kg` for shipment-wide per-kg duties, `metal_weight_pct` for covered articles and `other_costs_usd` for non-dutiable extras. AD/CVD deposits are excluded.',
   '- For break-even and target prices, set `pricing.target_margin_pct`, `selling_fee_pct`, `fulfillment_per_unit_usd` and `sellable_units`. Include `sale_price_usd` to compute contribution and independent maximum FOB and freight budgets.',
   '- Check `recall_status`, `additional_flag_codes` and `additional_alert_codes`. Entry dates only enable alerts. They do not change the schedule.',
@@ -186,6 +227,12 @@ export function renderToolDetailMarkdown(
       `### ${s.title}`,
       `- Search / Task Query: \`${s.searchIntentQuery}\``,
       `- Summary: ${s.summary}`,
+      `- Free request preview: ${base}${scenarioUrl(s, true)}`,
+      `- Scenario: ${base}/tools/${tool.slug}#${s.taskSlug}`,
+      '',
+      '```json',
+      JSON.stringify(scenarioInput(tool, s), null, 2),
+      '```',
       '',
     ]),
     '## Quickstart cURL',
@@ -194,7 +241,7 @@ export function renderToolDetailMarkdown(
     `curl -X POST ${base}${tool.routePath} \\`,
     '  -H "Authorization: Bearer ama_live_YOUR_KEY" \\',
     '  -H "Content-Type: application/json" \\',
-    `  -d '${JSON.stringify(reqObj)}'`,
+    `  -d '${curlBody(reqObj)}'`,
     '```',
     '',
     '## Remote MCP Invocation (`POST /mcp`)',
@@ -234,7 +281,7 @@ export function renderToolDetailMarkdown(
   lines.push(
     '## Related Links',
     '',
-    `- All 12 APIs Directory: ${base}/tools`,
+    `- All ${getStudioToolCatalog(config).length} APIs Directory: ${base}/tools`,
     `- Full Reference: ${base}/docs#tool-${tool.slug}`,
     `- Pricing & Credit Packs: ${base}/pricing`,
     `- OpenAPI 3.1 Spec: ${base}/openapi.json`,
@@ -267,7 +314,7 @@ export function renderDocsMarkdown(runtime: AppRuntime): string {
   ]);
 
   return [
-    `# UnitCostLab Meta-API Reference (v1.4 — ${catalog.length} Live Production APIs)`,
+    `# UnitCostLab Meta-API Reference (v${PORTAL_VERSION} — ${catalog.length} Synchronous APIs)`,
     '',
     `Domain-agnostic Meta-API studio reference. Base URL: \`${base}\` · USITC Schedule: \`${htsStore.meta.releaseName}\` (${htsStore.meta.recordCount.toLocaleString('en-US')} rows) · Sanctions Snapshot: \`${sanctionsStore.version}\` (${sanctionsStore.totalEntries.toLocaleString('en-US')} records) · Credit Unit: \`$0.01/credit\` (\`cent_v2\`).`,
     '',
@@ -329,8 +376,8 @@ export function renderPricingMarkdown(runtime: AppRuntime): string {
     '## Four Settlement Channels',
     '',
     `1. **Stripe Prepaid Credits (Live)**: Instant self-serve \`ama_live_...\` API key claim at \`/checkout/success\`. Works on all ${catalog.length} live REST endpoints and \`/mcp\`.`,
-    `2. **Apify Standby & Dataset PPE (Live)**: Pay-per-event (\`unitcost-credit\` at \`$0.01\`/unit) billed through Apify Standby MCP, REST, and Public Tasks (3–24 units across all ${catalog.length} tools).`,
-    `3. **Monid Connector (Live)**: Discoverable via \`/monid-connector.json\`, \`charge_on_200_only\` across all ${catalog.length} endpoints.`,
+    `2. **Apify Standby & Dataset PPE**: Pay-per-event (\`unitcost-credit\` at \`$0.01\`/unit) billed through the enabled Actor and its published tasks. Check individual listings for availability.`,
+    `3. **Monid Connector**: Inspect the provider manifest at \`/monid-connector.json\`. It describes ${catalog.length} endpoints and \`charge_on_200_only\` billing.`,
     `4. **x402 Base USDC (${x402Status})**: Zero-signup HTTP 402 per-call settlement ($0.03–$0.24 USDC on Base \`${config.x402.network}\`).`,
     '',
     '## Zero-Charge Contract',

@@ -56,7 +56,7 @@ declare module '*workbench_kit/index.mjs' {
     export interface RateLimiterCheckResult {
       allowed: boolean;
       remaining: number;
-      retryAfterMs: number;
+      retryAfterSec: number;
       resetAt: number;
     }
 

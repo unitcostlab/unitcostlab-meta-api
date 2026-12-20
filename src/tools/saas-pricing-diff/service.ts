@@ -1,5 +1,5 @@
 import type { BoundedTtlCache } from '../../core/cache.js';
-import { safePublicFetch, UnsafeTargetError, type SafeFetchResult } from '../../core/safe-http.js';
+import { normalizePublicDomain, safePublicFetch, UnsafeTargetError, type SafeFetchResult } from '../../core/safe-http.js';
 import { assertHttpUrl } from '../../core/text-extract.js';
 import { DomainNotFoundError } from '../cn-us-landed-cost/service.js';
 import { diffSaasPricing, extractPlansFromPageText, normalizeStructuredPlan } from './engine.js';
@@ -17,6 +17,34 @@ export interface SaasPricingDiffServiceDeps {
   cache?: BoundedTtlCache<SafeFetchResult>;
 }
 
+export interface SaasPricingDiffExecutionResult {
+  output: SaasPricingDiffOutput;
+  upstreamCostUsd: number;
+  responseBytes: number;
+}
+
+function sameProvider(from: URL, to: URL): boolean {
+  const host = normalizePublicDomain(from.href);
+  return Boolean(host && host === normalizePublicDomain(to.href) && (from.protocol !== 'https:' || to.protocol === 'https:'));
+}
+
+function publicAddress(raw?: string): string | null {
+  const url = raw ? URL.parse(raw) : null;
+  return url && normalizePublicDomain(url.href) ? url.origin + url.pathname : null;
+}
+
+function readPage(text: string, html: boolean, side: string, live: boolean): NormalizedSaasPlan[] {
+  const plans = extractPlansFromPageText(text, html);
+  if (!plans.some(p => !p.capture_warning && (p.contact_sales_only || p.monthly_price_usd !== null || p.annual_price_usd !== null))) {
+    throw new DomainNotFoundError(
+      'NO_PRICING_EVIDENCE',
+      `No usable USD plan or explicit sales quote in ${side}. Provide structured plans or readable page text.`,
+      live ? 503 : 400,
+    );
+  }
+  return plans;
+}
+
 export class SaasPricingDiffService {
   private readonly pageFetcher: PublicPageFetcher;
   private readonly cache?: BoundedTtlCache<SafeFetchResult>;
@@ -29,7 +57,8 @@ export class SaasPricingDiffService {
           timeoutMs: 5000,
           maxBytes: 256 * 1024,
           maxRedirects: 2,
-          headers: { Accept: 'text/html, text/plain;q=0.8, */*;q=0.5' },
+          allowRedirect: sameProvider,
+          headers: { Accept: 'text/html, application/xhtml+xml, text/plain;q=0.8, text/markdown;q=0.8' },
         }));
     this.cache = deps.cache;
   }
@@ -47,36 +76,38 @@ export class SaasPricingDiffService {
       return {
         plans: snap.plans.map(normalizeStructuredPlan),
         source: 'plans',
-        finalUrl: snap.pricing_url ?? null,
+        finalUrl: publicAddress(snap.pricing_url),
         cacheHit: false,
       };
     }
     if (snap.page_html) {
       return {
-        plans: extractPlansFromPageText(snap.page_html, true),
+        plans: readPage(snap.page_html, true, sideLabel, false),
         source: 'html',
-        finalUrl: snap.pricing_url ?? null,
+        finalUrl: publicAddress(snap.pricing_url),
         cacheHit: false,
       };
     }
     if (snap.page_text) {
       return {
-        plans: extractPlansFromPageText(snap.page_text, false),
+        plans: readPage(snap.page_text, false, sideLabel, false),
         source: 'text',
-        finalUrl: snap.pricing_url ?? null,
+        finalUrl: publicAddress(snap.pricing_url),
         cacheHit: false,
       };
     }
     if (snap.pricing_url) {
-      let cleanUrl: string;
+      let url: URL;
       try {
-        cleanUrl = assertHttpUrl(snap.pricing_url, `${sideLabel}.pricing_url`);
+        url = new URL(assertHttpUrl(snap.pricing_url, `${sideLabel}.pricing_url`));
       } catch (err) {
-        if (err instanceof UnsafeTargetError) throw new DomainNotFoundError(err.code, err.message, 400);
+        if (err instanceof UnsafeTargetError) throw new DomainNotFoundError(err.code, 'Provide a public HTTP(S) pricing URL without credentials.', 400);
         throw err;
       }
 
-      const cached = this.cache?.get(`pricing:${cleanUrl}`);
+      const cache = url.search || url.hash ? undefined : this.cache;
+      url.hash = '';
+      const cached = cache?.get(`pricing:${url.href}`);
       let fetched: SafeFetchResult;
       let cacheHit = false;
       if (cached) {
@@ -84,32 +115,37 @@ export class SaasPricingDiffService {
         cacheHit = true;
       } else {
         try {
-          fetched = await this.pageFetcher(cleanUrl);
+          fetched = await this.pageFetcher(url.href);
         } catch (err) {
           if (err instanceof UnsafeTargetError) {
-            throw new DomainNotFoundError(err.code, err.message, 400);
+            throw new DomainNotFoundError(err.code, 'The pricing page or one of its redirects is not a public target.', 400);
           }
           throw new DomainNotFoundError(
             'UPSTREAM_UNAVAILABLE',
-            `Failed to fetch ${sideLabel}.pricing_url: ${err instanceof Error ? err.message : 'network error'}`,
+            `Could not retrieve ${sideLabel}.pricing_url from the requested provider.`,
             503,
           );
         }
-        if (!fetched.ok) {
-          throw new DomainNotFoundError(
-            'UPSTREAM_UNAVAILABLE',
-            `Target pricing page returned HTTP ${fetched.status} (${fetched.finalUrl}).`,
-            503,
-          );
-        }
-        this.cache?.set(`pricing:${cleanUrl}`, fetched);
       }
 
-      const isHtml = !fetched.contentType || /html|xml/i.test(fetched.contentType);
+      if (!fetched.ok || fetched.status !== 200 || fetched.truncated) {
+        throw new DomainNotFoundError('UPSTREAM_UNAVAILABLE', 'Incomplete pricing page. Supply a complete snapshot.', 503);
+      }
+      const final = URL.parse(fetched.finalUrl);
+      if (!final || !sameProvider(url, final)) {
+        throw new DomainNotFoundError('UPSTREAM_UNAVAILABLE', 'Pricing source changed. Supply the verified provider URL.', 503);
+      }
+      const contentType = fetched.contentType.split(';')[0]!.trim().toLowerCase();
+      const isHtml = contentType === 'text/html' || contentType === 'application/xhtml+xml';
+      if (!isHtml && contentType !== 'text/plain' && contentType !== 'text/markdown') {
+        throw new DomainNotFoundError('UPSTREAM_UNAVAILABLE', 'Supply an HTML or plain text pricing page.', 503);
+      }
+      const plans = readPage(fetched.bodyText, isHtml, sideLabel, true);
+      if (!cacheHit && !final.search && !final.hash) cache?.set(`pricing:${url.href}`, fetched);
       return {
-        plans: extractPlansFromPageText(fetched.bodyText, isHtml),
+        plans,
         source: 'live_url',
-        finalUrl: fetched.finalUrl,
+        finalUrl: publicAddress(fetched.finalUrl),
         cacheHit,
       };
     }
@@ -117,14 +153,14 @@ export class SaasPricingDiffService {
     throw new DomainNotFoundError('INVALID_INPUT', `${sideLabel} snapshot has no readable source.`, 400);
   }
 
-  async diff(input: SaasPricingDiffInput): Promise<SaasPricingDiffOutput> {
+  async diff(input: SaasPricingDiffInput): Promise<SaasPricingDiffExecutionResult> {
     const start = Date.now();
     const [baseRes, currRes] = await Promise.all([
       input.baseline ? this.resolveSnapshot(input.baseline, 'baseline') : Promise.resolve(null),
       this.resolveSnapshot(input.current, 'current'),
     ]);
 
-    return diffSaasPricing({
+    const output = diffSaasPricing({
       input,
       baselinePlans: baseRes?.plans ?? [],
       currentPlans: currRes.plans,
@@ -134,5 +170,11 @@ export class SaasPricingDiffService {
       cacheHit: Boolean(baseRes?.cacheHit || currRes.cacheHit),
       latencyMs: Math.max(0, Date.now() - start),
     });
+    output.meta.latency_ms = Math.max(0, Date.now() - start);
+    return {
+      output,
+      upstreamCostUsd: 0,
+      responseBytes: Buffer.byteLength(JSON.stringify(output), 'utf8'),
+    };
   }
 }

@@ -6,14 +6,19 @@ export type PackagingChannel = (typeof PACKAGING_CHANNELS)[number];
 export const US_CARRIER_ZONES = ['2', '3_4', '5_6', '7_8'] as const;
 export type UsCarrierZone = (typeof US_CARRIER_ZONES)[number];
 
-export const MinInnerMmSchema = z.object({
+export const MinInnerMmSchema = z.strictObject({
   length: z.number().finite().positive().max(3000),
   width: z.number().finite().positive().max(3000),
   height: z.number().finite().positive().max(3000),
 });
 
-const nominalEdge = z.number().finite().min(0.1).max(3556).multipleOf(0.1);
-const quotedFee = z.number().finite().min(0).max(100_000).multipleOf(0.01);
+// JSON Schema multipleOf on fractional steps rejects valid decimals in common JS validators.
+const nominalEdge = z.number().finite().min(0.1).max(3556)
+  .refine(v => Math.round(v * 10) / 10 === v, 'Use at most one decimal place in mm')
+  .describe('Millimetres with at most one decimal place.');
+const quotedFee = z.number().finite().min(0).max(100_000)
+  .refine(v => Math.round(v * 100) / 100 === v, 'Quote in whole cents')
+  .describe('USD with at most two decimal places.');
 const MerchantQuoteSchema = z.strictObject({
   channel: z.enum(PACKAGING_CHANNELS),
   current_fee_usd: quotedFee,
@@ -23,7 +28,7 @@ const MerchantQuoteSchema = z.strictObject({
 });
 export type MerchantQuote = z.infer<typeof MerchantQuoteSchema>;
 
-export const PackagingFeeCliffInputBaseSchema = z.object({
+export const PackagingFeeCliffInputBaseSchema = z.strictObject({
   length_cm: z.number().finite().positive().max(350).optional(),
   width_cm: z.number().finite().positive().max(350).optional(),
   height_cm: z.number().finite().positive().max(350).optional(),
@@ -163,14 +168,17 @@ export const PACKAGING_CLIFF_SEO_METADATA = {
   routePath: '/v1/packaging-fee-cliff',
   creditsPerCall: 12,
   priceUsd: 0.12,
-  title: '2026 US Amazon FBA & UPS/FedEx Packaging Fee-Cliff Reverse Optimizer',
+  title: 'Amazon FBA, UPS & FedEx Packaging Fee-Cliff Optimizer',
   description:
-    'Compare 2026 US non-apparel FBA and contiguous-US UPS/FedEx Ground fee cliffs. Check carton fit, DIM weight and surcharges across bulge tolerance. Returns factory L/W/H, acceptance limits, net savings and payback. Supply min_inner_mm for deeper cuts, ground_zone for list rates or merchant_quotes to evaluate your own paired quotes.',
+    'Optimize box dimensions to escape 2026 US Amazon FBA size-tier jumps and UPS/FedEx Ground AHS, LPS, and DIM-weight surcharge cliffs. Use when checking whether trimming millimeters off length, width, or height cuts fulfillment fees, calculating bulge tolerance and carton fit, or comparing merchant contract quotes. Returns exact factory_outer_mm targets, acceptance limits, annual net savings, and tooling payback. For China-to-US customs duties and ocean/air freight use calculate_cn_us_landed_cost; for reverse FOB bidding use calculate_max_fob_reverse. Covers non-apparel US FBA and contiguous-US Ground.',
   tags: [
     'amazon-fba',
+    'fba-fee-calculator',
     'packaging-optimization',
+    'box-dimensions',
     'ups-surcharges',
     'fedex-ahs',
+    'lps-surcharge',
     'dimensional-weight',
     'ecommerce-fulfillment',
     'supply-chain',

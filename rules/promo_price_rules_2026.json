@@ -112,7 +112,7 @@
       "lookback_days": 30,
       "enforces_aldi_sud_discount_base": true,
       "applies_to_services_or_digital": false,
-      "source_url": "https://refli.be/fr/lex/2013A11134",
+      "source_url": "https://www.lachambre.be/FLWB/PDF/55/2473/55K2473007.pdf#page=7",
       "progressive": "THIRTY_DAYS",
       "new_product": "MIN_SEVEN_DAYS",
       "perishable": "CHECK_EXCEPTION"

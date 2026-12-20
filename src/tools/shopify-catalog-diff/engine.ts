@@ -75,7 +75,8 @@ function fitResponse(out: ShopifyCatalogDiffOutput, events: CatalogEvents, curre
   const groups = Object.keys(eventCaps) as (keyof CatalogEvents)[];
   let pending = groups.reduce((sum, key) => sum + events[key].length, 0);
   if (out.compact_current_snapshot) {
-    const reserve = pending ? 1_800 : 0;
+    const leading = events.price_changes[0];
+    const reserve = pending ? Math.max(1_800, leading ? bytes(leading) + 1 : 0) : 0;
     for (const p of current) {
       const snap = compactProduct(p);
       const cost = bytes(snap) + 1;
@@ -130,6 +131,7 @@ export function computeShopifyCatalogDiff(params: {
   };
   let priceSum = 0, variantCount = 0, inStock = 0;
   let oldBasket = 0, newBasket = 0;
+  let availablePairs = 0, beforeAvailable = 0, afterAvailable = 0;
   for (const cur of current) {
     let minPrice = Infinity;
     for (const v of cur.variants) {
@@ -165,6 +167,11 @@ export function computeShopifyCatalogDiff(params: {
       const old = ticks(pv.price), next = ticks(cv.price);
       oldBasket += old;
       newBasket += next;
+      if (pv.available === true && cv.available === true) {
+        availablePairs++;
+        beforeAvailable += old;
+        afterAvailable += next;
+      }
       const common = { handle, product_title: title, variant_key };
       const diff = next - old;
       const pct = old === 0 ? null : diff * 100 / old;
@@ -172,7 +179,7 @@ export function computeShopifyCatalogDiff(params: {
         events.price_changes.push({
           ...common, old_price: pv.price, new_price: cv.price, delta_amount: amount(diff),
           delta_pct: pct === null ? null : round2(pct),
-          direction: diff > 0 ? 'INCREASE' : 'CUT', available: cv.available,
+          direction: diff > 0 ? 'INCREASE' : 'CUT', was_available: pv.available, available: cv.available,
         });
       }
       const wasPromo = pv.compare_at_price !== null && pv.compare_at_price > pv.price;
@@ -199,7 +206,10 @@ export function computeShopifyCatalogDiff(params: {
     else coverage.baseline_only_unconfirmed++;
   }
 
-  events.price_changes.sort((a, b) => Math.abs(b.delta_pct ?? 0) - Math.abs(a.delta_pct ?? 0) ||
+  // The alert in next_action must survive the detail cap even if unavailable
+  // variants register larger price moves.
+  const priority = (e: CatalogEvents['price_changes'][number]) => Number(e.available === true && e.direction === 'CUT');
+  events.price_changes.sort((a, b) => priority(b) - priority(a) || Math.abs(b.delta_pct ?? 0) - Math.abs(a.delta_pct ?? 0) ||
     Math.abs(b.delta_amount) - Math.abs(a.delta_amount) || a.handle.localeCompare(b.handle) ||
     a.variant_key.localeCompare(b.variant_key));
   const cuts = events.price_changes.filter(e => e.direction === 'CUT');
@@ -236,6 +246,10 @@ export function computeShopifyCatalogDiff(params: {
       price_increases_count: events.price_changes.length - cuts.length,
       price_cuts_count: cuts.length, in_stock_price_cuts_count: availableCuts.length,
       matched_basket_change_pct: oldBasket ? round2((newBasket - oldBasket) * 100 / oldBasket) : null,
+      in_stock_basket: availablePairs ? {
+        variants: availablePairs, before: amount(beforeAvailable), after: amount(afterAvailable),
+        change_pct: beforeAvailable ? round2((afterAvailable - beforeAvailable) * 100 / beforeAvailable) : null,
+      } : null,
       discount_changes_count: events.discount_changes.length, stockouts_count: stockouts,
       restocks_count: events.availability_changes.length - stockouts,
       current_avg_price: variantCount ? amount(Math.round(priceSum / variantCount)) : null,

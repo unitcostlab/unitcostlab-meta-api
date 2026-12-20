@@ -1,8 +1,10 @@
 import { classifyCommercialLicense } from './license.js';
+import { checkRelease } from './release.js';
 import { distinctFindings, severityRank, type OsvBatchResult } from './osv.js';
 import type { RegistryPackageEvidence } from './registry.js';
 import {
-  isDateOnly, type OssPackageHealthInput, type OssPackageHealthOutput, type PackageAuditReport,
+  canonicalName, equivalentRelease, isDateOnly, isNewerRelease, stableCandidate,
+  type OssPackageHealthInput, type OssPackageHealthOutput, type PackageAuditReport,
 } from './schema.js';
 
 export { classifyCommercialLicense } from './license.js';
@@ -25,22 +27,71 @@ function checklistItem(report: PackageAuditReport): string {
     case 'VERIFY_VERSION': return ref + ' not found. Check the release and lockfile.';
     case 'VERIFY_PACKAGE': return 'Verify the registry and spelling of ' + ref + ' before installing.';
     case 'TEST_LATEST': return 'Test registry default ' + report.latest_version + ' for ' + ref + ' and rerun the gate before pinning.';
+    case 'TEST_VERSION': return 'Test ' + ref + ' against ' + report.upgrade_path!.target_version +
+      ', the nearest approved stable upgrade in this batch. Check compatibility before pinning.';
     case 'RESOLVE_LICENSE': return 'Check the license terms for ' + ref + ' or select a compatible alternative.';
     case 'REVIEW_ADVISORIES': return 'Review advisories for ' + ref + ' and rescan a patched release.';
     case 'REVIEW_MAINTENANCE': return 'Check maintainership and support for ' + ref + '.';
     case 'REPLACE': return 'Replace the deprecated or yanked release ' + ref + '.';
-    case 'COMPLETE_EVIDENCE': return 'Supply the missing evidence for ' + ref + ' and rerun the gate.';
+    case 'COMPLETE_EVIDENCE': return report.flags.includes('CONFLICTING_RELEASE_EVIDENCE')
+      ? 'Reconcile conflicting evidence for ' + ref + ' before pinning.'
+      : 'Supply the missing evidence for ' + ref + ' and rerun the gate.';
   }
 }
 
-export const MAX_OSS_RESPONSE_BYTES = 16 * 1024;
+export function ossResponseLimit(input: Pick<OssPackageHealthInput, 'extended_report'>) {
+  return input.extended_report ? 16 * 1024 : 6 * 1024;
+}
 
-function compactBatch(out: OssPackageHealthOutput): OssPackageHealthOutput {
-  if (out.packages.length < 2 || Buffer.byteLength(JSON.stringify(out)) <= 6144) return out;
+// Use the evaluations already paid for in this batch (max 10). Never issue an
+// extra registry call or turn an advisory's untested fixed version into a pin.
+function compareCheckedReleases(reports: PackageAuditReport[], fixFloors: (string | undefined)[]) {
+  const rows = reports.map((report, index) => ({
+    report, index, version: report.resolved_version,
+    key: report.ecosystem + ':' + canonicalName(report.ecosystem, report.name),
+  }));
+  // Collect conflicts before selecting any candidates. A clean duplicate
+  // cannot override a failed check, nor an explicit, still-open fix interval.
+  const conflicts = (key: string, target: string) => rows.some(({ key: other, version, report, index }) => {
+    if (other !== key || report.verdict === 'APPROVED') return false;
+    // A fresh missing pin must veto an older cached recommendation too.
+    const checked = version ?? report.requested_version;
+    if (checked && equivalentRelease(report.ecosystem, checked, target)) return true;
+    const fix = fixFloors[index];
+    return !!version && !!fix && isNewerRelease(report.ecosystem, target, version) && isNewerRelease(report.ecosystem, fix, target);
+  });
+  for (const { report, version, key } of rows) {
+    if (version && report.verdict === 'APPROVED' && conflicts(key, version)) {
+      report.verdict = 'UNVERIFIED';
+      report.risk_level = 'MEDIUM';
+      report.next_action = 'COMPLETE_EVIDENCE';
+      report.flags.push('CONFLICTING_RELEASE_EVIDENCE');
+    }
+  }
+  for (const { report, version, key } of rows) {
+    if (!version || report.verdict === 'APPROVED' || report.verdict === 'UNVERIFIED') continue;
+    const group = rows.filter(row => row.key === key);
+    if (report.next_action === 'TEST_LATEST' && report.latest_version && conflicts(key, report.latest_version)) {
+      report.next_action = report.maintenance.deprecated ? 'REPLACE'
+        : report.security.vuln_count ? 'REVIEW_ADVISORIES' : 'RESOLVE_LICENSE';
+    }
+    for (const candidate of group) {
+      const target = candidate.version;
+      if (!target || candidate.report.verdict !== 'APPROVED' || !stableCandidate(report.ecosystem, target) ||
+        !isNewerRelease(report.ecosystem, target, version)) continue;
+      if (report.upgrade_path && !isNewerRelease(report.ecosystem, report.upgrade_path.target_version, target)) continue;
+      report.next_action = 'TEST_VERSION';
+      report.upgrade_path = { target_version: target, package_index: candidate.index };
+    }
+  }
+}
+
+function compactBatch(out: OssPackageHealthOutput, limit: number): OssPackageHealthOutput {
+  if (Buffer.byteLength(JSON.stringify(out)) <= limit) return out;
   const approved = out.overall_verdict === 'APPROVED';
   out.action_checklist = approved ? [] : ['Follow each next_action. Recheck candidates before use.'];
   out.disclaimer = approved ? 'Direct only. Verify license terms.' : 'Direct only. Test fixes and verify license terms.';
-  if (Buffer.byteLength(JSON.stringify(out)) <= MAX_OSS_RESPONSE_BYTES) return out;
+  if (Buffer.byteLength(JSON.stringify(out)) <= limit) return out;
 
   // Preserve all gates, counts, flags and exact releases even on the largest batches.
   out.meta.advisory_preview_limit = 1;
@@ -70,6 +121,7 @@ export function evaluateOssPackageHealth(params: {
   const nowMs = params.nowMs ?? Date.now();
   const live = input.include_live_lookup;
 
+  const fixFloors: (string | undefined)[] = [];
   const reports: PackageAuditReport[] = input.packages.map((pkg, idx): PackageAuditReport => {
     // Never fill a failed live check with a caller assertion or call it checked.
     const reg = live ? registryResults[idx] : undefined;
@@ -109,10 +161,19 @@ export function evaluateOssPackageHealth(params: {
     const severe = vulns.filter(v => severityRank[v.severity] >= severityRank.HIGH).length;
     const unknownCount = vulns.filter(v => v.severity === 'UNKNOWN').length;
     const top = vulns.slice(0, 5);
-    const fixes = top.filter(v => v.fixedVersion && v.fixedVersion !== resolved).slice(0, 3);
+    // The preview is bounded independently of the upgrade decision.
+    let floor = !unknownPin ? resolved : null;
+    for (const { fixedVersion } of vulns) {
+      if (floor && fixedVersion && isNewerRelease(pkg.ecosystem, fixedVersion, floor)) floor = fixedVersion;
+    }
+    fixFloors[idx] = floor && floor !== resolved ? floor : undefined;
+    const fixes = top.filter(v => v.fixedVersion && resolved && !unknownPin
+      && isNewerRelease(pkg.ecosystem, v.fixedVersion, resolved)).slice(0, 3);
     const latestRow = liveRow ? osvResult?.latestByIndex?.[idx] : undefined;
     const latestCount = latestRow && distinctFindings(latestRow).length;
-    const canTestDefault = latest && latest !== resolved && latestCount === 0 && reg?.latestDeprecated === false
+    const canTestDefault = latest && resolved && stableCandidate(pkg.ecosystem, latest)
+      && isNewerRelease(pkg.ecosystem, latest, resolved)
+      && latestCount === 0 && reg?.latestDeprecated === false
       && classifyCommercialLicense(reg.latestLicense ?? null, input.allow_copyleft).commercial_safe;
 
     let verdict: PackageAuditReport['verdict'];
@@ -190,7 +251,9 @@ export function evaluateOssPackageHealth(params: {
     };
   });
 
+  compareCheckedReleases(reports, fixFloors);
   const blocked = reports.filter(r => r.verdict === 'BLOCK_RECOMMENDED').length;
+  const release = input.release_checks && checkRelease(input.release_checks);
   const review = reports.filter(r => r.verdict === 'REVIEW_REQUIRED').length;
   const unverified = reports.filter(r => r.verdict === 'UNVERIFIED').length;
   const oldest = registryResults.map(r => r?.checkedAt).filter((v): v is string => !!v).sort()[0];
@@ -202,7 +265,9 @@ export function evaluateOssPackageHealth(params: {
       latency_ms: latencyMs, ...(live && { checked_at: new Date(nowMs).toISOString() }),
       ...(live && oldest && { oldest_registry_at: oldest }),
     },
-    overall_verdict: blocked ? 'BLOCK_RECOMMENDED' : review ? 'REVIEW_REQUIRED' : unverified ? 'UNVERIFIED' : 'APPROVED',
+    ...(release && { release_checks: release }),
+    overall_verdict: blocked ? 'BLOCK_RECOMMENDED' : review ? 'REVIEW_REQUIRED' : unverified ? 'UNVERIFIED'
+      : release?.review ? 'REVIEW_REQUIRED' : 'APPROVED',
     summary: {
       total_packages: reports.length, approved: reports.length - blocked - review - unverified,
       review_required: review, blocked, unverified,
@@ -211,8 +276,9 @@ export function evaluateOssPackageHealth(params: {
     },
     packages: reports,
     action_checklist: actionable.length ? [...new Set(actionable.map(checklistItem))].slice(0, 4)
+      : release?.review ? ['Review the runtime, repository, Cargo lock or SDK findings before releasing.']
       : ['Pin the resolved versions in the lockfile and check transitive dependencies separately.'],
     disclaimer: (live ? 'Registry, OSV and deps.dev' : 'Caller snapshots only') +
       '. Direct releases only. Reported fixes require retesting. License policy is not legal advice.',
-  });
+  }, ossResponseLimit(input));
 }

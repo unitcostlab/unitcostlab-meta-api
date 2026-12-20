@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { boundedArray } from '../../core/bounded-array.js';
 import { domainParts, nameKey, payeeMatch, domainComparison } from './identity.js';
 
 const partyName = z.string().trim().min(2).max(200).refine(v => nameKey(v).length >= 2 && /\p{L}/u.test(v), {
@@ -9,11 +10,21 @@ const publicDomain = z.string().trim().min(3).max(253).refine(v => domainParts(v
 });
 
 export const EntityDomainConsistencyInputBaseSchema = z.object({
+  spf_snapshot: boundedArray(z.strictObject({
+    domain: publicDomain, record: z.string().trim().min(1).max(1600),
+  }), 16, 1).optional().describe('One SPF policy per domain including dependencies. Replay the maximum DNS term count for the sender without querying DNS.'),
+  brand_watch: z.strictObject({
+    authorized: boundedArray(publicDomain, 16),
+    observed: boundedArray(z.strictObject({ domain: publicDomain, certificate_observed: z.boolean().optional() }), 10, 1),
+  }).optional().describe('Screen supplied domain observations. An authorized host must match exactly. Omit unavailable certificate observations.'),
   claimed_entity_name: partyName,
   website_domain: publicDomain.optional(),
   contact_email: z.string().trim().email().max(160).refine(v => !!domainParts(v.split('@')[1], true), {
     message: 'Contact email must use a registrable public domain.',
   }).optional(),
+  reply_to_domain: z.string().trim().min(3).max(253).regex(/^[^@:/?#%\s]+$/)
+    .refine(v => !!domainParts(v, true), 'Use the Reply-To domain only.').optional()
+    .describe('Domain from the Reply-To header. Compared locally with the website or sender. Do not send the message or mailbox.'),
   payee_or_beneficiary_name: partyName.optional(),
   payee_name: partyName.optional().describe('Legacy alias for payee_or_beneficiary_name.'),
   previous_verified_payee_name: partyName.optional().describe('Payee in the independently verified vendor record.'),
@@ -27,7 +38,7 @@ export const EntityDomainConsistencyInputBaseSchema = z.object({
     .regex(/^[A-Z]{2}$/, { message: 'claimed_country must be a 2-letter ISO code' })
     .optional(),
   claimed_founded_year: z.number().int().min(1850).max(2030).optional(),
-  claimed_certifications: z.array(z.string().trim().min(1).max(60)).max(10).default([]),
+  claimed_certifications: boundedArray(z.string().trim().min(1).max(60), 10).default([]),
   include_live_checks: z.boolean().optional().describe('Run public lookups if website_domain is provided. Defaults to true.'),
   run_live_checks: z.boolean().optional().describe('Legacy alias for include_live_checks.'),
   include_website_probe: z.boolean().default(true),
@@ -50,7 +61,10 @@ export const EntityDomainConsistencyInputSchema = EntityDomainConsistencyInputBa
   if (v.previous_verified_payee_name && !v.payee_or_beneficiary_name) {
     ctx.addIssue({ code: 'custom', path: ['payee_or_beneficiary_name'], message: 'Provide the current payee for comparison.' });
   }
-  if ((v.previous_verified_domain || v.require_live_evidence) && !v.website_domain) {
+  if (v.reply_to_domain && !v.website_domain && !v.contact_email) {
+    ctx.addIssue({ code: 'custom', path: ['reply_to_domain'], message: 'Supply a website or sender email to compare Reply-To.' });
+  }
+  if ((v.previous_verified_domain || v.require_live_evidence || v.brand_watch || v.spf_snapshot) && !v.website_domain) {
     ctx.addIssue({ code: 'custom', path: ['website_domain'], message: 'A current website domain is required.' });
   }
   if (v.require_live_evidence && !v.include_live_checks) {
@@ -71,6 +85,8 @@ export interface ConsistencyFinding {
 }
 
 export interface EntityDomainConsistencyOutput {
+  spf_budget?: { status: 'WITHIN_LIMIT' | 'LIMIT_EXCEEDED' | 'CYCLE' | 'INCOMPLETE'; dns_terms: number };
+  brand_screen?: { index: number; authorized: boolean; lookalike: boolean; certificate_observed: boolean | null }[];
   meta: {
     schema_version: '1.0';
     rules_version: string;
@@ -89,6 +105,7 @@ export interface EntityDomainConsistencyOutput {
     action: 'ESCALATE_SANCTIONS' | 'HOLD_AND_CALL_BACK' | 'VERIFY_DOCUMENTS' | 'COLLECT_EVIDENCE' | 'STANDARD_DUAL_CONTROL';
     payee_match: ReturnType<typeof payeeMatch>;
     email_alignment: ReturnType<typeof domainComparison>['alignment'];
+    reply_to_alignment?: 'EXACT' | 'SAME_REGISTERED_DOMAIN' | 'LOOKALIKE' | 'DIFFERENT' | 'WEBMAIL';
     payee_changed: boolean | null;
     domain_changed: boolean | null;
     bank_details_changed: boolean | null;
@@ -149,16 +166,20 @@ export const ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA = {
   slug: 'entity-domain-consistency',
   creditsPerCall: 8,
   priceUsd: 0.08,
-  title: 'B2B Entity, Payee, Email & Domain Age (RDAP/DNS/Sanctions) Consistency Checker',
+  title: 'B2B Vendor Payee, Email Domain, RDAP Age & Sanctions Check',
   description:
-    'Before a wire, compare the entity, beneficiary and email domain to verified vendor records. Flag changed payment instructions, lookalikes and listed parties. Combine DHS UFLPA / OFAC SDN organization snapshots, RDAP age, MX/SPF/DMARC and an optional homepage check. Returns payment_review.action and evidence gaps. Use require_live_evidence to reject incomplete live checks. Screening only. Never send bank account numbers.',
+    'Screen B2B vendor claims and changed payment instructions before a wire. Compare the company, payee, sender, Reply-To domain and website to verified records. Check for business email compromise (BEC), lookalikes, RDAP age, MX/SPF/DMARC issues and possible DHS UFLPA or OFAC SDN matches. Read payment_review.action and evidence gaps. Set require_live_evidence=true to reject incomplete public checks. Use audit_china_supplier for USCC and BIS screening. Never send account numbers. No payment authorization.',
   tags: [
     'vendor-verification',
     'counterparty-due-diligence',
+    'bec-fraud',
+    'wire-verification',
     'rdap-domain-age',
     'email-domain-check',
+    'dns-dmarc',
     'payee-mismatch',
     'ofac-sanctions',
+    'kyb',
     'b2b-risk',
   ],
   inputExample: {

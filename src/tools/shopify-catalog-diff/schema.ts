@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { boundedArray } from '../../core/bounded-array.js';
 import { normalizePublicDomain } from '../../core/safe-http.js';
+import { decimalInput } from '../cn-us-landed-cost/schema.js';
 
 const Domain = z.string().trim().min(3).max(253).refine((s) => normalizePublicDomain(s) !== null, {
   message: 'Provide a public domain without credentials or a custom port.',
@@ -16,7 +18,9 @@ const idFor = (kind: 'Product' | 'ProductVariant') => {
     });
 };
 const Price = z.union([
-  z.number().finite().min(0).max(10_000_000).multipleOf(0.0001),
+  // Decimal validation stays exact on the server. JSON Schema multipleOf
+  // rejects ordinary prices such as 19.99 in clients using binary division.
+  decimalInput(0, 10_000_000, 4),
   z.string().trim().max(32).regex(/^\d+(?:\.\d{1,4})?$/).refine((v) => Number(v) <= 10_000_000),
 ]).describe('Amount in major currency units. Use a decimal point, no symbol or thousands separators.');
 
@@ -34,7 +38,7 @@ export const ShopifyProductSnapshotSchema = z.object({
   title: z.string().trim().min(1).max(200),
   vendor: z.string().trim().max(120).nullable().optional(),
   product_type: z.string().trim().max(120).nullable().optional(),
-  variants: z.array(ShopifyVariantSnapshotSchema).min(1).max(50),
+  variants: boundedArray(ShopifyVariantSnapshotSchema, 50, 1),
 });
 export type ProductSnapshot = z.output<typeof ShopifyProductSnapshotSchema>;
 type VariantSnapshot = ProductSnapshot['variants'][number];
@@ -45,7 +49,7 @@ export function variantKey(v: Pick<VariantSnapshot, 'id' | 'sku'> & { title?: st
 }
 
 // Reject ambiguity before billing. Silently discarding a row would manufacture removals.
-export const ProductListSchema = z.array(ShopifyProductSnapshotSchema).max(150).superRefine((rows, ctx) => {
+export const ProductListSchema = boundedArray(ShopifyProductSnapshotSchema, 150).superRefine((rows, ctx) => {
   const handles = new Set<string>();
   const ids = new Set<string>();
   for (const [i, p] of rows.entries()) {
@@ -77,41 +81,60 @@ export type SnapshotContext = z.infer<typeof SnapshotContextSchema>;
 
 // Accept the caller's authorized Storefront API data.products directly. No
 // store token, admin access or server-side cursor storage is needed.
-const PageInfo = z.object({ hasNextPage: z.boolean(), hasPreviousPage: z.boolean() });
-const Currency = z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/);
-const Money = z.object({ amount: Price, currencyCode: Currency });
-const StorefrontProducts = z.object({
-  pageInfo: PageInfo.optional(),
-  nodes: z.array(ShopifyProductSnapshotSchema.omit({ variants: true }).extend({
-    id: idFor('Product'),
-    variants: z.object({
-      pageInfo: PageInfo.optional(),
-      nodes: z.array(z.object({
-        id: idFor('ProductVariant'),
-        title: ShopifyVariantSnapshotSchema.shape.title,
-        sku: ShopifyVariantSnapshotSchema.shape.sku,
-        price: Money,
-        compareAtPrice: Money.nullable().optional(),
-        availableForSale: z.boolean().nullable().optional(),
-      })).min(1).max(50),
-    }),
-  })).max(150),
+// Accept standard GraphQL metadata, including Apollo's __typename. Cursors
+// carry no evidence of completeness and are never echoed in a saved snapshot.
+const graphType = z.string().optional();
+const PageInfo = z.object({
+  __typename: graphType, startCursor: z.string().nullish(), endCursor: z.string().nullish(),
+  hasNextPage: z.boolean().optional(), hasPreviousPage: z.boolean().optional(),
 });
+const Currency = z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/);
+const Money = z.object({ __typename: graphType, amount: Price, currencyCode: Currency });
+function connection<T extends z.AnyZodObject>(node: T, min: number, max: number) {
+  return z.object({
+    __typename: graphType,
+    pageInfo: PageInfo.optional(),
+    nodes: boundedArray(node, max, min).optional(),
+    edges: boundedArray(z.object({ __typename: graphType, cursor: z.string().optional(), node }), max, min).optional(),
+  }).transform(({ pageInfo, nodes, edges }, ctx) => {
+    if (!!nodes === !!edges) {
+      ctx.addIssue({ code: 'custom', message: 'Supply either nodes or edges for this connection.' });
+      return z.NEVER;
+    }
+    return { pageInfo, nodes: nodes ?? edges!.map(edge => edge.node!) };
+  });
+}
+const StorefrontProducts = connection(ShopifyProductSnapshotSchema.omit({ variants: true }).extend({
+  __typename: graphType,
+  id: idFor('Product'),
+  variants: connection(z.object({
+    __typename: graphType,
+    id: idFor('ProductVariant'),
+    title: ShopifyVariantSnapshotSchema.shape.title,
+    sku: ShopifyVariantSnapshotSchema.shape.sku,
+    price: Money,
+    compareAtPrice: Money.nullable().optional(),
+    availableForSale: z.boolean().nullable().optional(),
+  }), 1, 50),
+}), 0, 150);
 const Products = z.union([ProductListSchema, StorefrontProducts])
-  .describe('Product array or Shopify Storefront API data.products with nodes, MoneyV2 and pageInfo on both connections.');
+  .describe('Product array or authorized Storefront API data.products. Use nodes or edges, MoneyV2 and pageInfo on both connections.');
 
 const completePage = (page?: z.output<typeof PageInfo>) =>
-  !!page && !page.hasNextPage && !page.hasPreviousPage;
+  page?.hasNextPage === false && page.hasPreviousPage === false;
 
 function unpack(
   raw: z.output<typeof Products> | undefined, context: SnapshotContext | undefined, path: string, ctx: z.RefinementCtx,
 ) {
   if (!raw || Array.isArray(raw)) return { rows: raw, context };
   const currencies = new Set(context?.currency ? [context.currency] : []);
+  const variantIds = new Set<string>();
   let complete = completePage(raw.pageInfo) && context?.complete !== false;
   const rows = raw.nodes.map((row) => {
     if (!completePage(row.variants.pageInfo)) complete = false;
     const variants = row.variants.nodes.map((v) => {
+      if (variantIds.has(v.id)) ctx.addIssue({ code: 'custom', path: [path], message: 'Duplicate Storefront variant ID.' });
+      variantIds.add(v.id);
       currencies.add(v.price.currencyCode);
       if (v.compareAtPrice) currencies.add(v.compareAtPrice.currencyCode);
       return {
@@ -131,7 +154,7 @@ function unpack(
 }
 
 export const ShopifyCatalogDiffInputBaseSchema = z.strictObject({
-  store_domain: Domain.optional().describe('Fetch the public /products.json only when current_products is omitted.'),
+  store_domain: Domain.optional().describe('For a store you may check. Fetch one public /products.json page only when current_products is omitted.'),
   baseline_products: Products.optional(),
   baseline_context: SnapshotContextSchema.optional().describe('Copy current_context together with the previous compact_current_snapshot.'),
   current_products: Products.optional(),
@@ -206,6 +229,7 @@ export interface PriceChangeItem extends VariantEvent {
   delta_amount: number;
   delta_pct: number | null;
   direction: 'INCREASE' | 'CUT';
+  was_available: boolean | null;
   available: boolean | null;
 }
 export interface DiscountChangeItem extends VariantEvent {
@@ -266,6 +290,7 @@ export interface ShopifyCatalogDiffOutput extends CatalogEvents {
     price_cuts_count: number;
     in_stock_price_cuts_count: number;
     matched_basket_change_pct: number | null;
+    in_stock_basket: { variants: number; before: number; after: number; change_pct: number | null } | null;
     discount_changes_count: number;
     stockouts_count: number;
     restocks_count: number;
@@ -281,14 +306,18 @@ export const SHOPIFY_CATALOG_DIFF_SEO_METADATA = {
   slug: 'shopify-catalog-diff',
   creditsPerCall: 5,
   priceUsd: 0.05,
-  title: 'Shopify Catalog Diff by Product and Variant ID',
+  title: 'Shopify Store Catalog Price, Promo & Stockout Diff API',
   description:
-    'Compare two same-market Shopify snapshots (arrays or Storefront API data.products), or supply store_domain for one public /products.json page. Track renames, variants, in-stock price cuts, compare-at changes and stock transitions. Measure the same basket across both dates. Partial pages suppress unconfirmed additions and removals. Save compact_current_snapshot and current_context together for the next call.',
+    'Diff authorized Shopify snapshots by product and variant ID within one market and currency. Send arrays, Storefront API data.products or a permitted store_domain for one /products.json page. Compare matched prices with items in stock both times. Track price cuts, compare_at_price promotions, stockouts, restocks and renames. Partial pages suppress unconfirmed additions and removals. Set include_compact_snapshot=true to save the snapshot and context. Use diff_saas_pricing for subscriptions or check_promo_price_compliance for discount rules.',
   tags: [
     'shopify-diff',
+    'shopify-products-json',
     'competitor-monitoring',
     'price-tracking',
+    'price-drop-detector',
+    'variant-tracking',
     'stockout-alerts',
+    'restock-monitor',
     'ecommerce-intelligence',
     'catalog-snapshot',
     'dtc-analytics',

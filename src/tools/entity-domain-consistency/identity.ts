@@ -2,7 +2,7 @@ import { domainToUnicode } from 'node:url';
 import { getDomain } from 'tldts';
 import { normalizePublicDomain } from '../../core/safe-http.js';
 import { extractDistinctiveTokens, normalizeEntityName } from '../china-supplier-audit/sanctions-store.js';
-import type { EntityDomainConsistencyInput } from './schema.js';
+import type { EntityDomainConsistencyInput, EntityDomainConsistencyOutput } from './schema.js';
 
 const PUBLIC_MAIL = new Set([
   'gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'yahoo.com', 'qq.com',
@@ -55,17 +55,70 @@ function similarDomain(a: DomainParts, b: DomainParts) {
     (x.length >= 3 && x === y) || (Math.min(x.length, y.length) >= 5 && oneEditApart(x, y));
 }
 
+function alignmentTo(source: DomainParts, reference: DomainParts) {
+  return source.host === reference.host ? 'EXACT'
+    : source.boundary === reference.boundary ? 'SAME_REGISTERED_DOMAIN'
+    : PUBLIC_MAIL.has(source.registry) ? 'WEBMAIL'
+    : similarDomain(source, reference) ? 'LOOKALIKE' : 'DIFFERENT';
+}
+
+export function screenObservedDomains(input: EntityDomainConsistencyInput): EntityDomainConsistencyOutput['brand_screen'] {
+  if (!input.brand_watch) return;
+  const site = domainParts(input.website_domain)!;
+  const allowed = new Set(input.brand_watch.authorized.map(v => domainParts(v, true)!.host));
+  return input.brand_watch.observed.map((candidate, index) => {
+    const subject = domainParts(candidate.domain, true)!;
+    const authorized = subject.boundary === site.boundary || allowed.has(subject.host);
+    return { index, authorized, lookalike: !authorized && similarDomain(subject, site),
+      certificate_observed: candidate.certificate_observed ?? null };
+  });
+}
+
+// Count mechanisms, not DNS packets. Every include counts even if the TXT
+// record is cached. This is an upper bound, never a sender authorization.
+export function replaySpf(input: EntityDomainConsistencyInput): EntityDomainConsistencyOutput['spf_budget'] {
+  if (!input.spf_snapshot) return;
+  const records = new Map(input.spf_snapshot.map(row => [domainParts(row.domain, true)!.host, row.record.toLowerCase()]));
+  let dns_terms = 0;
+  type Status = NonNullable<EntityDomainConsistencyOutput['spf_budget']>['status'];
+  const visit = (host: string, seen: Set<string>): Status => {
+    if (seen.has(host)) return 'CYCLE';
+    const parts = records.get(host)?.split(/\s+/);
+    if (parts?.shift() !== 'v=spf1') return 'INCOMPLETE';
+    const branch = new Set(seen).add(host);
+    let redirect: string | undefined;
+    for (const token of parts) {
+      const term = token.replace(/^[+?~-]/, '');
+      if (term === 'all') return 'WITHIN_LIMIT';
+      if (/^(?:ip[46]:|exp=)/.test(term)) continue;
+      if (term.startsWith('redirect=')) { redirect = term.slice(9); continue; }
+      if (!/^(?:(?:a|mx|ptr)(?:$|[:/])|(?:exists|include):)/.test(term) || term.includes('%')) return 'INCOMPLETE';
+      if (++dns_terms > 10) return 'LIMIT_EXCEEDED';
+      if (term.startsWith('include:')) {
+        const nested = visit(term.slice(8).replace(/\.$/, ''), branch);
+        if (nested !== 'WITHIN_LIMIT') return nested;
+      }
+    }
+    if (redirect === undefined) return 'WITHIN_LIMIT';
+    return ++dns_terms > 10 ? 'LIMIT_EXCEEDED' : visit(redirect.replace(/\.$/, ''), branch);
+  };
+  const host = domainComparison(input).dnsDomain;
+  const status = host && records.size === input.spf_snapshot.length ? visit(host, new Set()) : 'INCOMPLETE';
+  return { status, dns_terms };
+}
+
 export function domainComparison(input: EntityDomainConsistencyInput) {
   const site = domainParts(input.website_domain);
   const previous = domainParts(input.previous_verified_domain);
   const contact = domainParts(input.contact_email?.split('@')[1], true);
   const free = !!contact && PUBLIC_MAIL.has(contact.registry);
-  const alignment = !contact ? 'NOT_PROVIDED' : free ? 'WEBMAIL' : !site ? 'NO_WEBSITE'
-    : contact.host === site.host ? 'EXACT'
-    : contact.boundary === site.boundary ? 'SAME_REGISTERED_DOMAIN'
-    : similarDomain(contact, site) ? 'LOOKALIKE' : 'DIFFERENT';
+  const alignment = !contact ? 'NOT_PROVIDED' : free ? 'WEBMAIL' : !site ? 'NO_WEBSITE' : alignmentTo(contact, site);
+  const reply = domainParts(input.reply_to_domain, true);
+  const reference = site ?? contact;
+  const replyAlignment = reply && reference ? alignmentTo(reply, reference) : undefined;
   return {
-    site, alignment,
+    site, alignment, replyAlignment,
+    replyDiverted: replyAlignment === 'DIFFERENT' || replyAlignment === 'LOOKALIKE' || replyAlignment === 'WEBMAIL',
     changed: previous && site ? previous.boundary !== site.boundary : null,
     similarToPrevious: !!(previous && site && similarDomain(previous, site)),
     // Use the actual mail host. A consumer provider's MX cannot attest to a vendor's mail setup.

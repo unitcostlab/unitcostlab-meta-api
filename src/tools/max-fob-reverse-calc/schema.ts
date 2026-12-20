@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { boundedArray } from '../../core/bounded-array.js';
 import { amountCents } from '../cn-us-landed-cost/money.js';
 import {
   CnUsLandedCostInputBaseSchema, decimalInput, SHIPPING_MODES, type ShippingMode,
@@ -34,7 +35,7 @@ export const MaxFobReverseCalcInputBaseSchema = z.strictObject({
   duty_rate_pct: rate(200).optional().describe('Total ad valorem rate for a manual scenario. Omit with HTS.'),
   chapter99_applies: z.boolean().optional().describe('Chapter 99 entry threshold for a manual duty rate. Defaults to true for a positive rate.'),
   origin_country: z.enum(['CN', 'HK']).default('CN'),
-  material_flags: landed.material_flags,
+  material_flags: boundedArray(landed.material_flags.removeDefault().element, 8).default([]),
   metal_weight_pct: landed.metal_weight_pct,
   informational_material: landed.informational_material,
   net_weight_kg: landed.net_weight_kg.describe('Net shipment kg excluding packaging. Scaled by quantity for identical MOQ units.'),
@@ -57,7 +58,7 @@ export const MaxFobReverseCalcInputBaseSchema = z.strictObject({
   target_acos_pct: rate(70).default(15).describe('Ad spend as a percentage of total revenue.'),
   returns_allowance_pct: rate(30).default(3),
   other_variable_cost_usd: z.number().finite().min(0).max(5_000).default(0).describe('Other cost per sellable unit.'),
-  supplier_quotes: z.array(SupplierQuoteTierSchema).max(6).default([]),
+  supplier_quotes: boundedArray(SupplierQuoteTierSchema, 6).default([]),
 });
 
 export const MaxFobReverseCalcInputSchema = MaxFobReverseCalcInputBaseSchema.superRefine((v, ctx) => {
@@ -124,6 +125,7 @@ export interface QuoteTierEvaluation {
   projected_landed_unit_usd: number;
   projected_net_profit_usd: number;
   projected_net_margin_pct: number;
+  min_units_to_sell?: number | null;
   gap_vs_max_fob_usd: number;
   required_fob_discount_pct: number;
   verdict: 'PASS' | 'NEGOTIATE' | 'REJECT';
@@ -202,14 +204,22 @@ export interface MaxFobReverseCalcOutput {
   };
   quote_tier_comparisons: QuoteTierEvaluation[];
   decision: {
-    action: 'VERIFY_INPUTS' | 'VERIFY_SUBCENT' | 'REQUEST_QUOTES' | 'REWORK_COSTS' | 'SHORTLIST' | 'COUNTER' | 'REPRICE' | 'CHECK_DEMAND';
+    action: 'VERIFY_INPUTS' | 'VERIFY_SUBCENT' | 'REQUEST_QUOTES' | 'REWORK_COSTS' | 'SHORTLIST' | 'COUNTER' | 'REPRICE' | 'CHECK_DEMAND' | 'CHECK_FREIGHT';
     quote_index?: number;
     extra_units?: number;
     counter_fob_usd?: number;
     budget_left_usd?: number;
     max_acos_pct?: number | null;
     max_freight_usd?: number | null;
+    min_retail_price_usd?: number | null;
     trim_can_meet_target?: boolean;
+    shipping_option?: {
+      mode: ShippingMode;
+      source: 'carrier_quote' | 'benchmark';
+      freight_usd: number;
+      landed_savings_usd: number;
+      margin_pct: number;
+    };
   };
   disclaimer: string;
 }
@@ -220,15 +230,19 @@ export const MAX_FOB_REVERSE_SEO_METADATA = {
   slug: 'max-fob-reverse-calc',
   creditsPerCall: 3,
   priceUsd: 0.03,
-  title: 'Target-Margin FOB Ceiling & MOQ Counteroffers for US Imports',
+  title: 'Reverse Max FOB Ceiling & Supplier MOQ Counteroffer Solver',
   description:
-    'Find the highest whole-cent China/HK FOB for your US retail margin. Check the order budget and cost of one more cent, reprice up to six MOQ quotes, compare carrier totals and test an FBA resize after fixed costs. Uses dated HTSUS and CBP rules or a manual duty scenario. Check meta.status for assumptions. Shipment totals drive verdicts. Quote indices start at zero.',
+    'Find the highest whole-cent China/HK FOB bid that meets a US retail margin after fees, ads, freight, duties and losses. Compare up to six MOQ quotes, minimum sales, required shelf price, carrier alternatives and FBA resize costs. Read decision.action, max_fob_result.max_unit_fob_usd and meta.status before bidding. Use calculate_cn_us_landed_cost for a forward landed cost breakdown or check_packaging_fee_cliff for standalone FBA/UPS/FedEx optimization.',
   tags: [
     'max-fob-calculator',
     'reverse-landed-cost',
+    'fob-negotiation',
+    'target-margin',
     'amazon-fba-margin',
     'sourcing-negotiation',
     'moq-comparison',
+    'supplier-quote',
+    'unit-economics',
     'us-china-tariff',
     'ecommerce-economics',
   ],

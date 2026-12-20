@@ -2,18 +2,18 @@
 /**
  * UnitCostLab Matrix Apify Exporter
  *
- * Deterministically syncs:
- *   1. .actor/web_server_openapi.json  (100% locked to buildOpenApiSpec)
- *   2. .actor/pay_per_event.json       (unified unitcost-credit = $0.01)
- *   3. .actor/dataset_schema.json      (Apify Standard Run Dataset view)
- *   4. ops/apify-matrix/public-tasks.json (long-tail Apify Public Tasks catalog)
- *   5. ops/apify-matrix/thin-shells/<group>.actor.json (4 vertical thin-shell Actors)
+ * All Actor files, Public Tasks and four vertical thin shells are derived from
+ * the synchronous catalog. Handwritten copy and legacy flat field editors live
+ * under ops/apify-matrix/templates, separate from generated files.
  *
  * Zero network calls, zero external paid APIs.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
+import pkg from '../../package.json' with { type: 'json' };
+import landedCostFields from '../../ops/apify-matrix/templates/landed-cost-fields.json' with { type: 'json' };
+import toolCopy from '../../ops/apify-matrix/templates/tool-copy.json' with { type: 'json' };
 import { loadConfig } from '../../src/config.js';
 import {
   getStudioToolCatalog,
@@ -26,11 +26,123 @@ import { buildOpenApiSpec } from '../../src/shells/monid-connector.js';
 
 const ROOT = process.cwd();
 
-function writeJson(relPath: string, data: unknown): void {
-  const absPath = path.join(ROOT, relPath);
-  fs.mkdirSync(path.dirname(absPath), { recursive: true });
-  fs.writeFileSync(absPath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
-  console.log(`wrote ${relPath}`);
+const ACTOR_NAME = 'cn-us-landed-cost-tariff-mcp';
+const ACTOR_VERSION = pkg.version.split('.').slice(0, 2).join('.');
+const GROUPS = Object.keys(MATRIX_GROUP_LABELS) as MatrixGroupId[];
+const copy: Record<string, { option: string; intent: string; latency: string; summary: string }> = toolCopy;
+
+function buildActor(catalog: StudioToolCatalogEntry[]) {
+  const prices = catalog.map(t => t.priceUsd);
+  const range = `$${Math.min(...prices).toFixed(2)}–$${Math.max(...prices).toFixed(2)}`;
+  return {
+    actorSpecification: 1,
+    name: ACTOR_NAME,
+    title: `UnitCostLab — ${catalog.length} Trade, Compliance, Research & Market Intel MCP APIs`,
+    description: `${catalog.length} REST, Streamable HTTP MCP (/mcp) and Dataset Run tools. Check tariffs, FOB and packaging costs, suppliers, product safety, software, citations, prices, reviews and event risks. Apify charges ${range} per successful result and zero on errors.`,
+    version: ACTOR_VERSION,
+    buildTag: 'latest',
+    usesStandbyMode: true,
+    webServerMcpPath: '/mcp',
+    webServerSchema: './web_server_openapi.json',
+    input: './input_schema.json',
+    output: './output_schema.json',
+    storages: { dataset: './dataset_schema.json' },
+    dockerfile: '../Dockerfile',
+    readme: './README.md',
+  };
+}
+
+function buildInputSchema(catalog: StudioToolCatalogEntry[]) {
+  return {
+    title: 'UnitCostLab Meta-API Studio Input (Standby MCP/REST & Standard Dataset Run)',
+    description: `Select any of the ${catalog.length} UnitCostLab MCP tools and pass its JSON payload for Standard Dataset Runs or Apify Public Tasks. In Standby mode (/mcp and /v1/*), all fields are optional. Omitting 'tool' and 'payload' falls back to the top-level CN-US Landed Cost fields for backward compatibility.`,
+    type: 'object',
+    schemaVersion: 1,
+    properties: {
+      tool: {
+        title: 'MCP Tool (Standard Run / Public Task)',
+        type: 'string',
+        description: `Which of the ${catalog.length} UnitCostLab tools to run in Standard Dataset mode.`,
+        editor: 'select',
+        enum: catalog.map(t => t.mcpName),
+        enumTitles: catalog.map(t =>
+          `#${t.index} ${copy[t.mcpName]?.option ?? t.title} ($${t.priceUsd.toFixed(2)} / ${t.creditsPerCall} units)`),
+        default: 'calculate_cn_us_landed_cost',
+      },
+      payload: {
+        title: 'Tool JSON Payload',
+        type: 'object',
+        description: 'Request JSON object for the selected tool. When provided, overrides the legacy flat landed-cost fields below.',
+        editor: 'json',
+      },
+      ...landedCostFields,
+    },
+    required: [],
+  };
+}
+
+function buildOutputSchema(toolCount: number) {
+  return {
+    actorOutputSchemaVersion: 1,
+    title: 'UnitCostLab Meta-API Studio Structured Output',
+    description: `Structured JSON reports for all ${toolCount} UnitCostLab REST/MCP tools in Standby mode. Standard Actor Runs and Apify Public Tasks write tool, route, verdict, credits_charged, price_usd, latency_ms and output to the Dataset.`,
+    properties: {
+      results: {
+        type: 'string',
+        title: 'Verification Results Dataset',
+        description: 'Default dataset items URL containing structured verification outputs for each tool run.',
+        template: '{{links.apiDefaultDatasetUrl}}/items',
+      },
+      summary: {
+        type: 'string',
+        title: 'Run Summary (OUTPUT)',
+        description: 'Key-value store OUTPUT record summarizing verdict, credits charged, and latency.',
+        template: '{{links.apiDefaultKeyValueStoreUrl}}/records/OUTPUT',
+      },
+    },
+  };
+}
+
+function buildActorReadme(catalog: StudioToolCatalogEntry[]): string {
+  const intents = catalog.map(t =>
+    `- **${copy[t.mcpName]?.intent ?? t.title}** → \`${t.mcpName}\` (\`$${t.priceUsd.toFixed(2)}\`)`).join('\n');
+  const tables = GROUPS.map((group, i) => {
+    const rows = catalog.filter(t => t.matrixGroup === group).map(t => {
+      const detail = copy[t.mcpName];
+      const latency = detail?.latency ?? `\`${t.latencyTarget}\``;
+      const summary = detail?.summary ?? t.description.replaceAll('|', '\\|');
+      return `| ${t.index} | \`${t.mcpName}\` | \`POST ${t.routePath}\` | ${t.creditsPerCall} (\`$${t.priceUsd.toFixed(2)}\`) | ${latency} | ${summary} |`;
+    });
+    return `### Group ${i + 1} — ${MATRIX_GROUP_LABELS[group].title}
+
+| # | MCP Tool Name | REST Route (Standby) | Apify PPE Units | Latency Target | What It Does |
+| --- | --- | --- | --- | --- | --- |
+${rows.join('\n')}`;
+  });
+  const usage = fs.readFileSync(path.join(ROOT, 'ops/apify-matrix/templates/usage.md'), 'utf8');
+  return `# UnitCostLab Meta-API Studio — ${catalog.length} synchronous REST and MCP tools
+
+Use **Standby Mode** for real-time Streamable HTTP MCP (\`/mcp\`) and REST requests. Use **Standard Dataset Runs** or **Apify Public Tasks** for structured Dataset results.
+
+Each tool returns structured JSON with a response limit. The four #9–12 samples fit within 3 KiB each. Invalid requests (400), oversized requests or reports (413) and required upstream outages (503) incur no usage charge.
+
+---
+
+## Which Tool Should My Agent Call? (Quick Intent Router)
+
+${intents}
+
+---
+
+## Included Tools (${catalog.length} Endpoints)
+
+All tools use **Apify Pay-Per-Event** at \`$${CREDIT_UNIT_USD.toFixed(2)}\` per \`${APIFY_PPE_EVENT_NAME}\` unit. Charges apply **only after a valid result is returned or pushed to the Dataset**.
+
+${tables.join('\n\n')}
+
+---
+
+${usage}`;
 }
 
 function buildPayPerEventSpec(catalog: StudioToolCatalogEntry[]): Record<string, unknown> {
@@ -87,15 +199,16 @@ function buildDatasetSchema(): Record<string, unknown> {
   };
 }
 
-function buildPublicTasksManifest(catalog: StudioToolCatalogEntry[]): Record<string, unknown> {
+function buildPublicTasksManifest(catalog: StudioToolCatalogEntry[]) {
   const tasks = catalog.flatMap((tool) =>
     tool.scenarios.map((scenario) => ({
       task_slug: `ucl-${scenario.taskSlug}`,
+      scenario_id: scenario.id,
       title: scenario.title,
       search_intent_query: scenario.searchIntentQuery,
       matrix_group: tool.matrixGroup,
       description: scenario.summary,
-      actor_name: 'cn-us-landed-cost-tariff-mcp',
+      actor_name: ACTOR_NAME,
       credits_per_run: tool.creditsPerCall,
       price_usd: tool.priceUsd,
       input: {
@@ -111,7 +224,7 @@ function buildPublicTasksManifest(catalog: StudioToolCatalogEntry[]): Record<str
   return {
     schema_version: '1.0',
     generated_from: 'src/core/catalog.ts',
-    base_actor: 'cn-us-landed-cost-tariff-mcp',
+    base_actor: ACTOR_NAME,
     ppe_event: APIFY_PPE_EVENT_NAME,
     ppe_unit_usd: CREDIT_UNIT_USD,
     task_count: tasks.length,
@@ -124,8 +237,7 @@ function buildThinShellManifests(catalog: StudioToolCatalogEntry[]): Array<{
   actorJson: Record<string, unknown>;
   readmeMd: string;
 }> {
-  const groups = Object.keys(MATRIX_GROUP_LABELS) as MatrixGroupId[];
-  return groups.map((group) => {
+  return GROUPS.map((group) => {
     const label = MATRIX_GROUP_LABELS[group];
     const groupTools = catalog.filter((t) => t.matrixGroup === group);
     const actorSlug = `unitcostlab-${group}-mcp`;
@@ -138,7 +250,7 @@ function buildThinShellManifests(catalog: StudioToolCatalogEntry[]): Array<{
       name: actorSlug,
       title: `UnitCostLab ${label.title} — ${groupTools.length} Deterministic MCP & API Tools`,
       description: `${label.subtitle}. Includes ${toolListText}. Runs in Apify Standby MCP (/mcp) and Standard Dataset Run modes with pay-per-event ($0.01/unit) billing and strict zero charge on invalid input or upstream outage.`,
-      version: '1.4',
+      version: ACTOR_VERSION,
       buildTag: 'latest',
       usesStandbyMode: true,
       webServerMcpPath: '/mcp',
@@ -181,30 +293,55 @@ ${rows}
   });
 }
 
-function buildApifyStandbyOpenApiSpec(config: ReturnType<typeof loadConfig>): Record<string, unknown> {
+function buildApifyStandbyOpenApiSpec(
+  config: ReturnType<typeof loadConfig>,
+  catalog: StudioToolCatalogEntry[],
+): Record<string, unknown> {
   const full = buildOpenApiSpec(config) as {
     openapi: string;
     info: Record<string, unknown>;
-    servers?: unknown;
-    paths: Record<string, unknown>;
+    paths: Record<string, { get?: unknown; post?: {
+      operationId: string;
+      parameters?: Array<{ in: string; name: string }>;
+      responses: Record<string, { headers?: Record<string, unknown> }>;
+    } }>;
     components?: Record<string, unknown>;
   };
-  const apifyPaths: Record<string, unknown> = {};
-  for (const [route, spec] of Object.entries(full.paths)) {
-    if (route === '/v1/account/balance') continue;
-    apifyPaths[route] = spec;
+  if (full.info.version !== pkg.version || !full.paths['/health']?.get) {
+    throw new Error(`Expected OpenAPI ${pkg.version} with a /health endpoint`);
   }
+  // Only the synchronous routes and health check are exposed by this Actor.
+  const apifyPaths: Record<string, unknown> = {};
+  for (const tool of catalog) {
+    const spec = full.paths[tool.routePath];
+    if (spec?.post?.operationId !== tool.mcpName) {
+      throw new Error(`Missing or inconsistent OpenAPI operation for ${tool.routePath}`);
+    }
+    // Standby uses Apify PPE. A caller must never be prompted for an additional
+    // gateway payment proof. Keep the operation's payload and status schemas.
+    const post = spec.post;
+    if (post.parameters) {
+      post.parameters = post.parameters.filter(p => p.in !== 'header' || p.name !== 'PAYMENT-SIGNATURE');
+    }
+    const payment = post.responses[402];
+    if (payment?.headers?.['PAYMENT-REQUIRED']) {
+      delete payment.headers['PAYMENT-REQUIRED'];
+      if (!Object.keys(payment.headers).length) delete payment.headers;
+    }
+    apifyPaths[tool.routePath] = spec;
+  }
+  apifyPaths['/health'] = full.paths['/health'];
 
   return {
     openapi: full.openapi,
     info: {
       ...full.info,
-      description:
-        'UnitCostLab Meta-API Studio on Apify: 12 deterministic Trade, Compliance, DevSecOps & E-Commerce REST + Streamable HTTP MCP (/mcp) endpoints billed strictly via Apify Pay-Per-Event (unitcost-credit, $0.01/unit) only after a valid result.',
+      description: `UnitCostLab offers ${catalog.length} synchronous REST and Streamable HTTP MCP (/mcp) tools on Apify. Pay-Per-Event (${APIFY_PPE_EVENT_NAME}, $${CREDIT_UNIT_USD.toFixed(2)}/unit) applies only after a valid result.`,
     },
     servers: [{ url: '/' }],
     paths: apifyPaths,
     components: {
+      ...full.components,
       securitySchemes: {
         apifyToken: {
           type: 'http',
@@ -221,18 +358,45 @@ function main() {
     publicBaseUrl: 'https://api.unitcostlab.com',
   });
   const catalog = getStudioToolCatalog(config);
-
-  writeJson('.actor/web_server_openapi.json', buildApifyStandbyOpenApiSpec(config));
-  writeJson('.actor/pay_per_event.json', buildPayPerEventSpec(catalog));
-  writeJson('.actor/dataset_schema.json', buildDatasetSchema());
-  writeJson('ops/apify-matrix/public-tasks.json', buildPublicTasksManifest(catalog));
-
-  for (const shell of buildThinShellManifests(catalog)) {
-    writeJson(`ops/apify-matrix/thin-shells/${shell.group}.actor.json`, shell.actorJson);
-    const mdPath = path.join(ROOT, `ops/apify-matrix/thin-shells/${shell.group}.README.md`);
-    fs.writeFileSync(mdPath, shell.readmeMd, 'utf8');
-    console.log(`wrote ops/apify-matrix/thin-shells/${shell.group}.README.md`);
+  const manifest = buildPublicTasksManifest(catalog);
+  for (const tool of catalog) {
+    if (tool.priceUsd !== Number((tool.creditsPerCall * CREDIT_UNIT_USD).toFixed(2))) {
+      throw new Error(`Inconsistent credit and USD rates for ${tool.mcpName}`);
+    }
   }
+  if (new Set(manifest.tasks.map(t => t.task_slug)).size !== manifest.task_count) {
+    throw new Error('Duplicate Apify Public Task slug');
+  }
+
+  // Build and validate the full set before touching any previously exported files.
+  const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
+  const files: Record<string, string> = {
+    '.actor/actor.json': json(buildActor(catalog)),
+    '.actor/README.md': buildActorReadme(catalog),
+    '.actor/input_schema.json': json(buildInputSchema(catalog)),
+    '.actor/output_schema.json': json(buildOutputSchema(catalog.length)),
+    '.actor/web_server_openapi.json': json(buildApifyStandbyOpenApiSpec(config, catalog)),
+    '.actor/pay_per_event.json': json(buildPayPerEventSpec(catalog)),
+    '.actor/dataset_schema.json': json(buildDatasetSchema()),
+    'ops/apify-matrix/public-tasks.json': json(manifest),
+  };
+  for (const shell of buildThinShellManifests(catalog)) {
+    const base = `ops/apify-matrix/thin-shells/${shell.group}`;
+    files[base + '.actor.json'] = json(shell.actorJson);
+    files[base + '.README.md'] = shell.readmeMd;
+  }
+  for (const [file, content] of Object.entries(files)) {
+    if (/\b(stripe|x402)\b|buy\.stripe\.com|checkout\/success|ama_live_/i.test(content)) {
+      throw new Error(`Off-platform payment reference in ${file}`);
+    }
+  }
+  for (const [file, content] of Object.entries(files)) {
+    const target = path.join(ROOT, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, content, 'utf8');
+    console.log(`wrote ${file}`);
+  }
+  console.log(`${catalog.length} synchronous tools, ${manifest.task_count} task presets, ${GROUPS.length} thin shells`);
 }
 
 main();

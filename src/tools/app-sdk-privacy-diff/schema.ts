@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isValidIsoDate } from '../../core/temporal-rules.js';
-import type { ReleaseGate } from '../../core/release-gate.js';
+import { ReleaseDecisionSchema, ReleaseFindingSchema, type ReleaseGate } from '../../core/release-gate.js';
 import { expectInput, InputIssue, keyOf, MAX_PACKAGES, parseDependencies } from './dependencies.js';
 import { parseManifest, type PrivacyManifest } from './manifest.js';
 
@@ -29,7 +29,7 @@ export const IosPrivacyManifestInputSchema = z.object({
 const sdkEvidence = z.object({
   name: sdkName.describe('Exact entry in the new iOS release inventory.'),
   distribution: z.enum(['binary', 'source']).optional().describe('Delivery of this SDK in the archive. Package manager alone cannot prove binary linkage.'),
-  manifest_present: z.boolean().optional().describe('Archive inspection result for this SDK bundle, independent of the app manifest.'),
+  manifest_present: z.boolean().optional().describe('Whether this SDK bundle contains a manifest. Presence alone requires REVIEW. Send manifest_text to check it.'),
   manifest_text: manifestText.optional().describe('SDK-owned PrivacyInfo.xcprivacy in XML or plutil JSON, from the release bundle.'),
   old_manifest_text: manifestText.optional().describe('Previous manifest for this exact SDK. Supply both manifests and the original inventory to compare purposes and API reasons.'),
   signature_valid: z.boolean().optional().describe('Xcode verification for a binary SDK, including previously shipped ones. False means verification failed. Omit if unchecked.'),
@@ -219,15 +219,56 @@ export interface AppSdkPrivacyDiffOutput {
   disclaimer: string;
 }
 
+const storeAction = z.object({
+  data_type: z.string(), basis: z.enum(['MANIFEST', 'VERIFIED', 'SDK_HINT']),
+  already_declared: z.boolean(), action: z.string(),
+}).passthrough();
+export const SdkPrivacyDecisionSchema = ReleaseDecisionSchema.extend({
+  verdict: z.enum(['NO_PRIVACY_DELTA', 'DECLARATION_REVIEW_REQUIRED', 'APPLE_MANIFEST_OR_STORE_BLOCKER']),
+  dependency_diff: z.object({
+    old_count: z.number().int().nonnegative(), new_count: z.number().int().nonnegative(),
+    baseline_missing: z.literal(true).optional(),
+  }).passthrough(),
+  apple_manifest_audit: z.object({
+    applicable: z.boolean(), missing_required_reason_apis: z.array(z.string()),
+    mandatory_manifest_sdks: z.array(z.object({
+      sdk_name: z.string(), signature_required: z.boolean(),
+      signature_status: z.enum(['VALID', 'INVALID', 'UNCHECKED', 'UNKNOWN_SCOPE', 'NOT_REQUIRED']),
+      manifest_status: z.enum(['PRESENT', 'MISSING', 'UNCHECKED']),
+    }).passthrough()),
+    reason_repairs: z.array(z.object({
+      owner: z.string(), category: z.string(),
+      eligible_codes: z.array(z.string()).describe('Select only a reason that matches the actual use in this bundle.'),
+    })).optional(),
+  }).passthrough(),
+  store_declaration_deltas: z.object({
+    apple_app_privacy_to_verify: z.array(storeAction), google_play_data_safety_to_verify: z.array(storeAction),
+    apple_review_removal: z.array(z.string()).optional(), google_review_removal: z.array(z.string()).optional(),
+  }).passthrough(),
+  findings: z.array(ReleaseFindingSchema.extend({ field: z.string().optional(), count: z.number().int().positive().optional() })),
+});
+
 export const APP_SDK_PRIVACY_DIFF_SEO_METADATA = {
   mcpName: 'check_app_sdk_privacy_diff',
   routePath: '/v1/app-sdk-privacy-diff',
   creditsPerCall: 12,
   priceUsd: 0.12,
-  title: 'App SDK Privacy Diff & Release Gate for iOS, Android, Flutter and React Native',
+  title: 'iOS & Android App SDK Privacy Manifest & Store Label Diff',
   description:
-    'Compare Podfile.lock, Package.resolved, Gradle, pubspec.lock, package.json or structured release inventories. Check actual app and SDK PrivacyInfo.xcprivacy XML or JSON, Apple reason codes, binary signature evidence, ATT and store labels. BLOCK on demonstrated conflicts, REVIEW on unknowns. No remote uploads or runtime collection inference.',
-  tags: ['ios-privacy-manifest', 'google-play-data-safety', 'app-store-compliance', 'mobile-cicd', 'sdk-audit', 'privacyinfo-xcprivacy'],
+    'Gate mobile app releases in CI/CD by diffing Podfile.lock, Package.resolved, Gradle, pubspec.lock, or package.json SDK changes against Apple PrivacyInfo.xcprivacy XML/JSON and Google Play Data Safety declarations. Use when preparing App Store or Play Store submissions for iOS, Android, Flutter, or React Native to catch missing Apple Required Reason API codes, unsigned mandatory SDKs, ATT conflicts, or undeclared data types. Returns BLOCK/REVIEW/PASS gate, missing reason codes, and store declaration deltas. To audit npm/PyPI server packages for CVEs and licenses, use audit_oss_package_health. Deterministic local diff; no binary upload.',
+  tags: [
+    'ios-privacy-manifest',
+    'ios-app-store',
+    'google-play-data-safety',
+    'app-store-compliance',
+    'mobile-cicd',
+    'sdk-audit',
+    'privacyinfo-xcprivacy',
+    'podfile-lock',
+    'gradle',
+    'flutter',
+    'react-native',
+  ],
   inputExample: {
     platform: 'cross_platform',
     as_of_date: '2026-12-19',

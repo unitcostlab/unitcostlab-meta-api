@@ -1,15 +1,32 @@
 import {
-  EntityDomainDecisionSchema, MaxFobDecisionSchema, OssPackageDecisionSchema, ShopifyDecisionSchema,
+  AdLandingDriftDecisionSchema,
+  CitationFreshnessDecisionSchema,
+  CrossPlatformTopicEchoDecisionSchema,
+  EntityDomainDecisionSchema,
+  JobBoardVerifyDecisionSchema,
+  LocalHoursHolidayDecisionSchema,
+  MaxFobDecisionSchema,
+  OssPackageDecisionSchema,
+  SaasPricingDiffDecisionSchema,
+  SerpIntentOverlapDecisionSchema,
+  ShopifyDecisionSchema,
+  UnitPriceNormalizeDecisionSchema,
 } from '../core/decision-schemas.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { z } from 'zod';
 import { BudgetGuardError } from '../core/cost-guard.js';
 import { logEvent } from '../core/logger.js';
-import { ReleaseDecisionSchema } from '../core/release-gate.js';
 import type { AppRuntime } from '../core/runtime.js';
+import { products } from '../products/registry.js';
+import {
+  AD_LANDING_DRIFT_SEO_METADATA,
+  AdLandingDriftInputBaseSchema,
+  AdLandingDriftInputSchema,
+} from '../tools/ad-landing-drift/schema.js';
 import {
   APP_SDK_PRIVACY_DIFF_SEO_METADATA,
+  SdkPrivacyDecisionSchema,
   AppSdkPrivacyDiffInputBaseSchema,
   AppSdkPrivacyDiffInputSchema,
 } from '../tools/app-sdk-privacy-diff/schema.js';
@@ -24,16 +41,36 @@ import {
   SUPPLIER_AUDIT_SEO_METADATA,
 } from '../tools/china-supplier-audit/schema.js';
 import {
+  CITATION_FRESHNESS_SEO_METADATA,
+  CitationFreshnessInputBaseSchema,
+  CitationFreshnessInputSchema,
+} from '../tools/citation-freshness-check/schema.js';
+import {
   CnUsLandedCostInputBaseSchema,
   CnUsLandedCostInputSchema,
   TOOL_SEO_METADATA,
 } from '../tools/cn-us-landed-cost/schema.js';
 import { DomainNotFoundError } from '../tools/cn-us-landed-cost/service.js';
 import {
+  CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA,
+  CrossPlatformTopicEchoInputBaseSchema,
+  CrossPlatformTopicEchoInputSchema,
+} from '../tools/cross-platform-topic-echo/schema.js';
+import {
   ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA,
   EntityDomainConsistencyInputBaseSchema,
   EntityDomainConsistencyInputSchema,
 } from '../tools/entity-domain-consistency/schema.js';
+import {
+  JOB_BOARD_VERIFY_SEO_METADATA,
+  JobBoardVerifyInputBaseSchema,
+  JobBoardVerifyInputSchema,
+} from '../tools/job-board-verify/schema.js';
+import {
+  LOCAL_HOURS_HOLIDAY_SEO_METADATA,
+  LocalHoursHolidayInputBaseSchema,
+  LocalHoursHolidayInputSchema,
+} from '../tools/local-hours-holiday-check/schema.js';
 import {
   MAX_FOB_REVERSE_SEO_METADATA,
   MaxFobReverseCalcInputBaseSchema,
@@ -51,20 +88,37 @@ import {
 } from '../tools/packaging-fee-cliff/schema.js';
 import {
   PROMO_PRICE_SEO_METADATA,
+  PromoPriceDecisionSchema,
   PromoPriceComplianceInputBaseSchema,
   PromoPriceComplianceInputSchema,
 } from '../tools/promo-price-compliance/schema.js';
+import {
+  SAAS_PRICING_DIFF_SEO_METADATA,
+  SaasPricingDiffInputBaseSchema,
+  SaasPricingDiffInputSchema,
+} from '../tools/saas-pricing-diff/schema.js';
+import {
+  SERP_INTENT_OVERLAP_SEO_METADATA,
+  SerpIntentOverlapInputBaseSchema,
+  SerpIntentOverlapInputSchema,
+} from '../tools/serp-intent-overlap/schema.js';
 import {
   SHOPIFY_CATALOG_DIFF_SEO_METADATA,
   ShopifyCatalogDiffInputBaseSchema,
   ShopifyCatalogDiffInputSchema,
 } from '../tools/shopify-catalog-diff/schema.js';
 import {
+  UNIT_PRICE_NORMALIZE_SEO_METADATA,
+  UnitPriceNormalizeInputBaseSchema,
+  UnitPriceNormalizeInputSchema,
+} from '../tools/unit-price-normalize/schema.js';
+import {
   COMPLIANCE_GUARD_SEO_METADATA,
   UsComplianceGuardInputSchema,
 } from '../tools/us-compliance-guard/schema.js';
 import {
   US_JOB_POSTING_SEO_METADATA,
+  JobPostingDecisionSchema,
   UsJobPostingComplianceInputBaseSchema,
   UsJobPostingComplianceInputSchema,
 } from '../tools/us-job-posting-compliance/schema.js';
@@ -75,17 +129,43 @@ export interface McpToolExecutionSummary {
   responseBytes: number;
 }
 
+// Validate what will actually travel on the wire, including tools that predate
+// output schemas. Reuse this snapshot for the SDK's text and structured copies.
+export function prepareToolOutput(value: unknown, schema?: z.AnyZodObject) {
+  let text: string;
+  let output: Record<string, unknown>;
+  try {
+    text = JSON.stringify(value);
+    output = JSON.parse(text) as Record<string, unknown>;
+    if (!output || typeof output !== 'object' || Array.isArray(output) || !Object.keys(output).length) {
+      throw new Error('Missing tool report');
+    }
+  } catch (cause) {
+    const error = new DomainNotFoundError('UPSTREAM_UNAVAILABLE', 'Tool did not produce a valid JSON report.', 503);
+    error.cause = cause;
+    throw error;
+  }
+  const checked = schema?.parse(output);
+  return { text, output, decision: checked?.release_gate?.decision };
+}
+
 export interface McpToolChargeInfo {
   toolName: string;
   creditsPerCall: number;
   result: McpToolExecutionSummary;
 }
 
+export interface ToolPayment {
+  charge?: (result: McpToolExecutionSummary) => Promise<void>;
+  release?: () => void;
+}
+
 export interface CreateMcpServerOptions {
   channel?: 'apify' | 'stripe_credit' | 'open_dev';
   discoveryOnly?: boolean;
   enabledTools?: ReadonlySet<string>;
-  onPreCheckCredits?: (creditsPerCall: number, toolName: string) => void;
+  onPreCheckCredits?: (creditsPerCall: number, toolName: string, requestId: string | number) =>
+    void | ToolPayment | Promise<ToolPayment>;
   onPostSuccessCharge?: (info: McpToolChargeInfo) => Promise<void> | void;
 }
 
@@ -107,7 +187,7 @@ export class InsufficientCreditsError extends Error {
 }
 
 /**
- * Builds an MCP server exposing all 12 live UnitCostLab Studio tools with full Tool-SEO metadata.
+ * Builds an MCP server exposing UnitCostLab Studio tools with full Tool-SEO metadata.
  * Billing guarantee: `onPostSuccessCharge` runs ONLY after successful calculation;
  * validation errors (400) and upstream/budget errors (503) return isError=true with ZERO charge.
  */
@@ -117,7 +197,7 @@ export function createStudioMcpServer(
 ): McpServer {
   const server = new McpServer({
     name: 'agent-meta-api-studio',
-    version: '1.4.0',
+    version: '1.6.0',
   });
 
   const channel = options.channel ?? 'open_dev';
@@ -151,9 +231,9 @@ export function createStudioMcpServer(
           openWorldHint: params.openWorldHint,
         },
       },
-      async (rawArgs: unknown): Promise<CallToolResult> => {
+      async (rawArgs: unknown, extra): Promise<CallToolResult> => {
         if (options.discoveryOnly) {
-          runtime.recordMetric({ status: 401, channel, charged: false });
+          runtime.recordMetric({ status: 401, channel, tool: params.name, charged: false });
           return {
             isError: true,
             content: [
@@ -170,7 +250,7 @@ export function createStudioMcpServer(
 
         const parsed = params.schema.safeParse(rawArgs);
         if (!parsed.success) {
-          runtime.recordMetric({ status: 400, channel, charged: false });
+          runtime.recordMetric({ status: 400, channel, tool: params.name, charged: false });
           return {
             isError: true,
             content: [
@@ -188,16 +268,16 @@ export function createStudioMcpServer(
           };
         }
 
+        let payment: void | ToolPayment = undefined;
         try {
-          if (options.onPreCheckCredits) {
-            options.onPreCheckCredits(params.creditsPerCall, params.name);
-          }
+          payment = await options.onPreCheckCredits?.(params.creditsPerCall, params.name, extra.requestId);
 
           const result = await params.execute(parsed.data);
-          // The SDK checks structuredContent after this handler. Fail before charging too.
-          if (params.outputSchema) params.outputSchema.parse(result.output);
+          const { text, output: structuredContent } = prepareToolOutput(result.output, params.outputSchema);
 
-          if (options.onPostSuccessCharge) {
+          if (payment?.charge) {
+            await payment.charge(result);
+          } else if (options.onPostSuccessCharge) {
             await options.onPostSuccessCharge({
               toolName: params.name,
               creditsPerCall: params.creditsPerCall,
@@ -205,10 +285,12 @@ export function createStudioMcpServer(
             });
           }
 
+          const charged = Boolean(payment?.charge || options.onPostSuccessCharge);
           runtime.recordMetric({
             status: 200,
             channel,
-            charged: Boolean(options.onPostSuccessCharge),
+            tool: params.name,
+            charged,
             upstreamCostUsd: result.upstreamCostUsd,
           });
 
@@ -218,23 +300,15 @@ export function createStudioMcpServer(
             channel,
             route: `mcp:${params.name}`,
             status: 200,
-            charged: Boolean(options.onPostSuccessCharge),
+            charged,
             upstream_cost_usd: result.upstreamCostUsd,
             response_bytes: result.responseBytes,
           });
 
-          return {
-            content: [
-              {
-                type: 'text',
-                text: JSON.stringify(result.output),
-              },
-            ],
-            structuredContent: result.output as Record<string, unknown>,
-          };
+          return { content: [{ type: 'text', text }], structuredContent };
         } catch (err) {
           if (err instanceof InsufficientCreditsError) {
-            runtime.recordMetric({ status: 402, channel, charged: false });
+            runtime.recordMetric({ status: 402, channel, tool: params.name, charged: false });
             return {
               isError: true,
               content: [
@@ -250,29 +324,18 @@ export function createStudioMcpServer(
             };
           }
 
-          if (err instanceof DomainNotFoundError) {
-            runtime.recordMetric({ status: err.httpStatus, channel, charged: false });
-            return {
-              isError: true,
-              content: [
-                {
-                  type: 'text',
-                  text: JSON.stringify({ error: err.code, message: err.message }),
-                },
-              ],
-            };
-          }
-
-          const code = err instanceof BudgetGuardError ? err.code : 'UPSTREAM_UNAVAILABLE';
+          const status = err instanceof DomainNotFoundError ? err.httpStatus : 503;
+          const code = err instanceof DomainNotFoundError || err instanceof BudgetGuardError ? err.code : 'UPSTREAM_UNAVAILABLE';
           const message = err instanceof Error ? err.message : 'Calculation failed';
-          runtime.recordMetric({ status: 503, channel, charged: false });
+          const charged = code === 'APIFY_CHARGE_UNCONFIRMED' ? undefined : false;
+          runtime.recordMetric({ status, channel, tool: params.name, charged });
           logEvent({
-            level: 'error',
+            level: status >= 500 ? 'error' : 'warn',
             event: 'mcp_tool_error',
             channel,
             route: `mcp:${params.name}`,
-            status: 503,
-            charged: false,
+            status,
+            charged,
             error_code: code,
           });
 
@@ -281,10 +344,12 @@ export function createStudioMcpServer(
             content: [
               {
                 type: 'text',
-                text: JSON.stringify({ error: code, message }),
+                text: JSON.stringify({ error: code, message, charged: charged ?? null }),
               },
             ],
           };
+        } finally {
+          payment?.release?.();
         }
       },
     );
@@ -310,7 +375,7 @@ export function createStudioMcpServer(
     description: PACKAGING_CLIFF_SEO_METADATA.description,
     creditsPerCall: PACKAGING_CLIFF_SEO_METADATA.creditsPerCall,
     openWorldHint: false,
-    shape: PackagingFeeCliffInputBaseSchema.shape,
+    shape: PackagingFeeCliffInputBaseSchema,
     schema: PackagingFeeCliffInputSchema,
     execute: (data) => runtime.packagingCliffService.evaluate(data),
   });
@@ -322,7 +387,7 @@ export function createStudioMcpServer(
     description: COMPLIANCE_GUARD_SEO_METADATA.description,
     creditsPerCall: COMPLIANCE_GUARD_SEO_METADATA.creditsPerCall,
     openWorldHint: true,
-    shape: UsComplianceGuardInputSchema.shape,
+    shape: UsComplianceGuardInputSchema,
     schema: UsComplianceGuardInputSchema,
     execute: (data) => runtime.complianceGuardService.checkForBilling(data),
   });
@@ -334,7 +399,7 @@ export function createStudioMcpServer(
     description: SUPPLIER_AUDIT_SEO_METADATA.description,
     creditsPerCall: SUPPLIER_AUDIT_SEO_METADATA.creditsPerCall,
     openWorldHint: true,
-    shape: ChinaSupplierAuditInputBaseSchema.shape,
+    shape: ChinaSupplierAuditInputBaseSchema,
     schema: ChinaSupplierAuditInputSchema,
     execute: (data) => runtime.supplierAuditService.audit(data),
   });
@@ -346,7 +411,7 @@ export function createStudioMcpServer(
     description: CERT_LAB_VERIFY_SEO_METADATA.description,
     creditsPerCall: CERT_LAB_VERIFY_SEO_METADATA.creditsPerCall,
     openWorldHint: true,
-    shape: CertLabVerifyInputBaseSchema.shape,
+    shape: CertLabVerifyInputBaseSchema,
     schema: CertLabVerifyInputSchema,
     execute: (data) => runtime.certLabVerifyService.verify(data),
   });
@@ -359,7 +424,7 @@ export function createStudioMcpServer(
     creditsPerCall: US_JOB_POSTING_SEO_METADATA.creditsPerCall,
     openWorldHint: false,
     shape: UsJobPostingComplianceInputBaseSchema,
-    outputSchema: ReleaseDecisionSchema,
+    outputSchema: JobPostingDecisionSchema,
     schema: UsJobPostingComplianceInputSchema,
     execute: (data) => runtime.jobPostingComplianceService.evaluate(data),
   });
@@ -372,7 +437,7 @@ export function createStudioMcpServer(
     creditsPerCall: PROMO_PRICE_SEO_METADATA.creditsPerCall,
     openWorldHint: false,
     shape: PromoPriceComplianceInputBaseSchema,
-    outputSchema: ReleaseDecisionSchema,
+    outputSchema: PromoPriceDecisionSchema,
     schema: PromoPriceComplianceInputSchema,
     execute: (data) => runtime.promoPriceComplianceService.evaluate(data),
   });
@@ -385,7 +450,7 @@ export function createStudioMcpServer(
     creditsPerCall: APP_SDK_PRIVACY_DIFF_SEO_METADATA.creditsPerCall,
     openWorldHint: false,
     shape: AppSdkPrivacyDiffInputBaseSchema,
-    outputSchema: ReleaseDecisionSchema,
+    outputSchema: SdkPrivacyDecisionSchema,
     schema: AppSdkPrivacyDiffInputSchema,
     execute: (data) => runtime.appSdkPrivacyDiffService.evaluate(data),
   });
@@ -441,6 +506,125 @@ export function createStudioMcpServer(
     outputSchema: ShopifyDecisionSchema,
     execute: (data) => runtime.shopifyCatalogDiffService.diff(data),
   });
+
+  // #13 SaaS Pricing & Plan Packaging Change Detector (5 credits / $0.05)
+  registerStudioTool({
+    name: SAAS_PRICING_DIFF_SEO_METADATA.mcpName,
+    title: SAAS_PRICING_DIFF_SEO_METADATA.title,
+    description: SAAS_PRICING_DIFF_SEO_METADATA.description,
+    creditsPerCall: SAAS_PRICING_DIFF_SEO_METADATA.creditsPerCall,
+    openWorldHint: true,
+    shape: SaasPricingDiffInputBaseSchema,
+    schema: SaasPricingDiffInputSchema,
+    outputSchema: SaasPricingDiffDecisionSchema,
+    execute: (data) => runtime.saasPricingDiffService.diff(data),
+  });
+
+  // #14 Job Board Official ATS Verification & Remote Geo Boundary Audit (6 credits / $0.06)
+  registerStudioTool({
+    name: JOB_BOARD_VERIFY_SEO_METADATA.mcpName,
+    title: JOB_BOARD_VERIFY_SEO_METADATA.title,
+    description: JOB_BOARD_VERIFY_SEO_METADATA.description,
+    creditsPerCall: JOB_BOARD_VERIFY_SEO_METADATA.creditsPerCall,
+    openWorldHint: true,
+    shape: JobBoardVerifyInputBaseSchema,
+    schema: JobBoardVerifyInputSchema,
+    outputSchema: JobBoardVerifyDecisionSchema,
+    execute: (data) => runtime.jobBoardVerifyService.verify(data),
+  });
+
+  // #15 Ad Promise vs. Landing Page Conflict & Ad-Waste Detector (6 credits / $0.06)
+  registerStudioTool({
+    name: AD_LANDING_DRIFT_SEO_METADATA.mcpName,
+    title: AD_LANDING_DRIFT_SEO_METADATA.title,
+    description: AD_LANDING_DRIFT_SEO_METADATA.description,
+    creditsPerCall: AD_LANDING_DRIFT_SEO_METADATA.creditsPerCall,
+    openWorldHint: true,
+    shape: AdLandingDriftInputBaseSchema,
+    schema: AdLandingDriftInputSchema,
+    outputSchema: AdLandingDriftDecisionSchema,
+    execute: (data) => runtime.adLandingDriftService.check(data),
+  });
+
+  // #16 Standardized Multi-Pack, Weight, Volume & FX Unit-Price Comparator (3 credits / $0.03)
+  registerStudioTool({
+    name: UNIT_PRICE_NORMALIZE_SEO_METADATA.mcpName,
+    title: UNIT_PRICE_NORMALIZE_SEO_METADATA.title,
+    description: UNIT_PRICE_NORMALIZE_SEO_METADATA.description,
+    creditsPerCall: UNIT_PRICE_NORMALIZE_SEO_METADATA.creditsPerCall,
+    openWorldHint: true,
+    shape: UnitPriceNormalizeInputBaseSchema,
+    schema: UnitPriceNormalizeInputSchema,
+    outputSchema: UnitPriceNormalizeDecisionSchema,
+    execute: (data) => runtime.unitPriceNormalizeService.normalize(data),
+  });
+
+  // #17 Web Citation Link-Rot, Quote & Fact Drift Verifier (5 credits / $0.05)
+  registerStudioTool({
+    name: CITATION_FRESHNESS_SEO_METADATA.mcpName,
+    title: CITATION_FRESHNESS_SEO_METADATA.title,
+    description: CITATION_FRESHNESS_SEO_METADATA.description,
+    creditsPerCall: CITATION_FRESHNESS_SEO_METADATA.creditsPerCall,
+    openWorldHint: true,
+    shape: CitationFreshnessInputBaseSchema,
+    schema: CitationFreshnessInputSchema,
+    outputSchema: CitationFreshnessDecisionSchema,
+    execute: (data) => runtime.citationFreshnessService.check(data),
+  });
+
+  // #18 Local Store Hours vs. Map Conflict & Public Holiday Risk Checker (3 credits / $0.03)
+  registerStudioTool({
+    name: LOCAL_HOURS_HOLIDAY_SEO_METADATA.mcpName,
+    title: LOCAL_HOURS_HOLIDAY_SEO_METADATA.title,
+    description: LOCAL_HOURS_HOLIDAY_SEO_METADATA.description,
+    creditsPerCall: LOCAL_HOURS_HOLIDAY_SEO_METADATA.creditsPerCall,
+    openWorldHint: true,
+    shape: LocalHoursHolidayInputBaseSchema,
+    schema: LocalHoursHolidayInputSchema,
+    outputSchema: LocalHoursHolidayDecisionSchema,
+    execute: (data) => runtime.localHoursHolidayService.check(data),
+  });
+
+  // #19 Batch SERP Intent Overlap & Keyword Page Clustering Engine (4 credits / $0.04)
+  registerStudioTool({
+    name: SERP_INTENT_OVERLAP_SEO_METADATA.mcpName,
+    title: SERP_INTENT_OVERLAP_SEO_METADATA.title,
+    description: SERP_INTENT_OVERLAP_SEO_METADATA.description,
+    creditsPerCall: SERP_INTENT_OVERLAP_SEO_METADATA.creditsPerCall,
+    openWorldHint: true,
+    shape: SerpIntentOverlapInputBaseSchema,
+    schema: SerpIntentOverlapInputSchema,
+    outputSchema: SerpIntentOverlapDecisionSchema,
+    execute: (data) => runtime.serpIntentOverlapService.analyze(data),
+  });
+
+  // #20 Cross-Platform Topic Echo, Synonym Grouping & Signal Deduplicator (4 credits / $0.04)
+  registerStudioTool({
+    name: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.mcpName,
+    title: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.title,
+    description: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.description,
+    creditsPerCall: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.creditsPerCall,
+    openWorldHint: true,
+    shape: CrossPlatformTopicEchoInputBaseSchema,
+    schema: CrossPlatformTopicEchoInputSchema,
+    outputSchema: CrossPlatformTopicEchoDecisionSchema,
+    execute: (data) => runtime.crossPlatformTopicEchoService.analyze(data),
+  });
+
+  for (const product of products) {
+    const { mcpName, title, description, creditsPerCall, openWorldHint } = product.catalog;
+    registerStudioTool({
+      name: mcpName,
+      title,
+      description,
+      creditsPerCall,
+      openWorldHint,
+      shape: product.shape,
+      schema: product.inputSchema,
+      outputSchema: product.outputSchema,
+      execute: input => product.execute(runtime, input),
+    });
+  }
 
   return server;
 }

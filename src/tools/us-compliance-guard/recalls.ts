@@ -98,24 +98,33 @@ function identify(row: Recall, keys: Set<string>, params: RecallParams): Screeni
 export async function fetchPrecisionCpscRecallsLive(params: RecallParams): Promise<PrecisionRecallSummary | null> {
   const { mode, query, model, category, index, lot } = params;
   const ids = index?.find(mode === 'upc' ? query : undefined, model, lot) ?? [];
-  // Request no more than two notice numbers, plus live keyword/identity searches.
-  // All requests share a deadline. Lot and batch codes never leave the process.
+  // Short model numbers recur across unrelated brands. Look up the known
+  // notices first, with at most four requests in flight under one deadline.
+  const noticeLimit = 6;
   const queries: [string, string][] = mode === 'category_keyword'
     ? [['ProductName', query]]
     : mode === 'upc'
       ? [['UPC', query], ['RecallDescription', query]]
       : [['ProductModel', model ?? query], ['RecallDescription', model ?? query]];
   if (ids.length) {
-    for (const id of ids.slice(0, 2)) queries.push(['RecallNumber', id]);
+    queries.unshift(...ids.slice(0, noticeLimit).map((id): [string, string] => ['RecallNumber', id]));
   } else if (mode === 'upc' && model) queries.push(['RecallDescription', model]);
   else if (mode !== 'category_keyword' && category) queries.push(['ProductName', category]);
   const signal = AbortSignal.timeout(params.timeoutMs);
-  const sources = await Promise.all(queries.map(async ([field, value]) => {
-    const rows = await readRecords(field, value, signal);
-    if (field !== 'RecallNumber' || !rows) return rows;
-    const verified = rows.filter(row => row.RecallNumber === value);
-    return verified.length === 1 ? verified : null;
-  }));
+  const sources = Array<Recall[] | null>(queries.length).fill(null);
+  let cursor = 0;
+  async function collect() {
+    while (cursor < queries.length && !signal.aborted) {
+      const at = cursor++;
+      const [field, value] = queries[at]!;
+      const rows = await readRecords(field, value, signal);
+      if (field === 'RecallNumber') {
+        const verified = rows?.filter(row => row.RecallNumber === value);
+        sources[at] = verified?.length === 1 ? verified : null;
+      } else sources[at] = rows;
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(4, queries.length) }, collect));
   const hits = new Map<string, Recall>();
   let basis: Screening['match_basis'] = 'NONE';
   let sawLot = false;
@@ -137,7 +146,7 @@ export async function fetchPrecisionCpscRecallsLive(params: RecallParams): Promi
       hits.set(row.RecallNumber, row);
     }
   }
-  const incomplete = sources.includes(null);
+  const incomplete = sources.includes(null) || ids.length > noticeLimit;
   if (incomplete && rank[basis] < rank.BRAND_MODEL) return null;
   const topHazards = new Set<string>();
   for (const hit of hits.values()) {
@@ -152,7 +161,7 @@ export async function fetchPrecisionCpscRecallsLive(params: RecallParams): Promi
   }
   return {
     count: hits.size, topHazards: [...topHazards], numbers: [...hits.keys()].slice(0, 3),
-    basis, partial: incomplete || (ids.length > 2 && rank[basis] >= rank.BRAND_MODEL),
+    basis, partial: incomplete,
     indexAsOf: index?.asOf,
     lotStatus: !lot ? undefined : matchedLot ? 'LISTED' : sawLot ? 'OTHER_LOT_LISTED' : 'UNRESOLVED',
   };

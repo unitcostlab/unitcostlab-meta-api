@@ -187,15 +187,60 @@ function formerPriceAudit(
   };
 }
 
-export function evaluatePromoPriceCompliance(
-  input: Input,
-  rules: PromoPriceRules,
-): Omit<Output, 'meta' | 'disclaimer'> & { as_of_date: string } {
+type Assessment = Omit<Output, 'meta' | 'disclaimer'> & { as_of_date: string };
+
+export function evaluatePromoPriceCompliance(input: Input, rules: PromoPriceRules): Assessment {
+  const asOf = resolveAsOfDate(input.as_of_date ?? input.promo_start_date);
+  const selected = selectHistory(input, asOf);
+  const ad = assessClaim(input, rules, asOf, selected);
+  const page = input.landing_snapshot;
+  if (!page) return ad;
+
+  // The two surfaces share the same offer history, never the claims displayed on them.
+  // A new price would also require a new observed page, so do not offer an ad-only price change.
+  delete ad.compliant_display_payload.keep_discount_patch;
+  const mismatch = page.currency !== input.currency ? 'LANDING_CURRENCY_MISMATCH'
+    : page.actual_price !== input.promo_price ? 'LANDING_PRICE_MISMATCH' : undefined;
+  const observed = mismatch ? undefined : assessClaim({
+    ...input, landing_snapshot: undefined, disclosed_former_price_date: undefined,
+    claimed_reference_price: page.displayed_reference_price,
+    claimed_discount_pct: page.displayed_discount_pct,
+    claimed_discount_amount: page.displayed_discount_amount,
+  }, rules, asOf, selected);
+  const pageGate = observed?.release_gate ?? releaseGate('BLOCK', [mismatch!]);
+  const repair = observed?.compliant_display_payload.keep_price_patch;
+  const adGate = ad.release_gate;
+  ad.landing_audit = {
+    ad_decision: adGate.decision, release_gate: pageGate,
+    ...(repair ? { keep_price_patch: {
+      actual_price: page.actual_price, currency: page.currency,
+      displayed_reference_price: repair.claimed_reference_price,
+      displayed_discount_pct: repair.claimed_discount_pct,
+      displayed_discount_amount: repair.claimed_discount_amount,
+    } } : {}),
+  };
+  if (pageGate.decision === 'PASS') return ad;
+  const blocked = pageGate.decision === 'BLOCK';
+  const code = mismatch ?? (blocked ? 'LANDING_CLAIM_BLOCKED' : 'LANDING_CLAIM_REVIEW');
+  ad.release_gate = releaseGate(blocked || adGate.decision === 'BLOCK' ? 'BLOCK' : 'REVIEW', [...adGate.reason_codes, code]);
+  ad.compliant_display_payload.can_advertise_price_reduction = false;
+  if (blocked) {
+    ad.verdict = 'NON_COMPLIANT';
+    ad.risk_level = 'CRITICAL';
+  } else if (ad.risk_level === 'LOW') {
+    ad.risk_level = 'MEDIUM';
+  }
+  ad.findings.push({
+    code, severity: blocked ? 'CRITICAL' : 'MEDIUM', citation: 'Offer consistency',
+    message: mismatch ? 'Confirm the same offer, price and currency.' : 'Check landing_audit before publishing.',
+  });
+  return ad;
+}
+
+function assessClaim(input: Input, rules: PromoPriceRules, asOf: string, selected: ReturnType<typeof selectHistory>): Assessment {
   const day = input.promo_start_date;
-  const asOf = resolveAsOfDate(input.as_of_date ?? day);
   const rule = rules.jurisdictions[input.jurisdiction];
   const eu = rule.regime === 'EU_OMNIBUS';
-  const selected = selectHistory(input, asOf);
   const findings: Finding[] = [];
   const blocks: string[] = [];
   const reviews: string[] = [];

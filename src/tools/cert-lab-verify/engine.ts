@@ -165,6 +165,19 @@ function publicOrganization(name?: string | null) {
   return /\b(?:inc|incorporated|ltd|limited|llc|llp|corp|corporation|gmbh|ag|plc|company|co|laboratories|university|institute|laboratory|hospital|solutions|systems|medical|technologies|healthcare|group)\b|公司|集团|研究院/i.test(name) ? name : null;
 }
 
+function compareDeviceRecord(input: CertLabVerifyInput): CertLabVerifyOutput['caller_device_check'] {
+  const record = input.device_record;
+  if (!record) return undefined;
+  if (record.number && record.number !== input.fda_510k_number) return 'NUMBER_CONFLICT';
+  if (input.fda_product_code && record.product_code && record.product_code !== input.fda_product_code) return 'PRODUCT_CODE_CONFLICT';
+  if (record.status === 'EXEMPT') return 'REVIEW_EXEMPTION';
+  const model = input.product_model?.normalize('NFKC').toUpperCase();
+  if (record.status === 'UNKNOWN' || !record.number || !model ||
+      !record.models.length || (input.fda_product_code && !record.product_code)) return 'NEED_EVIDENCE';
+  return record.models.some(m => m.normalize('NFKC').toUpperCase() === model)
+    ? 'MATCH_ON_SUPPLIED_FIELDS' : 'MODEL_NOT_LISTED';
+}
+
 export function evaluateCertLabForensics(params: {
   input: CertLabVerifyInput;
   compiled: CompiledCertLabRules;
@@ -462,12 +475,27 @@ export function evaluateCertLabForensics(params: {
       matched_entities: (exact.length ? exact : hits).slice(0, 3).map(h => h.list + ':' + h.matched_name),
     },
   };
+  const comparison = compareDeviceRecord(input);
+  if (comparison && comparison !== 'MATCH_ON_SUPPLIED_FIELDS') {
+    // The supplied list of models may be incomplete. Only an explicit conflict
+    // between identifiers is strong evidence of a document mismatch.
+    const conflict = comparison === 'NUMBER_CONFLICT' || comparison === 'PRODUCT_CODE_CONFLICT';
+    flag(conflict ? 'HIGH' : 'MEDIUM', {
+      NUMBER_CONFLICT: 'Supplied record cites a different K number.',
+      PRODUCT_CODE_CONFLICT: 'Supplied record cites a different product code.',
+      MODEL_NOT_LISTED: 'Model missing from supplied list.',
+      REVIEW_EXEMPTION: 'Supplied exemption claim needs review.',
+      NEED_EVIDENCE: 'Supplied device record is incomplete.',
+    }[comparison]);
+    actions.push('Reconcile the supplied record with the original FDA file and label.');
+  }
   // A directory record, brand token or formatted ID cannot authenticate the supplied document.
   const risk = order[level]!;
   const manual = !!(ul.checked || fcc.checked || input.lab_name || input.cpsc_lab_id || !pre?.found ||
     (device?.udi.status !== 'LINKED' && (overlap === null || overlap < 0.7)) || (reg && !reg.found));
   if (!actions.length && manual) actions.push('Match lab, applicant and model to original records.');
   return {
+    ...(comparison && { caller_device_check: comparison }),
     risk_level: risk,
     verdict: risk === 'HIGH' || (risk === 'CRITICAL' && (exact.length || ul.status === 'SCOPE_MISMATCH_DETECTED' ||
       device?.recall.status === 'DI_AND_LOT_IN_NOTICE')) ? 'HIGH_RISK_SCOPE_OR_MISMATCH'

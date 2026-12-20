@@ -932,7 +932,7 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
       }
     });
 
-    it('MCP /mcp lists all 12 tools and charges Apify PPE count=12 for #2/#3 and count=24 for #4/#5', async () => {
+    it('MCP /mcp lists all 38 tools and charges Apify PPE count=12 for #2/#3 and count=24 for #4/#5', async () => {
       const charged: Array<{ eventName: string; count: number }> = [];
       const openRuntime = createAppRuntime({
         configOverrides: { ledgerDbPath: ':memory:' },
@@ -957,20 +957,47 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
         assert.equal(listRes.status, 200);
         const listJson = (await listRes.json()) as { result?: { tools?: Array<{ name: string }> } };
         const names = (listJson.result?.tools ?? []).map((t) => t.name).sort();
+        assert.equal(names.length, 38);
         assert.deepEqual(names, [
+          'analyze_cross_platform_topics',
+          'analyze_serp_intent_overlap',
           'audit_china_supplier',
           'audit_oss_package_health',
           'calculate_cn_us_landed_cost',
           'calculate_max_fob_reverse',
+          'check_ad_landing_drift',
           'check_app_sdk_privacy_diff',
+          'check_citation_freshness',
           'check_entity_domain_consistency',
+          'check_local_hours_holiday',
           'check_packaging_fee_cliff',
           'check_promo_price_compliance',
           'check_us_job_posting_compliance',
           'check_us_product_compliance',
+          'diff_saas_pricing',
           'diff_shopify_catalog',
+          'normalize_unit_prices',
+          'verify_job_board_listing',
           'verify_product_cert_and_lab',
-        ]);
+          'wholesale_1688_moq_margin_room',
+          'return_vs_rewrite_triage',
+          'academic_citation_integrity',
+          'local_review_inflection',
+          'eu_global_entity_kyb_graph',
+          'app_market_review_triage',
+          'tutorial_faq_gap_falsifier',
+          'brand_channel_price_gap',
+          'oss_major_upgrade_risk',
+          'place_dedupe_increment',
+          'customs_bol_budget_probe',
+          'ai_site_readiness_audit',
+          'collectible_bid_grading_suite',
+          'overseas_pain_to_sourcing_brief',
+          'vehicle_recall_complaint_roi',
+          'food_allergen_recall_qa',
+          'music_catalog_split_audit',
+          'outdoor_event_weather_guard',
+        ].sort());
 
         const pkgCall = await app.request('/mcp', {
           method: 'POST',

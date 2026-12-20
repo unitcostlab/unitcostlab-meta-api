@@ -38,7 +38,8 @@ function economics(input: Input, fulfillment: number, sold: number) {
   const beforeAds = SCALE - rate(input.platform_referral_fee_pct) - rate(input.returns_allowance_pct);
   const retained = beforeAds - rate(input.target_acos_pct);
   const target = rate(input.target_net_margin_pct);
-  const budget = Number(revenue * (retained - target) / SCALE) - fixed;
+  const share = retained - target;
+  const budget = Number(revenue * share / SCALE) - fixed;
   const profit = (landed: number, share = retained) => revenue * share - BigInt(landed + fixed) * SCALE;
   const margin = (landed: number) => round(Number(profit(landed)) / Number(revenue) / 10_000, 4);
   const maxAcos = (landed: number) => {
@@ -49,7 +50,56 @@ function economics(input: Input, fulfillment: number, sold: number) {
     const available = profit(landed, beforeAds);
     return available <= 0n ? null : Number((revenue * SCALE * 100n + available - 1n) / available) / 100;
   };
-  return { budget, revenue, sold, profit, margin, maxAcos, breakEvenRoas };
+  return { budget, revenue, sold, share, fixed, profit, margin, maxAcos, breakEvenRoas };
+}
+
+// Keep the entire landed invoice, even for unsold units. For sub-cent fees
+// search only if the worst possible one-sale rounding step is nonnegative.
+function salesFloor(input: Input, fulfillment: number, share: bigint, landed: number, qty: number) {
+  const proceeds = BigInt(amountCents(input.retail_price_usd)) * share;
+  const fees = [fulfillment, input.other_variable_cost_usd];
+  if (fees.every(fee => usd(amountCents(fee)) === fee)) {
+    const unit = proceeds - BigInt(amountCents(fulfillment) + amountCents(input.other_variable_cost_usd)) * SCALE;
+    if (unit <= 0n) return null;
+    const units = (BigInt(landed) * SCALE + unit - 1n) / unit;
+    return units > BigInt(qty) ? null : Number(units);
+  }
+  // A failed sell-out is conclusive even when rounding prevents us from
+  // claiming a monotone minimum. Null is distinct from an omitted threshold.
+  const fits = (n: number) => economics(input, fulfillment, n).budget >= landed;
+  if (!fits(qty)) return null;
+  // Ceil in decimal cents. Multiplying $0.07 by 100 in binary can yield
+  // 7.000000000000001 and falsely classify a monotone order as ambiguous.
+  const step = fees.reduce((sum, fee) => {
+    const cents = amountCents(fee);
+    return sum + cents + Number(fee > usd(cents));
+  }, 0);
+  if (proceeds < BigInt(step) * SCALE) return undefined;
+  let low = 1, high = qty;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (fits(mid)) high = mid;
+    else low = mid + 1;
+  }
+  return low;
+}
+
+// At a rejected quote solve only upward. A price crossing $10 or $50 can
+// change the FBA fee; reprice that band before promising a viable shelf price.
+function retailFloor(input: Input, deps: MaxFobEngineDeps, pack: ReturnType<typeof packaging>,
+  model: ReturnType<typeof economics>, landed: number) {
+  const denominator = model.share * BigInt(model.sold);
+  const solve = (fixed: number) =>
+    Number((BigInt(landed + fixed) * SCALE + denominator - 1n) / denominator);
+  let cents = solve(model.fixed);
+  if (pack.source === 'fba_2026_dims') {
+    for (const boundary of [1000, 5001]) {
+      if (amountCents(input.retail_price_usd) >= boundary || cents < boundary) continue;
+      const { fulfillment } = packaging({ ...input, retail_price_usd: usd(boundary) }, deps, new Set());
+      cents = Math.max(boundary, solve(economics(input, fulfillment, model.sold).fixed));
+    }
+  }
+  return cents <= 10_000_000 ? usd(cents) : null;
 }
 
 function packaging(input: Input, deps: MaxFobEngineDeps, warnings: Set<string>) {
@@ -132,6 +182,7 @@ function compareTiers(
       projected_landed_unit_usd: perUnit(actual, qty),
       projected_net_profit_usd: perUnit(profit, sold, SCALE),
       projected_net_margin_pct: model.margin(actual),
+      min_units_to_sell: salesFloor(input, pack.fulfillment, model.share, actual, qty),
       gap_vs_max_fob_usd: round(tier.quoted_fob_usd - usd(cap), 10),
       required_fob_discount_pct: cut, verdict,
     });
@@ -156,6 +207,11 @@ function compareTiers(
       ...(left < 0 && pack.info.fba_fee_savings_usd > 0 && { trim_can_meet_target: left + pack.savings(qty, sold) >= 0 }),
     };
   });
+  if (decision.quote_index !== undefined && (decision.budget_left_usd ?? 0) < 0) {
+    const tier = input.supplier_quotes[decision.quote_index]!;
+    const sold = tier.sellable_units ?? (tier.moq === input.quantity ? input.sellable_units : undefined) ?? tier.moq;
+    decision.min_retail_price_usd = retailFloor(input, deps, pack, economics(input, pack.fulfillment, sold), best!.cost);
+  }
   return { comparisons, decision };
 }
 
@@ -202,8 +258,17 @@ export function evaluateMaxFobReverse(input: Input, deps: MaxFobEngineDeps): Out
       pack.info.summary = 'Resize costs consume this order’s savings.';
     }
   }
+  const { comparisons, decision } = compareTiers(input, deps, tariff, pack, feasible);
   let shipping: Output['shipping_comparison'];
   if (input.freight_quotes_usd || input.compare_shipping) {
+    // A shipping alternative can remove the need for a counteroffer. Test
+    // the supplier's unchanged invoice, including mode-specific CBP fees.
+    const tier = decision.quote_index === undefined ? undefined : input.supplier_quotes[decision.quote_index];
+    const invoice = tier && tier.moq === qty && (tier.sellable_units ?? model.sold) === model.sold &&
+      tier.freight_usd === undefined && (decision.budget_left_usd ?? 0) < 0
+      ? amountCents(tier.quoted_fob_usd, qty) : undefined;
+    const original = invoice === undefined ? 0 : order.landed(invoice).total;
+    let lowestQuote = original;
     shipping = { best_mode: input.shipping_mode, max_fob_usd: { [input.shipping_mode]: usd(limit) } };
     let highest = limit;
     let lowest = atMax?.total ?? next.total;
@@ -212,6 +277,17 @@ export function evaluateMaxFobReverse(input: Input, deps: MaxFobEngineDeps): Out
       const alternative = shipmentFor(input, deps, tariff, qty, mode);
       const ceiling = alternative.solve(model.budget);
       const cost = alternative.landed((ceiling || 1) * qty).total;
+      if (invoice !== undefined && (alternative.freight.source === 'carrier_quote' || alternative.freight.source === 'benchmark')) {
+        const total = alternative.landed(invoice).total;
+        if (total <= model.budget && total < lowestQuote) {
+          lowestQuote = total;
+          decision.action = 'CHECK_FREIGHT';
+          decision.shipping_option = {
+            mode, source: alternative.freight.source, freight_usd: usd(alternative.freight.cents),
+            landed_savings_usd: usd(original - total), margin_pct: model.margin(total),
+          };
+        }
+      }
       shipping.max_fob_usd[mode] = usd(ceiling);
       if (ceiling > highest || (ceiling === highest && cost < lowest)) {
         shipping.best_mode = mode;
@@ -220,7 +296,6 @@ export function evaluateMaxFobReverse(input: Input, deps: MaxFobEngineDeps): Out
       }
     }
   }
-  const { comparisons, decision } = compareTiers(input, deps, tariff, pack, feasible);
   const fee = (pct: number) => usd(percentCents(amountCents(input.retail_price_usd), pct));
   const illustrative = tariff.source === 'default_cn_baseline' || order.freight.source === 'default_estimate' ||
     pack.source === 'default_estimate';

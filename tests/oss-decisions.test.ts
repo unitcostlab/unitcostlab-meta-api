@@ -78,6 +78,7 @@ describe('OSS release and policy gates', () => {
     for (const bad of [
       { ...pkg, name: '..' }, { ...pkg, version: '..' }, { ...pkg, version: '^1.0.0' },
       { ...pkg, version: 'latest' }, { ...pkg, version: '../other' }, { ...pkg, name: '@scope/name', ecosystem: 'pypi' },
+      { ...pkg, version: '1.0.0-rc.01' },
       { ...pkg, provided_metadata: { last_published_date: '2026-02-29' } },
       { ...pkg, provided_metadata: { checked_version: '2.0.0' } },
       { ...pkg, provided_metadata: { known_vulns: [{ id: 'x' }, { id: 'x' }] } },
@@ -175,13 +176,15 @@ describe('OSS release and policy gates', () => {
     const known_vulns = Array.from({ length: 5 }, (_, i) => ({
       id: 'A'.repeat(63) + i, severity: 'CRITICAL', fixed_version: latest_version,
     }));
-    const large = await service.audit(parse({
+    const batch = {
       include_live_lookup: false,
       packages: Array.from({ length: 10 }, (_, i) => ({
         ...pkg, name: 'x'.repeat(159) + i, version,
         provided_metadata: { ...snapshot, latest_version, checked_version: version, license: '汉'.repeat(120), known_vulns },
       })),
-    }));
+    };
+    await assert.rejects(service.audit(parse(batch)), { httpStatus: 413, code: 'BATCH_TOO_LARGE' });
+    const large = await service.audit(parse({ ...batch, extended_report: true }));
     assert.ok(large.responseBytes <= 16384);
     assert.equal(large.output.meta.advisory_preview_limit, 1);
     assert.equal(large.output.summary.total_vulns_found, 50);
@@ -288,6 +291,94 @@ describe('OSS upstream contracts, using isolated public metadata fixtures', () =
     assert.ok(audit.responseBytes < 3072);
   });
 
+  it('finds the closest higher stable audited release and never lets it clear the original pin', async () => {
+    const candidate = (version: string, changes = {}, name = 'Sample.Lib', ecosystem = 'pypi') => ({
+      ecosystem, name, version, provided_metadata: { ...snapshot, checked_version: version, latest_version: '4.0.0', ...changes },
+    });
+    const affected = { known_vulns: [{ id: 'GHSA-demo', severity: 'HIGH' }] };
+    const list = [
+      candidate('1.9.0', affected), candidate('4.0.0'), candidate('1.9.8', {}, 'sample-lib'),
+      candidate('1.9.2', {}, 'sample_lib'), candidate('1.9.1rc1'), candidate('1.9.1.dev1'),
+      candidate('1.9.1', { deprecated: true }), candidate('1.9.1', {}, 'sample-lib', 'npm'),
+      candidate('1.9.1+private'), candidate('1.8.9'),
+    ];
+    const api = create(async () => assert.fail('Offline comparison attempted registry access'));
+    const audit = async (packages: unknown[]) =>
+      (await api.audit(parse({ extended_report: true, include_live_lookup: false, packages }))).output;
+    const first = await audit(list);
+    assert.equal(first.overall_verdict, 'BLOCK_RECOMMENDED');
+    assert.equal(first.packages[0]!.verdict, 'BLOCK_RECOMMENDED');
+    assert.equal(first.packages[0]!.next_action, 'TEST_VERSION');
+    assert.deepEqual(first.packages[0]!.upgrade_path, { target_version: '1.9.2', package_index: 3 });
+    assert.equal(first.packages[3]!.next_action, 'PIN');
+    assert.match(first.action_checklist[0]!, /1\.9\.2/);
+    const conflict = await audit([list[0], list[3], candidate('1.9.2', { license: 'AGPL-3.0-only' }), list[5]]);
+    assert.equal(conflict.packages[0]!.upgrade_path, undefined);
+    assert.equal(conflict.packages[0]!.next_action, 'REVIEW_ADVISORIES');
+  });
+
+  it('withholds a pin and upgrade when equivalent releases have contradictory evidence', () => {
+    for (const [ecosystem, rejected, equivalent] of [
+      ['pypi', '1.2', '1.2.0'], ['npm', '1.2.0+build', '1.2.0'],
+    ] as const) {
+      const entry = (version: string, changes = {}) => ({ ...pkg, ecosystem, version,
+        provided_metadata: { ...snapshot, checked_version: version, ...changes } });
+      const input = parse({ include_live_lookup: false, packages: [
+        entry('1.0.0', { deprecated: true }), entry(rejected, { license: 'AGPL-3.0-only' }), entry(equivalent),
+      ] });
+      const audit = evaluateOssPackageHealth({ input, registryResults: [], osvResult: null, cacheHits: 0, latencyMs: 1 });
+      assert.equal(audit.packages[0]!.next_action, 'REPLACE');
+      assert.equal(audit.packages[0]!.upgrade_path, undefined);
+      assert.equal(audit.packages[2]!.verdict, 'UNVERIFIED');
+      assert.equal(audit.packages[2]!.next_action, 'COMPLETE_EVIDENCE');
+      assert.ok(audit.packages[2]!.flags.includes('CONFLICTING_RELEASE_EVIDENCE'));
+      assert.equal(audit.summary.approved, 0);
+    }
+  });
+
+  it('checks upgrade candidates against all supplied fixes even beyond the advisory preview', () => {
+    const known_vulns = Array.from({ length: 7 }, (_, i) => ({
+      id: 'GHSA-test-' + i, severity: 'HIGH', fixed_version: i === 6 ? '1.0.4' : '1.0.1',
+    }));
+    const input = parse({ include_live_lookup: false, packages: ['1.0.0', '1.0.1', '1.0.4'].map((version, i) => ({
+      ...pkg, version, provided_metadata: { ...snapshot, checked_version: version, known_vulns: i ? [] : known_vulns },
+    })) });
+    const audit = evaluateOssPackageHealth({ input, registryResults: [], osvResult: null, cacheHits: 0, latencyMs: 1 });
+    assert.deepEqual(audit.packages[0]!.upgrade_path, { target_version: '1.0.4', package_index: 2 });
+    assert.equal(audit.packages[1]!.next_action, 'COMPLETE_EVIDENCE');
+    assert.equal(audit.packages[2]!.next_action, 'PIN');
+  });
+
+  it('uses one live advisory batch and disqualifies a default rejected elsewhere in the batch', async () => {
+    let count = 0;
+    const api = create(async (_system, _name, version) => ({
+      ...found, resolvedVersion: version, latestVersion: '4.0.0', latestLicense: 'MIT', latestDeprecated: false,
+      openssfScore: version === '4.0.0' ? 2 : 8,
+    }), async queries => {
+      count++;
+      assert.equal(queries.length, 3);
+      return { status: 'CHECKED', vulnsByIndex: queries.map(q => q.version === '1.0.0'
+        ? [{ id: 'GHSA-demo', severity: 'CRITICAL' }] : []) };
+    });
+    const input = parse({ packages: [pkg, { ...pkg, version: '4.0.0' }, { ...pkg, version: '1.0.1-beta' }] });
+    const { output } = await api.audit(input);
+    assert.equal(count, 1);
+    assert.equal(output.packages[0]!.next_action, 'REVIEW_ADVISORIES');
+    assert.equal(output.packages[0]!.upgrade_path, undefined);
+    assert.equal(output.packages[1]!.verdict, 'REVIEW_REQUIRED');
+  });
+
+  it('does not recommend an unconfirmed default even when an earlier cached record suggested it', async () => {
+    const service = create(async (_eco, _name, version) => version === '1.1.0'
+      ? { ...found, status: 'NOT_FOUND', latestVersion: '1.2.0' }
+      : { ...found, resolvedVersion: version, latestVersion: '1.1.0', latestDeprecated: false, latestLicense: 'MIT' },
+      async queries => ({ status: 'CHECKED', vulnsByIndex: queries.map(q => q.version === '1.0.0'
+        ? [{ id: 'GHSA-fixture', severity: 'HIGH' }] : []) }));
+    const { output } = await service.audit(parse({ packages: [pkg, { ...pkg, version: '1.1.0' }] }));
+    assert.equal(output.packages[0]!.next_action, 'REVIEW_ADVISORIES');
+    assert.equal(output.packages[1]!.next_action, 'VERIFY_VERSION');
+  });
+
   it('does not count malformed or truncated OSV responses as empty results', async t => {
     let fixture: unknown;
     t.mock.method(globalThis, 'fetch', async () => Response.json(fixture));
@@ -299,6 +390,53 @@ describe('OSS upstream contracts, using isolated public metadata fixtures', () =
     fixture = { results: [{}] };
     assert.equal((await defaultOsvBatchFetcher([pkg])).status, 'CHECKED');
     assert.equal((await defaultOsvBatchFetcher([{ ...pkg, version: undefined }])).status, 'UNAVAILABLE');
+  });
+
+  it('keeps regressions open and never suggests a past patch, an unrelated branch or a rolled-back default', async t => {
+    const ref = { ...pkg, version: '3.0.0' };
+    const events: Array<{ introduced?: string; fixed?: string }> = [
+      { introduced: '0' }, { fixed: '1.1.0' }, { introduced: '2.0.0' },
+    ];
+    const record = {
+      id: 'GHSA-demo', database_specific: { severity: 'HIGH' },
+      affected: [{ package: { ecosystem: 'npm', name: ref.name }, ranges: [
+        { type: 'SEMVER', events },
+        { type: 'SEMVER', events: [{ introduced: '4.0.0' }, { fixed: '4.0.5' }] },
+      ] }],
+    };
+    t.mock.method(globalThis, 'fetch', async (url: string) => url.endsWith('querybatch')
+      ? Response.json({ results: [{ vulns: [{ id: record.id }] }, {}] })
+      : Response.json({ vulns: [record] }));
+    const service = create(async () => ({
+      ...found, resolvedVersion: ref.version, latestVersion: '1.1.0', latestLicense: 'MIT', latestDeprecated: false,
+    }));
+    const input = parse({ packages: [ref] });
+    const initial = (await service.audit(input)).output.packages[0]!;
+    assert.equal(initial.next_action, 'REVIEW_ADVISORIES');
+    assert.equal(initial.security.vuln_count, 1);
+    assert.equal(initial.security.known_fixes, undefined);
+    events.push({ fixed: '3.1.0' });
+    const updated = (await service.audit(input)).output.packages[0]!;
+    assert.deepEqual(updated.security.known_fixes, { 'GHSA-demo': '3.1.0' });
+    assert.equal(updated.verdict, 'BLOCK_RECOMMENDED');
+  });
+
+  it('uses SemVer and PEP 440 ordering for offline repair candidates', () => {
+    for (const [ecosystem, version, earlier, later] of [
+      ['npm', '1.9.0', '1.9.0+rebuilt', '1.10.0'],
+      ['npm', '2.0.0-rc.9', '2.0.0-rc.1', '2.0.0-rc.10'],
+      ['pypi', '2!1.0', '1!9.9', '2!1.0.post1'],
+      ['pypi', '2.0rc1', '2.0.dev1', '2.0'],
+    ] as const) {
+      const input = parse({ include_live_lookup: false, packages: [{
+        ...pkg, ecosystem, version, provided_metadata: { ...snapshot, latest_version: version, known_vulns: [
+          { id: 'previous', fixed_version: earlier }, { id: 'candidate', fixed_version: later },
+        ] },
+      }] });
+      const report = evaluateOssPackageHealth({ input, registryResults: [], osvResult: null, cacheHits: 0, latencyMs: 1 }).packages[0]!;
+      assert.equal(report.security.vuln_count, 2);
+      assert.deepEqual(report.security.known_fixes, { candidate: later });
+    }
   });
 
   it('merges explicit OSV aliases within a release and keeps unrelated records and the strongest severity', async t => {
@@ -332,15 +470,22 @@ describe('OSS upstream contracts, using isolated public metadata fixtures', () =
         vulns: Array.from({ length: 24 }, (_, i) => ({ id: 'GHSA-' + i })),
       })) });
     });
-    const { output } = await create(async () => found).audit(parse({
+    const { output, responseBytes } = await create(async () => found).audit(parse({
+      extended_report: true,
       packages: Array.from({ length: 10 }, (_, i) => ({ ...pkg, name: 'package-' + i })),
     }));
+    assert.ok(responseBytes <= 16_384);
     assert.equal(details, 3);
     assert.equal(output.summary.approved, 0);
     assert.equal(output.summary.review_required, 10);
     assert.equal(output.summary.total_vulns_found, 240);
     assert.equal(output.packages[0]!.security.unknown_severity_count, 24);
     assert.equal(output.packages[0]!.security.top_vuln_ids.length, 5);
+    for (const report of output.packages) {
+      assert.equal(report.next_action, 'REVIEW_ADVISORIES');
+      assert.equal(report.security.unknown_severity_count, 24);
+      assert.equal(report.security.top_vuln_ids.length, 5);
+    }
   });
 
   it('rejects forged or missing registry identity and only recognizes a registry-shaped 404', async t => {
@@ -358,6 +503,27 @@ describe('OSS upstream contracts, using isolated public metadata fixtures', () =
 });
 
 describe('OSS charge-on-success contract', () => {
+  it('identifies the failed evidence source without echoing package names or provider errors', async t => {
+    const sample = { ...pkg, name: 'synthetic-private-name' };
+    const input = parse({ packages: [sample] });
+    const checkFailure = (service: OssPackageHealthAuditService, source: string, payload = input) =>
+      assert.rejects(service.audit(payload), (error: Error) => {
+        assert.ok(error.message.startsWith(source + ' '), error.message);
+        assert.doesNotMatch(error.message, /synthetic-private-name|provider detail/);
+        return true;
+      });
+    const fail = async (): Promise<never> => { throw new Error('provider detail'); };
+    await checkFailure(create(fail, clean), 'npm registry');
+    await checkFailure(create(fail, clean), 'PyPI registry', parse({ packages: [{ ...sample, ecosystem: 'pypi' }] }));
+    await checkFailure(create(async () => found, fail), 'OSV');
+    t.mock.method(globalThis, 'fetch', async (url: string) => {
+      if (url.startsWith('https://registry.npmjs.org/')) return Response.json({ name: sample.name, version: sample.version });
+      if (url.startsWith('https://api.deps.dev/')) return fail();
+      return assert.fail('Unexpected evidence lookup');
+    });
+    await checkFailure(create(undefined, clean), 'deps.dev');
+  });
+
   it('leaves all four credits untouched across incomplete batches and validation failures, then charges once', async t => {
     const config = loadConfig();
     let mode = 'partial';
@@ -389,7 +555,12 @@ describe('OSS charge-on-success contract', () => {
     for (mode of ['partial', 'osv', 'registry', 'throw']) {
       const res = await submit(input);
       assert.equal(res.status, 503, mode);
-      assert.doesNotMatch(await res.text(), /Private provider/);
+      const body = await res.text();
+      assert.doesNotMatch(body, /Private provider/);
+      const detail = JSON.parse(body);
+      assert.equal(detail.error, 'UPSTREAM_UNAVAILABLE');
+      assert.equal(detail.charged, false);
+      assert.match(detail.message, mode === 'registry' ? /^npm registry / : /^OSV /);
       assert.equal(balance(), 4);
     }
     mode = 'ok';

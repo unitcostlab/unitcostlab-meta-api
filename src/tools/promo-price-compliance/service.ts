@@ -51,6 +51,7 @@ export class PromoPriceComplianceService {
       },
       verdict: evaluated.verdict,
       release_gate: evaluated.release_gate,
+      ...(evaluated.landing_audit ? { landing_audit: evaluated.landing_audit } : {}),
       risk_level: evaluated.risk_level,
       regime_summary: evaluated.regime_summary,
       channel_audit: evaluated.channel_audit,

@@ -485,11 +485,13 @@ describe('Tier-1 Compliance Meta-API Matrix (#6 US Job Posting, #7 Promo Price, 
     });
 
     it('x402 middleware prices #6/#7/#8 at $0.12 (120000 Base USDC) with Bazaar discovery and returns 400 BEFORE 402 on bad input', async (t) => {
+      let settlements = 0;
       const mockFacilitator: FacilitatorClient = {
         async verify() {
           return { isValid: true, payer: '0x1111111111111111111111111111111111111111' };
         },
         async settle() {
+          settlements++;
           return {
             success: true,
             transaction: '0xdeadbeef',
@@ -551,7 +553,7 @@ describe('Tier-1 Compliance Meta-API Matrix (#6 US Job Posting, #7 Promo Price, 
           assert.equal(res.status, 402, `Expected 402 for ${path}`);
           const decoded = JSON.parse(
             Buffer.from(res.headers.get('payment-required')!, 'base64').toString('utf8'),
-          ) as { accepts?: Array<{ amount?: string; network?: string }>; extensions?: Record<string, unknown> };
+          ) as { accepts?: Array<{ amount?: string; network?: string }>; resource: unknown; extensions?: Record<string, unknown> };
           assert.equal(decoded.accepts?.[0]?.network, 'eip155:8453');
           assert.equal(decoded.accepts?.[0]?.amount, '120000');
           assert.ok(decoded.extensions && 'bazaar' in decoded.extensions);
@@ -567,7 +569,22 @@ describe('Tier-1 Compliance Meta-API Matrix (#6 US Job Posting, #7 Promo Price, 
             req.end(JSON.stringify(body));
           });
           assert.equal(status, 402, 'The full Bazaar challenge must reach a standard HTTP client');
+          const proof = { x402Version: 2, accepted: decoded.accepts![0], resource: decoded.resource, payload: {} };
+          const paid = await app.request(path, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Payment-Signature': Buffer.from(JSON.stringify(proof)).toString('base64'),
+            },
+            body: JSON.stringify(body),
+          });
+          assert.equal(paid.status, 200);
+          assert.ok(paid.headers.has('payment-response'));
+          assert.equal(paid.headers.get('x-release-decision'), 'BLOCK');
+          assert.equal((await paid.json() as { release_gate: { decision: string } }).release_gate.decision, 'BLOCK');
         }
+        assert.equal(settlements, 3);
+        assert.equal(xRuntime.metrics.chargedByChannel.x402, 3);
       } finally {
         xRuntime.close();
       }

@@ -69,23 +69,52 @@ describe('CN-US channel, payment and example consistency', () => {
     }
   });
 
-  it('executes the exported plush, playing card and lithium scenarios with identical catalog inputs', async () => {
+  it('executes the exported plush, playing card, lithium and B058 entry-date scenarios with identical catalog inputs', async () => {
     const spec = getStudioToolCatalog(rt.config).find(t => t.routePath === tool.routePath)!;
     const exports = JSON.parse(readFileSync(join(PROJECT_ROOT, 'ops/apify-matrix/public-tasks.json'), 'utf8'));
     const tasks = exports.tasks.filter((t: { input: { tool: string } }) => t.input.tool === tool.mcpName);
     assert.equal(tasks.length, spec.scenarios.length);
-    const totals = new Map([['9503000090', 2068.33], ['9504400000', 2284.58], ['8507600090', 6137.76]]);
+    // Both card shipments use HTS 9504.40.0000, with different freight and entry assumptions.
+    const totals = new Map<string, [string, number]>([
+      ['cn-us-tariff-plush-toy-hts-9503', ['9503000090', 2068.33]],
+      ['cn-us-playing-cards-freight-margin', ['9504400000', 2284.58]],
+      ['cn-us-lithium-electronics-tariff-adcvd', ['8507600090', 6137.76]],
+      ['cn-us-landed-cost-b058', ['9504400000', 1696.08]],
+    ]);
     for (const scenario of spec.scenarios) {
       const task = tasks.find((t: { task_slug: string }) => t.task_slug === 'ucl-' + scenario.taskSlug);
-      assert.deepEqual(task.input.payload, { ...spec.inputExample, ...scenario.inputOverride });
+      assert.ok(task, scenario.taskSlug);
+      assert.deepEqual(task.input.payload, scenario.payload ?? { ...spec.inputExample, ...scenario.inputOverride });
       assert.equal(task.input.payload.include_cpsc_recalls, false);
       const res = await send(app, tool.routePath, task.input.payload);
       assert.equal(res.status, 200, scenario.taskSlug);
       const out = await res.json() as CnUsLandedCostOutput;
       const code = out.classification.hts_code.replaceAll('.', '');
       assert.equal(code, task.input.payload.hts_code.replaceAll('.', ''));
-      assert.equal(out.landed_cost_summary.total_landed_cost_usd, totals.get(code), scenario.taskSlug);
-      totals.delete(code);
+      const expected = totals.get(scenario.taskSlug);
+      assert.ok(expected, scenario.taskSlug);
+      assert.equal(code, expected[0], scenario.taskSlug);
+      assert.equal(out.landed_cost_summary.total_landed_cost_usd, expected[1], scenario.taskSlug);
+      if (scenario.taskSlug === 'cn-us-landed-cost-b058') {
+        assert.equal(task.scenario_id, 'B058');
+        assert.equal(out.logistics.shipping_mode, 'ocean_lcl');
+        assert.equal(out.logistics.freight_source, 'user_provided');
+        assert.equal(out.logistics.freight_usd, 310);
+        assert.equal(out.landed_cost_summary.customs_value_fob_usd, 1200);
+        assert.equal(out.landed_cost_summary.total_duty_usd, 150);
+        assert.equal(out.customs_clearance.mpf_usd, 34.58);
+        assert.equal(out.customs_clearance.hmf_usd, 1.5);
+        assert.equal(out.duty_stack.effective_total_duty_pct, 12.5);
+        assert.ok(out.meta.warnings.includes('SNAPSHOT_NOT_ENTRY_DATE'));
+        const transit = out.transit_tariff_risk;
+        assert.ok(transit?.evaluated);
+        assert.equal(transit.etd_date, '2026-06-19');
+        assert.equal(transit.entry_date_used, '2026-07-09');
+        assert.equal(transit.estimated_transit_days, null);
+        assert.deepEqual(transit.window_alerts.map(a => [a.code, a.event_date, a.severity]),
+          [['CPSC_EFILING_MANDATORY_CUTOVER', '2026-07-08', 'HIGH']]);
+      }
+      totals.delete(scenario.taskSlug);
     }
     assert.equal(totals.size, 0);
   });

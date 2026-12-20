@@ -11,7 +11,7 @@ const organization = z.string().trim().min(2).max(200)
 const documentId = z.string().trim().toUpperCase().regex(/^[0-9A-Z]{18}$/, 'Supply an 18-character mainland USCC');
 const validCode = (s: string) => /^..\d{6}/.test(s) && computeUsccCheckChar(s.slice(0, 17)) === s[17];
 
-export const ChinaSupplierAuditInputBaseSchema = z.object({
+export const ChinaSupplierAuditInputBaseSchema = z.strictObject({
   supplier_name: organization,
   supplier_name_en: organization.optional(),
   beneficiary_name: organization.optional().describe('Corporate payee on bank instructions. Never send account numbers.'),
@@ -23,7 +23,9 @@ export const ChinaSupplierAuditInputBaseSchema = z.object({
   verify_registration: z.boolean().default(false).describe('Send only the seller USCC to GLEIF. Compare current LEI legal names. Limited coverage, not GSXT.'),
   owners: z.array(z.object({
     name: organization, uscc: documentId.refine(validCode, 'Invalid owner USCC').optional(),
-    share_pct: z.number().positive().max(100).multipleOf(0.01),
+    share_pct: z.number().finite().positive().max(100)
+      .refine(v => Math.round(v * 100) / 100 === v, 'Use at most two decimal places for share_pct')
+      .describe('Percentage of direct ownership with at most two decimal places.'),
   }).strict()).min(1).max(8).optional().describe('Direct corporate owners of the supplier, one row per owner. No individuals or indirect shares. Local screening only.'),
   include_trade_signals: z.boolean().default(false).describe('Opt in to share the supplier name only with Monid/Tendata for company and customs-line counts. Requires a configured gateway.'),
   uscc: documentId.optional(),
@@ -157,16 +159,21 @@ export const SUPPLIER_AUDIT_SEO_METADATA = {
   routePath: '/v1/china-supplier-audit',
   creditsPerCall: 24,
   priceUsd: 0.24,
-  title: 'China Supplier Due Diligence, USCC, OFAC, UFLPA & BIS Screening',
+  upstreamCostCapUsd: 0.04,
+  title: 'China & HK Supplier Due Diligence, USCC, UFLPA & OFAC Screener',
   description:
-    'Before paying a China/HK supplier, compare seller, payee, exporter, factory and direct corporate owners. Screen DHS UFLPA and OFAC SDN separately from BIS export controls and non-SDN CMIC. Check USCC, potential 50% ownership exposure and R13 proxy exports. Opt in to a GLEIF legal-name check by seller USCC. Monid/Tendata counts need a configured gateway. Screening only, no clearance.',
+    'Screen China and Hong Kong factories or trading companies before paying a deposit or issuing a PO. Use when validating an 18-digit GB 32100 USCC checksum, checking factory vs. trading-company scope, screening seller/payee/exporter/factory/owners against DHS UFLPA, OFAC SDN, BIS Entity List, and non-SDN CMIC, checking 50% ownership risk, detecting R13 proxy-export gaps, or verifying GLEIF legal names. Returns risk verdict, sanctions breakdown, and verification gaps. For global non-China vendor email/domain RDAP age or changed wire-payee checks, use check_entity_domain_consistency. Screening only; not legal clearance.',
   tags: [
     'china-sourcing',
+    'hong-kong-supplier',
     'supplier-due-diligence',
     'uflpa-sanctions',
     'ofac-screening',
+    'bis-entity-list',
     'uscc-validator',
+    'gleif',
     'factory-audit',
+    'trading-company-check',
     'supply-chain-risk',
   ],
   inputExample: {

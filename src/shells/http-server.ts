@@ -1,7 +1,19 @@
 import {
-  EntityDomainDecisionSchema, MaxFobDecisionSchema, OssPackageDecisionSchema, ShopifyDecisionSchema,
+  AdLandingDriftDecisionSchema,
+  CitationFreshnessDecisionSchema,
+  CrossPlatformTopicEchoDecisionSchema,
+  EntityDomainDecisionSchema,
+  JobBoardVerifyDecisionSchema,
+  LocalHoursHolidayDecisionSchema,
+  MaxFobDecisionSchema,
+  OssPackageDecisionSchema,
+  SaasPricingDiffDecisionSchema,
+  SerpIntentOverlapDecisionSchema,
+  ShopifyDecisionSchema,
+  UnitPriceNormalizeDecisionSchema,
 } from '../core/decision-schemas.js';
 import crypto from 'node:crypto';
+import { readRequestBody } from '@modelcontextprotocol/sdk/server/requestBody.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import type { FacilitatorClient } from '@x402/core/server';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
@@ -10,11 +22,17 @@ import { getStudioToolCatalog } from '../core/catalog.js';
 import { BudgetGuardError } from '../core/cost-guard.js';
 import { APIFY_PPE_EVENT_NAME, CREDIT_UNIT_USD } from '../core/credits.js';
 import { logEvent } from '../core/logger.js';
-import { ReleaseDecisionSchema } from '../core/release-gate.js';
 import type { AppRuntime } from '../core/runtime.js';
+import { registerMonitorRoutes } from '../monitors/routes.js';
 import { registerPortalRoutes } from '../portal/routes.js';
+import { products } from '../products/registry.js';
+import {
+  AD_LANDING_DRIFT_SEO_METADATA,
+  AdLandingDriftInputSchema,
+} from '../tools/ad-landing-drift/schema.js';
 import {
   APP_SDK_PRIVACY_DIFF_SEO_METADATA,
+  SdkPrivacyDecisionSchema,
   AppSdkPrivacyDiffInputSchema,
 } from '../tools/app-sdk-privacy-diff/schema.js';
 import {
@@ -26,14 +44,30 @@ import {
   SUPPLIER_AUDIT_SEO_METADATA,
 } from '../tools/china-supplier-audit/schema.js';
 import {
+  CITATION_FRESHNESS_SEO_METADATA,
+  CitationFreshnessInputSchema,
+} from '../tools/citation-freshness-check/schema.js';
+import {
   CnUsLandedCostInputSchema,
   TOOL_SEO_METADATA,
 } from '../tools/cn-us-landed-cost/schema.js';
 import { DomainNotFoundError } from '../tools/cn-us-landed-cost/service.js';
 import {
+  CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA,
+  CrossPlatformTopicEchoInputSchema,
+} from '../tools/cross-platform-topic-echo/schema.js';
+import {
   ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA,
   EntityDomainConsistencyInputSchema,
 } from '../tools/entity-domain-consistency/schema.js';
+import {
+  JOB_BOARD_VERIFY_SEO_METADATA,
+  JobBoardVerifyInputSchema,
+} from '../tools/job-board-verify/schema.js';
+import {
+  LOCAL_HOURS_HOLIDAY_SEO_METADATA,
+  LocalHoursHolidayInputSchema,
+} from '../tools/local-hours-holiday-check/schema.js';
 import {
   MAX_FOB_REVERSE_SEO_METADATA,
   MaxFobReverseCalcInputSchema,
@@ -48,22 +82,38 @@ import {
 } from '../tools/packaging-fee-cliff/schema.js';
 import {
   PROMO_PRICE_SEO_METADATA,
+  PromoPriceDecisionSchema,
   PromoPriceComplianceInputSchema,
 } from '../tools/promo-price-compliance/schema.js';
+import {
+  SAAS_PRICING_DIFF_SEO_METADATA,
+  SaasPricingDiffInputSchema,
+} from '../tools/saas-pricing-diff/schema.js';
+import {
+  SERP_INTENT_OVERLAP_SEO_METADATA,
+  SerpIntentOverlapInputSchema,
+} from '../tools/serp-intent-overlap/schema.js';
 import {
   SHOPIFY_CATALOG_DIFF_SEO_METADATA,
   ShopifyCatalogDiffInputSchema,
 } from '../tools/shopify-catalog-diff/schema.js';
+import {
+  UNIT_PRICE_NORMALIZE_SEO_METADATA,
+  UnitPriceNormalizeInputSchema,
+} from '../tools/unit-price-normalize/schema.js';
 import {
   COMPLIANCE_GUARD_SEO_METADATA,
   UsComplianceGuardInputSchema,
 } from '../tools/us-compliance-guard/schema.js';
 import {
   US_JOB_POSTING_SEO_METADATA,
+  JobPostingDecisionSchema,
   UsJobPostingComplianceInputSchema,
 } from '../tools/us-job-posting-compliance/schema.js';
-import type { ApifyChargePayload } from './apify-entry.js';
-import { createStudioMcpServer, InsufficientCreditsError } from './mcp-server.js';
+import type { ApifyPpeCharger } from './apify-entry.js';
+import {
+  createStudioMcpServer, InsufficientCreditsError, parseEnabledToolsEnv, prepareToolOutput, type ToolPayment,
+} from './mcp-server.js';
 import { buildMonidConnectorManifest, buildOpenApiSpec } from './monid-connector.js';
 import { getStripeClaimSealSecret, handleStripeWebhook, STRIPE_CREDIT_PACKS } from './stripe-webhook.js';
 import { createX402Middleware } from './x402-middleware.js';
@@ -71,7 +121,7 @@ import { createX402Middleware } from './x402-middleware.js';
 export interface CreateHttpServerOptions {
   x402FacilitatorClient?: FacilitatorClient;
   x402SyncOnStart?: boolean;
-  apifyChargeFn?: (params: ApifyChargePayload) => Promise<void>;
+  apifyChargeFn?: ApifyPpeCharger;
 }
 
 interface RequestEnv {
@@ -86,21 +136,43 @@ interface RequestEnv {
 
 const MAX_JSON_BODY_BYTES = 32 * 1024;
 const MAX_MCP_BODY_BYTES = 64 * 1024;
-const releaseTools = [US_JOB_POSTING_SEO_METADATA, PROMO_PRICE_SEO_METADATA, APP_SDK_PRIVACY_DIFF_SEO_METADATA];
-const releaseRoutes = new Map<string, string>(releaseTools.map(t => [t.routePath, t.mcpName]));
+const MCP_ENVELOPE_BYTES = 4096;
+const mcpPayloadLimits = new Map(products.map(({ catalog }) => [catalog.mcpName, catalog.maxPayloadBytes]));
+const MAX_MCP_CALL_BYTES = Math.max(MAX_MCP_BODY_BYTES, ...mcpPayloadLimits.values()) + MCP_ENVELOPE_BYTES;
 
-// The same paid operation may be retried across REST and MCP. Keep the
-// operation namespace independent from the compliance-only release schema.
-const retryTools = [
-  ...releaseTools, MAX_FOB_REVERSE_SEO_METADATA, ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA,
-  OSS_PACKAGE_HEALTH_SEO_METADATA, SHOPIFY_CATALOG_DIFF_SEO_METADATA,
-];
-function prepaidRetryKey(tool: string, raw?: string): string | undefined {
+// The SDK releases its reader on overflow. Finish the same Web stream before
+// replying 413: otherwise the Node adapter can close a reused socket while it
+// is still trying to drain the previous request. Never buffer the excess.
+async function readGatewayBody(c: Context, limit: number) {
+  const body = await readRequestBody(c.req.raw, limit);
+  if (!body.tooLarge || !c.req.raw.body) return body;
+
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 2_000);
+  timer.unref();
+  let remaining = 4 * 1024 * 1024;
+  try {
+    await c.req.raw.body.pipeTo(new WritableStream<Uint8Array>({
+      write(chunk) {
+        remaining -= chunk.byteLength;
+        if (remaining < 0) stop.abort();
+      },
+    }), { signal: stop.signal, preventCancel: true });
+  } catch (error) {
+    if (!stop.signal.aborted || error !== stop.signal.reason) throw error;
+    // A slow or still larger upload must not keep this connection reusable.
+    c.header('Connection', 'close');
+  } finally {
+    clearTimeout(timer);
+  }
+  return body;
+}
+
+// Share the MCP operation name across transports. Preserve pre-existing #1 debits.
+function prepaidRetryKey(mcpName: string, raw?: string): string | undefined {
   const key = raw?.trim();
   if (!key) return undefined;
-  if (tool === TOOL_SEO_METADATA.routePath || tool === TOOL_SEO_METADATA.mcpName) return key;
-  const name = retryTools.find(t => t.routePath === tool || t.mcpName === tool)?.mcpName;
-  return name ? `${name}:${key}` : undefined;
+  return mcpName === TOOL_SEO_METADATA.mcpName ? key : `${mcpName}:${key}`;
 }
 const MCP_PUBLIC_DISCOVERY_METHODS = new Set([
   'initialize',
@@ -109,14 +181,7 @@ const MCP_PUBLIC_DISCOVERY_METHODS = new Set([
   'tools/list',
 ]);
 
-function isPublicMcpDiscoveryPayload(rawBody: string): boolean {
-  if (!rawBody || Buffer.byteLength(rawBody, 'utf8') > MAX_MCP_BODY_BYTES) return false;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(rawBody);
-  } catch {
-    return false;
-  }
+function isPublicMcpDiscoveryPayload(parsed: unknown): boolean {
   const items = Array.isArray(parsed) ? parsed : [parsed];
   if (items.length === 0) return false;
   return items.every(
@@ -156,10 +221,22 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
   const app = new Hono<RequestEnv>();
   const { config } = runtime;
 
-  const openApiDoc = buildOpenApiSpec(config);
-  const monidManifest = buildMonidConnectorManifest(config);
+  // Keep only fixed-size identifiers for active calls. SQLite remains the
+  // authority for completed debits, including those from other processes.
+  const executing = new Set<string>();
+  function beginPrepaid(keyHash: string, retryKey: string | undefined, canPay: boolean) {
+    if (!retryKey) return;
+    const id = crypto.createHash('sha256').update(keyHash).update(retryKey).digest('hex');
+    if (executing.has(id)) return 'pending';
+    if (runtime.creditLedger.hasDebit(keyHash, retryKey)) return 'paid';
+    if (!canPay) return;
+    executing.add(id);
+    return () => { executing.delete(id); };
+  }
 
-  const x402Middleware: MiddlewareHandler | null = config.x402.enabled
+  const isApify = Boolean(options.apifyChargeFn || process.env.APIFY_IS_AT_HOME === '1' ||
+    process.env.ACTOR_WEB_SERVER_PORT || process.env.ACTOR_STANDBY_PORT || process.env.APIFY_CONTAINER_PORT);
+  const x402Middleware: MiddlewareHandler | null = !isApify && config.x402.enabled
     ? createX402Middleware(config, {
         facilitatorClient: options.x402FacilitatorClient,
         syncFacilitatorOnStart: options.x402SyncOnStart,
@@ -191,7 +268,7 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     const decision = runtime.rateLimiter.check(key);
     c.header('X-RateLimit-Remaining', String(decision.remaining));
     if (!decision.allowed) {
-      const retrySec = Math.max(1, Math.ceil(decision.retryAfterMs / 1000));
+      const retrySec = decision.retryAfterSec;
       c.header('Retry-After', String(retrySec));
       runtime.recordMetric({ status: 429, charged: false });
       return c.json(
@@ -206,12 +283,49 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
   };
 
   // --- Discovery & Ops endpoints (always free) ---
-  const studioCatalog = getStudioToolCatalog(config);
+  const missingPpe = isApify && !options.apifyChargeFn;
+  const enabledTools = parseEnabledToolsEnv(process.env.UNITCOSTLAB_ENABLED_TOOLS);
+  const studioCatalog = getStudioToolCatalog(config).filter(t => !enabledTools || enabledTools.has(t.mcpName));
+  const byRoute = new Map(studioCatalog.map(t => [t.routePath, t]));
+  const openApiDoc = buildOpenApiSpec(config);
+  const monidManifest = buildMonidConnectorManifest(config);
+  if (enabledTools || isApify) {
+    const paths = openApiDoc.paths as Record<string, { post?: unknown }>;
+    openApiDoc.paths = Object.fromEntries(Object.entries(paths).filter(([path, task]) =>
+      task.post ? byRoute.has(path) : !isApify || path !== '/v1/account/balance'));
+    monidManifest.endpoints = (monidManifest.endpoints as { path: string }[]).filter(e => byRoute.has(e.path));
+    if (isApify) {
+      monidManifest.auth = { type: 'bearer', header: 'Authorization' };
+      const components = openApiDoc.components as { securitySchemes?: Record<string, unknown> };
+      if (components?.securitySchemes) {
+        delete components.securitySchemes.bearerCreditKey;
+        components.securitySchemes.apifyToken = { type: 'http', scheme: 'bearer', description: 'Apify API token' };
+        openApiDoc.security = [{ apifyToken: [] }];
+      }
+    }
+  }
+
+  async function prepareActorPayment(c: Context, toolName: string, count: number, rpcId?: string | number) {
+    const charger = options.apifyChargeFn!;
+    const actorRequestId = c.req.header('x-actor-request-id')?.trim() || undefined;
+    // X-Request-Id is caller-controlled tracing data. Only the platform's ID
+    // identifies a chargeable request. Preserve the type of the JSON-RPC ID.
+    const requestId = actorRequestId
+      ? crypto.createHash('sha256').update(JSON.stringify([actorRequestId, toolName, rpcId])).digest('hex')
+      : crypto.randomUUID();
+    const reserved = await charger.reserve?.(count);
+    return {
+      release: reserved?.release,
+      charge: result => (reserved?.charge ?? charger)({
+        eventName: APIFY_PPE_EVENT_NAME, count, requestId, actorRequestId, result,
+      }),
+    } satisfies ToolPayment;
+  }
 
   const healthPayload = () => ({
     status: 'ok',
     service: 'agent-meta-api-studio',
-    version: '1.4.0',
+    version: '1.6.0',
     public_base_url: config.publicBaseUrl,
     hts_schedule: {
       release_name: runtime.htsStore.meta.releaseName,
@@ -235,11 +349,13 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
       apify_ppe_event: APIFY_PPE_EVENT_NAME,
     },
     channels: {
-      x402_enabled: config.x402.enabled,
+      x402_enabled: Boolean(x402Middleware),
       x402_network: config.x402.network,
-      stripe_webhook_configured: Boolean(config.auth.stripeWebhookSecret),
+      stripe_webhook_configured: !isApify && Boolean(config.auth.stripeWebhookSecret),
+      apify_ppe_enabled: Boolean(options.apifyChargeFn),
       mcp_streamable_http: '/mcp',
       monid_connector: '/monid-connector.json',
+      ...(!isApify && { monitors: '/v1/monitors' }),
     },
     started_at: runtime.metrics.startedAt,
   });
@@ -255,7 +371,7 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
 
     return {
       service: 'UnitCostLab Meta-API Studio',
-      version: '1.4.0',
+      version: '1.6.0',
       brand_scope:
         'Domain-agnostic Meta-API studio for AI agents and automated backends; each endpoint defines its own domain, target audience, and task.',
       website: 'https://unitcostlab.com',
@@ -268,11 +384,18 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
         openapi: `${config.publicBaseUrl}/openapi.json`,
         monid_connector: `${config.publicBaseUrl}/monid-connector.json`,
         mcp_streamable_http: `${config.publicBaseUrl}/mcp`,
-        account_balance: `${config.publicBaseUrl}/v1/account/balance`,
-        checkout_claim: `${config.publicBaseUrl}/checkout/success`,
+        ...(!isApify && {
+          monitors: `${config.publicBaseUrl}/v1/monitors`,
+          account_balance: `${config.publicBaseUrl}/v1/account/balance`,
+          checkout_claim: `${config.publicBaseUrl}/checkout/success`,
+        }),
         health: `${config.publicBaseUrl}/healthz`,
       },
-      billing: {
+      billing: isApify ? {
+        credit_unit_usd: CREDIT_UNIT_USD,
+        apify_ppe_event: APIFY_PPE_EVENT_NAME,
+        enabled: Boolean(options.apifyChargeFn),
+      } : {
         credit_unit_usd: CREDIT_UNIT_USD,
         x402: {
           enabled: config.x402.enabled,
@@ -287,12 +410,15 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
         path: tool.routePath,
         page_url: `${config.publicBaseUrl}/tools/${tool.slug}`,
         mcp_tool: tool.mcpName,
+        title: tool.title,
+        description: tool.description,
+        tags: [...tool.tags],
         domain: tool.domain,
         audience: tool.audience,
         matrix_group: tool.matrixGroup,
         credits_per_call: tool.creditsPerCall,
         price_usd: tool.priceUsd,
-        billing: ['x402_base_usdc', 'stripe_prepaid_credits', 'apify_ppe', 'monid'],
+        billing: isApify ? ['apify_ppe'] : ['x402_base_usdc', 'stripe_prepaid_credits', 'apify_ppe', 'monid'],
       })),
     };
   };
@@ -325,6 +451,11 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
         entity_domain: runtime.entityDomainCache.stats(),
         oss_package: runtime.ossPackageCache.stats(),
         shopify_catalog: { enabled: false, reason: 'live_inventory' },
+        web_snapshots: runtime.webSnapshotCache.stats(),
+        ats_boards: runtime.atsBoardCache.stats(),
+        fx_rates: runtime.fxRateCache.stats(),
+        holiday_calendars: runtime.holidayCalendarCache.stats(),
+        reddit_topics: runtime.redditTopicCache.stats(),
       },
       hts_records: runtime.htsStore.meta.recordCount,
       sanctions_records: runtime.sanctionsStore.totalEntries,
@@ -406,6 +537,16 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
           entity_domain_consistency: `${config.publicBaseUrl}${ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.routePath}`,
           oss_package_health_audit: `${config.publicBaseUrl}${OSS_PACKAGE_HEALTH_SEO_METADATA.routePath}`,
           shopify_catalog_diff: `${config.publicBaseUrl}${SHOPIFY_CATALOG_DIFF_SEO_METADATA.routePath}`,
+          saas_pricing_diff: `${config.publicBaseUrl}${SAAS_PRICING_DIFF_SEO_METADATA.routePath}`,
+          job_board_verify: `${config.publicBaseUrl}${JOB_BOARD_VERIFY_SEO_METADATA.routePath}`,
+          ad_landing_drift: `${config.publicBaseUrl}${AD_LANDING_DRIFT_SEO_METADATA.routePath}`,
+          unit_price_normalize: `${config.publicBaseUrl}${UNIT_PRICE_NORMALIZE_SEO_METADATA.routePath}`,
+          citation_freshness_check: `${config.publicBaseUrl}${CITATION_FRESHNESS_SEO_METADATA.routePath}`,
+          local_hours_holiday_check: `${config.publicBaseUrl}${LOCAL_HOURS_HOLIDAY_SEO_METADATA.routePath}`,
+          serp_intent_overlap: `${config.publicBaseUrl}${SERP_INTENT_OVERLAP_SEO_METADATA.routePath}`,
+          cross_platform_topic_echo: `${config.publicBaseUrl}${CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.routePath}`,
+          ...Object.fromEntries(products.map(({ catalog }) =>
+            [catalog.mcpName, config.publicBaseUrl + catalog.routePath])),
           mcp: `${config.publicBaseUrl}/mcp`,
           balance: `${config.publicBaseUrl}/v1/account/balance`,
         },
@@ -437,39 +578,36 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     schema: z.ZodType<TInput, z.ZodTypeDef, unknown>;
     outputSchema?: z.AnyZodObject;
     execute: (input: TInput) => Promise<TResult> | TResult;
-    setExtraHeaders?: (c: Context<RequestEnv>, result: TResult) => void;
+    setExtraHeaders?: (response: { header(name: string, value: string): void }, result: TResult) => void;
     extractLogMeta?: (result: TResult) => Record<string, unknown>;
   }) {
+    const tool = byRoute.get(params.routePath);
+    if (!tool) return;
     const maxBodyBytes = params.maxBodyBytes ?? MAX_JSON_BODY_BYTES;
-    const checksRelease = releaseRoutes.has(params.routePath);
     app.post(
       params.routePath,
       // Stage 1: Rate limit
       rateLimitGuard,
       // Stage 2: Body size + JSON parse + Zod pre-validation BEFORE any 402/auth gate (400 = ZERO CHARGE)
       async (c, next) => {
-        const contentLength = Number.parseInt(c.req.header('content-length') || '0', 10);
-        if (Number.isFinite(contentLength) && contentLength > maxBodyBytes) {
-          runtime.recordMetric({ status: 413, charged: false });
-          return c.json({ error: 'PAYLOAD_TOO_LARGE', max_bytes: maxBodyBytes }, 413);
-        }
-
         let rawJson: unknown;
         try {
-          const text = await c.req.text();
-          if (Buffer.byteLength(text, 'utf8') > maxBodyBytes) {
-            runtime.recordMetric({ status: 413, charged: false });
+          const body = await readGatewayBody(c, maxBodyBytes);
+          if (body.tooLarge) {
+            runtime.recordMetric({ status: 413, tool: params.toolKey, charged: false });
             return c.json({ error: 'PAYLOAD_TOO_LARGE', max_bytes: maxBodyBytes }, 413);
           }
-          rawJson = JSON.parse(text);
+          rawJson = JSON.parse(body.text);
+          // The payment adapter may read the validated request again.
+          if (x402Middleware) c.req.raw = new Request(c.req.raw, { body: body.text });
         } catch {
-          runtime.recordMetric({ status: 400, charged: false });
+          runtime.recordMetric({ status: 400, tool: params.toolKey, charged: false });
           return c.json({ error: 'INVALID_JSON', message: 'Request body must be valid JSON' }, 400);
         }
 
         const parsed = params.schema.safeParse(rawJson);
         if (!parsed.success) {
-          runtime.recordMetric({ status: 400, charged: false });
+          runtime.recordMetric({ status: 400, tool: params.toolKey, charged: false });
           return c.json(
             {
               error: 'VALIDATION_ERROR',
@@ -489,19 +627,31 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
       async (c, next) => {
         const bearer = extractBearerKey(c);
 
+        if (isApify && bearer?.startsWith('ama_live_')) {
+          runtime.recordMetric({ status: 401, channel: 'apify', tool: params.toolKey, charged: false });
+          return c.json({ error: 'INVALID_API_KEY', charged: false }, 401);
+        }
+        if (missingPpe) {
+          runtime.recordMetric({ status: 503, channel: 'apify', tool: params.toolKey, charged: false });
+          return c.json({ error: 'APIFY_BILLING_UNAVAILABLE', charged: false }, 503);
+        }
         if (bearer && bearer.startsWith('ama_live_')) {
           const bal = runtime.creditLedger.getBalanceByRawKey(bearer);
           if (!bal.exists) {
-            runtime.recordMetric({ status: 401, channel: 'stripe_credit', charged: false });
+            runtime.recordMetric({ status: 401, channel: 'stripe_credit', tool: params.toolKey, charged: false });
             return c.json({ error: 'INVALID_API_KEY' }, 401);
           }
-          const idem = prepaidRetryKey(params.routePath, c.req.header('idempotency-key'));
-          if (idem && runtime.creditLedger.hasDebit(bal.keyHash, idem)) {
-            runtime.recordMetric({ status: 409, channel: 'stripe_credit', charged: false });
-            return c.json({ error: 'DUPLICATE_IDEMPOTENCY_KEY', credits_remaining: bal.creditsRemaining, charged: false }, 409);
+          const idem = prepaidRetryKey(tool.mcpName, c.req.header('idempotency-key'));
+          const release = beginPrepaid(bal.keyHash, idem, bal.creditsRemaining >= params.creditsPerCall);
+          if (typeof release === 'string') {
+            runtime.recordMetric({ status: 409, channel: 'stripe_credit', tool: params.toolKey, charged: false });
+            return c.json({
+              error: 'DUPLICATE_IDEMPOTENCY_KEY', credits_remaining: bal.creditsRemaining,
+              charged: false, in_progress: release === 'pending',
+            }, 409);
           }
           if (bal.creditsRemaining < params.creditsPerCall) {
-            runtime.recordMetric({ status: 402, channel: 'stripe_credit', charged: false });
+            runtime.recordMetric({ status: 402, channel: 'stripe_credit', tool: params.toolKey, charged: false });
             return c.json(
               {
                 error: 'INSUFFICIENT_CREDITS',
@@ -514,7 +664,11 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
           }
           c.set('billingChannel', 'stripe_credit');
           c.set('stripeRawKey', bearer);
-          await next();
+          try {
+            await next();
+          } finally {
+            release?.();
+          }
           return;
         }
 
@@ -530,12 +684,17 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
           // settlement response. Count only the final result.
           const response = await x402Middleware(c, next);
           const final = response ?? c.res;
-          c.get('onSettlement')?.(final.status, final.ok && final.headers.has('payment-response'));
+          const onSettlement = c.get('onSettlement');
+          if (onSettlement) onSettlement(final.status, final.ok && final.headers.has('payment-response'));
+          else if (final.status === 402) {
+            // An unpaid challenge stops before the execution/settlement callback.
+            runtime.recordMetric({ status: 402, channel: 'x402', tool: params.toolKey, charged: false });
+          }
           return response;
         }
 
         if (config.auth.required) {
-          runtime.recordMetric({ status: 401, charged: false });
+          runtime.recordMetric({ status: 401, tool: params.toolKey, charged: false });
           return c.json(
             {
               error: 'AUTH_REQUIRED',
@@ -549,16 +708,23 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
         c.set('billingChannel', monidHint ? 'monid' : 'open_dev');
         await next();
       },
-      // Stage 4 & 5: Execute core tool -> atomic post-200 billing -> compact JSON
+      // Stage 4 & 5: Prepare a deliverable response before committing payment.
       async (c) => {
         const requestId = c.get('requestId');
         const input = c.get('validatedToolInput') as TInput;
         const channel = c.get('billingChannel') ?? 'open_dev';
+        let payment: Awaited<ReturnType<typeof prepareActorPayment>> | undefined;
 
         try {
+          if (channel === 'apify') payment = await prepareActorPayment(c, tool.mcpName, params.creditsPerCall);
           const result = await params.execute(input);
-          params.outputSchema?.parse(result.output);
-          const decision = checksRelease ? ReleaseDecisionSchema.parse(result.output).release_gate.decision : undefined;
+          const { text, decision } = prepareToolOutput(result.output, params.outputSchema);
+          const logMeta = params.extractLogMeta?.(result);
+          const success = c.body(text, 200, { 'Content-Type': 'application/json' });
+          success.headers.set('X-Upstream-Cost-Usd', result.upstreamCostUsd.toFixed(6));
+          if (decision) success.headers.set('X-Release-Decision', decision);
+          success.headers.set('X-Billing-Channel', channel);
+          params.setExtraHeaders?.({ header: (name, value) => success.headers.set(name, value) }, result);
 
           let charged = false;
           if (channel === 'stripe_credit') {
@@ -568,11 +734,11 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
               params.creditsPerCall,
               requestId,
               `api_debit:${params.toolKey}`,
-              prepaidRetryKey(params.routePath, c.req.header('idempotency-key')),
+              prepaidRetryKey(tool.mcpName, c.req.header('idempotency-key')),
             );
             if (!debit.ok) {
               const status = debit.reason === 'DUPLICATE_IDEMPOTENCY_KEY' ? 409 : 402;
-              runtime.recordMetric({ status, channel, charged: false });
+              runtime.recordMetric({ status, channel, tool: params.toolKey, charged: false });
               return c.json(
                 {
                   error: debit.reason ?? 'INSUFFICIENT_CREDITS',
@@ -584,27 +750,21 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
               );
             }
             charged = true;
-            c.header('X-Credits-Remaining', String(debit.creditsRemaining));
-            c.header('X-Credits-Charged', String(params.creditsPerCall));
-          } else if (channel === 'apify' && options.apifyChargeFn) {
-            await options.apifyChargeFn({
-              eventName: APIFY_PPE_EVENT_NAME,
-              count: params.creditsPerCall,
-              requestId,
-              result,
-            });
+            success.headers.set('X-Credits-Remaining', String(debit.creditsRemaining));
+            success.headers.set('X-Credits-Charged', String(params.creditsPerCall));
+          } else if (payment) {
+            await payment.charge(result);
             charged = true;
           }
 
-          c.header('X-Upstream-Cost-Usd', result.upstreamCostUsd.toFixed(6));
-          if (decision) c.header('X-Release-Decision', decision);
-          c.header('X-Billing-Channel', channel);
-          if (params.setExtraHeaders) {
-            params.setExtraHeaders(c, result);
-          }
-
           const recordOutcome = (status: number, paid: boolean) => {
-            runtime.recordMetric({ status, channel, charged: paid, upstreamCostUsd: result.upstreamCostUsd });
+            runtime.recordMetric({
+              status,
+              channel,
+              tool: params.toolKey,
+              charged: paid,
+              upstreamCostUsd: result.upstreamCostUsd,
+            });
             logEvent({
               level: status === 200 ? 'info' : 'warn',
               event: `${params.toolKey}_${status === 200 ? 'success' : 'settlement_failed'}`,
@@ -615,17 +775,18 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
               charged: paid,
               upstream_cost_usd: result.upstreamCostUsd,
               response_bytes: result.responseBytes,
-              ...(params.extractLogMeta ? params.extractLogMeta(result) : {}),
+              ...logMeta,
             });
           };
           // A Monid tracing header alone is not payment confirmation.
           if (channel === 'x402') c.set('onSettlement', recordOutcome);
           else recordOutcome(200, charged);
 
-          return c.json(result.output as Record<string, unknown>, 200);
+          return success;
         } catch (err) {
           if (err instanceof DomainNotFoundError) {
-            runtime.recordMetric({ status: err.httpStatus, channel, charged: false });
+            const charged = err.code === 'APIFY_CHARGE_UNCONFIRMED' ? undefined : false;
+            runtime.recordMetric({ status: err.httpStatus, channel, tool: params.toolKey, charged });
             logEvent({
               level: 'warn',
               event: `${params.toolKey}_domain_error`,
@@ -633,15 +794,15 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
               channel,
               route: params.routePath,
               status: err.httpStatus,
-              charged: false,
+              charged,
               error_code: err.code,
             });
-            return c.json({ error: err.code, message: err.message }, err.httpStatus as 400 | 503);
+            return c.json({ error: err.code, message: err.message, charged: charged ?? null }, err.httpStatus as 400 | 402 | 503);
           }
 
           const errorCode = err instanceof BudgetGuardError ? err.code : 'UPSTREAM_UNAVAILABLE';
           const message = err instanceof Error ? err.message : 'Service temporarily unavailable';
-          runtime.recordMetric({ status: 503, channel, charged: false });
+          runtime.recordMetric({ status: 503, channel, tool: params.toolKey, charged: false });
           logEvent({
             level: 'error',
             event: `${params.toolKey}_server_error`,
@@ -660,6 +821,8 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
             },
             503,
           );
+        } finally {
+          payment?.release?.();
         }
       },
     );
@@ -753,6 +916,7 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     toolKey: 'us_job_posting_compliance',
     creditsPerCall: US_JOB_POSTING_SEO_METADATA.creditsPerCall,
     schema: UsJobPostingComplianceInputSchema,
+    outputSchema: JobPostingDecisionSchema,
     execute: (input) => runtime.jobPostingComplianceService.evaluate(input),
     setExtraHeaders: (c, result) => {
       c.header('X-Rules-Version', result.output.meta.rules_version);
@@ -769,6 +933,7 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     toolKey: 'promo_price_compliance',
     creditsPerCall: PROMO_PRICE_SEO_METADATA.creditsPerCall,
     schema: PromoPriceComplianceInputSchema,
+    outputSchema: PromoPriceDecisionSchema,
     execute: (input) => runtime.promoPriceComplianceService.evaluate(input),
     setExtraHeaders: (c, result) => {
       c.header('X-Rules-Version', result.output.meta.rules_version);
@@ -787,6 +952,7 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     maxBodyBytes: 128 * 1024,
     creditsPerCall: APP_SDK_PRIVACY_DIFF_SEO_METADATA.creditsPerCall,
     schema: AppSdkPrivacyDiffInputSchema,
+    outputSchema: SdkPrivacyDecisionSchema,
     execute: (input) => runtime.appSdkPrivacyDiffService.evaluate(input),
     setExtraHeaders: (c, result) => {
       c.header('X-Rules-Version', result.output.meta.rules_version);
@@ -871,7 +1037,178 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
     }),
   });
 
-  // --- Stateless Streamable HTTP MCP Endpoint (/mcp) exposing all 12 tools ---
+  // --- #13: POST /v1/saas-pricing-diff (5 credits / $0.05) ---
+  registerPaidToolRoute({
+    routePath: SAAS_PRICING_DIFF_SEO_METADATA.routePath,
+    toolKey: 'saas_pricing_diff',
+    creditsPerCall: SAAS_PRICING_DIFF_SEO_METADATA.creditsPerCall,
+    maxBodyBytes: 192 * 1024,
+    schema: SaasPricingDiffInputSchema,
+    outputSchema: SaasPricingDiffDecisionSchema,
+    execute: (input) => runtime.saasPricingDiffService.diff(input),
+    setExtraHeaders: (c, result) => {
+      c.header('X-Rules-Version', result.output.meta.rules_version);
+      c.header('X-Cache', result.output.meta.cache_hit ? 'HIT' : 'MISS');
+    },
+    extractLogMeta: (result) => ({
+      verdict: result.output.verdict,
+      mode: result.output.meta.mode,
+      latency_ms: result.output.meta.latency_ms,
+    }),
+  });
+
+  // --- #14: POST /v1/job-board-verify (6 credits / $0.06) ---
+  registerPaidToolRoute({
+    routePath: JOB_BOARD_VERIFY_SEO_METADATA.routePath,
+    toolKey: 'job_board_verify',
+    creditsPerCall: JOB_BOARD_VERIFY_SEO_METADATA.creditsPerCall,
+    maxBodyBytes: 192 * 1024,
+    schema: JobBoardVerifyInputSchema,
+    outputSchema: JobBoardVerifyDecisionSchema,
+    execute: (input) => runtime.jobBoardVerifyService.verify(input),
+    setExtraHeaders: (c, result) => {
+      c.header('X-Rules-Version', result.output.meta.rules_version);
+      c.header('X-Cache', result.output.meta.cache_hit ? 'HIT' : 'MISS');
+    },
+    extractLogMeta: (result) => ({
+      verdict: result.output.verdict,
+      verification_source: result.output.meta.verification_source,
+      latency_ms: result.output.meta.latency_ms,
+    }),
+  });
+
+  // --- #15: POST /v1/ad-landing-drift (6 credits / $0.06) ---
+  registerPaidToolRoute({
+    routePath: AD_LANDING_DRIFT_SEO_METADATA.routePath,
+    toolKey: 'ad_landing_drift',
+    creditsPerCall: AD_LANDING_DRIFT_SEO_METADATA.creditsPerCall,
+    maxBodyBytes: 192 * 1024,
+    schema: AdLandingDriftInputSchema,
+    outputSchema: AdLandingDriftDecisionSchema,
+    execute: (input) => runtime.adLandingDriftService.check(input),
+    setExtraHeaders: (c, result) => {
+      c.header('X-Rules-Version', result.output.meta.rules_version);
+      c.header('X-Cache', result.output.meta.cache_hit ? 'HIT' : 'MISS');
+    },
+    extractLogMeta: (result) => ({
+      verdict: result.output.verdict,
+      recommended_action: result.output.recommended_action,
+      latency_ms: result.output.meta.latency_ms,
+    }),
+  });
+
+  // --- #16: POST /v1/unit-price-normalize (3 credits / $0.03) ---
+  registerPaidToolRoute({
+    routePath: UNIT_PRICE_NORMALIZE_SEO_METADATA.routePath,
+    toolKey: 'unit_price_normalize',
+    creditsPerCall: UNIT_PRICE_NORMALIZE_SEO_METADATA.creditsPerCall,
+    maxBodyBytes: 64 * 1024,
+    schema: UnitPriceNormalizeInputSchema,
+    outputSchema: UnitPriceNormalizeDecisionSchema,
+    execute: (input) => runtime.unitPriceNormalizeService.normalize(input),
+    setExtraHeaders: (c, result) => {
+      c.header('X-Rules-Version', result.output.meta.rules_version);
+      c.header('X-Cache', result.output.meta.cache_hit ? 'HIT' : 'MISS');
+    },
+    extractLogMeta: (result) => ({
+      verdict: result.output.verdict,
+      fx_source: result.output.meta.fx_source,
+      latency_ms: result.output.meta.latency_ms,
+    }),
+  });
+
+  // --- #17: POST /v1/citation-freshness-check (5 credits / $0.05) ---
+  registerPaidToolRoute({
+    routePath: CITATION_FRESHNESS_SEO_METADATA.routePath,
+    toolKey: 'citation_freshness_check',
+    creditsPerCall: CITATION_FRESHNESS_SEO_METADATA.creditsPerCall,
+    maxBodyBytes: 192 * 1024,
+    schema: CitationFreshnessInputSchema,
+    outputSchema: CitationFreshnessDecisionSchema,
+    execute: (input) => runtime.citationFreshnessService.check(input),
+    setExtraHeaders: (c, result) => {
+      c.header('X-Rules-Version', result.output.meta.rules_version);
+    },
+    extractLogMeta: (result) => ({
+      overall_verdict: result.output.overall_verdict,
+      live_fetches: result.output.meta.live_fetches_executed,
+      latency_ms: result.output.meta.latency_ms,
+    }),
+  });
+
+  // --- #18: POST /v1/local-hours-holiday-check (3 credits / $0.03) ---
+  registerPaidToolRoute({
+    routePath: LOCAL_HOURS_HOLIDAY_SEO_METADATA.routePath,
+    toolKey: 'local_hours_holiday_check',
+    creditsPerCall: LOCAL_HOURS_HOLIDAY_SEO_METADATA.creditsPerCall,
+    maxBodyBytes: 192 * 1024,
+    schema: LocalHoursHolidayInputSchema,
+    outputSchema: LocalHoursHolidayDecisionSchema,
+    execute: (input) => runtime.localHoursHolidayService.check(input),
+    setExtraHeaders: (c, result) => {
+      c.header('X-Rules-Version', result.output.meta.rules_version);
+      c.header('X-Cache', result.output.meta.cache_hit ? 'HIT' : 'MISS');
+    },
+    extractLogMeta: (result) => ({
+      verdict: result.output.verdict,
+      holiday_source: result.output.meta.holiday_source,
+      latency_ms: result.output.meta.latency_ms,
+    }),
+  });
+
+  // --- #19: POST /v1/serp-intent-overlap (4 credits / $0.04) ---
+  registerPaidToolRoute({
+    routePath: SERP_INTENT_OVERLAP_SEO_METADATA.routePath,
+    toolKey: 'serp_intent_overlap',
+    creditsPerCall: SERP_INTENT_OVERLAP_SEO_METADATA.creditsPerCall,
+    maxBodyBytes: 64 * 1024,
+    schema: SerpIntentOverlapInputSchema,
+    outputSchema: SerpIntentOverlapDecisionSchema,
+    execute: (input) => runtime.serpIntentOverlapService.analyze(input),
+    setExtraHeaders: (c, result) => {
+      c.header('X-Rules-Version', result.output.meta.rules_version);
+    },
+    extractLogMeta: (result) => ({
+      verdict: result.output.verdict,
+      clusters: result.output.summary.recommended_page_clusters,
+      latency_ms: result.output.meta.latency_ms,
+    }),
+  });
+
+  // --- #20: POST /v1/cross-platform-topic-echo (4 credits / $0.04) ---
+  registerPaidToolRoute({
+    routePath: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.routePath,
+    toolKey: 'cross_platform_topic_echo',
+    creditsPerCall: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.creditsPerCall,
+    maxBodyBytes: 128 * 1024,
+    schema: CrossPlatformTopicEchoInputSchema,
+    outputSchema: CrossPlatformTopicEchoDecisionSchema,
+    execute: (input) => runtime.crossPlatformTopicEchoService.analyze(input),
+    setExtraHeaders: (c, result) => {
+      c.header('X-Rules-Version', result.output.meta.rules_version);
+      c.header('X-Cache', result.output.meta.cache_hit ? 'HIT' : 'MISS');
+    },
+    extractLogMeta: (result) => ({
+      verdict: result.output.verdict,
+      live_reddit_used: result.output.meta.live_reddit_used,
+      latency_ms: result.output.meta.latency_ms,
+    }),
+  });
+
+  for (const product of products) {
+    const { routePath, mcpName, creditsPerCall, maxPayloadBytes } = product.catalog;
+    registerPaidToolRoute({
+      routePath,
+      toolKey: mcpName,
+      creditsPerCall,
+      maxBodyBytes: maxPayloadBytes,
+      schema: product.inputSchema,
+      outputSchema: product.outputSchema,
+      execute: input => product.execute(runtime, input),
+    });
+  }
+
+  // --- Stateless Streamable HTTP MCP Endpoint (/mcp) ---
   app.all('/mcp', rateLimitGuard, async (c) => {
     const requestId = c.get('requestId');
     const bearer = extractBearerKey(c);
@@ -879,76 +1216,109 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
 
     let channel: 'apify' | 'stripe_credit' | 'open_dev' = options.apifyChargeFn ? 'apify' : 'open_dev';
     let stripeRawKey: string | undefined;
-    let discoveryOnly = false;
-    let mcpRequest: Request = c.req.raw;
+    const discoveryOnly = missingPpe || (config.auth.required && !options.apifyChargeFn && !bearer);
+    let parsedBody: unknown;
+    let exhaustedKeyHash: string | undefined;
 
     if (bearer && bearer.startsWith('ama_live_')) {
+      if (isApify) {
+        runtime.recordMetric({ status: 401, channel: 'apify', charged: false });
+        return c.json({ error: 'INVALID_API_KEY', charged: false }, 401);
+      }
       const bal = runtime.creditLedger.getBalanceByRawKey(bearer);
       if (!bal.exists) {
+        runtime.recordMetric({ status: 401, charged: false });
         return c.json({ error: 'INVALID_API_KEY' }, 401);
       }
-      // A successful check may have used the last credit. Let the per-tool
-      // precheck distinguish a known retry from a new, unfunded operation.
-      if (bal.creditsRemaining < 1 && !(idem && releaseTools.some(t =>
-        runtime.creditLedger.hasDebit(bal.keyHash, prepaidRetryKey(t.mcpName, idem)!)))) {
-        return c.json({ error: 'INSUFFICIENT_CREDITS', credits_remaining: 0 }, 402);
-      }
+      if (bal.creditsRemaining < 1) exhaustedKeyHash = bal.keyHash;
       channel = 'stripe_credit';
       stripeRawKey = bearer;
-    } else if (config.auth.required && !options.apifyChargeFn) {
-      if (bearer) {
-        return c.json({ error: 'INVALID_API_KEY' }, 401);
+    } else if (bearer && config.auth.required && !options.apifyChargeFn) {
+      runtime.recordMetric({ status: 401, charged: false });
+      return c.json({ error: 'INVALID_API_KEY' }, 401);
+    }
+
+    // Read once with the SDK's streaming bound. Only a known, single tools/call
+    // gets the extra space for its arguments and JSON-RPC envelope.
+    const maxRequestBodySize = discoveryOnly ? MAX_MCP_BODY_BYTES : MAX_MCP_CALL_BYTES;
+    const tooLarge = (limit: number, tool?: string) => {
+      runtime.recordMetric({ status: 413, channel, tool, charged: false });
+      return c.json({ error: 'PAYLOAD_TOO_LARGE', max_bytes: limit }, 413);
+    };
+    if (c.req.method === 'POST') {
+      try {
+        const body = await readGatewayBody(c, maxRequestBodySize);
+        if (body.tooLarge) return tooLarge(maxRequestBodySize);
+        parsedBody = JSON.parse(body.text);
+        const bytes = Buffer.byteLength(body.text);
+        if (bytes > MAX_MCP_BODY_BYTES) {
+          const rpc = parsedBody as { method?: string; params?: { name?: string; arguments?: unknown } } | null;
+          const name = rpc?.method === 'tools/call' && rpc.params?.name;
+          const limit = name && mcpPayloadLimits.get(name);
+          if (!name || !limit) return tooLarge(MAX_MCP_BODY_BYTES);
+          if (bytes > limit + MCP_ENVELOPE_BYTES || Buffer.byteLength(JSON.stringify(rpc?.params?.arguments ?? {})) > limit) {
+            return tooLarge(limit, name);
+          }
+        }
+      } catch {
+        runtime.recordMetric({ status: 400, channel, charged: false });
+        return c.json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: Invalid JSON' } }, 400);
       }
-      if (c.req.method === 'POST') {
-        const contentLength = Number.parseInt(c.req.header('content-length') || '0', 10);
-        if (Number.isFinite(contentLength) && contentLength > MAX_MCP_BODY_BYTES) {
-          return c.json({ error: 'PAYLOAD_TOO_LARGE', max_bytes: MAX_MCP_BODY_BYTES }, 413);
+    }
+    if (discoveryOnly && !isPublicMcpDiscoveryPayload(parsedBody)) {
+      if (missingPpe) {
+        runtime.recordMetric({ status: 503, channel: 'apify', charged: false });
+        return c.json({ error: 'APIFY_BILLING_UNAVAILABLE', charged: false }, 503);
+      }
+      runtime.recordMetric({ status: 401, charged: false });
+      return c.json({
+        error: 'AUTH_REQUIRED',
+        message: 'Provide Authorization: Bearer ama_live_... to execute MCP tools. initialize and tools/list are publicly discoverable.',
+      }, 401);
+    }
+    if (Array.isArray(parsedBody)) {
+      // The SDK correlates replies by ID. Duplicates would drop a paid reply.
+      const ids = new Set<string | number>();
+      for (const rpc of parsedBody) {
+        if (typeof rpc?.id !== 'string' && typeof rpc?.id !== 'number') continue;
+        if (ids.has(rpc.id)) {
+          runtime.recordMetric({ status: 400, channel, charged: false });
+          return c.json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Duplicate request ID in batch' } }, 400);
         }
-        const rawBody = await c.req.text();
-        if (isPublicMcpDiscoveryPayload(rawBody)) {
-          discoveryOnly = true;
-          mcpRequest = new Request(c.req.raw.url, {
-            method: c.req.raw.method,
-            headers: c.req.raw.headers,
-            body: rawBody,
-          });
-        } else {
-          return c.json(
-            {
-              error: 'AUTH_REQUIRED',
-              message:
-                'Provide Authorization: Bearer ama_live_... to execute MCP tools. initialize and tools/list are publicly discoverable.',
-            },
-            401,
-          );
-        }
-      } else {
-        return c.json(
-          {
-            error: 'AUTH_REQUIRED',
-            message:
-              'Provide Authorization: Bearer ama_live_... to access /mcp. POST initialize and tools/list are publicly discoverable.',
-          },
-          401,
-        );
+        ids.add(rpc.id);
+      }
+    }
+    if (exhaustedKeyHash) {
+      // Check only the requested operation. A retry may have consumed the final credit.
+      const rpc = parsedBody as { method?: string; params?: { name?: string } } | null;
+      const tool = rpc?.method === 'tools/call' && studioCatalog.find(t => t.mcpName === rpc.params?.name);
+      const retry = tool && prepaidRetryKey(tool.mcpName, idem);
+      if (!retry || !runtime.creditLedger.hasDebit(exhaustedKeyHash, retry)) {
+        runtime.recordMetric({ status: 402, channel, charged: false });
+        return c.json({ error: 'INSUFFICIENT_CREDITS', credits_remaining: 0 }, 402);
       }
     }
 
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,
-      maxRequestBodySize: MAX_MCP_BODY_BYTES,
+      maxRequestBodySize,
     });
 
     const mcpServer = createStudioMcpServer(runtime, {
       channel,
       discoveryOnly,
+      enabledTools,
       onPreCheckCredits:
         channel === 'stripe_credit' && stripeRawKey
           ? (creditsPerCall, toolName) => {
               const bal = runtime.creditLedger.getBalanceByRawKey(stripeRawKey!);
               const retryKey = prepaidRetryKey(toolName, idem);
-              if (retryKey && bal.exists && runtime.creditLedger.hasDebit(bal.keyHash, retryKey)) {
+              const release = beginPrepaid(bal.keyHash, retryKey, bal.exists && bal.creditsRemaining >= creditsPerCall);
+              if (release === 'pending') {
+                throw new DomainNotFoundError('DUPLICATE_IDEMPOTENCY_KEY', 'An operation with this key is still in progress. No additional debit.', 409);
+              }
+              if (release === 'paid') {
                 throw new DomainNotFoundError('DUPLICATE_IDEMPOTENCY_KEY', 'Already charged for this idempotency key. No additional debit.', 409);
               }
               if (!bal.exists || bal.creditsRemaining < creditsPerCall) {
@@ -956,8 +1326,11 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
                   `Requires ${creditsPerCall} credit(s); remaining balance is ${bal.creditsRemaining}.`,
                 );
               }
+              return { release };
             }
-          : undefined,
+          : channel === 'apify'
+            ? (count, tool, rpcId) => prepareActorPayment(c, tool, count, rpcId)
+            : undefined,
       onPostSuccessCharge:
         channel === 'stripe_credit' && stripeRawKey
           ? ({ toolName, creditsPerCall }) => {
@@ -977,25 +1350,17 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
                 );
               }
             }
-          : channel === 'apify' && options.apifyChargeFn
-            ? async ({ creditsPerCall, result }) => {
-                await options.apifyChargeFn!({
-                  eventName: APIFY_PPE_EVENT_NAME,
-                  count: creditsPerCall,
-                  requestId,
-                  result,
-                });
-              }
-            : undefined,
+          : undefined,
     });
 
     try {
       await mcpServer.connect(transport);
-      return await transport.handleRequest(mcpRequest);
+      return await transport.handleRequest(c.req.raw, { parsedBody });
     } finally {
       await mcpServer.close().catch(() => undefined);
     }
   });
 
+  if (!isApify) registerMonitorRoutes(app, runtime, rateLimitGuard);
   return app;
 }

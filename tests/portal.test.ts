@@ -36,7 +36,7 @@ function assertGeoSummaryWords(html: string, label: string): void {
   assert.ok(words >= 120 && words <= 160, `${label} geo-summary word count ${words} outside 120..160`);
 }
 
-const ALL_TWELVE_ENDPOINTS = [
+const ALL_SYNC_ENDPOINTS = [
   '/v1/cn-us-landed-cost',
   '/v1/packaging-fee-cliff',
   '/v1/us-compliance-guard',
@@ -49,9 +49,35 @@ const ALL_TWELVE_ENDPOINTS = [
   '/v1/entity-domain-consistency',
   '/v1/oss-package-health-audit',
   '/v1/shopify-catalog-diff',
+  '/v1/saas-pricing-diff',
+  '/v1/job-board-verify',
+  '/v1/ad-landing-drift',
+  '/v1/unit-price-normalize',
+  '/v1/citation-freshness-check',
+  '/v1/local-hours-holiday-check',
+  '/v1/serp-intent-overlap',
+  '/v1/cross-platform-topic-echo',
+  '/v1/wholesale-1688-moq-margin-room',
+  '/v1/return-vs-rewrite-triage',
+  '/v1/academic-citation-integrity',
+  '/v1/local-review-inflection',
+  '/v1/eu-global-entity-kyb-graph',
+  '/v1/app-market-review-triage',
+  '/v1/tutorial-faq-gap-falsifier',
+  '/v1/brand-channel-price-gap',
+  '/v1/oss-major-upgrade-risk',
+  '/v1/place-dedupe-increment',
+  '/v1/customs-bol-budget-probe',
+  '/v1/ai-site-readiness-audit',
+  '/v1/collectible-bid-grading-suite',
+  '/v1/overseas-pain-to-sourcing-brief',
+  '/v1/vehicle-recall-complaint-roi',
+  '/v1/food-allergen-recall-qa',
+  '/v1/music-catalog-split-audit',
+  '/v1/outdoor-event-weather-guard',
 ] as const;
 
-const ALL_FOURTEEN_PRESET_BUTTONS = [
+const ALL_TWENTY_TWO_PRESET_BUTTONS = [
   'preset-plush-toy',
   'preset-carton-r01',
   'preset-lithium-bank',
@@ -66,9 +92,17 @@ const ALL_FOURTEEN_PRESET_BUTTONS = [
   'preset-entity-domain',
   'preset-oss-health',
   'preset-shopify-diff',
+  'preset-saas-pricing',
+  'preset-job-board',
+  'preset-ad-drift',
+  'preset-unit-price',
+  'preset-citation-check',
+  'preset-local-hours',
+  'preset-serp-overlap',
+  'preset-topic-echo',
 ] as const;
 
-describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Landing Pages, SEO/GEO/WebMCP, Strict CSP)', () => {
+describe('UnitCostLab Meta-API Studio Portal (v1.6.0 38-API SSR, /tools/:slug Landing Pages, SEO/GEO/WebMCP, Strict CSP)', () => {
   let runtime: AppRuntime;
 
   before(() => {
@@ -89,7 +123,7 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
     runtime.close();
   });
 
-  it('Computes all 3 #1 golden presets and all 14 multi-API workbench samples live with zero external calls', async () => {
+  it('Computes all 3 #1 golden presets and all 22 multi-API workbench samples live with zero external calls', async () => {
     const presets = await computePortalPresets(runtime);
     assert.equal(presets.length, 3);
 
@@ -118,10 +152,10 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
     assert.ok(lithium.output.compliance_red_flags.flags.some((f) => f.code === 'DOT_PHMSA_UN38_3'));
 
     const showcase = await computePortalShowcase(runtime);
-    assert.equal(showcase.workbenchPresets.length, 14);
+    assert.equal(showcase.workbenchPresets.length, 22);
     assert.deepEqual(
       showcase.workbenchPresets.map((p) => p.buttonId),
-      [...ALL_FOURTEEN_PRESET_BUTTONS],
+      [...ALL_TWENTY_TWO_PRESET_BUTTONS],
     );
 
     // Every workbench preset ruler sums strictly to 100%
@@ -142,16 +176,17 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
     assert.equal(showcase.matrix.shopifyDiff.output.summary.price_cuts_count, 1);
   });
 
-  it('GET / supports three-way content negotiation across all 12 live APIs and 14 workbench presets', async () => {
+  it('GET / supports three-way content negotiation across all 38 live APIs and 22 workbench presets', async () => {
     const app = createHttpApp(runtime);
 
     // 1. Machine default (no Accept: text/html) -> preserves JSON service discovery
     const jsonRes = await app.request('/');
     assert.equal(jsonRes.status, 200);
     assert.match(jsonRes.headers.get('content-type') || '', /application\/json/i);
-    const rootJson = (await jsonRes.json()) as { endpoints: Array<{ path: string }> };
-    assert.equal(rootJson.endpoints.length, 12);
-    assert.equal(rootJson.endpoints[0]?.path, '/v1/cn-us-landed-cost');
+    const rootJson = (await jsonRes.json()) as { version: string; endpoints: Array<{ path: string }> };
+    assert.equal(rootJson.version, '1.6.0');
+    assert.equal(rootJson.endpoints.length, 38);
+    assert.deepEqual(rootJson.endpoints.map(t => t.path), ALL_SYNC_ENDPOINTS);
 
     // 2. Explicit ?format=json overrides Accept: text/html
     const forcedJson = await app.request('/?format=json', {
@@ -160,7 +195,7 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
     assert.equal(forcedJson.status, 200);
     assert.match(forcedJson.headers.get('content-type') || '', /application\/json/i);
 
-    // 3. Browser Accept: text/html -> full SSR portal with strict CSP, zero inline style, 14 presets & 12 APIs
+    // 3. Browser Accept: text/html -> full SSR portal with strict CSP, zero inline style, 22 presets & 38 APIs
     const htmlRes = await app.request('/', {
       headers: { Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
     });
@@ -183,20 +218,25 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
     assertGeoSummaryWords(html, 'Home HTML');
     assert.ok(html.includes('data-subject'));
     assert.ok(html.includes('<h1 id="page-h1">UnitCostLab Meta-API Studio</h1>'));
-    assert.ok(html.includes('UCL-SPEC · 12 LIVE APIS · 400/503=$0'));
+    assert.ok(html.includes('UCL-SPEC · 38 LIVE APIS · 400/503=$0'));
 
-    for (const btnId of ALL_FOURTEEN_PRESET_BUTTONS) {
-      assert.ok(html.includes(`id="${btnId}"`), `Expected preset button #${btnId}`);
+    for (const btnId of ['preset-plush-toy', 'preset-promo-price', 'preset-oss-health', 'preset-shopify-diff']) {
+      assert.ok(html.includes(`id="${btnId}"`), `Expected quick preset button #${btnId}`);
+    }
+    assert.ok(html.includes('<select id="preset-select"'), 'Expected grouped preset selector dropdown');
+    for (const btnId of ALL_TWENTY_TWO_PRESET_BUTTONS) {
+      const presetId = btnId.replace(/^preset-/, '');
+      assert.ok(html.includes(`value="${presetId}"`), `Expected preset option value="${presetId}" in #preset-select`);
     }
     assert.ok(html.includes('href="/tools"'));
     assert.ok(html.includes('https://buy.stripe.com/aFa3cvdQTds82YY7wSdnW00'));
     assert.ok(html.includes('$96.00 -\\u003e $74.75') && html.includes('22.14%'));
     assert.ok(html.includes('application/ld+json'));
-    assert.ok(html.includes('Trade &amp; Sourcing (5 APIs)'));
-    assert.ok(html.includes('Cross-Domain Compliance (3 APIs)'));
-    assert.ok(html.includes('DevSecOps &amp; Mobile CI (2 APIs)'));
-    assert.ok(html.includes('E-Commerce &amp; Risk Intel (2 APIs)'));
-    for (const ep of ALL_TWELVE_ENDPOINTS) {
+    assert.ok(html.includes('Trade &amp; Sourcing (10 APIs)'));
+    assert.ok(html.includes('Cross-Domain Compliance (9 APIs)'));
+    assert.ok(html.includes('DevSecOps &amp; Mobile CI (7 APIs)'));
+    assert.ok(html.includes('E-Commerce &amp; Risk Intel (12 APIs)'));
+    for (const ep of ALL_SYNC_ENDPOINTS) {
       assert.ok(html.includes(ep), `Home HTML must include ${ep}`);
     }
 
@@ -205,11 +245,11 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
     const desc = extractTagContent(html, /<meta name="description" content="([^"]+)"/i);
     assert.ok(desc.length >= 120 && desc.length <= 160, `Home description length ${desc.length} outside 120..160`);
     assert.ok(html.includes('property="og:title"'));
-    assert.ok(html.includes('property="og:image" content="https://api.unitcostlab.com/assets/og-card.svg"'));
+    assert.ok(html.includes('property="og:image" content="https://api.unitcostlab.com/assets/og-card.svg?v=1.6.0"'));
     assert.ok(html.includes('name="twitter:card" content="summary_large_image"'));
     assert.ok(html.includes('<link rel="alternate" type="text/markdown" href="https://api.unitcostlab.com/">'));
 
-    // 4. AI Agent Accept: text/markdown -> covers all 12 endpoints
+    // 4. AI Agent Accept: text/markdown -> covers all 38 endpoints
     const mdRes = await app.request('/', {
       headers: { Accept: 'text/markdown' },
     });
@@ -218,15 +258,15 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
     const md = await mdRes.text();
     assertNoLegacyCreditOrBrandDrift(md, 'Home Markdown');
     assert.ok(md.includes('# UnitCostLab Meta-API Studio'));
-    for (const ep of ALL_TWELVE_ENDPOINTS) {
+    for (const ep of ALL_SYNC_ENDPOINTS) {
       assert.ok(md.includes(`POST ${ep}`), `Home Markdown must include POST ${ep}`);
     }
   });
 
-  it('GET /tools and all 12 /tools/:slug landing pages pass strict CSP, WebAPI JSON-LD, SEO bounds, and Markdown negotiation', async () => {
+  it('GET /tools and all 38 /tools/:slug landing pages pass strict CSP, WebAPI JSON-LD, SEO bounds, and Markdown negotiation', async () => {
     const app = createHttpApp(runtime);
     const catalog = getStudioToolCatalog(runtime.config);
-    assert.equal(catalog.length, 12);
+    assert.equal(catalog.length, 38);
 
     // /tools directory
     const dirRes = await app.request('/tools', { headers: { Accept: 'text/html' } });
@@ -235,7 +275,7 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
     assert.ok(!/\sstyle="/i.test(dirHtml), '/tools must contain zero inline style attributes');
     assertNoLegacyCreditOrBrandDrift(dirHtml, '/tools HTML');
     assertLookIgnoreOnlyOnSvg(dirHtml, '/tools HTML');
-    assert.ok(dirHtml.includes('UCL-SPEC · 12-TOOL MATRIX'));
+    assert.ok(dirHtml.includes('UCL-SPEC · 38-TOOL MATRIX'));
     assert.ok(dirHtml.includes('CollectionPage'));
     assert.ok(dirHtml.includes('ItemList'));
     assert.ok(dirHtml.includes('BreadcrumbList'));
@@ -250,7 +290,7 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
     assertNoLegacyCreditOrBrandDrift(dirMd, '/tools Markdown');
     assert.ok(dirMd.includes('# UnitCostLab Meta-API Matrix Directory'));
 
-    // All 12 individual /tools/:slug landing pages
+    // All 38 individual /tools/:slug landing pages
     for (const tool of catalog) {
       const route = `/tools/${tool.slug}`;
       const res = await app.request(route, { headers: { Accept: 'text/html' } });
@@ -301,7 +341,7 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
     assert.equal(notFound.status, 404);
   });
 
-  it('GET /docs and GET /pricing cover all 12 live APIs with strict CSP, valid SEO metadata, and Markdown negotiation', async () => {
+  it('GET /docs and GET /pricing cover all 38 live APIs with strict CSP, valid SEO metadata, and Markdown negotiation', async () => {
     const app = createHttpApp(runtime);
 
     for (const route of ['/docs', '/pricing']) {
@@ -326,7 +366,7 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
         `${route} must declare markdown alternate`,
       );
 
-      for (const ep of ALL_TWELVE_ENDPOINTS) {
+      for (const ep of ALL_SYNC_ENDPOINTS) {
         assert.ok(html.includes(ep), `${route} HTML must cover ${ep}`);
       }
 
@@ -336,7 +376,7 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
       assert.ok(desc.length >= 120 && desc.length <= 160, `${route} desc length ${desc.length} outside 120..160`);
 
       if (route === '/docs') {
-        assert.ok(html.includes('UCL-SPEC · 12-API REF · v1.4'));
+        assert.ok(html.includes('UCL-SPEC · 38-API REF · v1.6.0'));
       }
       if (route === '/pricing') {
         assert.ok(html.includes('UCL-SPEC · $0.01/CR · 400/503=$0'));
@@ -349,13 +389,13 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
       const md = await mdRes.text();
       assertNoLegacyCreditOrBrandDrift(md, `${route} Markdown`);
       assert.ok(md.startsWith('# UnitCostLab Meta-API'));
-      for (const ep of ALL_TWELVE_ENDPOINTS) {
+      for (const ep of ALL_SYNC_ENDPOINTS) {
         assert.ok(md.includes(ep), `${route} Markdown must cover ${ep}`);
       }
     }
   });
 
-  it('GET /checkout/success keeps no-store, X-Robots-Tag noindex, strict CSP without unsafe-inline, and 12-API scope', async () => {
+  it('GET /checkout/success keeps no-store, X-Robots-Tag noindex, strict CSP without unsafe-inline, and 38-API scope', async () => {
     const app = createHttpApp(runtime);
     const res = await app.request('/checkout/success?session_id=cs_test_1234567890');
     assert.equal(res.status, 200);
@@ -375,7 +415,7 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
     assertNoLegacyCreditOrBrandDrift(html, '/checkout/success HTML');
     assertLookIgnoreOnlyOnSvg(html, '/checkout/success HTML');
     assert.ok(html.includes('UCL-SPEC · RECEIPT · NO-STORE'));
-    assert.ok(html.includes('all 12 live cross-industry REST endpoints'));
+    assert.ok(html.includes('all 38 live cross-industry REST endpoints'));
     assert.ok(html.includes('data-claim-url="/v1/checkout/claim"'));
     assert.ok(html.includes('/assets/portal.css'));
     assert.ok(html.includes('/assets/checkout.js'));
@@ -386,7 +426,7 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
     assert.ok(desc.length >= 120 && desc.length <= 160, `Checkout desc length ${desc.length} outside 120..160`);
   });
 
-  it('Serves clean single-group robots.txt, 16-URL sitemap.xml, 12-API llms.txt, 14-tool webmcp.json, and immutable static assets', async () => {
+  it('Serves clean single-group robots.txt, 42-URL sitemap.xml, 38-API llms.txt, 40-tool webmcp.json, and immutable static assets', async () => {
     const app = createHttpApp(runtime);
 
     const robots = await app.request('/robots.txt');
@@ -407,20 +447,23 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
     assert.match(sitemap.headers.get('content-type') || '', /application\/xml/i);
     const sitemapXml = await sitemap.text();
     const locMatches = sitemapXml.match(/<loc>/g) || [];
-    assert.equal(locMatches.length, 16, 'sitemap.xml must declare 4 core pages + 12 /tools/:slug pages');
+    assert.equal(locMatches.length, 42, 'sitemap.xml must declare 4 core pages + 38 /tools/:slug pages');
     assert.ok(sitemapXml.includes('<loc>https://api.unitcostlab.com/</loc>'));
     assert.ok(sitemapXml.includes('<loc>https://api.unitcostlab.com/tools</loc>'));
     assert.ok(sitemapXml.includes('<loc>https://api.unitcostlab.com/tools/max-fob-reverse-calc</loc>'));
     assert.ok(sitemapXml.includes('<loc>https://api.unitcostlab.com/tools/shopify-catalog-diff</loc>'));
+    assert.ok(sitemapXml.includes('<loc>https://api.unitcostlab.com/tools/saas-pricing-diff</loc>'));
+    assert.ok(sitemapXml.includes('<loc>https://api.unitcostlab.com/tools/cross-platform-topic-echo</loc>'));
 
     const llms = await app.request('/llms.txt');
     assert.equal(llms.status, 200);
     const llmsTxt = await llms.text();
     assertNoLegacyCreditOrBrandDrift(llmsTxt, '/llms.txt');
     assert.ok(llmsTxt.includes('# UnitCostLab Meta-API Studio'));
+    assert.ok(llmsTxt.includes('When to Call Which Tool'));
     assert.ok(llmsTxt.includes('domain-agnostic'));
     assert.ok(llmsTxt.includes('https://api.unitcostlab.com/openapi.json'));
-    for (const ep of ALL_TWELVE_ENDPOINTS) {
+    for (const ep of ALL_SYNC_ENDPOINTS) {
       assert.ok(llmsTxt.includes(ep), `/llms.txt must include ${ep}`);
     }
 
@@ -431,7 +474,7 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
       tools: Array<{ name: string; endpoint: string }>;
     };
     assert.equal(webmcpJson.schemaVersion, '1.0');
-    assert.equal(webmcpJson.tools.length, 14, 'WebMCP manifest must declare 12 paid tools + balance + health');
+    assert.equal(webmcpJson.tools.length, 40, 'WebMCP manifest must declare 38 paid tools + balance + health');
     for (const toolName of [
       'calculate_cn_us_landed_cost',
       'check_packaging_fee_cliff',
@@ -445,6 +488,15 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
       'check_entity_domain_consistency',
       'audit_oss_package_health',
       'diff_shopify_catalog',
+      'diff_saas_pricing',
+      'verify_job_board_listing',
+      'check_ad_landing_drift',
+      'normalize_unit_prices',
+      'check_citation_freshness',
+      'check_local_hours_holiday',
+      'analyze_serp_intent_overlap',
+      'analyze_cross_platform_topics',
+      ...ALL_SYNC_ENDPOINTS.slice(20).map(path => path.slice('/v1/'.length).replaceAll('-', '_')),
       'check_account_balance',
       'check_service_health',
     ]) {
@@ -465,7 +517,7 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
       if (asset === '/assets/og-card.svg') {
         assert.match(aRes.headers.get('content-type') || '', /image\/svg\+xml/i);
         const svg = await aRes.text();
-        assert.ok(svg.includes('UCL-SPEC · 12 LIVE APIS · 400/503=$0'));
+        assert.ok(svg.includes('UCL-SPEC · 38 LIVE APIS · 400/503=$0'));
         assert.ok(svg.includes('/v1/max-fob-reverse-calc'));
         assert.ok(svg.includes('/v1/entity-domain-consistency'));
         assert.ok(svg.includes('/v1/oss-package-health-audit'));
@@ -483,5 +535,50 @@ describe('UnitCostLab Meta-API Studio Portal (v1.4 12-API SSR, /tools/:slug Land
     // Verify client JS bundles parse cleanly with zero SyntaxError
     assert.doesNotThrow(() => new Function(PORTAL_JS));
     assert.doesNotThrow(() => new Function(CHECKOUT_JS));
+  });
+
+  it('reuses the workbench retry key until the gateway confirms the previous debit', async () => {
+    const path = '/v1/collectible-bid-grading-suite';
+    const decision = { textContent: '' };
+    const status = { textContent: '' };
+    const noop = () => {};
+    const control = { addEventListener: noop };
+    const wrap = { classList: { toggle: noop, add: noop, remove: noop } };
+    let submit!: (event: { preventDefault: () => void }) => Promise<void>;
+    const nodes: Record<string, unknown> = {
+      'portal-presets-data': { textContent: JSON.stringify({ liveDefaults: { [path]: { credits: 8 } } }) },
+      'live-try-form': {
+        elements: Object.assign([], { namedItem: () => control }),
+        addEventListener(type: string, handler: typeof submit) { if (type === 'submit') submit = handler; },
+      },
+      'live-payload': { ...control, value: '{}' }, 'live-endpoint': { ...control, value: path },
+      'live-api-key': { value: 'test' }, 'live-payload-wrap': wrap, 'live-try-output-wrap': wrap,
+      'live-try-status': status, 'live-decision': decision, 'live-limit': {}, 'live-run': {},
+    };
+    const doc = { getElementById: (id: string) => nodes[id], querySelectorAll: () => [], addEventListener: noop };
+    const keys: string[] = [];
+    const send = async (_url: string, init: RequestInit) => {
+      keys.push(new Headers(init.headers).get('Idempotency-Key')!);
+      if (keys.length === 1) throw new Error('Lost response');
+      if (keys.length === 3) return new Response('', { status: 409 });
+      return Response.json({
+        error: 'DUPLICATE_IDEMPOTENCY_KEY', charged: false, in_progress: keys.length === 2,
+      }, { status: 409 });
+    };
+    new Function('window', 'document', 'location', 'fetch', PORTAL_JS)(control, doc, { hash: '' }, send);
+    const run = () => submit({ preventDefault: noop });
+    await run();
+    await run();
+    assert.match(decision.textContent, /still in progress/i);
+    assert.doesNotMatch(decision.textContent, /was charged/);
+    assert.match(status.textContent, /no new debit/);
+    await run();
+    assert.doesNotMatch(status.textContent, /Already processed/);
+    await run();
+    assert.match(decision.textContent, /was charged/);
+    assert.ok(keys[0]);
+    assert.deepEqual(keys, Array(4).fill(keys[0]));
+    await run();
+    assert.notEqual(keys[4], keys[0]);
   });
 });

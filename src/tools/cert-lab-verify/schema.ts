@@ -20,7 +20,13 @@ export type FccAuthType = (typeof FCC_AUTH_TYPES)[number];
 export const CERT_MARKETPLACES = ['amazon_us', 'amazon_uk', 'tiktok_shop_us', 'us_customs_cbp'] as const;
 export type CertMarketplace = (typeof CERT_MARKETPLACES)[number];
 
-export const CertLabVerifyInputBaseSchema = z.object({
+export const CertLabVerifyInputBaseSchema = z.strictObject({
+  device_record: z.strictObject({
+    number: z.string().trim().toUpperCase().regex(/^K\d{6}$/).optional(),
+    product_code: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/).optional(),
+    models: z.array(z.string().trim().min(1).max(80)).max(40),
+    status: z.enum(['CLEARED', 'EXEMPT', 'UNKNOWN']),
+  }).optional().describe('Caller-supplied 510(k) comparison record. A matching model is not independent FDA verification.'),
   product_type: z.string().trim().min(2).max(200),
   product_model: z.string().trim().min(2).max(80).optional().describe('Exact model on the label. Compared locally with FDA UDI version or model, preserving leading zeroes.'),
   fda_udi_di: z.string().trim().regex(/^\d{14}$/).refine(s => gtin(s) === s, 'Expected a GS1 GTIN-14 with a valid check digit.').optional()
@@ -69,6 +75,9 @@ export const CertLabVerifyInputBaseSchema = z.object({
 });
 
 export const CertLabVerifyInputSchema = CertLabVerifyInputBaseSchema.superRefine((val, ctx) => {
+  if (val.device_record && !val.fda_510k_number?.startsWith('K')) {
+    ctx.addIssue({ code: 'custom', path: ['fda_510k_number'], message: 'A 510(k) comparison requires the claimed K number.' });
+  }
   if (val.cpsc_scopes && !val.cpsc_lab_id) {
     ctx.addIssue({ code: 'custom', path: ['cpsc_lab_id'], message: 'cpsc_scopes requires cpsc_lab_id.' });
   }
@@ -199,6 +208,7 @@ export interface LabAndMismatchBlock {
 }
 
 export interface CertLabVerifyOutput {
+  caller_device_check?: 'REVIEW_EXEMPTION' | 'NEED_EVIDENCE' | 'NUMBER_CONFLICT' | 'PRODUCT_CODE_CONFLICT' | 'MODEL_NOT_LISTED' | 'MATCH_ON_SUPPLIED_FIELDS';
   meta: {
     schema_version: '1.0';
     rules_version: string;
@@ -229,17 +239,21 @@ export const CERT_LAB_VERIFY_SEO_METADATA = {
   routePath: '/v1/cert-lab-verify',
   creditsPerCall: 24,
   priceUsd: 0.24,
-  title: 'UL / FCC / FDA / CPSC Certificate Scope, UDI & Testing Lab Verification API',
+  title: 'UL, FCC, FDA 510(k)/UDI & CPSC Lab Certificate Verifier',
   description:
-    'Before a purchase, compare FDA device registration or FEI, 510(k), De Novo or original PMA decision, applicant and product code. With a model or primary GS1 DI, compare openFDA UDI model, distribution and open recall notices down to explicit lot text. Check CPSC lab branch and exact test clauses (zero-based cpsc_scopes indices). Review UL product vs component scope, FCC grants, lab recognition, manufacturer and DHS/OFAC name matches. UL, FCC and BK require official manual confirmation. Records alone cannot authenticate a report.',
+    'Verify supplier safety certificates and test lab credentials before purchasing electronics, medical devices, batteries, or children’s products. Use when auditing UL component-vs-end-product scope (e.g., UL 1642 cell vs. UL 2056 power bank), FCC grants/SDoC and FCC Covered List labs, live openFDA registration/510(k)/De Novo/PMA/UDI/recalls, CPSC accredited lab clauses, or holder-vs-manufacturer mismatches. Returns risk level, scope conflicts, and official verification checklists. For pre-publish product/listing rules and CPSC eFiling dates, use check_us_product_compliance. UL/FCC/BK require manual portal confirmation; records alone do not authenticate PDFs.',
   tags: [
     'certificate-verification',
+    'fake-certificate',
     'fda-510k',
+    'fda-udi',
     'openfda',
     'fcc-id',
+    'sdoc',
     'fcc-covered-list',
     'ul-2056',
     'cpsc-lab',
+    'testing-lab-audit',
     'amazon-compliance',
     'supply-chain-fraud',
   ],

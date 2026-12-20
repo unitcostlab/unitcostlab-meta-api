@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { currencyScale, supportedCurrencies } from '../../core/currency.js';
-import type { ReleaseGate } from '../../core/release-gate.js';
+import { ReleaseDecisionSchema, ReleaseFindingSchema, type ReleaseGate } from '../../core/release-gate.js';
 import { isValidIsoDate } from '../../core/temporal-rules.js';
 
 export const PAY_PERIODS = ['annual', 'hourly', 'monthly', 'unknown'] as const;
@@ -263,20 +263,57 @@ export interface UsJobPostingComplianceOutput {
   disclaimer: string;
 }
 
+const payResult = z.object({
+  pay_min: z.number().nullable(), pay_max: z.number().nullable(), currency: z.string(),
+  pay_period: z.enum(PAY_PERIODS), pay_basis: z.enum(PAY_BASES),
+}).passthrough();
+const postingFinding = ReleaseFindingSchema.extend({
+  path: z.string().optional().describe('JSON Pointer into the original request.'),
+  jurisdictions: z.array(z.string()).optional(),
+});
+const indices = z.array(z.number().int().nonnegative());
+
+export const JobPostingDecisionSchema = ReleaseDecisionSchema.extend({
+  verdict: z.enum(['COMPLIANT_ON_SUPPLIED_FACTS', 'NEEDS_FACTS_VERIFICATION', 'DRIFT_OR_GAP_DETECTED', 'HIGH_RISK_OMISSION']),
+  normalized_source_pay: payResult.optional(),
+  jurisdiction_matrix: z.array(z.object({
+    code: z.string(), temporal_status: z.string(), coverage_status: z.string(),
+    citation: z.string().nullable().optional(), source_url: z.string().optional(),
+  }).passthrough()),
+  source_findings: z.array(postingFinding),
+  channel_diffs: z.array(z.object({
+    channel: z.string(), input_index: z.number().int().nonnegative().optional(),
+    status: z.enum(['ALIGNED', 'DRIFT_DETECTED', 'COMPLIANCE_GAP', 'UNAUTHORIZED_REPOST_NOTE', 'REVIEW_REQUIRED']),
+    drifts: z.array(postingFinding), normalized_pay: payResult.optional(),
+    suggested_pay: payResult.optional().describe('Verify against the original pay band before correcting this channel.'),
+  }).passthrough()),
+  missing_facts: z.array(z.string()),
+  action_checklist: z.array(z.string()),
+  compact: z.object({
+    details_folded: z.literal(true), totals: z.record(z.number().int().nonnegative()),
+    coverage: z.record(z.array(z.string())), channels: z.record(indices),
+    channel_reason_indices: z.array(indices).describe('For input channel i, look up these indices in release_gate.reason_codes.'),
+  }).passthrough().optional(),
+});
+
 export const US_JOB_POSTING_SEO_METADATA = {
   mcpName: 'check_us_job_posting_compliance',
   routePath: '/v1/us-job-posting-compliance',
   creditsPerCall: 12,
   priceUsd: 0.12,
-  title: 'US Pay Transparency & ATS-to-Board Release Check',
+  title: 'US Pay Transparency & ATS-to-Job-Board Salary Compliance Gate',
   description:
-    'Screen 18 US state/local pay-transparency rules including DE effective 2027-09-26 and CT/NV/RI disclosure stages. Compare Greenhouse pay_input_ranges, Ashby salary components, pay fragments or structured ATS fields to board copies. Get BLOCK/REVIEW/PASS, field paths and citations. Empty feeds and missing employer facts require verification. No URL fetching or legal certification.',
+    'Audit US job postings against 18 state/local pay-transparency laws (CA, CO, NY, WA, IL, MA, MD, NJ, MN, VT, DE eff. 2027-09-26, CT/NV/RI stages) and detect salary-range drift between your ATS and syndicated boards. Use when employers or HR/ATS agents validate Greenhouse pay_input_ranges, Ashby salary components, benefits/deadline disclosures, or board copy before publishing. Returns BLOCK/REVIEW/PASS release gate, exact field paths, and statutory citations. To verify whether a third-party job listing is live on a company’s official ATS or hides remote geo limits, use verify_job_board_listing. No URL fetching or legal certification.',
   tags: [
     'hr-compliance',
     'pay-transparency',
+    'salary-transparency',
     'us-employment-law',
     'ats-audit',
+    'greenhouse-api',
+    'ashby',
     'job-board-diff',
+    'remote-hiring-compliance',
     'recruiting-automation',
   ],
   inputExample: {

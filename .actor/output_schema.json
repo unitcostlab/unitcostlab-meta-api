@@ -1,7 +1,7 @@
 {
   "actorOutputSchemaVersion": 1,
   "title": "UnitCostLab Meta-API Studio Structured Output",
-  "description": "Deterministic JSON verification reports returned across all 12 UnitCostLab REST/MCP tools in Standby mode and pushed as structured Dataset items (tool, route, verdict, credits_charged, price_usd, latency_ms, output) in Standard Actor Runs and Apify Public Tasks.",
+  "description": "Structured JSON reports for all 38 UnitCostLab REST/MCP tools in Standby mode. Standard Actor Runs and Apify Public Tasks write tool, route, verdict, credits_charged, price_usd, latency_ms and output to the Dataset.",
   "properties": {
     "results": {
       "type": "string",

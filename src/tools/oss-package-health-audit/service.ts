@@ -1,6 +1,6 @@
 import type { BoundedTtlCache } from '../../core/cache.js';
 import { DomainNotFoundError } from '../cn-us-landed-cost/service.js';
-import { evaluateOssPackageHealth, MAX_OSS_RESPONSE_BYTES } from './engine.js';
+import { evaluateOssPackageHealth, ossResponseLimit } from './engine.js';
 import { readAdvisories, type OsvBatchFetcher, type OsvBatchResult } from './osv.js';
 import {
   enrichReleases, refKey, registryFetcherFor, type PackageRef, type RegistryPackageEvidence,
@@ -24,6 +24,19 @@ interface Entry {
   ref: PackageRef;
   record: RegistryPackageEvidence;
   cached: boolean;
+}
+
+// Identify the incomplete check without returning provider errors, package
+// names, URLs or private metadata. All sources share one request deadline.
+async function requireEvidence<T>(
+  source: 'npm registry' | 'PyPI registry' | 'OSV' | 'deps.dev', request: Promise<T>,
+): Promise<T> {
+  try {
+    return await request;
+  } catch {
+    throw new DomainNotFoundError('UPSTREAM_UNAVAILABLE',
+      source + ' evidence is incomplete. Retry the batch or explicitly supply offline snapshots. No charge.', 503);
+  }
 }
 
 async function checkBatch(entries: Entry[], signal: AbortSignal, fetcher?: OsvBatchFetcher): Promise<OsvBatchResult> {
@@ -89,13 +102,15 @@ export class OssPackageHealthAuditService {
       const entries = await Promise.all(input.packages.map(({ ecosystem, name, version }) => {
         const ref = { ecosystem, name: canonicalName(ecosystem, name), version };
         const key = refKey(ref);
-        if (!pending.has(key)) pending.set(key, lookupOne(ref));
+        if (!pending.has(key)) {
+          pending.set(key, requireEvidence(ecosystem === 'npm' ? 'npm registry' : 'PyPI registry', lookupOne(ref)));
+        }
         return pending.get(key)!;
       }));
       const fresh = [...new Set(entries)].filter(entry => !entry.cached);
       const [osvResult] = await Promise.all([
-        checkBatch(entries, signal, this.deps.osvFetcher),
-        this.deps.registryFetcher ? undefined : enrichReleases(fresh, needScore, signal),
+        requireEvidence('OSV', checkBatch(entries, signal, this.deps.osvFetcher)),
+        this.deps.registryFetcher ? undefined : requireEvidence('deps.dev', enrichReleases(fresh, needScore, signal)),
       ]);
 
       // Never cache OSV decisions or negative registry responses. Floating defaults can move.
@@ -107,12 +122,6 @@ export class OssPackageHealthAuditService {
         cacheHits: entries.filter(e => e.cached).length,
         osvResult,
       };
-    } catch {
-      throw new DomainNotFoundError(
-        'UPSTREAM_UNAVAILABLE',
-        'Incomplete registry, OSV or deps.dev coverage. Retry the batch or explicitly supply offline snapshots. No charge.',
-        503,
-      );
     } finally {
       controller.abort();
     }
@@ -127,8 +136,9 @@ export class OssPackageHealthAuditService {
       input, ...results, latencyMs: Math.max(1, Math.round(performance.now() - started)),
     });
     const responseBytes = Buffer.byteLength(JSON.stringify(output), 'utf8');
-    if (responseBytes > MAX_OSS_RESPONSE_BYTES) {
-      throw new DomainNotFoundError('BATCH_TOO_LARGE', 'Split this batch to preserve all evidence. No charge.', 413);
+    if (responseBytes > ossResponseLimit(input)) {
+      const advice = input.extended_report ? 'Split this batch.' : 'Set extended_report=true or split this batch.';
+      throw new DomainNotFoundError('BATCH_TOO_LARGE', advice + ' No charge.', 413);
     }
     return { output, upstreamCostUsd: 0, responseBytes };
   }

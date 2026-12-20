@@ -1,14 +1,30 @@
 import {
-  EntityDomainDecisionSchema, MaxFobDecisionSchema, OssPackageDecisionSchema, ShopifyDecisionSchema,
+  AdLandingDriftDecisionSchema,
+  CitationFreshnessDecisionSchema,
+  CrossPlatformTopicEchoDecisionSchema,
+  EntityDomainDecisionSchema,
+  JobBoardVerifyDecisionSchema,
+  LocalHoursHolidayDecisionSchema,
+  MaxFobDecisionSchema,
+  OssPackageDecisionSchema,
+  SaasPricingDiffDecisionSchema,
+  SerpIntentOverlapDecisionSchema,
+  ShopifyDecisionSchema,
+  UnitPriceNormalizeDecisionSchema,
 } from '../core/decision-schemas.js';
 import { serve } from '@hono/node-server';
 import type { z } from 'zod';
 import { APIFY_PPE_EVENT_NAME, CREDIT_UNIT_USD } from '../core/credits.js';
 import { logEvent } from '../core/logger.js';
-import { ReleaseDecisionSchema } from '../core/release-gate.js';
 import { createAppRuntime, type AppRuntime } from '../core/runtime.js';
+import { products } from '../products/registry.js';
+import {
+  AD_LANDING_DRIFT_SEO_METADATA,
+  AdLandingDriftInputSchema,
+} from '../tools/ad-landing-drift/schema.js';
 import {
   APP_SDK_PRIVACY_DIFF_SEO_METADATA,
+  SdkPrivacyDecisionSchema,
   AppSdkPrivacyDiffInputSchema,
 } from '../tools/app-sdk-privacy-diff/schema.js';
 import {
@@ -20,14 +36,31 @@ import {
   SUPPLIER_AUDIT_SEO_METADATA,
 } from '../tools/china-supplier-audit/schema.js';
 import {
+  CITATION_FRESHNESS_SEO_METADATA,
+  CitationFreshnessInputSchema,
+} from '../tools/citation-freshness-check/schema.js';
+import {
   CnUsLandedCostInputSchema,
   TOOL_SEO_METADATA,
 } from '../tools/cn-us-landed-cost/schema.js';
 import type { LandedFormDefaults } from '../tools/cn-us-landed-cost/service.js';
+import { DomainNotFoundError } from '../tools/cn-us-landed-cost/service.js';
+import {
+  CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA,
+  CrossPlatformTopicEchoInputSchema,
+} from '../tools/cross-platform-topic-echo/schema.js';
 import {
   ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA,
   EntityDomainConsistencyInputSchema,
 } from '../tools/entity-domain-consistency/schema.js';
+import {
+  JOB_BOARD_VERIFY_SEO_METADATA,
+  JobBoardVerifyInputSchema,
+} from '../tools/job-board-verify/schema.js';
+import {
+  LOCAL_HOURS_HOLIDAY_SEO_METADATA,
+  LocalHoursHolidayInputSchema,
+} from '../tools/local-hours-holiday-check/schema.js';
 import {
   MAX_FOB_REVERSE_SEO_METADATA,
   MaxFobReverseCalcInputSchema,
@@ -42,33 +75,59 @@ import {
 } from '../tools/packaging-fee-cliff/schema.js';
 import {
   PROMO_PRICE_SEO_METADATA,
+  PromoPriceDecisionSchema,
   PromoPriceComplianceInputSchema,
 } from '../tools/promo-price-compliance/schema.js';
+import {
+  SAAS_PRICING_DIFF_SEO_METADATA,
+  SaasPricingDiffInputSchema,
+} from '../tools/saas-pricing-diff/schema.js';
+import {
+  SERP_INTENT_OVERLAP_SEO_METADATA,
+  SerpIntentOverlapInputSchema,
+} from '../tools/serp-intent-overlap/schema.js';
 import {
   SHOPIFY_CATALOG_DIFF_SEO_METADATA,
   ShopifyCatalogDiffInputSchema,
 } from '../tools/shopify-catalog-diff/schema.js';
+import {
+  UNIT_PRICE_NORMALIZE_SEO_METADATA,
+  UnitPriceNormalizeInputSchema,
+} from '../tools/unit-price-normalize/schema.js';
 import {
   COMPLIANCE_GUARD_SEO_METADATA,
   UsComplianceGuardInputSchema,
 } from '../tools/us-compliance-guard/schema.js';
 import {
   US_JOB_POSTING_SEO_METADATA,
+  JobPostingDecisionSchema,
   UsJobPostingComplianceInputSchema,
 } from '../tools/us-job-posting-compliance/schema.js';
 import { createHttpApp } from './http-server.js';
-import { parseEnabledToolsEnv, type McpToolExecutionSummary } from './mcp-server.js';
+import { parseEnabledToolsEnv, prepareToolOutput, type McpToolExecutionSummary } from './mcp-server.js';
 
 export interface ApifyChargePayload {
   eventName: string;
   count?: number;
+  // Idempotency-Key for this one event. The platform request ID can cover
+  // multiple charges (for example, several calls in one MCP batch).
   requestId: string;
+  actorRequestId?: string;
   result: {
     output: unknown;
     upstreamCostUsd: number;
     responseBytes: number;
   };
 }
+
+type ChargeEvent = (payload: ApifyChargePayload) => Promise<void>;
+interface ApifyReservation {
+  charge: ChargeEvent;
+  release: () => void;
+}
+export type ApifyPpeCharger = ChargeEvent & {
+  reserve?: (count: number) => Promise<ApifyReservation>;
+};
 
 export interface StudioToolRunResult {
   tool: string;
@@ -173,7 +232,7 @@ function buildToolRunners(): ReadonlyMap<string, StudioToolRunnerEntry<any>> {
       creditsPerCall: US_JOB_POSTING_SEO_METADATA.creditsPerCall,
       priceUsd: US_JOB_POSTING_SEO_METADATA.priceUsd,
       schema: UsJobPostingComplianceInputSchema,
-      outputSchema: ReleaseDecisionSchema,
+      outputSchema: JobPostingDecisionSchema,
       execute: (rt, data) => rt.jobPostingComplianceService.evaluate(data),
     },
     {
@@ -182,7 +241,7 @@ function buildToolRunners(): ReadonlyMap<string, StudioToolRunnerEntry<any>> {
       creditsPerCall: PROMO_PRICE_SEO_METADATA.creditsPerCall,
       priceUsd: PROMO_PRICE_SEO_METADATA.priceUsd,
       schema: PromoPriceComplianceInputSchema,
-      outputSchema: ReleaseDecisionSchema,
+      outputSchema: PromoPriceDecisionSchema,
       execute: (rt, data) => rt.promoPriceComplianceService.evaluate(data),
     },
     {
@@ -191,7 +250,7 @@ function buildToolRunners(): ReadonlyMap<string, StudioToolRunnerEntry<any>> {
       creditsPerCall: APP_SDK_PRIVACY_DIFF_SEO_METADATA.creditsPerCall,
       priceUsd: APP_SDK_PRIVACY_DIFF_SEO_METADATA.priceUsd,
       schema: AppSdkPrivacyDiffInputSchema,
-      outputSchema: ReleaseDecisionSchema,
+      outputSchema: SdkPrivacyDecisionSchema,
       execute: (rt, data) => rt.appSdkPrivacyDiffService.evaluate(data),
     },
     {
@@ -230,6 +289,87 @@ function buildToolRunners(): ReadonlyMap<string, StudioToolRunnerEntry<any>> {
       outputSchema: ShopifyDecisionSchema,
       execute: (rt, data) => rt.shopifyCatalogDiffService.diff(data),
     },
+    {
+      mcpName: SAAS_PRICING_DIFF_SEO_METADATA.mcpName,
+      routePath: SAAS_PRICING_DIFF_SEO_METADATA.routePath,
+      creditsPerCall: SAAS_PRICING_DIFF_SEO_METADATA.creditsPerCall,
+      priceUsd: SAAS_PRICING_DIFF_SEO_METADATA.priceUsd,
+      schema: SaasPricingDiffInputSchema,
+      outputSchema: SaasPricingDiffDecisionSchema,
+      execute: (rt, data) => rt.saasPricingDiffService.diff(data),
+    },
+    {
+      mcpName: JOB_BOARD_VERIFY_SEO_METADATA.mcpName,
+      routePath: JOB_BOARD_VERIFY_SEO_METADATA.routePath,
+      creditsPerCall: JOB_BOARD_VERIFY_SEO_METADATA.creditsPerCall,
+      priceUsd: JOB_BOARD_VERIFY_SEO_METADATA.priceUsd,
+      schema: JobBoardVerifyInputSchema,
+      outputSchema: JobBoardVerifyDecisionSchema,
+      execute: (rt, data) => rt.jobBoardVerifyService.verify(data),
+    },
+    {
+      mcpName: AD_LANDING_DRIFT_SEO_METADATA.mcpName,
+      routePath: AD_LANDING_DRIFT_SEO_METADATA.routePath,
+      creditsPerCall: AD_LANDING_DRIFT_SEO_METADATA.creditsPerCall,
+      priceUsd: AD_LANDING_DRIFT_SEO_METADATA.priceUsd,
+      schema: AdLandingDriftInputSchema,
+      outputSchema: AdLandingDriftDecisionSchema,
+      execute: (rt, data) => rt.adLandingDriftService.check(data),
+    },
+    {
+      mcpName: UNIT_PRICE_NORMALIZE_SEO_METADATA.mcpName,
+      routePath: UNIT_PRICE_NORMALIZE_SEO_METADATA.routePath,
+      creditsPerCall: UNIT_PRICE_NORMALIZE_SEO_METADATA.creditsPerCall,
+      priceUsd: UNIT_PRICE_NORMALIZE_SEO_METADATA.priceUsd,
+      schema: UnitPriceNormalizeInputSchema,
+      outputSchema: UnitPriceNormalizeDecisionSchema,
+      execute: (rt, data) => rt.unitPriceNormalizeService.normalize(data),
+    },
+    {
+      mcpName: CITATION_FRESHNESS_SEO_METADATA.mcpName,
+      routePath: CITATION_FRESHNESS_SEO_METADATA.routePath,
+      creditsPerCall: CITATION_FRESHNESS_SEO_METADATA.creditsPerCall,
+      priceUsd: CITATION_FRESHNESS_SEO_METADATA.priceUsd,
+      schema: CitationFreshnessInputSchema,
+      outputSchema: CitationFreshnessDecisionSchema,
+      execute: (rt, data) => rt.citationFreshnessService.check(data),
+    },
+    {
+      mcpName: LOCAL_HOURS_HOLIDAY_SEO_METADATA.mcpName,
+      routePath: LOCAL_HOURS_HOLIDAY_SEO_METADATA.routePath,
+      creditsPerCall: LOCAL_HOURS_HOLIDAY_SEO_METADATA.creditsPerCall,
+      priceUsd: LOCAL_HOURS_HOLIDAY_SEO_METADATA.priceUsd,
+      schema: LocalHoursHolidayInputSchema,
+      outputSchema: LocalHoursHolidayDecisionSchema,
+      execute: (rt, data) => rt.localHoursHolidayService.check(data),
+    },
+    {
+      mcpName: SERP_INTENT_OVERLAP_SEO_METADATA.mcpName,
+      routePath: SERP_INTENT_OVERLAP_SEO_METADATA.routePath,
+      creditsPerCall: SERP_INTENT_OVERLAP_SEO_METADATA.creditsPerCall,
+      priceUsd: SERP_INTENT_OVERLAP_SEO_METADATA.priceUsd,
+      schema: SerpIntentOverlapInputSchema,
+      outputSchema: SerpIntentOverlapDecisionSchema,
+      execute: (rt, data) => rt.serpIntentOverlapService.analyze(data),
+    },
+    {
+      mcpName: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.mcpName,
+      routePath: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.routePath,
+      creditsPerCall: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.creditsPerCall,
+      priceUsd: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.priceUsd,
+      schema: CrossPlatformTopicEchoInputSchema,
+      outputSchema: CrossPlatformTopicEchoDecisionSchema,
+      execute: (rt, data) => rt.crossPlatformTopicEchoService.analyze(data),
+    },
+    ...products.map(({ catalog, inputSchema, outputSchema, execute }) => ({
+      mcpName: catalog.mcpName,
+      routePath: catalog.routePath,
+      creditsPerCall: catalog.creditsPerCall,
+      priceUsd: catalog.priceUsd,
+      schema: inputSchema,
+      outputSchema,
+      execute,
+    })),
   ];
   return new Map(entries.map((entry) => [entry.mcpName, entry]));
 }
@@ -256,14 +396,18 @@ export function extractVerdictFromOutput(output: unknown): string {
 }
 
 /**
- * Validates input strictly with Zod and executes any of the 12 UnitCostLab MCP tools.
+ * Validates input strictly with Zod and executes a synchronous UnitCostLab tool.
  * Never performs billing itself; callers charge strictly after execution succeeds.
  */
 export async function executeStudioToolByName(
   runtime: AppRuntime,
   toolName: string,
   rawPayload: unknown,
-  options: { enabledTools?: ReadonlySet<string>; formDefaults?: LandedFormDefaults } = {},
+  options: {
+    enabledTools?: ReadonlySet<string>;
+    formDefaults?: LandedFormDefaults;
+    beforeExecute?: (count: number) => Promise<void>;
+  } = {},
 ): Promise<StudioToolRunResult> {
   const runner = STUDIO_TOOL_RUNNERS.get(toolName);
   if (!runner) {
@@ -294,10 +438,11 @@ export async function executeStudioToolByName(
     );
   }
 
+  await options.beforeExecute?.(runner.creditsPerCall);
   const startedAt = Date.now();
   const result = await runner.execute(runtime, parsed.data, options.formDefaults);
   // Validate before the caller publishes a Dataset item and charges the event.
-  runner.outputSchema?.parse(result.output);
+  const { output } = prepareToolOutput(result.output, runner.outputSchema);
   const latencyMs = Math.max(0, Date.now() - startedAt);
   const priceUsd = Number((runner.creditsPerCall * CREDIT_UNIT_USD).toFixed(2));
 
@@ -306,54 +451,145 @@ export async function executeStudioToolByName(
     route: runner.routePath,
     creditsPerCall: runner.creditsPerCall,
     priceUsd,
-    verdict: extractVerdictFromOutput(result.output),
+    verdict: extractVerdictFromOutput(output),
     latencyMs,
-    output: result.output,
+    output,
     upstreamCostUsd: result.upstreamCostUsd,
     responseBytes: result.responseBytes,
   };
 }
 
-/**
- * Lightweight Apify Pay-Per-Event (PPE) charging client using Apify's official v2 Run Charge REST endpoint.
- * Runs ONLY after HTTP 200 / MCP tool / Dataset push success. Never charges on 400/429/503.
- * Each unitcost-credit event unit is worth $0.01. Use the tool's declared credit count.
- */
+function budgetUnavailable(cause?: unknown) {
+  const error = new DomainNotFoundError('APIFY_BUDGET_UNAVAILABLE', 'Cannot verify the Actor run budget.', 503);
+  error.cause = cause;
+  return error;
+}
+
+// The sole configured event is $0.01. Truncate sub-cent limits without
+// rounding up or losing a cent at binary floating-point boundaries (0.29).
+function actorCreditLimit(value: unknown): number {
+  if (typeof value !== 'string' && typeof value !== 'number') throw budgetUnavailable();
+  const raw = String(value).trim();
+  if (!/^\d+(?:\.\d+)?$/.test(raw)) throw budgetUnavailable();
+  const [dollars, fraction = ''] = raw.split('.');
+  const units = Number(dollars) * 100 + Number(fraction.slice(0, 2).padEnd(2, '0'));
+  if (!Number.isSafeInteger(units)) throw budgetUnavailable();
+  return units;
+}
+
+// POST /charge itself does not enforce maxTotalChargeUsd. For capped runs,
+// synchronize prior usage once, then reserve locally before doing paid work.
+function cappedCharger(post: ChargeEvent, cap: string, getRun: () => Promise<Response>): ApifyPpeCharger {
+  let ready: Promise<void> | undefined;
+  let remaining = 0;
+  async function loadBalance(limit: number) {
+    try {
+      const res = await getRun();
+      if (!res.ok) throw new Error(`Actor run lookup failed (HTTP ${res.status})`);
+      const { data } = await res.json() as { data: {
+        chargedEventCounts: Record<string, number>;
+        options?: { maxTotalChargeUsd?: number };
+      } };
+      const counts = data.chargedEventCounts;
+      if (!counts || typeof counts !== 'object' || Array.isArray(counts)) throw budgetUnavailable();
+      const used = Object.hasOwn(counts, APIFY_PPE_EVENT_NAME) ? counts[APIFY_PPE_EVENT_NAME]! : 0;
+      if (!Number.isSafeInteger(used) || used < 0) throw budgetUnavailable();
+      const runCap = data.options?.maxTotalChargeUsd;
+      remaining = Math.min(limit, runCap == null ? limit : actorCreditLimit(runCap)) - used;
+    } catch (cause) {
+      ready = undefined;
+      throw budgetUnavailable(cause);
+    }
+  }
+  async function reserve(count: number): Promise<ApifyReservation> {
+    const limit = actorCreditLimit(cap);
+    if (!Number.isSafeInteger(count) || count < 1) throw budgetUnavailable();
+    if (count <= limit) await (ready ??= loadBalance(limit));
+    if (count > limit || count > remaining) {
+      throw new DomainNotFoundError('APIFY_BUDGET_EXCEEDED', 'Insufficient Actor run budget for this tool.', 402);
+    }
+    remaining -= count;
+    let held = true;
+    return {
+      async charge(payload) {
+        if (!held || payload.eventName !== APIFY_PPE_EVENT_NAME || (payload.count ?? 1) !== count) {
+          throw budgetUnavailable();
+        }
+        held = false;
+        try {
+          await post(payload);
+        } catch (err) {
+          // Only a definite rejection restores capacity. A timeout may follow
+          // a successful charge. Never issue another debit on that assumption.
+          if (err instanceof DomainNotFoundError && err.code === 'APIFY_CHARGE_REJECTED') remaining += count;
+          throw err;
+        }
+      },
+      release() {
+        if (held) remaining += count;
+        held = false;
+      },
+    };
+  }
+  const charge: ApifyPpeCharger = async payload => {
+    const reservation = await reserve(payload.count ?? 1);
+    try { await reservation.charge(payload); } finally { reservation.release(); }
+  };
+  charge.reserve = reserve;
+  return charge;
+}
+
+/** Apify v2 PPE. Send each charge after preparing the response or publishing the Dataset item. */
 export function createApifyPpeCharger(
   env: NodeJS.ProcessEnv = process.env,
   fetchImpl: typeof fetch = globalThis.fetch,
-): ((payload: ApifyChargePayload) => Promise<void>) | undefined {
+): ApifyPpeCharger | undefined {
   const token = env.APIFY_TOKEN?.trim();
   const runId = env.APIFY_ACTOR_RUN_ID?.trim() || env.ACTOR_RUN_ID?.trim();
   const apiBase = (env.APIFY_API_BASE_URL || 'https://api.apify.com').replace(/\/+$/, '');
 
   if (!token || !runId) return undefined;
 
-  return async ({ eventName, count, requestId }) => {
-    const safeCount = Math.max(1, Math.floor(count ?? 1));
-    const url = `${apiBase}/v2/actor-runs/${encodeURIComponent(runId)}/charge`;
-    const res = await fetchImpl(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-        'Idempotency-Key': requestId,
-      },
-      body: JSON.stringify({ eventName, count: safeCount }),
-      signal: AbortSignal.timeout(4000),
-    });
-    if (!res.ok) {
+  const runUrl = `${apiBase}/v2/actor-runs/${encodeURIComponent(runId)}`;
+  const authorization = `Bearer ${token}`;
+  const post: ChargeEvent = async ({ eventName, count = 1, requestId, actorRequestId }) => {
+    if (!Number.isSafeInteger(count) || count < 1) throw budgetUnavailable();
+    let status: number | undefined;
+    try {
+      const res = await fetchImpl(runUrl + '/charge', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: authorization,
+          'Idempotency-Key': requestId,
+        },
+        body: JSON.stringify({ eventName, count, requestId: actorRequestId }),
+        signal: AbortSignal.timeout(4000),
+      });
+      status = res.status;
+      if (status !== 200 && status !== 201) throw new Error(`Actor charge returned HTTP ${status}`);
+    } catch (cause) {
+      const rejected = status !== undefined && status >= 400 && status < 500 && status !== 408;
+      const code = rejected ? 'APIFY_CHARGE_REJECTED' : 'APIFY_CHARGE_UNCONFIRMED';
       logEvent({
         level: 'warn',
         event: 'apify_ppe_charge_failed',
         request_id: requestId,
         channel: 'apify',
-        status: res.status,
-        error_code: `APIFY_HTTP_${res.status}`,
+        status: status ?? 503,
+        error_code: code,
       });
-      throw new Error(`APIFY_CHARGE_REJECTED_${res.status}`);
+      const error = new DomainNotFoundError(code, rejected ? 'Apify rejected the charge.'
+        : 'Charge outcome unknown. Check the Actor run before retrying.', 503);
+      error.cause = cause;
+      throw error;
     }
   };
+  const cap = env.ACTOR_MAX_TOTAL_CHARGE_USD;
+  if (cap === undefined) return post;
+  return cappedCharger(post, cap, () => fetchImpl(runUrl, {
+    method: 'GET', headers: { Authorization: authorization }, signal: AbortSignal.timeout(4000),
+  }));
 }
 
 /**
@@ -457,8 +693,14 @@ export async function runApifyStandardTask(
   const ownsRuntime = !options.runtime;
   const runtime = options.runtime ?? createAppRuntime();
   const enabledTools = options.enabledTools ?? parseEnabledToolsEnv(env.UNITCOSTLAB_ENABLED_TOOLS);
+  let selected: StudioToolRunnerEntry | undefined;
+  const charger = createApifyPpeCharger(env, fetchImpl);
+  let reservation: ApifyReservation | undefined;
 
   try {
+    if (!charger && env.APIFY_IS_AT_HOME === '1') {
+      throw new DomainNotFoundError('APIFY_BILLING_UNAVAILABLE', 'Missing Actor billing credentials.', 503);
+    }
     // 1. Read INPUT from Apify Key-Value Store
     const inputUrl = `${apiBase}/v2/key-value-stores/${encodeURIComponent(kvsId)}/records/INPUT`;
     const inputRes = await fetchImpl(inputUrl, {
@@ -484,13 +726,17 @@ export async function runApifyStandardTask(
 
     // 2. Validate & execute tool BEFORE any Dataset push or PPE charge
     const { tool, payload, formDefaults } = resolveStandardTaskPayload(rawInput, env.APIFY_META_ORIGIN);
-    const executed = await executeStudioToolByName(runtime, tool, payload, { enabledTools, formDefaults });
+    selected = STUDIO_TOOL_RUNNERS.get(tool);
+    const executed = await executeStudioToolByName(runtime, tool, payload, {
+      enabledTools, formDefaults,
+      beforeExecute: async count => { reservation = await charger?.reserve?.(count); },
+    });
 
     const datasetItem: ApifyDatasetItem = {
       tool: executed.tool,
       route: executed.route,
       verdict: executed.verdict,
-      credits_charged: executed.creditsPerCall,
+      credits_charged: charger ? executed.creditsPerCall : 0,
       price_usd: executed.priceUsd,
       latency_ms: executed.latencyMs,
       output: executed.output,
@@ -512,9 +758,8 @@ export async function runApifyStandardTask(
     }
 
     // 4. Charge Apify PPE strictly AFTER execution & Dataset push succeed
-    const charger = createApifyPpeCharger(env, fetchImpl);
     if (charger) {
-      await charger({
+      await (reservation?.charge ?? charger)({
         eventName: APIFY_PPE_EVENT_NAME,
         count: executed.creditsPerCall,
         requestId: `apify-std-${runId}-${executed.tool}`,
@@ -526,7 +771,8 @@ export async function runApifyStandardTask(
       });
     }
 
-    // 5. Write summary OUTPUT record to Key-Value Store
+    // 5. Dataset delivery and billing already succeeded. A missing optional
+    // summary must not turn a paid run into an apparently free retry.
     const outputUrl = `${apiBase}/v2/key-value-stores/${encodeURIComponent(kvsId)}/records/OUTPUT`;
     const outputRes = await fetchImpl(outputUrl, {
       method: 'PUT',
@@ -539,26 +785,27 @@ export async function runApifyStandardTask(
         tool: executed.tool,
         route: executed.route,
         verdict: executed.verdict,
-        credits_charged: executed.creditsPerCall,
+        credits_charged: datasetItem.credits_charged,
         price_usd: executed.priceUsd,
         latency_ms: executed.latencyMs,
         dataset_id: datasetId,
       }),
       signal: AbortSignal.timeout(8000),
-    });
-    if (!outputRes.ok) {
+    }).catch(() => undefined);
+    if (!outputRes?.ok) {
       logEvent({
         level: 'warn',
         event: 'apify_output_kvs_write_failed',
         channel: 'apify',
         route: executed.route,
-        status: outputRes.status,
+        status: outputRes?.status ?? 503,
       });
     }
 
     runtime.recordMetric({
       status: 200,
       channel: 'apify',
+      tool: executed.tool,
       charged: Boolean(charger),
       upstreamCostUsd: executed.upstreamCostUsd,
     });
@@ -574,31 +821,33 @@ export async function runApifyStandardTask(
       response_bytes: executed.responseBytes,
       meta: {
         tool: executed.tool,
-        credits_charged: executed.creditsPerCall,
+        credits_charged: datasetItem.credits_charged,
         verdict: executed.verdict,
       },
     });
 
     return datasetItem;
   } catch (err) {
+    const status = err instanceof DomainNotFoundError ? err.httpStatus : err instanceof ApifyInputError ? 400 : 503;
+    const charged = err instanceof DomainNotFoundError && err.code === 'APIFY_CHARGE_UNCONFIRMED' ? undefined : false;
     runtime.recordMetric({
-      status: err instanceof ApifyInputError ? 400 : 503,
+      status,
       channel: 'apify',
-      charged: false,
+      tool: selected?.mcpName,
+      charged,
     });
     logEvent({
       level: 'error',
       event: 'apify_standard_run_failed',
       channel: 'apify',
-      status: err instanceof ApifyInputError ? 400 : 503,
-      charged: false,
-      error_code: err instanceof ApifyInputError ? err.code : 'STANDARD_RUN_ERROR',
-      meta: {
-        message: err instanceof Error ? err.message : String(err),
-      },
+      route: selected?.routePath,
+      status,
+      charged,
+      error_code: err instanceof ApifyInputError || err instanceof DomainNotFoundError ? err.code : 'STANDARD_RUN_ERROR',
     });
     throw err;
   } finally {
+    reservation?.release();
     if (ownsRuntime) {
       runtime.close();
     }

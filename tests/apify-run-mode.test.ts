@@ -4,23 +4,33 @@ import path from 'node:path';
 import { after, describe, it } from 'node:test';
 import { APIFY_PPE_EVENT_NAME, CREDIT_UNIT_USD } from '../src/core/credits.js';
 import { createAppRuntime } from '../src/core/runtime.js';
+import { products } from '../src/products/registry.js';
 import {
   ApifyInputError,
+  createApifyPpeCharger,
   executeStudioToolByName,
   isApifyStandardRunMode,
   runApifyStandardTask,
 } from '../src/shells/apify-entry.js';
 import { createHttpApp } from '../src/shells/http-server.js';
+import { AD_LANDING_DRIFT_SEO_METADATA } from '../src/tools/ad-landing-drift/schema.js';
 import { APP_SDK_PRIVACY_DIFF_SEO_METADATA } from '../src/tools/app-sdk-privacy-diff/schema.js';
 import { CERT_LAB_VERIFY_SEO_METADATA } from '../src/tools/cert-lab-verify/schema.js';
 import { SUPPLIER_AUDIT_SEO_METADATA } from '../src/tools/china-supplier-audit/schema.js';
+import { CITATION_FRESHNESS_SEO_METADATA } from '../src/tools/citation-freshness-check/schema.js';
 import { TOOL_SEO_METADATA } from '../src/tools/cn-us-landed-cost/schema.js';
+import { CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA } from '../src/tools/cross-platform-topic-echo/schema.js';
 import { ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA } from '../src/tools/entity-domain-consistency/schema.js';
+import { JOB_BOARD_VERIFY_SEO_METADATA } from '../src/tools/job-board-verify/schema.js';
+import { LOCAL_HOURS_HOLIDAY_SEO_METADATA } from '../src/tools/local-hours-holiday-check/schema.js';
 import { MAX_FOB_REVERSE_SEO_METADATA } from '../src/tools/max-fob-reverse-calc/schema.js';
 import { OSS_PACKAGE_HEALTH_SEO_METADATA } from '../src/tools/oss-package-health-audit/schema.js';
 import { PACKAGING_CLIFF_SEO_METADATA } from '../src/tools/packaging-fee-cliff/schema.js';
 import { PROMO_PRICE_SEO_METADATA } from '../src/tools/promo-price-compliance/schema.js';
+import { SAAS_PRICING_DIFF_SEO_METADATA } from '../src/tools/saas-pricing-diff/schema.js';
+import { SERP_INTENT_OVERLAP_SEO_METADATA } from '../src/tools/serp-intent-overlap/schema.js';
 import { SHOPIFY_CATALOG_DIFF_SEO_METADATA } from '../src/tools/shopify-catalog-diff/schema.js';
+import { UNIT_PRICE_NORMALIZE_SEO_METADATA } from '../src/tools/unit-price-normalize/schema.js';
 import { COMPLIANCE_GUARD_SEO_METADATA } from '../src/tools/us-compliance-guard/schema.js';
 import { US_JOB_POSTING_SEO_METADATA } from '../src/tools/us-job-posting-compliance/schema.js';
 
@@ -38,7 +48,11 @@ interface CapturedRequest {
 function createMockApifyFetch(options: {
   inputRecord: unknown;
   datasetStatus?: number;
-  ppeStatus?: number;
+  ppeStatus?: number | 'timeout';
+  billedUnits?: number;
+  runStatus?: number;
+  runLimit?: number;
+  outputUnavailable?: boolean;
 }) {
   const calls: CapturedRequest[] = [];
   const fetchImpl: typeof fetch = async (input, init) => {
@@ -65,11 +79,19 @@ function createMockApifyFetch(options: {
       const status = options.datasetStatus ?? 201;
       return new Response(status < 300 ? '{}' : 'dataset failure', { status });
     }
+    if (method === 'GET' && url.includes('/actor-runs/')) {
+      return Response.json({ data: {
+        chargedEventCounts: { [APIFY_PPE_EVENT_NAME]: options.billedUnits ?? 0 },
+        options: { maxTotalChargeUsd: options.runLimit },
+      } }, { status: options.runStatus ?? 200 });
+    }
     if (method === 'POST' && url.includes('/actor-runs/') && url.endsWith('/charge')) {
       const status = options.ppeStatus ?? 200;
+      if (status === 'timeout') throw new Error('mock lost response');
       return new Response(status < 300 ? '{}' : 'charge failure', { status });
     }
     if (method === 'PUT' && url.includes('/records/OUTPUT')) {
+      if (options.outputUnavailable) throw new Error('KVS output unavailable');
       return new Response('{}', { status: 201 });
     }
     return new Response('not found', { status: 404 });
@@ -120,7 +142,9 @@ describe('Apify Standard Dataset Run mode, Public Tasks & Store Compliance', () 
     assert.equal(isApifyStandardRunMode({ PORT: '8787' }), false);
   });
 
-  it('executes all 12 tools via executeStudioToolByName with exact credit & USD pricing', async () => {
+  it('executes all 38 tools via executeStudioToolByName with exact credit & USD pricing', async (t) => {
+    t.mock.method(Date, 'now', () => Date.parse(runtime.sanctionsStore.syncedAt));
+    const prices = [8, 6, 5, 4, 8, 5, 5, 5, 4, 4, 4, 5, 8, 6, 6, 5, 5, 4];
     const cases: Array<{ mcpName: string; payload: Record<string, unknown>; credits: number }> = [
       {
         mcpName: TOOL_SEO_METADATA.mcpName,
@@ -144,7 +168,7 @@ describe('Apify Standard Dataset Run mode, Public Tasks & Store Compliance', () 
       },
       {
         mcpName: CERT_LAB_VERIFY_SEO_METADATA.mcpName,
-        payload: { ...CERT_LAB_VERIFY_SEO_METADATA.inputExample, include_live_fda: false },
+        payload: { ...CERT_LAB_VERIFY_SEO_METADATA.inputExample, include_live_fda_lookup: false },
         credits: 24,
       },
       {
@@ -182,8 +206,54 @@ describe('Apify Standard Dataset Run mode, Public Tasks & Store Compliance', () 
         payload: { ...SHOPIFY_CATALOG_DIFF_SEO_METADATA.inputExample },
         credits: 5,
       },
+      {
+        mcpName: SAAS_PRICING_DIFF_SEO_METADATA.mcpName,
+        payload: { ...SAAS_PRICING_DIFF_SEO_METADATA.inputExample },
+        credits: 5,
+      },
+      {
+        mcpName: JOB_BOARD_VERIFY_SEO_METADATA.mcpName,
+        payload: { ...JOB_BOARD_VERIFY_SEO_METADATA.inputExample },
+        credits: 6,
+      },
+      {
+        mcpName: AD_LANDING_DRIFT_SEO_METADATA.mcpName,
+        payload: { ...AD_LANDING_DRIFT_SEO_METADATA.inputExample },
+        credits: 6,
+      },
+      {
+        mcpName: UNIT_PRICE_NORMALIZE_SEO_METADATA.mcpName,
+        payload: { ...UNIT_PRICE_NORMALIZE_SEO_METADATA.inputExample },
+        credits: 3,
+      },
+      {
+        mcpName: CITATION_FRESHNESS_SEO_METADATA.mcpName,
+        payload: { ...CITATION_FRESHNESS_SEO_METADATA.inputExample },
+        credits: 5,
+      },
+      {
+        mcpName: LOCAL_HOURS_HOLIDAY_SEO_METADATA.mcpName,
+        payload: { ...LOCAL_HOURS_HOLIDAY_SEO_METADATA.inputExample },
+        credits: 3,
+      },
+      {
+        mcpName: SERP_INTENT_OVERLAP_SEO_METADATA.mcpName,
+        payload: { ...SERP_INTENT_OVERLAP_SEO_METADATA.inputExample },
+        credits: 4,
+      },
+      {
+        mcpName: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.mcpName,
+        payload: { ...CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.inputExample },
+        credits: 4,
+      },
+      ...products.map(({ catalog }) => ({
+        mcpName: catalog.mcpName,
+        payload: catalog.inputExample,
+        credits: prices[catalog.index - 21]!,
+      })),
     ];
 
+    assert.equal(cases.length, 38);
     for (const c of cases) {
       const result = await executeStudioToolByName(runtime, c.mcpName, c.payload);
       assert.equal(result.tool, c.mcpName);
@@ -194,7 +264,17 @@ describe('Apify Standard Dataset Run mode, Public Tasks & Store Compliance', () 
     }
   });
 
-  it('runs Standard Dataset Run end-to-end with exact PPE charge counts across price tiers', async () => {
+  it('rejects the misspelled FDA switch instead of ignoring a request to stay offline', async () => {
+    await assert.rejects(
+      () => executeStudioToolByName(runtime, CERT_LAB_VERIFY_SEO_METADATA.mcpName, {
+        product_type: 'Medical device', fda_510k_number: 'K193632', include_live_fda: false,
+      }),
+      (err: unknown) => err instanceof ApifyInputError && err.code === 'VALIDATION_ERROR' && err.message.includes('include_live_fda'),
+    );
+  });
+
+  it('runs Standard Dataset Run end-to-end with exact PPE charge counts across price tiers', async (t) => {
+    t.mock.method(Date, 'now', () => Date.parse(runtime.sanctionsStore.syncedAt));
     const tierCases = [
       {
         tool: 'calculate_max_fob_reverse',
@@ -232,6 +312,12 @@ describe('Apify Standard Dataset Run mode, Public Tasks & Store Compliance', () 
         expectedCredits: 24,
         expectedPrice: 0.24,
       },
+      ...products.map(({ catalog }) => ({
+        tool: catalog.mcpName,
+        payload: catalog.inputExample,
+        expectedCredits: catalog.creditsPerCall,
+        expectedPrice: catalog.priceUsd,
+      })),
     ];
 
     for (const tc of tierCases) {
@@ -265,6 +351,7 @@ describe('Apify Standard Dataset Run mode, Public Tasks & Store Compliance', () 
       assert.ok(Array.isArray(calls[1]!.body) && (calls[1]!.body as unknown[]).length === 1);
       assert.equal(calls[2]!.method, 'POST');
       assert.ok(calls[2]!.url.endsWith(`/v2/actor-runs/run-${tc.tool}/charge`));
+      assert.equal(calls[2]!.headers['idempotency-key'], `apify-std-run-${tc.tool}-${tc.tool}`);
       assert.deepEqual(calls[2]!.body, {
         eventName: APIFY_PPE_EVENT_NAME,
         count: tc.expectedCredits,
@@ -478,6 +565,188 @@ describe('Apify Standard Dataset Run mode, Public Tasks & Store Compliance', () 
     assert.ok(!dsFailMock.calls.some((c) => c.url.includes('/charge')));
   });
 
+  it('leaves validation and stale screening failures unbilled and records a paid Dataset even if OUTPUT fails', async t => {
+    const { catalog } = products.find(p => p.catalog.index === 25)!;
+    const env = {
+      APIFY_TOKEN: 'test-token', APIFY_ACTOR_RUN_ID: 'screening', APIFY_API_BASE_URL: 'https://api.apify.test',
+      ACTOR_DEFAULT_KEY_VALUE_STORE_ID: 'kvs-1', ACTOR_DEFAULT_DATASET_ID: 'ds-1',
+    };
+    const synced = Date.parse(runtime.sanctionsStore.syncedAt);
+    let now = synced + 8 * 86_400_000;
+    t.mock.method(Date, 'now', () => now);
+    const chargedBefore = runtime.metrics.chargedByChannel.apify ?? 0;
+    const failedBefore = runtime.metrics.serverErrors5xx;
+    for (const [payload, code] of [
+      [{}, 'VALIDATION_ERROR'], [catalog.inputExample, 'UPSTREAM_UNAVAILABLE'],
+    ] as const) {
+      const { calls, fetchImpl } = createMockApifyFetch({ inputRecord: { tool: catalog.mcpName, payload } });
+      await assert.rejects(runApifyStandardTask({ runtime, env, fetchImpl }), { code });
+      assert.deepEqual(calls.map(c => c.method), ['GET']);
+    }
+    assert.equal(runtime.metrics.chargedByChannel.apify ?? 0, chargedBefore);
+    assert.equal(runtime.metrics.serverErrors5xx, failedBefore + 1);
+    now = synced;
+    const { calls, fetchImpl } = createMockApifyFetch({
+      inputRecord: { tool: catalog.mcpName, payload: catalog.inputExample }, outputUnavailable: true,
+    });
+    const item = await runApifyStandardTask({ runtime, env, fetchImpl });
+    assert.equal(item.credits_charged, catalog.creditsPerCall);
+    assert.equal(calls.filter(c => c.url.endsWith('/charge')).length, 1);
+    assert.equal(runtime.metrics.chargedByChannel.apify, chargedBefore + 1);
+    assert.equal(runtime.metrics.serverErrors5xx, failedBefore + 1);
+  });
+
+  const places = products.find(p => p.catalog.index === 30)!.catalog;
+  const actorEnv = {
+    APIFY_TOKEN: 'test', APIFY_ACTOR_RUN_ID: 'run-1', APIFY_API_BASE_URL: 'https://api.apify.test',
+    ACTOR_DEFAULT_KEY_VALUE_STORE_ID: 'kvs', ACTOR_DEFAULT_DATASET_ID: 'dataset',
+  };
+  const placesInput = { tool: places.mcpName, payload: places.inputExample };
+  const placeCall = (id: string | number) => ({
+    id, jsonrpc: '2.0', method: 'tools/call', params: { name: places.mcpName, arguments: places.inputExample },
+  });
+  function standbyPost(app: ReturnType<typeof createHttpApp>, path: string, data: unknown,
+                       actorId?: string, key?: string) {
+    return app.request(path, {
+      method: 'POST', body: JSON.stringify(data),
+      headers: {
+        'Content-Type': 'application/json', Accept: 'application/json, text/event-stream',
+        'X-Request-ID': 'user-trace', ...(actorId && { 'X-Actor-Request-ID': actorId }),
+        ...(key && { Authorization: 'Bearer ' + key }),
+      },
+    });
+  }
+
+  it('attributes each Standby charge to its Actor request with a distinct stable key for each MCP call', async () => {
+    const { calls, fetchImpl } = createMockApifyFetch({ inputRecord: {}, ppeStatus: 201 });
+    const app = createHttpApp(runtime, { apifyChargeFn: createApifyPpeCharger(actorEnv, fetchImpl) });
+    const restId = '7Hs2kQw9LxP4mN1vB';
+    const batchId = '7Hs2kQw9LxP4mN1vC';
+    const res = await standbyPost(app, places.routePath, places.inputExample, restId);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('x-request-id'), 'user-trace');
+    for (const ids of [[1, '1'], ['1', 1]]) {
+      const batch = await standbyPost(app, '/mcp', ids.map(placeCall), batchId);
+      assert.equal(batch.status, 200);
+      const results = await batch.json() as { result: { isError?: boolean } }[];
+      assert.equal(results.length, 2);
+      assert.ok(results.every(r => !r.result.isError));
+    }
+    assert.deepEqual(calls.map(c => c.body), [restId, batchId, batchId, batchId, batchId].map(requestId => ({
+      eventName: APIFY_PPE_EVENT_NAME, count: places.creditsPerCall, requestId,
+    })));
+    const keys = calls.map(c => c.headers['idempotency-key']);
+    assert.ok(keys.every(k => k && k !== 'user-trace'));
+    assert.equal(new Set(keys).size, 3);
+    assert.deepEqual(keys.slice(1, 3), keys.slice(3).reverse());
+    const ambiguous = await standbyPost(app, '/mcp', [placeCall(1), placeCall(1)], batchId);
+    assert.equal(ambiguous.status, 400);
+    assert.equal(calls.length, 5);
+    for (let i = 0; i < 2; i++) {
+      assert.equal((await standbyPost(app, places.routePath, places.inputExample)).status, 200);
+    }
+    assert.notEqual(calls[5]!.headers['idempotency-key'], calls[6]!.headers['idempotency-key']);
+  });
+
+  it('isolates Actor billing from local prepaid keys and fails closed when hosted without PPE', async () => {
+    const { calls, fetchImpl } = createMockApifyFetch({ inputRecord: {} });
+    const app = createHttpApp(runtime, { apifyChargeFn: createApifyPpeCharger(actorEnv, fetchImpl) });
+    const { rawKey } = runtime.creditLedger.createAccount({ label: 'standby', initialCredits: 10 });
+    const prev = process.env.APIFY_IS_AT_HOME;
+    process.env.APIFY_IS_AT_HOME = '1';
+    try {
+      const missing = createHttpApp(runtime);
+      for (const [path, data] of [[places.routePath, places.inputExample], ['/mcp', placeCall(1)]] as const) {
+        assert.equal((await standbyPost(app, path, data, 'actor1', rawKey)).status, 401);
+        assert.equal((await standbyPost(missing, path, data, 'actor1')).status, 503);
+      }
+      assert.equal((await standbyPost(missing, '/mcp', { id: 1, jsonrpc: '2.0', method: 'tools/list' })).status, 200);
+      assert.equal(runtime.creditLedger.getBalanceByRawKey(rawKey).creditsRemaining, 10);
+      assert.deepEqual(calls, []);
+    } finally {
+      if (prev === undefined) delete process.env.APIFY_IS_AT_HOME;
+      else process.env.APIFY_IS_AT_HOME = prev;
+    }
+  });
+
+  it('checks the run budget before executing or publishing a Standard item, respecting prior usage and exact cents', async () => {
+    for (const [cap, billedUnits, runStatus, code] of [
+      ['0.039', 0, 200, 'APIFY_BUDGET_EXCEEDED'], ['0.08', 5, 200, 'APIFY_BUDGET_EXCEEDED'],
+      ['0.08', 0, 503, 'APIFY_BUDGET_UNAVAILABLE'], ['NaN', 0, 200, 'APIFY_BUDGET_UNAVAILABLE'],
+      ['0', 0, 200, 'APIFY_BUDGET_EXCEEDED'],
+    ] as const) {
+      const { calls, fetchImpl } = createMockApifyFetch({ inputRecord: placesInput, billedUnits, runStatus });
+      const env = { ...actorEnv, ACTOR_MAX_TOTAL_CHARGE_USD: cap };
+      await assert.rejects(runApifyStandardTask({ runtime, env, fetchImpl }), { code });
+      assert.ok(calls.every(c => c.method === 'GET'));
+      assert.equal(calls.length, cap === '0.08' ? 2 : 1);
+    }
+    const { calls, fetchImpl } = createMockApifyFetch({ inputRecord: placesInput, billedUnits: 25 });
+    const env = { ...actorEnv, ACTOR_MAX_TOTAL_CHARGE_USD: '0.29' };
+    const item = await runApifyStandardTask({ runtime, env, fetchImpl });
+    assert.equal(item.credits_charged, 4);
+    assert.deepEqual(calls.map(c => c.method), ['GET', 'GET', 'POST', 'POST', 'PUT']);
+  });
+
+  it('reserves the last available Actor units once across concurrent Standby calls and releases on tool failure', async t => {
+    const { calls, fetchImpl } = createMockApifyFetch({ inputRecord: {}, billedUnits: 3, runLimit: 0.07 });
+    const env = { ...actorEnv, ACTOR_MAX_TOTAL_CHARGE_USD: '0.12' };
+    const app = createHttpApp(runtime, { apifyChargeFn: createApifyPpeCharger(env, fetchImpl) });
+    const target = products.find(p => p.catalog.index === 30)!;
+    const execute = t.mock.method(target, 'execute');
+    execute.mock.mockImplementationOnce(async () => { throw new Error('fixture failure'); });
+    assert.equal((await standbyPost(app, places.routePath, places.inputExample, 'a')).status, 503);
+    const responses = await Promise.all(Array.from({ length: 6 }, (_, i) =>
+      standbyPost(app, '/mcp', placeCall(i), 'mcp-' + i)));
+    const replies = await Promise.all(responses.map(async r =>
+      (await r.json() as { result: { isError?: boolean; content: { text: string }[] } }).result));
+    const rejected = replies.filter(r => r.isError);
+    assert.equal(rejected.length, 5);
+    assert.ok(rejected.every(r => JSON.parse(r.content[0]!.text).error === 'APIFY_BUDGET_EXCEEDED'));
+    assert.equal((await standbyPost(app, places.routePath, places.inputExample, 'b')).status, 402);
+    assert.equal(execute.mock.callCount(), 2);
+    assert.deepEqual(calls.map(c => c.method), ['GET', 'POST']);
+  });
+
+  it('distinguishes a definite PPE refusal from an unknown settlement without retrying or reusing uncertain budget', async () => {
+    for (const ppeStatus of [403, 503, 'timeout'] as const) {
+      const { calls, fetchImpl } = createMockApifyFetch({ inputRecord: {}, ppeStatus });
+      const env = { ...actorEnv, ACTOR_MAX_TOTAL_CHARGE_USD: '0.08' };
+      const app = createHttpApp(runtime, { apifyChargeFn: createApifyPpeCharger(env, fetchImpl) });
+      const paidBefore = runtime.metrics.chargedByChannel.apify;
+      const rest = await standbyPost(app, places.routePath, places.inputExample, 'rest');
+      assert.equal(rest.status, 503);
+      assert.equal(rest.headers.get('x-billing-channel'), null);
+      assert.equal(rest.headers.get('x-upstream-cost-usd'), null);
+      const rpc = await standbyPost(app, '/mcp', placeCall(1), 'mcp');
+      const { result } = await rpc.json() as { result: { isError?: boolean; content: { text: string }[] } };
+      assert.equal(result.isError, true);
+      for (const error of [await rest.json(), JSON.parse(result.content[0]!.text)]) {
+        assert.equal(error.error, ppeStatus === 403 ? 'APIFY_CHARGE_REJECTED' : 'APIFY_CHARGE_UNCONFIRMED');
+        assert.equal(error.charged, ppeStatus === 403 ? false : null);
+      }
+      assert.deepEqual(calls.map(c => c.method), ['GET', 'POST', 'POST']);
+      const next = await standbyPost(app, places.routePath, places.inputExample, 'next');
+      assert.equal(next.status, ppeStatus === 403 ? 503 : 402);
+      assert.equal(calls.length, ppeStatus === 403 ? 4 : 3);
+      assert.equal(runtime.metrics.chargedByChannel.apify, paidBefore);
+    }
+  });
+
+  it('reports zero for local runs without a charger and rejects missing billing credentials on the platform', async () => {
+    const { calls, fetchImpl } = createMockApifyFetch({ inputRecord: placesInput });
+    const env = { ...actorEnv, APIFY_TOKEN: '' };
+    await assert.rejects(runApifyStandardTask({ runtime, fetchImpl, env: { ...env, APIFY_IS_AT_HOME: '1' } }),
+      { code: 'APIFY_BILLING_UNAVAILABLE' });
+    assert.equal(calls.length, 0);
+    const local = await runApifyStandardTask({ runtime, fetchImpl, env });
+    assert.equal(local.credits_charged, 0);
+    assert.equal(local.price_usd, places.priceUsd);
+    assert.deepEqual(calls.map(c => c.method), ['GET', 'POST', 'PUT']);
+    assert.equal((calls[1]!.body as { credits_charged: number }[])[0]!.credits_charged, 0);
+    assert.equal((calls[2]!.body as { credits_charged: number }).credits_charged, 0);
+  });
+
   it('enforces UNITCOSTLAB_ENABLED_TOOLS filtering for vertical thin-shell Actors', async () => {
     const enabled = new Set(['audit_oss_package_health', 'check_app_sdk_privacy_diff']);
 
@@ -493,9 +762,10 @@ describe('Apify Standard Dataset Run mode, Public Tasks & Store Compliance', () 
     );
 
     const prevEnv = process.env.UNITCOSTLAB_ENABLED_TOOLS;
-    process.env.UNITCOSTLAB_ENABLED_TOOLS = 'audit_oss_package_health,check_app_sdk_privacy_diff';
+    process.env.UNITCOSTLAB_ENABLED_TOOLS = 'audit_oss_package_health,check_app_sdk_privacy_diff,place_dedupe_increment';
     try {
-      const app = createHttpApp(runtime, { apifyChargeFn: async () => {} });
+      const events: number[] = [];
+      const app = createHttpApp(runtime, { apifyChargeFn: async event => { events.push(event.count!); } });
       const res = await app.request('/mcp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
@@ -505,8 +775,32 @@ describe('Apify Standard Dataset Run mode, Public Tasks & Store Compliance', () 
       const body = (await res.json()) as { result: { tools: Array<{ name: string }> } };
       assert.deepEqual(
         body.result.tools.map((t) => t.name).sort(),
-        ['audit_oss_package_health', 'check_app_sdk_privacy_diff'],
+        ['audit_oss_package_health', 'check_app_sdk_privacy_diff', 'place_dedupe_increment'],
       );
+      const expected = body.result.tools.map(t => t.name);
+      const openApi = await (await app.request('/openapi.json')).json() as {
+        paths: Record<string, { post?: { operationId: string } }>;
+      };
+      assert.deepEqual(Object.values(openApi.paths).flatMap(p => p.post ? [p.post.operationId] : []), expected);
+      assert.ok(openApi.paths['/health']);
+      const manifest = await (await app.request('/monid-connector.json')).json() as { endpoints: { id: string }[] };
+      assert.deepEqual(manifest.endpoints.map(e => e.id), expected);
+      const root = await (await app.request('/', { headers: { Accept: 'application/json' } })).json() as {
+        endpoints: { mcp_tool: string; billing: string[] }[];
+      };
+      assert.deepEqual(root.endpoints.map(e => e.mcp_tool), expected);
+      assert.ok(root.endpoints.every(e => e.billing.length === 1 && e.billing[0] === 'apify_ppe'));
+      const places = products.find(p => p.catalog.index === 30)!.catalog;
+      const disabled = products.find(p => p.catalog.index === 21)!.catalog;
+      const request = (tool: typeof places) => app.request(tool.routePath, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(tool.inputExample),
+      });
+      assert.equal((await request(disabled)).status, 404);
+      assert.equal((await request(places)).status, 200);
+      assert.deepEqual(events, [places.creditsPerCall]);
+      await assert.rejects(executeStudioToolByName(runtime, disabled.mcpName, disabled.inputExample, {
+        enabledTools: new Set([places.mcpName]),
+      }), { code: 'TOOL_DISABLED' });
     } finally {
       if (prevEnv === undefined) {
         delete process.env.UNITCOSTLAB_ENABLED_TOOLS;
@@ -525,7 +819,7 @@ describe('Apify Standard Dataset Run mode, Public Tasks & Store Compliance', () 
       storages?: { dataset?: string };
     };
 
-    assert.equal(actorJson.version, '1.4');
+    assert.equal(actorJson.version, '1.6');
     assert.equal(actorJson.readme, './README.md');
     assert.equal(actorJson.storages?.dataset, './dataset_schema.json');
     assert.ok(fs.existsSync(actorReadmePath), '.actor/README.md must exist');

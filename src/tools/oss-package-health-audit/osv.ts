@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import { boundedArray } from '../../core/bounded-array.js';
 import { readJson, type PackageRef } from './registry.js';
-import { canonicalName, isRelease } from './schema.js';
+import { canonicalName, isNewerRelease, isRelease } from './schema.js';
 
 export interface OsvVulnItem {
   id: string;
@@ -20,22 +21,24 @@ export type OsvBatchFetcher = (queries: PackageRef[]) => Promise<OsvBatchResult>
 const advisoryId = z.string().max(100).regex(/^[a-z0-9][a-z0-9._:-]*$/i);
 const advisory = z.object({
   id: advisoryId,
-  aliases: z.array(advisoryId).max(64).optional(),
+  aliases: boundedArray(advisoryId, 64).optional(),
   database_specific: z.object({ severity: z.string().optional() }).nullish(),
   affected: z.array(z.object({
     package: z.object({ ecosystem: z.string(), name: z.string() }).optional(),
     ranges: z.array(z.object({
-      type: z.string(), events: z.array(z.object({ fixed: z.string().optional() })),
+      type: z.string(), events: z.array(z.object({
+        introduced: z.string().optional(), fixed: z.string().optional(),
+      })),
     })).optional(),
   })).optional(),
 });
 // OSV encodes a successful empty row as {}. An unknown shape or another page is not a clean scan.
 const rowSchema = z.object({
-  vulns: z.array(advisory).max(1000).optional(),
+  vulns: boundedArray(advisory, 1000).optional(),
   next_page_token: z.literal('').optional(),
   nextPageToken: z.literal('').optional(),
 }).strict();
-const batchSchema = z.object({ results: z.array(rowSchema) }).strict();
+const batchSchema = z.object({ results: boundedArray(rowSchema, 20) }).strict();
 
 function fromRecord(record: z.infer<typeof advisory>, ref: PackageRef): OsvVulnItem {
   const db = record.database_specific?.severity?.toUpperCase();
@@ -47,8 +50,16 @@ function fromRecord(record: z.infer<typeof advisory>, ref: PackageRef): OsvVulnI
       || canonicalName(ref.ecosystem, entry.package.name) !== ref.name) continue;
     for (const range of entry.ranges ?? []) {
       if (range.type !== 'ECOSYSTEM' && range.type !== 'SEMVER') continue;
-      for (const { fixed } of range.events) {
-        if (fixed && fixed !== ref.version && isRelease(ref.ecosystem, fixed)) candidates.add(fixed);
+      // Each introduction opens its own affected interval. A past patch
+      // cannot repair a regression, nor can a patch for a later release train.
+      let inScope = true;
+      for (const { introduced, fixed } of range.events) {
+        if (introduced !== undefined) {
+          inScope = introduced === '0' || !!ref.version && isRelease(ref.ecosystem, introduced)
+            && !isNewerRelease(ref.ecosystem, introduced, ref.version);
+        } else if (fixed && inScope && ref.version && isNewerRelease(ref.ecosystem, fixed, ref.version)) {
+          candidates.add(fixed);
+        }
       }
     }
   }
@@ -91,7 +102,7 @@ export function distinctFindings(items: OsvVulnItem[]): OsvVulnItem[] {
   return Array.from(grouped.values(), group => {
     const primary = group.sort(compare)[0]!;
     const fixes = new Set(group.map(item => item.fixedVersion).filter(Boolean));
-    return fixes.size > 1 ? { ...primary, fixedVersion: undefined } : primary;
+    return { ...primary, fixedVersion: fixes.size === 1 ? [...fixes][0] : undefined };
   }).sort(compare);
 }
 

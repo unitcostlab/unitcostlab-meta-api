@@ -1,9 +1,9 @@
 {
   "actorSpecification": 1,
   "name": "cn-us-landed-cost-tariff-mcp",
-  "title": "UnitCostLab — 12 Trade, Compliance & DevSecOps MCP APIs",
-  "description": "12 deterministic REST + Streamable HTTP MCP (/mcp) + Standard Dataset Run tools under UnitCostLab: CN/HK->US tariffs & AD/CVD, reverse max-FOB negotiator, US FBA/UPS/FedEx fee cliffs, 2026-07 CPSC eFiling & listing linter, DHS UFLPA/OFAC supplier audit, openFDA & CPSC lab verification, US pay transparency checker, EU Omnibus promo price compliance, App SDK privacy diff, B2B entity/RDAP domain consistency, npm/PyPI OSV & license audit, and stateless Shopify catalog diff.",
-  "version": "1.4",
+  "title": "UnitCostLab — 38 Trade, Compliance, Research & Market Intel MCP APIs",
+  "description": "38 REST, Streamable HTTP MCP (/mcp) and Dataset Run tools. Check tariffs, FOB and packaging costs, suppliers, product safety, software, citations, prices, reviews and event risks. Apify charges $0.03–$0.24 per successful result and zero on errors.",
+  "version": "1.6",
   "buildTag": "latest",
   "usesStandbyMode": true,
   "webServerMcpPath": "/mcp",

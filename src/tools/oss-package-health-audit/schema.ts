@@ -1,4 +1,8 @@
+import { eq as pypiEq, explain, gt as pypiGt, valid as validPython } from '@renovatebot/pep440';
+import { eq as npmEq, gt as npmGt, prerelease, valid as validSemver } from 'semver';
 import { z } from 'zod';
+import { boundedArray } from '../../core/bounded-array.js';
+import { ReleaseChecksSchema, type checkRelease } from './release.js';
 
 export const OSS_ECOSYSTEMS = ['npm', 'pypi'] as const;
 export type OssEcosystem = (typeof OSS_ECOSYSTEMS)[number];
@@ -8,7 +12,27 @@ const NPM_VERSION = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[a-z\d-]
 const PYPI_VERSION = /^(?:\d+!)?\d+(?:\.\d+)*(?:(?:a|b|rc)\d+)?(?:\.post\d+)?(?:\.dev\d+)?(?:\+[a-z\d]+(?:\.[a-z\d]+)*)?$/i;
 
 export function isRelease(ecosystem: OssEcosystem, version: string): boolean {
-  return version.length <= 64 && (ecosystem === 'npm' ? NPM_VERSION : PYPI_VERSION).test(version);
+  return version.length <= 64 && (ecosystem === 'npm'
+    ? NPM_VERSION.test(version) && !!validSemver(version)
+    : PYPI_VERSION.test(version) && !!validPython(version));
+}
+
+export function isNewerRelease(ecosystem: OssEcosystem, candidate: string, installed: string): boolean {
+  if (!isRelease(ecosystem, candidate) || !isRelease(ecosystem, installed)) return false;
+  return ecosystem === 'npm' ? npmGt(candidate, installed) : pypiGt(candidate, installed);
+}
+
+// Only for comparing validated releases in a batch. Registry requests still
+// use the exact requested spelling, including local and build metadata.
+export function equivalentRelease(ecosystem: OssEcosystem, a: string, b: string): boolean {
+  return ecosystem === 'npm' ? npmEq(a, b) : pypiEq(a, b);
+}
+
+export function stableCandidate(ecosystem: OssEcosystem, version: string): boolean {
+  if (!isRelease(ecosystem, version)) return false;
+  if (ecosystem === 'npm') return !prerelease(version);
+  const info = explain(version);
+  return !!info && !info.is_prerelease && !info.local;
 }
 
 export function canonicalName(ecosystem: OssEcosystem, name: string): string {
@@ -37,16 +61,12 @@ export const ProvidedPackageMetadataSchema = z.object({
   deprecation_message: z.string().trim().max(200).optional(),
   maintainer_count: z.number().int().min(0).max(500).optional(),
   openssf_score: z.number().finite().min(0).max(10).nullable().optional(),
-  known_vulns: z
-    .array(
-      z.object({
-        id: z.string().trim().max(64).regex(/^[a-z0-9][a-z0-9._:-]*$/i),
-        severity: z.enum(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNKNOWN']).default('UNKNOWN'),
-        fixed_version: z.string().trim().min(1).max(64).optional(),
-      }).strict(),
-    )
-    .max(25)
-    .optional(),
+  known_vulns: boundedArray(z.object({
+    // JSON Schema serializes the pattern without JS RegExp flags.
+    id: z.string().trim().max(64).regex(/^[A-Za-z0-9][A-Za-z0-9._:-]*$/),
+    severity: z.enum(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNKNOWN']).default('UNKNOWN'),
+    fixed_version: z.string().trim().min(1).max(64).optional(),
+  }).strict(), 25).optional(),
 }).strict();
 
 export const OssPackageQuerySchema = z.object({
@@ -56,7 +76,7 @@ export const OssPackageQuerySchema = z.object({
     .trim()
     .min(1)
     .max(160)
-    .regex(/^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i, {
+    .regex(/^(@[A-Za-z0-9][A-Za-z0-9._-]*\/)?[A-Za-z0-9][A-Za-z0-9._-]*$/, {
       message: 'Package name contains unsupported characters',
     }),
   version: z.string().trim().min(1).max(64).optional().describe('Exact npm SemVer or normalized PyPI release. Omit to resolve the registry default before OSV.'),
@@ -79,17 +99,22 @@ export const OssPackageQuerySchema = z.object({
 });
 
 export const OssPackageHealthInputBaseSchema = z.object({
-  packages: z.array(OssPackageQuerySchema).min(1).max(10),
+  release_checks: ReleaseChecksSchema.optional().describe('Supplement the package gate with caller-provided release evidence. Package indexes are zero-based.'),
+  packages: boundedArray(OssPackageQuerySchema, 10, 1),
   allow_copyleft: z.boolean().default(false),
   max_stale_days: z.number().int().min(30).max(3650).default(730),
   min_openssf_score: z.number().finite().min(0).max(10).default(4.5),
   include_live_lookup: z.boolean().optional().describe('Defaults to true. Set false for caller snapshots only. Never submit private names for live checks.'),
+  extended_report: z.boolean().default(false).describe('Allow up to 16 KiB for a large batch. The default is 6 KiB. Unrepresentable reports return 413 without a charge.'),
   live_lookup: z.boolean().optional().describe('Legacy alias for include_live_lookup.'),
   license_policy: z.literal('commercial_permissive_only').optional().describe('Legacy alias for allow_copyleft=false.'),
 }).strict();
 
 export const OssPackageHealthInputSchema = OssPackageHealthInputBaseSchema.transform((value, ctx) => {
   const { live_lookup, license_policy, ...rest } = value;
+  const indices = [...(rest.release_checks?.repositories ?? []).map(r => r.package_index), rest.release_checks?.attention?.package_index];
+  if (indices.some(i => i !== undefined && i >= rest.packages.length))
+    ctx.addIssue({ code: 'custom', path: ['release_checks'], message: 'A package index is not in this batch.' });
   const include_live_lookup = rest.include_live_lookup ?? live_lookup ?? true;
   if (live_lookup !== undefined && live_lookup !== include_live_lookup) {
     ctx.addIssue({ code: 'custom', path: ['live_lookup'], message: 'Conflicting lookup modes' });
@@ -116,8 +141,9 @@ export interface PackageAuditReport {
   registry_status: 'FOUND' | 'NOT_FOUND' | 'PROVIDED_ONLY' | 'UNAVAILABLE';
   verdict: 'APPROVED' | 'REVIEW_REQUIRED' | 'BLOCK_RECOMMENDED' | 'UNVERIFIED';
   risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-  next_action: 'PIN' | 'VERIFY_PACKAGE' | 'VERIFY_VERSION' | 'REPLACE' | 'TEST_LATEST' |
+  next_action: 'PIN' | 'VERIFY_PACKAGE' | 'VERIFY_VERSION' | 'REPLACE' | 'TEST_LATEST' | 'TEST_VERSION' |
     'REVIEW_ADVISORIES' | 'RESOLVE_LICENSE' | 'COMPLETE_EVIDENCE' | 'REVIEW_MAINTENANCE';
+  upgrade_path?: { target_version: string; package_index: number };
   license: {
     spdx_or_raw: string | null;
     tier:
@@ -156,6 +182,7 @@ export interface PackageAuditReport {
 }
 
 export interface OssPackageHealthOutput {
+  release_checks?: ReturnType<typeof checkRelease>;
   meta: {
     schema_version: '1.0';
     rules_version: string;
@@ -187,16 +214,20 @@ export const OSS_PACKAGE_HEALTH_SEO_METADATA = {
   slug: 'oss-package-health-audit',
   creditsPerCall: 4,
   priceUsd: 0.04,
-  title: 'Open-Source Package Health, OSV Vulnerability, OpenSSF & Commercial License Auditor',
+  title: 'npm & PyPI Package Security (OSV), License & Health Gate',
   description:
-    'Gate 1–10 direct npm/PyPI releases before install. Resolve exact versions, compare OSV advisories against registry defaults, evaluate SPDX choices and flag deprecated or yanked releases, stale projects and low OpenSSF scores via deps.dev. Returns a per-package action. Set include_live_lookup=false for offline snapshots. Advisory coverage excludes transitive dependencies.',
+    'Audit 1–10 direct npm or PyPI releases before installation. Check exact versions against OSV, SPDX license policy, deprecation, withdrawals, maintenance and OpenSSF Scorecard via deps.dev. Include candidate versions to find the nearest approved stable upgrade in this batch. Read resolved_version and next_action. Test compatibility before pinning. Set include_live_lookup=false for offline metadata. Excludes transitive dependencies. Use check_app_sdk_privacy_diff for mobile SDK privacy manifests.',
   tags: [
     'oss-security',
     'osv-vulnerabilities',
+    'cve-check',
     'license-compliance',
+    'spdx-license',
+    'slopsquatting',
     'npm-audit',
     'pypi-audit',
     'openssf-scorecard',
+    'software-supply-chain',
     'coding-agent-guardrail',
   ],
   inputExample: {

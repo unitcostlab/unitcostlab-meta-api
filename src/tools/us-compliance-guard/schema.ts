@@ -25,7 +25,15 @@ export const CHANGE_EVIDENCE = [
   'scope_review', 'prior_reports', 'accepted_lab_retest', 'replacement_cpc', 'current_registry_version',
 ] as const;
 
-export const UsComplianceGuardInputSchema = z.object({
+export const UsComplianceGuardInputSchema = z.strictObject({
+  recall_watch: z.strictObject({
+    notice_ref: z.string().trim().min(1).max(64),
+    listings: z.array(z.strictObject({
+      listing_id: z.string().trim().min(1).max(48), active: z.boolean(),
+      brand: z.string().trim().min(1).max(80).optional(), model: z.string().trim().min(1).max(80).optional(),
+      lot: z.string().trim().min(1).max(60).optional(),
+    })).min(1).max(8),
+  }).optional().describe('Compare seller listings to the caller-provided recall brand, model and lot_code on this request. Does not verify the notice.'),
   product_description: z.string().trim().min(5).max(400),
   hts_code: z
     .string()
@@ -97,6 +105,9 @@ export interface ChannelListingWarning {
 }
 
 export interface UsComplianceGuardOutput {
+  caller_notice_check?: { notice_ref: string; listings: Array<{
+    action: 'INACTIVE' | 'VERIFY_NOTICE' | 'CHECK_IDENTIFIERS' | 'OTHER_LOT' | 'OTHER_PRODUCT';
+  } & ({ listing_id: string } | { listing_index: number })> };
   meta: {
     schema_version: '1.1';
     rules_version: string;
@@ -165,15 +176,18 @@ export const COMPLIANCE_GUARD_SEO_METADATA = {
   routePath: '/v1/us-compliance-guard',
   creditsPerCall: 12,
   priceUsd: 0.12,
-  title: '2026 US Product Compliance, CPSC eFiling & Listing Copy Linter (EPA/FDA/FTC/Prop 65)',
+  title: 'US Product Compliance, CPSC eFiling & Listing Copy Linter',
   description:
-    'US import and listing triage. Checks CPC/GCC, material-change retesting, CPSC eFiling by route and date (July 8, 2026 standard, January 8, 2027 FTZ withdrawal), missing PGA fields and CPSC recalls by GTIN, brand, model and lot. Flags EPA, FDA, FTC, UL/FCC and California Prop 65 claims. Returns priority action and evidence gaps, never legal clearance.',
+    'Screen US consumer product imports and Amazon/DTC listing copy for CPSC, EPA FIFRA, FDA, FTC, UL/FCC, and California Prop 65 compliance gaps before shipping or publishing. Use when checking CPC/GCC triggers, CPSC eFiling/ACE PGA readiness (July 8, 2026 standard; Jan 8, 2027 FTZ), material-change retesting, live CPSC recalls by GTIN/brand/model/lot, or risky listing claims ("FDA approved", "kills germs", "Made in USA"). Returns prioritized release actions and evidence gaps. To authenticate a supplier UL/FCC/FDA 510(k)/CPSC lab certificate document, use verify_product_cert_and_lab. Screening only; not legal clearance.',
   tags: [
     'us-compliance',
     'cpsc-efiling',
     'amazon-compliance',
+    'marketplace-compliance',
     'listing-linter',
     'epa-fifra',
+    'fda-claims',
+    'ftc-made-in-usa',
     'prop-65',
     'cpc-certificate',
     'cpsc-recalls',

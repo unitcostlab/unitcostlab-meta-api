@@ -3,10 +3,10 @@ import type { AppConfig } from '../../config.js';
 import type { BoundedTtlCache } from '../../core/cache.js';
 import { RequestCostGuard, type UpstreamPricingModel } from '../../core/cost-guard.js';
 import { normalizeEntityName, type SanctionsStore } from './sanctions-store.js';
-import { configuredTradeSignals, type TradeSignalFetcher } from './trade-signals.js';
+import { configuredTradeSignals, UnconfirmedCompanyPage, type TradeSignalFetcher } from './trade-signals.js';
 import { RegistrationLookup, type RegistrationCheck, type RegistrationFetcher } from './registration.js';
 import { loadControls, TradeControlIndex, type PartyEvidence } from './trade-controls.js';
-import type { ChinaSupplierAuditInput, ChinaSupplierAuditOutput, OwnerRole, Party, SanctionsHit, TradeSignals } from './schema.js';
+import { SUPPLIER_AUDIT_SEO_METADATA, type ChinaSupplierAuditInput, type ChinaSupplierAuditOutput, type OwnerRole, type Party, type SanctionsHit, type TradeSignals } from './schema.js';
 import { verifyChinaUscc } from './uscc.js';
 
 export interface SignalRule {
@@ -130,6 +130,7 @@ export class ChinaSupplierAuditService {
   private readonly compiled: CompiledSupplierRules;
   private readonly externalTradeFetcher?: ExternalTradeFetcher;
   private readonly tradeSignalFetcher?: TradeSignalFetcher;
+  private readonly pendingSignals = new Map<string, Promise<TradeSignals>>();
   private readonly registration: RegistrationLookup;
   readonly controls: TradeControlIndex;
 
@@ -164,7 +165,8 @@ export class ChinaSupplierAuditService {
     const { config, sanctionsStore } = this.deps;
     // 24 credits at the lowest current pack price ($199 / 25,200 credits).
     const packCeiling = Math.floor(24 * 199 / 25200 * 0.25 * 1e6) / 1e6;
-    const costGuard = new RequestCostGuard(Math.min(packCeiling, config.supplierAudit.maxUpstreamCostUsd), config.supplierAudit.priceUsd);
+    const costGuard = new RequestCostGuard(Math.min(packCeiling, SUPPLIER_AUDIT_SEO_METADATA.upstreamCostCapUsd,
+      config.supplierAudit.maxUpstreamCostUsd), config.supplierAudit.priceUsd);
 
     const redFlags: string[] = [];
     const sources = ['DHS UFLPA', 'OFAC SDN organizations', 'Trade.gov EL/MEU/UVL/DPL/CMIC'];
@@ -229,19 +231,31 @@ export class ChinaSupplierAuditService {
       redFlags.push('Atypical cluster. Ask about outsourcing.');
     }
 
-    // Do not send party details or buy enrichment when an identity issue already warrants a hold.
+    // Use the payment decision before either trade lookup, even for a cache hit.
+    // Limited coverage or a different factory need not imply fraud.
     const blocked = stop || possible || invalid || payeeConflict || !!conflicts.length || !!registrationIssue || ownerIssue || controlHit;
-    const trade = await this.resolveTrade(input, costGuard, sources, blocked);
+    const exportConflict = 'Direct exports claimed. Request the named shipper and B/L.';
+    const checkClaim = !stop && input.claimed_direct_us_exports;
+    if (checkClaim && input.provided_bol_count === 0) redFlags.push(exportConflict);
+    const hold = () => blocked || limited || different.length > 0 || redFlags.length >= 2;
+    const trade = await this.resolveTrade(input, costGuard, sources, blocked, hold());
     if (stop) trade.status = 'sanctioned_block';
     const count = trade.direct_us_bol_count;
-    if (!stop && input.claimed_direct_us_exports && count === 0) redFlags.push('Direct exports claimed. Request the named shipper and B/L.');
-    if (!blocked && (count === 0 || count === null)) {
+    if (checkClaim && input.provided_bol_count == null && count === 0) redFlags.push(exportConflict);
+    if (trade.status === 'inconclusive_proxy_export_likely') {
       trade.proxy_export_likelihood = different.includes('exporter') || profile.classification === 'likely_factory' ? 'HIGH' : 'MEDIUM';
     }
     const highRisk = blocked || redFlags.length >= 2;
     const lowRisk = !highRisk && !limited && !different.length && !redFlags.length && uscc.checksum_valid === true
       && trade.status === 'verified_direct_exporter' && Boolean(input.beneficiary_name);
     let next = 'Verify registry, ownership, payee and the original B/L before deposit.';
+    const signal = trade.trade_signals;
+    if (signal) next = !signal.us_import_lines
+      ? 'No lines found for this name and year. Check the actual shipper and any agency agreement.'
+      : !signal.name_match_in_sample
+        ? 'No exact name in the sample. Verify the legal shipper and agency mandate against the original B/L.'
+        : 'Name and customs lines are leads only. Match the shipper and shipment on the original B/L.';
+    if (redFlags.length >= 2) next = 'Resolve the red flags and verify the plant and shipper independently before payment.';
     if (different.length) next = 'Obtain a signed agency agreement linking seller, exporter, factory and payee to this invoice.';
     if (limited) next = 'Recheck current lists with English legal names and ownership records.';
     if (controlHit) next = controls.review?.some(s => !s.endsWith(':CMIC'))
@@ -276,7 +290,7 @@ export class ChinaSupplierAuditService {
       ...(registration ? { registration_check: registration } : {}),
       ...(ownership ? { ownership_review: ownership } : {}),
       payment_review: {
-        action: stop ? 'STOP' : highRisk || limited || different.length ? 'HOLD' : 'VERIFY_BEFORE_PAYMENT',
+        action: stop ? 'STOP' : hold() ? 'HOLD' : 'VERIFY_BEFORE_PAYMENT',
         different_names: different, ...(conflicts.length ? { conflicting_ids: conflicts } : {}), next_step: next,
       },
       uscc_verification: uscc,
@@ -326,8 +340,31 @@ export class ChinaSupplierAuditService {
     };
   }
 
+  private async lookupSignals(seller: string): Promise<TradeSignals> {
+    if (!this.tradeSignalFetcher) throw new Error('Trade signals not configured. Retry with include_trade_signals=false.');
+    const year = new Date().getUTCFullYear() - 1;
+    const key = tradeKey(['tendata', seller, year]);
+    const cached = this.deps.auditCache.get(key)?.tradeSignals;
+    if (cached) return cached;
+    let pending = this.pendingSignals.get(key);
+    if (!pending) {
+      if (this.pendingSignals.size >= 16) throw new Error('Trade signals busy. No charge.');
+      const fetchSignals = this.tradeSignalFetcher;
+      pending = Promise.resolve().then(() => fetchSignals(seller, year)).then(signals => {
+        this.deps.auditCache.set(key, { bolCount: null, sourceName: 'Tendata', actualCostUsd: 0, tradeSignals: signals });
+        return signals;
+      }).finally(() => this.pendingSignals.delete(key));
+      this.pendingSignals.set(key, pending);
+    }
+    try { return await pending; }
+    catch (err) {
+      if (err instanceof UnconfirmedCompanyPage) throw new UnconfirmedCompanyPage();
+      throw new Error('Trade signals temporarily unavailable. No charge.');
+    }
+  }
+
   private async resolveTrade(
-    input: ChinaSupplierAuditInput, guard: RequestCostGuard, sources: string[], blocked: boolean,
+    input: ChinaSupplierAuditInput, guard: RequestCostGuard, sources: string[], blocked: boolean, skipLookup: boolean,
   ): Promise<ChinaSupplierAuditOutput['export_verification']> {
     const { config, auditCache } = this.deps;
     const seller = input.supplier_name_en ?? input.supplier_name;
@@ -337,21 +374,10 @@ export class ChinaSupplierAuditService {
       count === null ? 'not_connected_zero_fabrication' : 'caller_provided';
     let signals: TradeSignals | undefined;
     if (count !== null) sources.push('Caller B/L count');
-    if (!blocked && input.include_trade_signals) {
-      const year = new Date().getUTCFullYear() - 1;
-      const key = tradeKey(['tendata', seller, year]);
-      if (!this.tradeSignalFetcher) throw new Error('Trade signals not configured. Retry with include_trade_signals=false.');
-      signals = auditCache.get(key)?.tradeSignals;
-      if (!signals) {
-        try {
-          signals = await this.tradeSignalFetcher(seller, year);
-        } catch {
-          throw new Error('Trade signals temporarily unavailable. No charge.');
-        }
-        auditCache.set(key, { bolCount: null, sourceName: 'Tendata', actualCostUsd: 0, tradeSignals: signals });
-      }
+    if (!skipLookup && input.include_trade_signals) {
+      signals = { ...await this.lookupSignals(seller) };
       sources.push('Monid/Tendata CHN to USA');
-    } else if (!blocked && count === null && this.externalTradeFetcher) {
+    } else if (!skipLookup && count === null && this.externalTradeFetcher) {
       const key = tradeKey(['bol', input.supplier_name, input.supplier_name_en]);
       let result = auditCache.get(key);
       if (!result) {
@@ -378,19 +404,20 @@ export class ChinaSupplierAuditService {
     }
     const verified = matched && count !== null && count > 0;
     const positive = count !== null && count > 0;
+    const pending = blocked || (skipLookup && !positive);
     return {
-      status: blocked ? 'identity_review_pending' : verified ? 'verified_direct_exporter'
+      status: pending ? 'identity_review_pending' : verified ? 'verified_direct_exporter'
         : positive ? 'reported_unverified' : 'inconclusive_proxy_export_likely',
       export_records_source: source,
       direct_us_bol_count: count,
       ...(signals ? { trade_signals: signals } : {}),
-      proxy_export_likelihood: blocked ? 'NOT_APPLICABLE' : verified ? 'LOW' : 'MEDIUM',
-      r13_anti_false_negative_note: blocked ? 'Resolve identity issues first. External lookup skipped.'
+      proxy_export_likelihood: pending ? 'NOT_APPLICABLE' : verified ? 'LOW' : 'MEDIUM',
+      r13_anti_false_negative_note: skipLookup ? 'Payment on hold. External trade lookup skipped. Caller counts are unverified.'
         : signals ? 'Fuzzy company and customs-line counts only. Neither proves shipments by this seller.'
         : verified ? 'External B/L name matched. Verify the shipment document.'
         : positive ? 'Count without independent shipper identity. Request original B/L.'
         : 'Missing B/Ls alone do not disprove manufacturing. Check agency exports.',
-      r13_verification_checklist: blocked ? [] : [...this.compiled.raw.r13_proxy_export_verification_checklist],
+      r13_verification_checklist: pending ? [] : [...this.compiled.raw.r13_proxy_export_verification_checklist],
     };
   }
 }

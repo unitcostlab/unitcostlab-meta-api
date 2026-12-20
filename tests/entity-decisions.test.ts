@@ -99,6 +99,39 @@ describe('#10 payment release review', () => {
     assert.equal(idn.payment_review.email_alignment, 'LOOKALIKE');
   });
 
+  it('holds diverted Reply-To mail even when the vendor, From address, bank and payee are unchanged', async () => {
+    const requests: string[] = [];
+    const api = service({
+      rdapFetcher: async host => { requests.push(host); return live.rdap; },
+      dnsResolver: async host => { requests.push(host); return live.dns; },
+      websiteProbeFetcher: async host => { requests.push(host); return page; },
+    });
+    const vendor = { ...base, bank_details_changed: false, previous_verified_domain: 'marblesea.co.uk' };
+    const unchanged = await api.check(schema.parse({ ...vendor, reply_to_domain: 'accounts.marblesea.co.uk' }));
+    assert.equal(unchanged.output.payment_review.reply_to_alignment, 'SAME_REGISTERED_DOMAIN');
+    assert.equal(unchanged.output.payment_review.action, 'STANDARD_DUAL_CONTROL');
+    for (const [domain, expected] of [['marb1esea.co.uk', 'LOOKALIKE'], ['billing.example', 'DIFFERENT'], ['gmail.com', 'WEBMAIL']]) {
+      const { output } = await api.check(schema.parse({ ...vendor, reply_to_domain: domain }));
+      assert.equal(output.meta.cache_hit, true);
+      assert.equal(output.payment_review.email_alignment, 'SAME_REGISTERED_DOMAIN');
+      assert.equal(output.payment_review.reply_to_alignment, expected);
+      assert.equal(output.payment_review.action, 'HOLD_AND_CALL_BACK');
+      assert.ok(output.findings.some(f => f.code.startsWith('REPLY_TO_')));
+      assert.ok(!JSON.stringify(output).includes(domain!));
+    }
+    assert.deepEqual(requests, ['marblesea.co.uk', 'marblesea.co.uk', 'catalog.marblesea.co.uk']);
+    const emailOnly = evaluate({ website_domain: undefined, reply_to_domain: 'marb1esea.co.uk' }, null);
+    assert.equal(emailOnly.payment_review.reply_to_alignment, 'LOOKALIKE');
+    assert.equal(emailOnly.payment_review.action, 'HOLD_AND_CALL_BACK');
+    const tenant = evaluate({ website_domain: 'north.myshopify.com', contact_email: 'ap@north.myshopify.com',
+      reply_to_domain: 'south.myshopify.com' });
+    assert.equal(tenant.payment_review.reply_to_alignment, 'DIFFERENT');
+    for (const value of ['billing@vendor.com', 'https://vendor.com', 'co.uk', '127.0.0.1']) {
+      assert.equal(schema.safeParse({ ...vendor, reply_to_domain: value }).success, false);
+    }
+    assert.equal(schema.safeParse({ claimed_entity_name: 'Sample Ltd', reply_to_domain: 'vendor.com' }).success, false);
+  });
+
   it('attributes listed aliases and fuzzy records to the correct party even if another party also hits', () => {
     const result = evaluate({ claimed_entity_name: 'Cedar Warp Export Ltd', payee_or_beneficiary_name: 'Listed Wire International' });
     assert.equal(result.verdict, 'SANCTIONS_BLOCK');

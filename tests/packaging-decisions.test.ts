@@ -209,7 +209,7 @@ describe('US official 2026 rate cards and matched quotations', () => {
     assert.equal(price(70, 30, 15, { ...fba, unit_weight_lb: 151, is_peak_season: true }).channels[0]!.current_fee_usd, 203.46);
   });
 
-  it('matches official Amazon bulletin board, whiteboard and same-tier glass-jar packing examples', () => {
+  it('matches official Amazon bulletin board, whiteboard and same-tier repacking examples', () => {
     const fba = { channels: ['amazon_fba_us'], include_fba_fuel_surcharge: false };
     const bulletin = price(97, 14.5, 2, { ...fba, unit_price_usd: 55, unit_weight_lb: 20 }).channels[0]!;
     assert.equal(bulletin.current_fee_usd, 50.93);
@@ -219,13 +219,13 @@ describe('US official 2026 rate cards and matched quotations', () => {
     const whiteboard = price(40, 1, 25, { ...fba, unit_weight_lb: 4.5 }).channels[0]!;
     assert.equal(whiteboard.dim_weight_lb, 14.39);
     assert.equal(whiteboard.current_fee_usd, 14.67);
-    const jar = price(12.2, 12, 4.3, {
+    const repacked = price(12.2, 12, 4.3, {
       ...fba, unit_weight_lb: 3.6, min_inner_mm: { length: 307, width: 300, height: 80 }, tolerance_mm: 0,
     }).channels[0]!;
-    assert.equal(jar.current_tier, 'large_standard');
-    assert.equal(jar.target_tier, jar.current_tier);
-    assert.equal(jar.current_fee_usd, 7.53);
-    assert.equal(jar.target_fee_usd, 7.21);
+    assert.equal(repacked.current_tier, 'large_standard');
+    assert.equal(repacked.target_tier, repacked.current_tier);
+    assert.equal(repacked.current_fee_usd, 7.53);
+    assert.equal(repacked.target_fee_usd, 7.21);
   });
 
   const pair = {

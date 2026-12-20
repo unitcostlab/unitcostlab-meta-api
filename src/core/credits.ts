@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import type { MonitorStore } from '../monitors/store.js';
 
 export interface CreditAccount {
   apiKeyHash: string;
@@ -115,6 +116,14 @@ export function generateApiKey(): { rawKey: string; keyHash: string; keyPrefix: 
  */
 export class CreditLedger {
   private readonly db: DatabaseSync;
+  private monitors?: MonitorStore;
+
+  /** Lazy so tools that only need the synchronous ledger create no monitor tables. */
+  getMonitorStore(Store: typeof MonitorStore): MonitorStore {
+    return this.monitors ??= new Store(this.db, (keyHash, credits, source, reference) =>
+      this.applyDebit(keyHash, credits, source, 'monitor:' + uniqueDebitId(keyHash, reference), true),
+    );
+  }
 
   constructor(dbPath: string) {
     if (dbPath !== ':memory:') {
@@ -635,9 +644,39 @@ export class CreditLedger {
   }
 
   hasDebit(keyHash: string, idempotencyKey: string): boolean {
+    return this.hasDebitEvent(keyHash, uniqueDebitId(keyHash, idempotencyKey));
+  }
+
+  private hasDebitEvent(keyHash: string, eventId: string): boolean {
     return Boolean(this.db.prepare(
       'SELECT 1 FROM credit_events WHERE event_id = ? AND api_key_hash = ? AND delta_credits < 0',
-    ).get(uniqueDebitId(keyHash, idempotencyKey), keyHash));
+    ).get(eventId, keyHash));
+  }
+
+  // Called only inside BEGIN IMMEDIATE. The caller commits both the debit
+  // and any matching delivery record, or rolls back the entire operation.
+  private applyDebit(keyHash: string, amount: number, source: string, eventId: string, checkDuplicate: boolean): DebitResult {
+    const row = this.db.prepare('SELECT credits_remaining FROM api_accounts WHERE api_key_hash = ?')
+      .get(keyHash) as { credits_remaining: number } | undefined;
+    if (!row) return { ok: false, creditsRemaining: 0, reason: 'INVALID_KEY' };
+    const remaining = Number(row.credits_remaining);
+    if (checkDuplicate && this.hasDebitEvent(keyHash, eventId)) {
+      return { ok: false, creditsRemaining: remaining, reason: 'DUPLICATE_IDEMPOTENCY_KEY' };
+    }
+    if (remaining < amount) {
+      return { ok: false, creditsRemaining: remaining, reason: 'INSUFFICIENT_CREDITS' };
+    }
+    const now = new Date().toISOString();
+    this.db.prepare(
+      `UPDATE api_accounts
+       SET credits_remaining = credits_remaining - ?, total_consumed = total_consumed + ?, updated_at = ?
+       WHERE api_key_hash = ? AND credits_remaining >= ?`,
+    ).run(amount, amount, now, keyHash, amount);
+    this.db.prepare(
+      `INSERT INTO credit_events (event_id, api_key_hash, delta_credits, source, amount_usd, created_at)
+       VALUES (?, ?, ?, ?, 0, ?)`,
+    ).run(eventId, keyHash, -amount, source, now);
+    return { ok: true, creditsRemaining: remaining - amount };
   }
 
   /**
@@ -646,47 +685,13 @@ export class CreditLedger {
   debitCreditsByRawKey(rawKey: string, credits: number, requestId: string, source = 'api_debit', idempotencyKey?: string): DebitResult {
     const amount = Math.max(1, Math.floor(credits));
     const keyHash = hashApiKey(rawKey);
-    const now = new Date().toISOString();
+    const eventId = idempotencyKey ? uniqueDebitId(keyHash, idempotencyKey) : `debit_${requestId}_${crypto.randomUUID().slice(0, 8)}`;
 
     this.db.exec('BEGIN IMMEDIATE');
     try {
-      const row = this.db
-        .prepare('SELECT credits_remaining FROM api_accounts WHERE api_key_hash = ?')
-        .get(keyHash) as { credits_remaining: number } | undefined;
-      if (!row) {
-        this.db.exec('ROLLBACK');
-        return { ok: false, creditsRemaining: 0, reason: 'INVALID_KEY' };
-      }
-      // Recheck under the write lock for overlapping retries.
-      if (idempotencyKey && this.hasDebit(keyHash, idempotencyKey)) {
-        this.db.exec('ROLLBACK');
-        return { ok: false, creditsRemaining: Number(row.credits_remaining), reason: 'DUPLICATE_IDEMPOTENCY_KEY' };
-      }
-      if (Number(row.credits_remaining) < amount) {
-        this.db.exec('ROLLBACK');
-        return { ok: false, creditsRemaining: Number(row.credits_remaining), reason: 'INSUFFICIENT_CREDITS' };
-      }
-
-      this.db
-        .prepare(
-          `UPDATE api_accounts
-           SET credits_remaining = credits_remaining - ?,
-               total_consumed = total_consumed + ?,
-               updated_at = ?
-           WHERE api_key_hash = ? AND credits_remaining >= ?`,
-        )
-        .run(amount, amount, now, keyHash, amount);
-
-      const debitEventId = idempotencyKey ? uniqueDebitId(keyHash, idempotencyKey) : `debit_${requestId}_${crypto.randomUUID().slice(0, 8)}`;
-      this.db
-        .prepare(
-          `INSERT INTO credit_events (event_id, api_key_hash, delta_credits, source, amount_usd, created_at)
-           VALUES (?, ?, ?, ?, 0, ?)`,
-        )
-        .run(debitEventId, keyHash, -amount, source, now);
-
-      this.db.exec('COMMIT');
-      return { ok: true, creditsRemaining: Number(row.credits_remaining) - amount };
+      const result = this.applyDebit(keyHash, amount, source, eventId, Boolean(idempotencyKey));
+      this.db.exec(result.ok ? 'COMMIT' : 'ROLLBACK');
+      return result;
     } catch (err) {
       try {
         this.db.exec('ROLLBACK');
@@ -698,6 +703,7 @@ export class CreditLedger {
   }
 
   close(): void {
+    this.monitors?.close();
     this.db.close();
   }
 }

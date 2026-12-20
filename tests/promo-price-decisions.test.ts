@@ -31,6 +31,50 @@ function run(body: unknown) {
 }
 
 describe('#7 publication and repair', () => {
+  it('blocks a stale landing discount even when the ad is accurate and repairs it in one check', () => {
+    const landing_snapshot = { actual_price: '72.00', currency: 'EUR', displayed_reference_price: 100, displayed_discount_pct: 28 };
+    const body = { ...base, landing_snapshot };
+    const out = run(body);
+    assert.equal(out.release_gate.decision, 'BLOCK');
+    assert.ok(out.release_gate.reason_codes.includes('LANDING_CLAIM_BLOCKED'));
+    assert.equal(out.landing_audit?.ad_decision, 'PASS');
+    assert.ok(out.landing_audit?.release_gate.reason_codes.includes('CJEU_ALDI_SUD_DISCOUNT_BASE_VIOLATION'));
+    assert.equal(out.price_math.claimed_discount_pct, 10);
+    assert.deepEqual(out.landing_audit?.keep_price_patch, {
+      actual_price: 72, currency: 'EUR', displayed_reference_price: 80, displayed_discount_pct: 10, displayed_discount_amount: 8,
+    });
+    const fixed = run({ ...body, landing_snapshot: out.landing_audit!.keep_price_patch });
+    assert.equal(fixed.landing_audit?.release_gate.decision, 'PASS');
+    assert.equal(fixed.release_gate.decision, 'PASS');
+    const opposite = run({ ...body, claimed_discount_pct: 10.01, landing_snapshot: out.landing_audit!.keep_price_patch });
+    assert.equal(opposite.landing_audit?.ad_decision, 'BLOCK');
+    assert.equal(opposite.landing_audit?.release_gate.decision, 'PASS');
+    assert.equal(opposite.release_gate.decision, 'BLOCK');
+    assert.equal(opposite.compliant_display_payload.keep_discount_patch, undefined);
+    const cent = run({ ...body, landing_snapshot: { ...out.landing_audit!.keep_price_patch, displayed_discount_amount: '8.01' } });
+    assert.ok(cent.landing_audit?.release_gate.reason_codes.includes('CJEU_ALDI_SUD_AMOUNT_OVERSTATEMENT'));
+  });
+
+  it('never infers the landing reference from the ad or prices a different offer against the same history', () => {
+    const body = { ...base, landing_snapshot: { actual_price: 72, currency: 'EUR', displayed_discount_pct: 10 } };
+    const out = run(body);
+    assert.equal(out.release_gate.decision, 'REVIEW');
+    assert.ok(out.landing_audit?.release_gate.reason_codes.includes('PRIOR_PRICE_DISCLOSURE_REQUIRED'));
+    for (const [key, value, code] of [['currency', 'USD', 'LANDING_CURRENCY_MISMATCH'], ['actual_price', 72.01, 'LANDING_PRICE_MISMATCH']] as const) {
+      const mismatch = run({ ...body, landing_snapshot: { ...body.landing_snapshot, [key]: value } });
+      assert.equal(mismatch.release_gate.decision, 'BLOCK');
+      assert.ok(mismatch.landing_audit?.release_gate.reason_codes.includes(code));
+      assert.equal(mismatch.landing_audit?.keep_price_patch, undefined);
+    }
+    for (const bad of [{ actual_price: 72.001 }, { displayed_discount_pct: 10.001 }, { currency: undefined },
+      { displayed_reference_price: 80.001 }, { displayed_discount_amount: 8.001 }, { sku: 'other' }]) {
+      assert.equal(input.safeParse({ ...body, landing_snapshot: { ...body.landing_snapshot, ...bad } }).success, false);
+    }
+    const sparse = run({ ...body, history_mode: 'observations' });
+    assert.equal(sparse.release_gate.decision, 'REVIEW');
+    assert.equal(sparse.landing_audit?.keep_price_patch, undefined);
+  });
+
   it('turns a blocked €100/28% display into two independently runnable corrections and a conditional date', () => {
     const body = PROMO_PRICE_SEO_METADATA.inputExample;
     const result = run(body);
@@ -132,6 +176,27 @@ describe('#7 publication and repair', () => {
 });
 
 describe('#7 price evidence', () => {
+  it('separates marketplace sellers sharing the same SKU, channel, currency and effective date', () => {
+    const target = { seller_id: 'M-9', sku: 'ring-7', channel_id: 'marketplace', currency: 'EUR' };
+    const history = [
+      { ...target, ...point('2026-11-20', 80) },
+      { ...target, ...point('2026-11-20', 20), seller_id: 'm-9' },
+    ];
+    const body = { ...base, ...target, price_history: history };
+    const out = run(body);
+    assert.equal(out.release_gate.decision, 'PASS');
+    assert.equal(out.channel_audit.seller_id, target.seller_id);
+    assert.equal(out.channel_audit.ignored_other_seller_points, 1);
+    assert.equal(out.price_math.statutory_prior_lowest_price, 80);
+    assert.equal(run({ ...body, seller_id: 'm-9' }).release_gate.decision, 'BLOCK');
+    assert.equal(input.safeParse({ ...body, seller_id: undefined }).success, false);
+    const unclear = run({ ...body, price_history: [...history, { ...target, ...point('2026-12-02', 30), seller_id: undefined }] });
+    assert.equal(unclear.release_gate.decision, 'REVIEW');
+    assert.equal(unclear.channel_audit.ambiguous_points, 1);
+    assert.equal(unclear.compliant_display_payload.keep_price_patch, undefined);
+    assert.equal(run({ ...base, seller_id: 'M-9' }).release_gate.decision, 'PASS');
+  });
+
   it('isolates SKU, currency, channel and date. A change before the window can carry into it', () => {
     const scope = { sku: 'A', channel_id: 'shop', currency: 'EUR' };
     const history = [

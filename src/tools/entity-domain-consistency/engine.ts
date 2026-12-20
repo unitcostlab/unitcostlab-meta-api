@@ -135,6 +135,11 @@ export function evaluateEntityDomainConsistency(params: {
     needs.push('Obtain the beneficiary name on the bank record.');
   }
 
+  if (domains.replyDiverted) {
+    flag('EMAIL', 'HIGH', domains.replyAlignment === 'LOOKALIKE' ? 'REPLY_TO_LOOKALIKE' : 'REPLY_TO_DOMAIN_MISMATCH',
+      'Replies leave the expected domain or tenant. Confirm the intended recipient independently.');
+    needs.push('Do not reply to the payment message. Verify the destination through an existing vendor contact.');
+  }
   if (domains.alignment === 'WEBMAIL') {
     flag('EMAIL', 'MEDIUM', 'FREE_WEBMAIL_B2B_CONTACT', 'Consumer mailbox does not establish corporate affiliation.');
   } else if (domains.alignment === 'LOOKALIKE') {
@@ -186,7 +191,7 @@ export function evaluateEntityDomainConsistency(params: {
   // A new domain and the founding-year gap share one source. Never count one fact twice.
   const conflicts = findings.filter(f => f.severity !== 'INFO');
   const high = conflicts.filter(f => f.severity === 'HIGH');
-  const stopPayment = changed || input.bank_details_changed || domains.changed || payee === 'DIFFERENT'
+  const stopPayment = changed || input.bank_details_changed || domains.changed || domains.replyDiverted || payee === 'DIFFERENT'
     || domains.alignment === 'LOOKALIKE' || domains.alignment === 'DIFFERENT';
   const insufficient = status !== 'COMPLETE' || sanctions.status !== 'CLEAR_IN_SNAPSHOT'
     || !input.payee_or_beneficiary_name || !input.contact_email || domain.shared_host
@@ -224,6 +229,7 @@ export function evaluateEntityDomainConsistency(params: {
     verdict, risk_level: risk, normalized_domain: domains.site?.host ?? null,
     payment_review: {
       action, payee_match: payee, email_alignment: domains.alignment, payee_changed: changed,
+      ...(domains.replyAlignment && { reply_to_alignment: domains.replyAlignment }),
       domain_changed: domains.changed, bank_details_changed: input.bank_details_changed ?? null,
     },
     sanctions_check: sanctions, domain_evidence: domain, website_probe: web, findings,

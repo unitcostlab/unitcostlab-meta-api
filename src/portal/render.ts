@@ -8,9 +8,10 @@ import {
 import type { AppRuntime } from '../core/runtime.js';
 import { STRIPE_CREDIT_PACKS } from '../shells/stripe-webhook.js';
 import { TOOL_SEO_METADATA } from '../tools/cn-us-landed-cost/schema.js';
-import { MAX_FOB_REVERSE_SEO_METADATA } from '../tools/max-fob-reverse-calc/schema.js';
 import { PROMO_PRICE_SEO_METADATA } from '../tools/promo-price-compliance/schema.js';
 import { PORTAL_ASSET_VERSION } from './assets.js';
+import { PORTAL_VERSION, curlBody, mcpRequest, routingTask, scenarioCount, scenarioInput, scenarioUrl } from './discovery.js';
+import { sampleFields, type DirectoryResult, type ScenarioSelection } from './finder.js';
 import {
   findWorkbenchPresetForToolSlug,
   releaseGuidance,
@@ -51,7 +52,7 @@ interface ToolPortalCopy {
   displayH1: string;
   cardHeading: string;
   compactAudience: string;
-  compactTask: string;
+  compactTask?: string;
 }
 
 const TOOL_PORTAL_COPY: Record<string, ToolPortalCopy> = {
@@ -65,25 +66,25 @@ const TOOL_PORTAL_COPY: Record<string, ToolPortalCopy> = {
     displayH1: 'Packaging Fee-Cliff API',
     cardHeading: '#2 Packaging Fee Cliff',
     compactAudience: 'Amazon FBA sellers, 3PLs & carton engineers',
-    compactTask: 'Reverse-solves 2026 FBA size-tier and UPS/FedEx AHS/LPS carton trims with 2mm bulge tolerance.',
+    compactTask: 'Compare carton trims using 2026 FBA, UPS and FedEx rates or your own all-in quotes.',
   },
   'us-compliance-guard': {
     displayH1: 'US Compliance & Linter API',
     cardHeading: '#3 US Compliance Guard',
     compactAudience: 'Catalog QA pipelines, sellers & listing agents',
-    compactTask: 'July 2026 CPSC eFiling, CPC/GCC/FCC docs, EPA/FDA/FTC/Prop 65 copy lint & CPSC recalls.',
+    compactTask: 'Check US filing fields, certificate changes, listing claims and CPSC recalls by model or lot.',
   },
   'china-supplier-audit': {
     displayH1: 'China Supplier Audit API',
     cardHeading: '#4 China Supplier Audit',
     compactAudience: 'Procurement agents, risk teams & B2B buyers',
-    compactTask: '<5ms DHS UFLPA & OFAC screening (10,300+ rows), GB 32100 USCC checksum & R13 export check.',
+    compactTask: 'Check payees, direct owners and USCCs against DHS, OFAC, BIS and optional GLEIF records.',
   },
   'cert-lab-verify': {
     displayH1: 'Cert & Lab Forensics API',
     cardHeading: '#5 Cert & Lab Forensics',
     compactAudience: 'Marketplace QA, hardware importers & auditors',
-    compactTask: 'Live openFDA 510(k) lookup, UL cell-vs-end-product fraud, FCC 25-27 bad labs & OEM check.',
+    compactTask: 'Check FDA devices and recall lots, UL scope, FCC evidence and CPSC lab test clauses.',
   },
   'us-job-posting-compliance': {
     displayH1: 'US Pay Transparency API',
@@ -107,37 +108,78 @@ const TOOL_PORTAL_COPY: Record<string, ToolPortalCopy> = {
     displayH1: 'Max FOB Reverse Calc API',
     cardHeading: '#9 Max FOB Reverse Calc',
     compactAudience: 'Amazon/Shopify sellers, buyers & ERP margins',
-    compactTask: 'Inverts retail price, 2026 tariffs & FBA fees into exact max unit FOB & MOQ negotiation scores.',
+    compactTask: 'Calculate the highest whole-cent FOB, compare MOQ and freight quotes, and set a counteroffer.',
   },
   'entity-domain-consistency': {
     displayH1: 'Entity & Domain Audit API',
     cardHeading: '#10 Entity & Domain Audit',
     compactAudience: 'B2B buyers, trust & safety & vendor risk ops',
-    compactTask: 'Flags vendor payee mismatches, free webmail, DHS/OFAC hits & live RDAP/DNS domain age gaps.',
+    compactTask: 'Review changed payees or bank instructions against prior records, sanctions and domain evidence.',
   },
   'oss-package-health-audit': {
     displayH1: 'OSS Package Health API',
     cardHeading: '#11 OSS Package Health',
     compactAudience: 'Coding agents, DevSecOps CI & legal reviewers',
-    compactTask: 'Pre-install npm/PyPI gate for slopsquatting, Google OSV CVEs, OpenSSF scores & AGPL traps.',
+    compactTask: 'Check exact npm and PyPI releases against OSV, license policy and maintenance evidence before pinning.',
   },
   'shopify-catalog-diff': {
     displayH1: 'Shopify Catalog Diff API',
     cardHeading: '#12 Shopify Catalog Diff',
     compactAudience: 'DTC brands, pricing agents & store trackers',
-    compactTask: 'Stateless Shopify snapshot diff catching new SKUs, price cuts, compare-at promos & stockouts.',
+    compactTask: 'Separate in-stock price cuts, promotions and stockouts across matched variants. Flag partial feeds.',
+  },
+  'saas-pricing-diff': {
+    displayH1: 'SaaS Pricing Diff API',
+    cardHeading: '#13 SaaS Pricing Diff',
+    compactAudience: 'FinOps teams, procurement & SaaS trackers',
+  },
+  'job-board-verify': {
+    displayH1: 'Job Board ATS Verify API',
+    cardHeading: '#14 Job Board Verify',
+    compactAudience: 'Job aggregators, recruiting ops & career agents',
+  },
+  'ad-landing-drift': {
+    displayH1: 'Ad Landing Drift API',
+    cardHeading: '#15 Ad Landing Drift',
+    compactAudience: 'Paid-media teams, CRO tools & ad-compliance ops',
+  },
+  'unit-price-normalize': {
+    displayH1: 'Unit Price Normalize API',
+    cardHeading: '#16 Unit Price Normalize',
+    compactAudience: 'Price-comparison bots, buyers & grocery trackers',
+  },
+  'citation-freshness-check': {
+    displayH1: 'Citation Freshness API',
+    cardHeading: '#17 Citation Freshness',
+    compactAudience: 'RAG pipelines, AI research & docs maintainers',
+  },
+  'local-hours-holiday-check': {
+    displayH1: 'Store Hours & Holiday API',
+    cardHeading: '#18 Store Hours & Holiday',
+    compactAudience: 'Travel agents, field ops & local-directory QA',
+  },
+  'serp-intent-overlap': {
+    displayH1: 'SERP Intent Overlap API',
+    cardHeading: '#19 SERP Intent Overlap',
+    compactAudience: 'SEO teams, content strategists & growth agents',
+  },
+  'cross-platform-topic-echo': {
+    displayH1: 'Topic Echo Analyzer API',
+    cardHeading: '#20 Topic Echo Analyzer',
+    compactAudience: 'Editorial teams, product research & social bots',
   },
 };
 
-function getToolPortalCopy(tool: StudioToolCatalogEntry): ToolPortalCopy {
-  return (
-    TOOL_PORTAL_COPY[tool.slug] ?? {
+function getToolPortalCopy(tool: StudioToolCatalogEntry): Required<ToolPortalCopy> {
+  const copy = TOOL_PORTAL_COPY[tool.slug];
+  return {
+    ...(copy ?? {
       displayH1: `${tool.shortLabel.replace(/^#\d+\s*/, '')} API`,
       cardHeading: tool.shortLabel,
       compactAudience: tool.audience,
-      compactTask: tool.description.slice(0, 110),
-    }
-  );
+    }),
+    compactTask: copy?.compactTask ?? `${routingTask(tool)}.`,
+  };
 }
 
 const TOOL_SEO_TITLES: Record<string, string> = {
@@ -153,33 +195,41 @@ const TOOL_SEO_TITLES: Record<string, string> = {
   'entity-domain-consistency': 'B2B Entity & Domain RDAP Audit API — UnitCostLab',
   'oss-package-health-audit': 'npm & PyPI OSV License Audit API — UnitCostLab',
   'shopify-catalog-diff': 'Stateless Shopify Catalog Diff API — UnitCostLab',
+  'saas-pricing-diff': 'SaaS Pricing & Tier Change Diff API — UnitCostLab',
+  'job-board-verify': 'Job Board ATS & Remote Geo Verify API — UnitCostLab',
+  'ad-landing-drift': 'Ad Copy vs Landing Page Drift API — UnitCostLab',
+  'unit-price-normalize': 'Multi-Pack & FX Unit Price API — UnitCostLab',
+  'citation-freshness-check': 'Web Citation Link & Quote Drift API — UnitCostLab',
+  'local-hours-holiday-check': 'Store Hours & Holiday Conflict API — UnitCostLab',
+  'serp-intent-overlap': 'SERP Intent Overlap & Cluster API — UnitCostLab',
+  'cross-platform-topic-echo': 'Cross-Platform Topic Echo API — UnitCostLab',
 };
 
 const TOOL_SEO_DESCRIPTIONS: Record<string, string> = {
   'cn-us-landed-cost':
-    'POST /v1/cn-us-landed-cost (12 cr / $0.12): compare freight quotes, USITC duties, Section 301/232, CBP fees and target margins. REST & MCP. 400/503 = $0.',
+    'POST /v1/cn-us-landed-cost (12 cr / $0.12): Exact USITC HTSUS 2026 tariffs, Sec 301/232, CBP MPF/HMF, AD/CVD flags and margin math. REST/MCP. 400/503=$0.',
   'packaging-fee-cliff':
-    'POST /v1/packaging-fee-cliff (12 cr / $0.12): Reverse-solve 2026 Amazon FBA size-tier and UPS/FedEx AHS/LPS mm carton trims via REST & MCP.',
+    'POST /v1/packaging-fee-cliff (12 cr / $0.12): Reverse-engineer 2026 Amazon FBA, UPS and FedEx carton trims, surcharge cliffs and net savings. 400/503=$0.',
   'us-compliance-guard':
-    'POST /v1/us-compliance-guard (12 cr / $0.12): 2026 CPSC eFiling, CPC/GCC/FCC docs, EPA/FDA/FTC/Prop 65 copy linter & recalls. 400/503 = $0.',
+    'POST /v1/us-compliance-guard (12 cr / $0.12): Screen US listings for CPSC eFiling, CPC triggers, GTIN/model recalls, FCC/UL flags and claims. 400/503=$0.',
   'china-supplier-audit':
-    'POST /v1/china-supplier-audit (24 cr / $0.24): <5ms DHS UFLPA & OFAC screening, GB 32100 USCC checksum, 14 China belts & R13 proxy-export.',
+    'POST /v1/china-supplier-audit (24 cr / $0.24): Screen Chinese factories, payees and owners against DHS UFLPA, OFAC SDN, BIS and USCC/GLEIF. 400/503=$0.',
   'cert-lab-verify':
-    'POST /v1/cert-lab-verify (24 cr / $0.24): Live openFDA 510(k) lookups, UL cell-vs-end-product fraud, FCC 25-27 lab checks & OEM mismatches.',
+    'POST /v1/cert-lab-verify (24 cr / $0.24): Forensically verify FDA 510(k)/recalls, UL certificate scope, FCC IDs and CPSC test-lab accreditation. 400/503=$0.',
   'us-job-posting-compliance':
-    'POST /v1/us-job-posting-compliance (12 cr / $0.12): Audit 18 US state/local pay transparency laws & catch ATS-to-job-board salary drift.',
+    'POST /v1/us-job-posting-compliance (12 cr / $0.12): Audit 18 US state/local pay transparency laws and pinpoint ATS-to-job-board salary drift. 400/503=$0.',
   'promo-price-compliance':
-    'POST /v1/promo-price-compliance (12 cr / $0.12). Calculate EU 30-day lows and discount limits. Review UK and US former-price claims.',
+    'POST /v1/promo-price-compliance (12 cr / $0.12): Compute legal EU Omnibus 30-day prior lowest price, max discount and UK DMCC/US FTC checks. 400/503=$0.',
   'app-sdk-privacy-diff':
-    'POST /v1/app-sdk-privacy-diff (12 cr / $0.12): Diff Podfile, Gradle, pubspec & package.json for Apple PrivacyInfo.xcprivacy & Play Data Safety.',
+    'POST /v1/app-sdk-privacy-diff (12 cr / $0.12): Diff Podfile, Gradle, pubspec and package.json for Apple PrivacyInfo.xcprivacy, ATT and Play Data Safety.',
   'max-fob-reverse-calc':
-    'POST /v1/max-fob-reverse-calc (3 cr / $0.03): Invert US retail price, 2026 tariffs & FBA fees into max unit FOB & MOQ negotiation targets.',
+    'POST /v1/max-fob-reverse-calc (3 cr / $0.03): Invert US retail price, 2026 tariffs and FBA fees into max unit FOB, MOQ rank and counteroffer. 400/503=$0.',
   'entity-domain-consistency':
-    'POST /v1/entity-domain-consistency (8 cr / $0.08): Cross-check B2B payee mismatch, free webmail, DHS/OFAC & live RDAP/DNS domain age.',
+    'POST /v1/entity-domain-consistency (8 cr / $0.08): Catch BEC payee swaps, free webmail, DHS/OFAC hits and newly registered RDAP/DNS domains. 400/503=$0.',
   'oss-package-health-audit':
-    'POST /v1/oss-package-health-audit (4 cr / $0.04): Pre-install npm & PyPI gate for typosquatting, OSV CVEs, OpenSSF scores & AGPL licenses.',
+    'POST /v1/oss-package-health-audit (4 cr / $0.04): Audit exact npm/PyPI versions for OSV CVEs, SPDX copyleft policy and deps.dev maintenance. 400/503=$0.',
   'shopify-catalog-diff':
-    'POST /v1/shopify-catalog-diff (5 cr / $0.05): Stateless Shopify catalog diff detecting SKU launches, price cuts, promo shifts & stockouts.',
+    'POST /v1/shopify-catalog-diff (5 cr / $0.05): Stateless Shopify storefront diff detecting SKU launches, in-stock price cuts, promos and stockouts. 400/503=$0.',
 };
 
 interface PackView {
@@ -250,71 +300,46 @@ function renderSealSvg(lineText: string): string {
 </svg>`;
 }
 
-function buildSnippets(runtime: AppRuntime): Record<string, { title: string; code: string }> {
-  const baseUrl = runtime.config.publicBaseUrl;
-  const catalog = getStudioToolCatalog(runtime.config);
+function purchaseSnippets(base: string, tool: StudioToolCatalogEntry, input: Record<string, unknown>) {
+  const url = base + tool.routePath;
+  const body = JSON.stringify(input);
+  const label = tool.routePath + ' · ' + tool.creditsPerCall + ' credits';
+  const auth = 'Authorization: Bearer ${UNITCOSTLAB_API_KEY:?Set UNITCOSTLAB_API_KEY}';
+  const operation = 'Idempotency-Key: ${UNITCOSTLAB_REQUEST_ID:?Set a unique ID per operation}';
   return {
     curl: {
-      title: `cURL · ${catalog.length} Live REST Endpoints (1 Shared API Key)`,
+      title: 'cURL · ' + label,
       code: [
-        `# #9 Reverse Max FOB & MOQ Negotiator (${MAX_FOB_REVERSE_SEO_METADATA.creditsPerCall} credits / $0.03)`,
-        `curl -X POST ${baseUrl}/v1/max-fob-reverse-calc \\`,
-        `  -H "Authorization: Bearer ama_live_YOUR_KEY" -H "Content-Type: application/json" \\`,
-        `  -d '{"retail_price_usd":44.99,"target_net_margin_pct":22,"hts_code":"9503.00.0073","quantity":1000,"freight_per_unit_usd":0.95}'`,
-        ``,
-        `# #11 npm / PyPI OSV Vulnerability & License Gate (4 credits / $0.04)`,
-        `curl -X POST ${baseUrl}/v1/oss-package-health-audit \\`,
-        `  -H "Authorization: Bearer ama_live_YOUR_KEY" -H "Content-Type: application/json" \\`,
-        `  -d '{"allow_copyleft":false,"packages":[{"ecosystem":"npm","name":"zod"}]}'`,
-      ].join('\n'),
+        'curl -sS -X POST ' + url,
+        '  -H "' + auth + '"',
+        '  -H "' + operation + '"',
+        '  -H "Content-Type: application/json"',
+        "  --data-raw '" + body.replaceAll("'", "'\\''") + "'",
+      ].join(' \\\n'),
     },
     mcp: {
-      title: `Remote MCP · All ${catalog.length} Tools via Streamable HTTP (/mcp)`,
-      code: JSON.stringify(
-        {
-          mcpServers: {
-            unitcostlab: {
-              url: `${baseUrl}/mcp`,
-              headers: {
-                Authorization: 'Bearer ama_live_YOUR_KEY',
-              },
-            },
-          },
-        },
-        null,
-        2,
-      ),
+      title: 'POST /mcp · ' + tool.mcpName,
+      code: JSON.stringify(mcpRequest(tool, input), null, 2),
     },
     ts: {
-      title: 'TypeScript · Zero-Dependency Fetch Client',
+      title: 'TypeScript · ' + label,
       code: [
-        `const headers = {`,
-        `  Authorization: 'Bearer ' + process.env.UNITCOSTLAB_API_KEY,`,
-        `  'Content-Type': 'application/json',`,
-        `};`,
-        `const diff = await fetch('${baseUrl}/v1/shopify-catalog-diff', {`,
-        `  method: 'POST',`,
-        `  headers,`,
-        `  body: JSON.stringify({`,
-        `    store_domain: 'example-dtc-store.com',`,
-        `    include_compact_snapshot: true,`,
-        `  }),`,
-        `}).then((r) => r.json());`,
-        `console.log(diff.summary.current_product_count, diff.summary.price_cuts_count);`,
+        'const url = ' + JSON.stringify(url) + ';',
+        'const key = process.env.UNITCOSTLAB_API_KEY;',
+        'const id = process.env.UNITCOSTLAB_REQUEST_ID;',
+        'if (!key || !id) throw new Error("Set an API key and a unique ID per operation");',
+        'const res = await fetch(url, {',
+        '  method: "POST",',
+        '  headers: { Authorization: "Bearer " + key, "Idempotency-Key": id, "Content-Type": "application/json" },',
+        '  body: JSON.stringify(' + body + '),',
+        '});',
+        'if (!res.ok) throw new Error(res.status + " " + await res.text());',
+        'console.log(await res.json());',
       ].join('\n'),
     },
     monid: {
-      title: `Monid Connector · ${catalog.length}-Tool Discovery & Settlement`,
-      code: [
-        `# 1. Inspect ${catalog.length}-endpoint provider manifest (free)`,
-        `curl -s ${baseUrl}/monid-connector.json`,
-        ``,
-        `# 2. Live Tools (billing_policy: charge_on_200_only; 1 cr = $0.01 list):`,
-        ...catalog.map(
-          (t) =>
-            `# - ${t.mcpName.padEnd(34)} ($${t.priceUsd.toFixed(2)} / ${String(t.creditsPerCall).padStart(2)} cr)`,
-        ),
-      ].join('\n'),
+      title: 'Monid manifest · Free schema lookup',
+      code: `curl -fsS ${base}/monid-connector.json | jq '.endpoints[] | select(.id == "${tool.mcpName}")'`,
     },
   };
 }
@@ -333,7 +358,7 @@ function renderShell(params: {
   const { runtime, title, description, canonicalPath, activeNav, jsonLdScript, mainHtml, extraScripts, noIndex } = params;
   const origin = normalizeOrigin(runtime.config.publicBaseUrl);
   const canonicalUrl = `${origin}${canonicalPath === '/' ? '/' : canonicalPath}`;
-  const ogImageUrl = `${origin}/assets/og-card.svg`;
+  const ogImageUrl = `${origin}/assets/og-card.svg?v=${PORTAL_VERSION}`;
   const htsMeta = runtime.htsStore.meta;
   const toolCount = getStudioToolCatalog(runtime.config).length;
   const navCls = (key: ActiveNav) => (activeNav === key ? 'nav-link is-current' : 'nav-link');
@@ -388,7 +413,7 @@ function renderShell(params: {
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <p class="footer-note">UnitCostLab Meta-API Studio · Domain-agnostic brand for deterministic agent APIs · ${toolCount} Live APIs (v1.4) · Reference feeds: USITC ${escHtml(htsMeta.releaseName)}, DHS/OFAC (${escHtml(runtime.sanctionsStore.totalEntries.toLocaleString('en-US'))} rows), openFDA, RDAP, OSV/OpenSSF &amp; Shopify Diff · Informational output only; verify regulated filings with counsel.</p>
+      <p class="footer-note">UnitCostLab Meta-API Studio · Domain-agnostic brand for deterministic agent APIs · ${toolCount} Live APIs (v${PORTAL_VERSION}) · Reference feeds: USITC ${escHtml(htsMeta.releaseName)}, DHS/OFAC (${escHtml(runtime.sanctionsStore.totalEntries.toLocaleString('en-US'))} rows), openFDA, RDAP, OSV/OpenSSF, ATS, Shopify/SaaS Diff &amp; Citations · Informational output only; verify regulated filings with counsel.</p>
       <nav class="footer-nav" aria-label="Footer discovery links">
         <a href="/">Studio</a>
         <a href="/tools">Tools</a>
@@ -439,39 +464,18 @@ function kpiToneClass(tone: 'default' | 'green' | 'claret'): string {
 
 function renderCatalogCard(
   tool: StudioToolCatalogEntry,
-  wb: WorkbenchPresetView | undefined,
   isLead: boolean,
 ): string {
   const copy = getToolPortalCopy(tool);
-  const sampleHtml = wb
-    ? `<details class="sample-details">
-              <summary><span>Live 200 proof (#${tool.index}) · ${escHtml(wb.kpis[0].value)}</span><span>${escHtml(String(wb.responseBytes))} B</span></summary>
-              <div class="sample-details-body">
-                <div class="endpoint-proof">${escHtml(wb.calloutTitle)}${escHtml(wb.calloutText)}</div>
-                <div class="dark-slot">
-                  <div class="dark-slot-bar"><span class="slot-accent">HTTP 200 SAMPLE</span><span>POST ${escHtml(tool.routePath)}</span></div>
-                  <pre class="is-compact">${escHtml(JSON.stringify(wb.responsePayload, null, 2))}</pre>
-                </div>
-              </div>
-            </details>`
-    : '';
-
   return `<article class="endpoint-card${isLead ? ' endpoint-lead' : ''}">
             <div class="endpoint-top">
               <h4>${escHtml(copy.cardHeading)}</h4>
               <span class="status-live">■ ${tool.creditsPerCall} cr ($${escHtml(tool.priceUsd.toFixed(2))})</span>
             </div>
-            <div class="endpoint-path"><span>POST ${escHtml(tool.routePath)}</span><span class="endpoint-mcp">MCP: ${escHtml(tool.mcpName)}</span></div>
-            <dl class="spec-kv">
-              <div class="spec-kv-row"><dt>Domain</dt><dd>${escHtml(tool.domain)}</dd></div>
-              <div class="spec-kv-row"><dt>Built for</dt><dd>${escHtml(copy.compactAudience)}</dd></div>
-              <div class="spec-kv-row"><dt>Task</dt><dd>${escHtml(copy.compactTask)}</dd></div>
-            </dl>
-            ${sampleHtml}
-            <div class="endpoint-links">
-              <a href="/tools/${escAttr(tool.slug)}">Tool Page</a>
-              <a href="/docs#${escAttr(tool.slug)}">Docs</a>
-              <a href="/openapi.json">OpenAPI</a>
+            <p class="endpoint-summary-line">${escHtml(copy.compactTask)}</p>
+            <div class="endpoint-foot">
+              <span class="endpoint-route">POST ${escHtml(tool.routePath)}</span>
+              <a class="endpoint-action" href="/tools/${escAttr(tool.slug)}">Details →</a>
             </div>
           </article>`;
 }
@@ -511,11 +515,11 @@ const LANDED_COST_GUIDE_HTML = `
               </div>
             </details>
             <p>Read <code class="inline-code">meta.quote_status</code> first. An <strong>estimate</strong> uses the stated schedule. <strong>Review</strong> means check warnings. A <strong>partial</strong> response excludes freight from its numeric subtotal and is still a paid quote. Individual AD/CVD deposits are excluded.</p>
-            <p>For prepaid landed-cost calls on REST or MCP, reuse <code class="inline-code">Idempotency-Key</code> only on retries. A duplicate returns a conflict without a new debit. <code class="inline-code">X-Request-Id</code> only traces calls.</p>
+            <p>For prepaid REST or MCP calls to this endpoint, reuse <code class="inline-code">Idempotency-Key</code> only on retries. A duplicate returns a conflict without a new debit. <code class="inline-code">X-Request-Id</code> only traces calls.</p>
             <p>Use <code class="inline-code">pricing</code> for the selected route. With a sale price, <code class="inline-code">shipping_comparison</code> also reports <code class="inline-code">lowest_margin_pct</code> and <code class="inline-code">lowest_max_unit_fob_usd</code> for the cheapest landed route. Change one cost at a time.</p>
             <p>For compact responses, read <code class="inline-code">additional_flag_codes</code> and <code class="inline-code">additional_alert_codes</code> alongside the detailed items. See <a href="/openapi.json">OpenAPI</a> for a complete pricing example.</p>`;
 
-export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData): string {
+export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData, selection?: ScenarioSelection): string {
   const { config, htsStore, sanctionsStore } = runtime;
   const base = config.publicBaseUrl;
   const origin = normalizeOrigin(base);
@@ -524,13 +528,16 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
   const starterPack = packs[0]!;
   const scalePack = packs[2]!;
   const workbenchPresets = showcase.workbenchPresets;
+  const sampledTools = new Set(workbenchPresets.map(p => p.endpointPath)).size;
   const example = TOOL_SEO_METADATA.inputExample;
   const firstWb = workbenchPresets[0];
   if (!firstWb) {
     throw new Error('renderHomePage requires at least one computed workbench preset');
   }
 
-  const snippets = buildSnippets(runtime);
+  const selectedTool = selection?.tool ?? catalog.find(t => t.routePath === firstWb.endpointPath)!;
+  const selectedInput = selection ? scenarioInput(selection.tool, selection.scenario) : firstWb.requestPayload;
+  const snippets = purchaseSnippets(base, selectedTool, selectedInput);
   const x402Status = config.x402.enabled ? `Live (${config.x402.network})` : 'Pending Base Payout Wallet';
 
   const jsonLdScript = renderJsonLdScript([
@@ -551,7 +558,7 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
       pageUrl: '/',
       name: 'UnitCostLab Meta-API Studio',
       description:
-        'Domain-agnostic Meta-API studio for AI agents and automated backends on one fine-grained credit ledger ($0.01/credit list) and Remote MCP gateway (/mcp). Twelve live v1.4 APIs ($0.03-$0.24) cover trade tariffs, reverse max FOB, packaging cliffs, compliance linting, supplier sanctions, lab forensics, US pay transparency, EU/UK/US promo pricing, mobile SDK privacy, B2B entity/RDAP audits, npm/PyPI OSV & license checks, and stateless Shopify catalog diffs.',
+        `UnitCostLab v${PORTAL_VERSION} offers ${catalog.length} synchronous REST and Remote MCP APIs with ${scenarioCount(catalog)} automation scenarios. One API key covers trade, safety, software, research and market data ($0.03-$0.24 per call).`,
       applicationCategory: 'DeveloperApplication',
       operatingSystem: 'Any',
       inLanguage: 'en',
@@ -564,25 +571,26 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
     }),
   ]);
 
-  const presetButtonsHtml = workbenchPresets
+  const quickPresetIds = new Set(['plush-toy', 'promo-price', 'oss-health', 'shopify-diff']);
+  const quickPresetButtonsHtml = workbenchPresets
+    .filter((p) => quickPresetIds.has(p.id))
     .map(
-      (p, idx) =>
-        `<button id="${escAttr(p.buttonId)}" type="button" class="preset-btn${idx === 0 ? ' is-active' : ''}" data-preset-btn="${escAttr(p.id)}" aria-pressed="${idx === 0 ? 'true' : 'false'}">${escHtml(p.shortLabel)}</button>`,
+      (p) =>
+        `<button id="${escAttr(p.buttonId)}" type="button" class="preset-btn${p.id === firstWb.id ? ' is-active' : ''}" data-preset-btn="${escAttr(p.id)}" aria-pressed="${p.id === firstWb.id ? 'true' : 'false'}">${escHtml(p.shortLabel)}</button>`,
     )
-    .join('\n          ');
+    .join('\n                ');
 
-  const railPacksHtml = packs
-    .map(
-      (pk) => `<div class="pack-row${pk.isPrimary ? ' is-primary-pack' : ''}">
-          <div class="pack-top">
-            <span class="pack-name">${escHtml(pk.name)}</span>
-            <span class="price-val">$${escHtml(String(pk.priceUsd))}</span>
-          </div>
-          <p class="pack-meta">${escHtml(pk.credits.toLocaleString('en-US'))} cr · $${escHtml(pk.unitPrice)}/cr (up to ${escHtml(pk.callsAtMin.toLocaleString('en-US'))} calls)</p>
-          <a class="${pk.isPrimary ? 'btn-primary' : 'btn-secondary'}" ${renderLinkAttrs(pk.href, pk.external)}>${escHtml(pk.ctaLabel)}</a>
-        </div>`,
-    )
-    .join('\n        ');
+  const routeToGroup = new Map(catalog.map((t) => [t.routePath, t.matrixGroup]));
+  const presetOptGroupsHtml = GROUP_ORDER.map((groupId) => {
+    const items = workbenchPresets.filter((p) => routeToGroup.get(p.endpointPath) === groupId);
+    const options = items
+      .map(
+        (p) =>
+          `<option value="${escAttr(p.id)}"${p.id === firstWb.id ? ' selected' : ''}>${escHtml(p.shortLabel)} · ${p.credits} cr ($${p.priceUsd.toFixed(2)})</option>`,
+      )
+      .join('\n                  ');
+    return `<optgroup label="${escAttr(`${GROUP_SHORT_TITLE[groupId]} (${items.length})`)}">\n                  ${options}\n                </optgroup>`;
+  }).join('\n                ');
 
   const kpiIds: ReadonlyArray<{ val: string; sub: string }> = [
     { val: 'kpi-unit-landed', sub: 'kpi-unit-sub' },
@@ -602,7 +610,8 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
     })
     .join('\n                ');
 
-  const liveOptionsHtml = catalog
+  const availableTools = selection ? [selectedTool] : catalog;
+  const liveOptionsHtml = availableTools
     .map(
       (t, idx) =>
         `<option value="${escAttr(t.routePath)}"${idx === 0 ? ' selected' : ''}>#${t.index} POST ${escHtml(t.routePath)} (${t.creditsPerCall} cr / $${t.priceUsd.toFixed(2)})</option>`,
@@ -610,11 +619,11 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
     .join('\n                        ');
 
   const liveDefaults: Record<string, { credits: number; payload: Record<string, unknown> }> = {};
-  for (const t of catalog) {
+  for (const t of availableTools) {
     const wb = findWorkbenchPresetForToolSlug(showcase, t.slug);
     liveDefaults[t.routePath] = {
       credits: t.creditsPerCall,
-      payload: t.routePath === TOOL_SEO_METADATA.routePath ? example : wb ? wb.requestPayload : t.inputExample,
+      payload: selection ? selectedInput : t.routePath === TOOL_SEO_METADATA.routePath ? example : wb ? wb.requestPayload : t.inputExample,
     };
   }
 
@@ -622,35 +631,47 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
     const tools = catalog.filter((t) => t.matrixGroup === groupId);
     const hasOdd = tools.length % 2 === 1;
     const cardsHtml = tools
-      .map((t, idx) => renderCatalogCard(t, findWorkbenchPresetForToolSlug(showcase, t.slug), hasOdd && idx === 0))
+      .map((t, idx) => renderCatalogCard(t, hasOdd && idx === 0))
       .join('\n          ');
-    return `<h3 class="catalog-group-heading${gIdx === 0 ? ' is-first' : ''}">${escHtml(GROUP_SHORT_TITLE[groupId])} (${tools.length} APIs)</h3>
+    return `<details class="catalog-group" open>
+        <summary><h3 class="catalog-group-heading${gIdx === 0 ? ' is-first' : ''}">${escHtml(GROUP_SHORT_TITLE[groupId])} (${tools.length} APIs)</h3></summary>
         <div class="registry-matrix-grid">
           ${cardsHtml}
-        </div>`;
+        </div></details>`;
   }).join('\n\n        ');
 
-  const firstCrLabel = firstWb.credits === 1 ? '1 credit' : `${firstWb.credits} credits`;
+  const firstCrLabel = selectedTool.creditsPerCall === 1 ? '1 credit' : `${selectedTool.creditsPerCall} credits`;
 
   const mainHtml = `<div class="layout-grid">
       <section class="stage-col ledger-stage" data-subject aria-labelledby="page-h1">
-        ${renderSealSvg(`UCL-SPEC · 12 LIVE APIS · 400/503=$0`)}
+        ${renderSealSvg(`UCL-SPEC · ${catalog.length} LIVE APIS · 400/503=$0`)}
         <div class="ledger-inner">
           <div class="stage-head">
             <h1 id="page-h1">UnitCostLab Meta-API Studio</h1>
-            <p class="stage-lead">Domain-agnostic Meta-API studio for AI agents and automated backends — one fine-grained prepaid ledger (<code class="inline-code">$0.01/cr</code>, calls from <code class="inline-code">$0.03–$0.24</code>), Remote MCP (<code class="inline-code">/mcp</code>), and <code class="inline-code">400/429/503 = $0.00</code> across 12 live APIs.</p>
+            <p class="stage-lead">REST &amp; Remote MCP APIs for agents · $0.03–$0.24 per success · $0.00 on HTTP 400/429/503. <a href="/tools">Search ${scenarioCount(catalog)} tasks by keyword or budget</a>.</p>
           </div>
 
           <div class="inspector-section">
             <div class="section-bar">
-              <h2>Unified Multi-API Live Workbench</h2>
-              <span id="inspector-endpoint" class="mono-meta">POST ${escHtml(firstWb.endpointPath)} · ${escHtml(firstCrLabel)} ($${escHtml(firstWb.priceUsd.toFixed(2))})</span>
+              <h2>${selection ? escHtml(selection.scenario.title) : 'Unified Multi-API Live Workbench'}</h2>
+              <span id="inspector-endpoint" class="mono-meta">POST ${escHtml(selectedTool.routePath)} · ${escHtml(firstCrLabel)} ($${escHtml(selectedTool.priceUsd.toFixed(2))})</span>
             </div>
 
-            <div class="preset-row" role="group" aria-label="${workbenchPresets.length} server-computed samples across all ${catalog.length} endpoints">
-              ${presetButtonsHtml}
+            ${selection ? `<p class="inspector-summary">${escHtml(selection.scenario.summary)}</p>
+            <p class="meta-text">Free request preview · No tool has run. <a href="/tools/${escAttr(selectedTool.slug)}#${escAttr(selection.scenario.taskSlug)}">See scenario and scope</a> · <a href="${escAttr(scenarioUrl(selection.scenario, true))}">Request JSON</a></p>` : `
+            <div class="preset-picker-bar">
+              <div class="preset-quick-group" role="group" aria-label="Featured live API samples">
+                ${quickPresetButtonsHtml}
+              </div>
+              <div class="preset-select-wrap">
+                <label class="sr-only" for="preset-select">Select a computed workbench sample</label>
+                <select id="preset-select" class="preset-select" aria-label="Select any of ${workbenchPresets.length} computed samples for ${sampledTools} APIs">
+                  ${presetOptGroupsHtml}
+                </select>
+              </div>
             </div>
 
+            <p id="request-only" class="meta-text" hidden>No computed sample for this endpoint. <a id="request-examples" href="/tools">View request examples</a></p>
             <div id="inspector-panel" class="inspector-box" data-preset="${escAttr(firstWb.id)}">
               <div class="inspector-head">
                 <h3 id="inspector-title">${escHtml(firstWb.label)}</h3>
@@ -700,7 +721,7 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
                   <pre id="res-json">${escHtml(JSON.stringify(firstWb.responsePayload, null, 2))}</pre>
                 </div>
               </div>
-            </div>
+            </div>`}
 
             <div id="snippet-panel" class="snippet-block" data-tab="curl">
               <div class="tab-bar">
@@ -721,9 +742,9 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
               </div>
             </div>
 
-            <details class="try-panel" id="shipment">
+            <details class="try-panel" id="shipment"${selection ? ' open' : ''}>
               <summary>
-                <span>Try a shipment or test an API endpoint</span>
+                <span>${selection ? 'Review and edit this request' : 'Try a shipment or test an API endpoint'}</span>
                 <span class="mono-meta">Charged on success · 400/401 free</span>
               </summary>
               <div class="try-body">
@@ -739,19 +760,19 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
                       <label for="live-api-key">Bearer API Key (required in production — ama_live_...)</label>
                       <input id="live-api-key" type="password" autocomplete="off" placeholder="ama_live_..."${config.auth.required ? ' required' : ''}>
                     </div>
-                    <div class="field is-wide" id="live-editor-wrap">
+                    ${selection ? '<input type="hidden" name="editor" value="json">' : `<div class="field is-wide" id="live-editor-wrap">
                       <label for="live-editor">Input method</label>
                       <select id="live-editor" name="editor">
                         <option value="guide">Shipment form · Card deck example</option>
                         <option value="json">JSON request · All fields</option>
                       </select>
-                    </div>
-                    <div class="field is-wide is-hidden" id="live-payload-wrap">
-                      <label for="live-payload">JSON Request Payload</label>
-                      <textarea id="live-payload" name="payload" rows="6" spellcheck="false">${escHtml(JSON.stringify(example, null, 2))}</textarea>
+                    </div>`}
+                    <div class="field is-wide${selection ? '' : ' is-hidden'}" id="live-payload-wrap">
+                      <label for="live-payload">JSON request · Edits apply to this form only</label>
+                      <textarea id="live-payload" name="payload" rows="6" spellcheck="false">${escHtml(JSON.stringify(selection ? selectedInput : example, null, 2))}</textarea>
                     </div>
                   </div>
-                  <div id="live-quote-fields">
+                  ${selection ? '' : `<div id="live-quote-fields">
                   <div class="form-grid">
                     <div class="field">
                       <label for="live-hts-code">USITC HTS Code</label>
@@ -827,10 +848,10 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
                       ${quoteNumber('sellable_units', 'Sellable units', example.pricing.sellable_units, 'step="1" min="1"')}
                     </div>
                   </details>
-                  </div>
+                  </div>`}
                   <div class="try-actions">
-                    <button id="live-run" type="submit" class="btn-secondary btn-inline" disabled>Run quote · ${TOOL_SEO_METADATA.creditsPerCall} credits</button>
-                    <span id="live-try-status" class="try-status" role="status">Ready · Same-origin POST /v1/cn-us-landed-cost</span>
+                    <button id="live-run" type="submit" class="btn-secondary btn-inline" disabled>${selection ? 'Send request' : 'Run quote'} · ${escHtml(firstCrLabel)}</button>
+                    <span id="live-try-status" class="try-status" role="status">Ready · Same-origin POST ${escHtml(selectedTool.routePath)}</span>
                   </div>
                 </form>
                 <div id="live-decision" class="quote-decision" aria-live="polite"></div>
@@ -847,60 +868,49 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
         </div>
       </section>
 
-      <aside class="rail-col" aria-label="Prepaid credits, MCP endpoint and billing contract">
+      <aside class="rail-col" aria-label="API key purchase, MCP endpoint and discovery specs">
         <section class="rail-card" aria-labelledby="rail-packs-heading">
           <div class="rail-card-head">
-            <h2 id="rail-packs-heading">Prepaid API Credits</h2>
-            <p>3–24 cr ($0.03–$0.24) across 12 APIs · Instant <code class="inline-code">ama_live_</code> key</p>
+            <h2 id="rail-packs-heading">Start with One API Key</h2>
+            <p>Shared across all ${catalog.length} APIs &amp; /mcp · Instant key</p>
           </div>
-          <div class="pack-list">
-            ${railPacksHtml}
-          </div>
-          <p class="rail-footnote">1 credit = $0.01 list ($${escHtml(scalePack.unitPrice)}–$${escHtml(starterPack.unitPrice)} prepaid). Covers all ${catalog.length} APIs &amp; <code class="inline-code">/mcp</code>; <code class="inline-code">/v1/account/balance</code> is free.</p>
-        </section>
-
-        <section class="rail-card" aria-labelledby="rail-mcp-heading">
-          <div class="rail-card-head">
-            <h2 id="rail-mcp-heading">Remote MCP Server</h2>
-            <p>${catalog.length} live cross-industry tools on Streamable HTTP</p>
-          </div>
-          <div class="mcp-url-box">
-            <code id="mcp-endpoint-url">${escHtml(base)}/mcp</code>
-            <button id="copy-mcp-url" type="button" class="btn-copy-dark" data-copy-btn data-copy="${escAttr(`${base}/mcp`)}" aria-label="Copy Remote MCP endpoint URL">Copy</button>
-          </div>
-          <p class="inspector-summary">Exposes all ${catalog.length} production tools across trade, reverse FOB, compliance, DevSecOps OSV/SDK audits, B2B RDAP checks &amp; Shopify diffs. <code class="inline-code">tools/list</code> is free.</p>
-        </section>
-
-        <section class="rail-card" aria-labelledby="rail-contract-heading">
-          <div class="rail-card-head">
-            <h2 id="rail-contract-heading">Zero-Charge Contract</h2>
-            <p>Zod validation runs before auth or payment gates</p>
+          <div class="pack-row is-primary-pack">
+            <div class="pack-top">
+              <span class="pack-name">${escHtml(starterPack.name)}</span>
+              <span class="price-val">$${escHtml(String(starterPack.priceUsd))}</span>
+            </div>
+            <p class="pack-meta">${escHtml(starterPack.credits.toLocaleString('en-US'))} cr · $${escHtml(starterPack.unitPrice)}/cr (up to ${escHtml(starterPack.callsAtMin.toLocaleString('en-US'))} calls)</p>
+            <a class="btn-primary" ${renderLinkAttrs(starterPack.href, starterPack.external)}>${escHtml(starterPack.ctaLabel)}</a>
           </div>
           <div class="contract-list">
             <div class="contract-row">
-              <span>#9–#12 Fast Matrix (200)</span>
-              <span class="contract-ok">3–8 cr ($0.03–$0.08)</span>
-            </div>
-            <div class="contract-row">
-              <span>#1–#3, #6–#8 Std (200)</span>
-              <span class="contract-ok">12 cr ($0.12)</span>
-            </div>
-            <div class="contract-row">
-              <span>#4–#5 Deep Audit (200)</span>
-              <span class="contract-ok">24 cr ($0.24)</span>
+              <span>HTTP 200 Success</span>
+              <span class="contract-ok">3–24 cr ($0.03–$0.24)</span>
             </div>
             <div class="contract-row">
               <span>HTTP 400 / 429 / 503</span>
               <span class="contract-zero">$0.00 (zero debit)</span>
             </div>
           </div>
+          <a class="rail-link" href="/pricing">Growth $49 · Scale $199<span>Compare</span></a>
+          <p class="rail-footnote">1 cr = $0.01 list ($${escHtml(scalePack.unitPrice)}–$${escHtml(starterPack.unitPrice)} prepaid). <code class="inline-code">/v1/account/balance</code> &amp; <code class="inline-code">tools/list</code> are free.</p>
+        </section>
+
+        <section class="rail-card" aria-labelledby="rail-mcp-heading">
+          <div class="rail-card-head">
+            <h2 id="rail-mcp-heading">Remote MCP &amp; Specs</h2>
+            <p>All ${catalog.length} tools over Streamable HTTP</p>
+          </div>
+          <div class="mcp-url-box">
+            <code id="mcp-endpoint-url">${escHtml(base)}/mcp</code>
+            <button id="copy-mcp-url" type="button" class="btn-copy-dark" data-copy-btn data-copy="${escAttr(`${base}/mcp`)}" aria-label="Copy Remote MCP endpoint URL">Copy</button>
+          </div>
+          <p class="inspector-summary">Connect Claude, Cursor, or custom agents to <code class="inline-code">/mcp</code> with one Bearer key.</p>
           <ul class="rail-links">
-            <li><a class="rail-link" href="/tools">All 12 Tools<span>Directory</span></a></li>
+            <li><a class="rail-link" href="/tools">All ${catalog.length} Tools<span>Directory</span></a></li>
             <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1<span>${catalog.length} APIs</span></a></li>
             <li><a class="rail-link" href="/monid-connector.json">Monid Spec<span>${catalog.length} Tools</span></a></li>
-            <li><a class="rail-link" href="/llms.txt">LLMs Index<span>TEXT</span></a></li>
-            <li><a class="rail-link" href="/healthz">Live Health<span>JSON</span></a></li>
-            <li><a class="rail-link" href="https://unitcostlab.com/tariff-margin" target="_blank" rel="noopener noreferrer">Calculator<span>Web</span></a></li>
+            <li><a class="rail-link" href="/llms.txt">LLMs Index<span>Routing</span></a></li>
           </ul>
         </section>
       </aside>
@@ -910,19 +920,12 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
       <div class="ledger-inner">
         <div class="section-bar">
           <h2 id="registry-heading">Active API Matrix (${catalog.length} Live APIs)</h2>
-          <span class="mono-meta">4 Vertical Groups · $0.01/Credit Ledger · Dedicated /tools/&lt;slug&gt; Pages</span>
+          <span class="mono-meta">4 Groups · $0.01/Credit · Dedicated /tools/&lt;slug&gt; Pages</span>
         </div>
 
-        <p class="geo-summary">UnitCostLab Meta-API Studio operates twelve deterministic REST and Remote MCP (<code class="inline-code">/mcp</code>) endpoints on a unified domain-agnostic prepaid credit ledger ($0.01/credit list; $0.0079–$0.0098 prepaid; calls priced from $0.03 to $0.24) organized across four capability matrices: Trade, Tariffs &amp; Sourcing Economics (5 APIs), Cross-Border, HR &amp; Retail Compliance (3 APIs), DevSecOps &amp; Mobile Release CI Gates (2 APIs), and E-Commerce Catalog &amp; Counterparty Intelligence (2 APIs). Authoritative datasets include USITC <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code> (${escHtml(htsStore.meta.recordCount.toLocaleString('en-US'))} HTS rows), ${escHtml(sanctionsStore.totalEntries.toLocaleString('en-US'))} U.S. DHS UFLPA and OFAC SDN records, live openFDA, live RDAP/DNS, Google OSV.dev + deps.dev OpenSSF, and stateless Shopify catalog diffs. Callers settle via Stripe Credits, Apify PPE, Monid Broker, or optional x402 Base USDC. Every endpoint validates input before auth or payment and guarantees <code class="inline-code">$0.00</code> on <code class="inline-code">HTTP 400/401/402/413/429/503</code>.</p>
+        <p class="geo-summary">UnitCostLab Meta-API Studio offers ${catalog.length} synchronous REST and Remote MCP (<code class="inline-code">/mcp</code>) endpoints on one prepaid balance. Calls cost $0.03 to $0.24 at the list price of $0.01 per credit. The directory covers ${scenarioCount(catalog)} scenarios in sourcing, compliance, software and market research. Each tool page identifies the intended users, request fields and price. The workbench shows ${workbenchPresets.length} computed samples for ${sampledTools} APIs. Other tools include example requests for your own checks. Sources include caller-supplied snapshots, USITC <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code> (${escHtml(htsStore.meta.recordCount.toLocaleString('en-US'))} HTS rows), ${escHtml(sanctionsStore.totalEntries.toLocaleString('en-US'))} U.S. DHS UFLPA and OFAC SDN records, live openFDA, RDAP/DNS, Google OSV.dev, official ATS feeds, Shopify/SaaS pricing diffs, and citation checks. Settlement options include Stripe Credits and x402 Base USDC. Check individual Apify and Monid listings for availability. Every endpoint validates input before auth or payment and guarantees <code class="inline-code">$0.00</code> on <code class="inline-code">HTTP 400/401/402/413/429/503</code>.</p>
 
         ${catalogGroupBlocksHtml}
-
-        <aside class="scope-strip" aria-label="UnitCostLab studio scope and expansion policy">
-          <div class="scope-strip-inner">
-            <span class="scope-strip-title">STUDIO SCOPE &amp; MATRIX EXPANSION POLICY</span>
-            <p class="scope-strip-body">UnitCostLab is a unified, domain-agnostic Meta-API brand. New stateless deterministic APIs across any industry ship in parallel on the same <code class="inline-code">ama_live_</code> credit ledger (<code class="inline-code">$0.01/cr</code>), Remote MCP (<code class="inline-code">/mcp</code>) gateway, dedicated <code class="inline-code">/tools/&lt;slug&gt;</code> pages, and <code class="inline-code">400/429/503 = $0.00</code> contract.</p>
-          </div>
-        </aside>
 
         <div class="channel-strip">
           <div class="channel-chip">
@@ -935,7 +938,7 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
           </div>
           <div class="channel-chip">
             <strong>Apify PPE &amp; Monid</strong>
-            <span class="is-live-txt">■ Live ($0.03–$0.24)</span>
+            <span>Check individual listings</span>
           </div>
           <div class="channel-chip">
             <strong>x402 Base USDC</strong>
@@ -946,8 +949,15 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
     </section>`;
 
   const embeddedData = safeJsonForScript({
-    presets: workbenchPresets,
+    presets: selection ? [] : workbenchPresets,
     snippets,
+    // Three landed-cost presets share a route, but each requires its own arguments.
+    presetSnippets: selection ? {} : Object.fromEntries(workbenchPresets
+      .filter(p => p.endpointPath === firstWb.endpointPath && p !== firstWb)
+      .map(p => [p.id, purchaseSnippets(base, selectedTool, p.requestPayload)])),
+    purchaseSnippets: selection ? {} : Object.fromEntries(workbenchPresets
+      .filter(p => p.endpointPath !== firstWb.endpointPath)
+      .map(p => [p.endpointPath, purchaseSnippets(base, catalog.find(t => t.routePath === p.endpointPath)!, p.requestPayload)])),
     liveDefaults,
   });
 
@@ -956,10 +966,10 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
 
   return renderShell({
     runtime,
-    title: 'UnitCostLab Meta-API Studio — 12 Live APIs & Remote MCP',
+    title: `UnitCostLab Meta-API Studio — ${catalog.length} Live APIs & Remote MCP`,
     description:
-      'UnitCostLab Meta-API Studio for AI agents: 12 live deterministic REST & Remote MCP APIs ($0.03-$0.24) on one credit ledger with 400/503=$0.',
-    canonicalPath: '/',
+      `Explore ${catalog.length} REST and Remote MCP APIs for AI agents ($0.03-$0.24) with ${scenarioCount(catalog)} scenarios in trade, compliance, software, research and retail. 400/503=$0.`,
+    canonicalPath: selection ? scenarioUrl(selection.scenario) : '/',
     activeNav: 'home',
     jsonLdScript,
     mainHtml,
@@ -967,7 +977,7 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
   });
 }
 
-export function renderToolsDirectoryPage(runtime: AppRuntime, showcase: PortalShowcaseData): string {
+export function renderToolsDirectoryPage(runtime: AppRuntime, showcase: PortalShowcaseData, search?: DirectoryResult): string {
   const { config } = runtime;
   const origin = normalizeOrigin(config.publicBaseUrl);
   const catalog = getStudioToolCatalog(config);
@@ -979,16 +989,15 @@ export function renderToolsDirectoryPage(runtime: AppRuntime, showcase: PortalSh
     {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
-      name: 'UnitCostLab 12-API Directory',
-      description:
-        'Directory of all 12 deterministic REST and Remote MCP APIs operated by UnitCostLab Meta-API Studio across trade, compliance, DevSecOps, and e-commerce intelligence.',
+      name: `UnitCostLab ${catalog.length}-API Directory`,
+      description: `Directory of all ${catalog.length} deterministic REST and Remote MCP APIs operated by UnitCostLab Meta-API Studio across trade, compliance, DevSecOps, and web intelligence.`,
       url: `${origin}/tools`,
       inLanguage: 'en',
     },
     {
       '@context': 'https://schema.org',
       '@type': 'ItemList',
-      name: 'UnitCostLab 12 Live Meta-APIs',
+      name: `UnitCostLab ${catalog.length} Live Meta-APIs`,
       url: `${origin}/tools`,
       numberOfItems: catalog.length,
       itemListElement: catalog.map((t, idx) => ({
@@ -1003,68 +1012,107 @@ export function renderToolsDirectoryPage(runtime: AppRuntime, showcase: PortalSh
       pageUrl: '/tools',
       items: [
         { name: 'Meta-API Studio', path: '/' },
-        { name: 'All 12 Tools', path: '/tools' },
+        { name: `All ${catalog.length} Tools`, path: '/tools' },
       ],
     }),
   ]);
 
-  const groupsHtml = GROUP_ORDER.map((groupId, idx) => {
-    const meta = MATRIX_GROUP_LABELS[groupId];
-    const tools = catalog.filter((t) => t.matrixGroup === groupId);
+  function renderCards(tools: DirectoryResult['matches']) {
     const hasOdd = tools.length % 2 === 1;
-    const cards = tools
-      .map((t, tIdx) => {
-        const wb = findWorkbenchPresetForToolSlug(showcase, t.slug);
+    return tools
+      .map(({ tool: t, scenarios }, tIdx) => {
         const copy = getToolPortalCopy(t);
-        const scenariosDetailHtml = `<details class="sample-details">
-              <summary><span>Scenarios &amp; Live Proof (#${t.index})</span><span>${escHtml(t.latencyTarget.split('/')[0]!.trim())}</span></summary>
-              <div class="sample-details-body">
-                ${wb ? `<div class="endpoint-proof">${escHtml(wb.calloutTitle)}${escHtml(wb.calloutText)}</div>` : ''}
-                <div class="tool-meta-bar">${t.scenarios.map((s) => `<span class="tag-pill">${escHtml(s.searchIntentQuery)}</span>`).join('')}</div>
-              </div>
-            </details>`;
+        const sample = scenarios[0];
+        const fields = sample && search?.query ? sampleFields(scenarioInput(t, sample)) : [];
+        const query = search?.query.toLowerCase() ?? '';
+        if (fields.includes(query)) fields.unshift(query);
+        const inputs = [...new Set(fields)].slice(0, 5).map(key => escHtml(key)).join(', ');
         return `<article class="endpoint-card${hasOdd && tIdx === 0 ? ' endpoint-lead' : ''}">
             <div class="endpoint-top">
               <h3>${escHtml(copy.cardHeading)}</h3>
               <span class="status-live">■ ${t.creditsPerCall} cr ($${escHtml(t.priceUsd.toFixed(2))})</span>
             </div>
             <div class="endpoint-path"><span>POST ${escHtml(t.routePath)}</span><span class="endpoint-mcp">MCP: ${escHtml(t.mcpName)}</span></div>
-            <dl class="spec-kv">
-              <div class="spec-kv-row"><dt>Domain</dt><dd>${escHtml(t.domain)}</dd></div>
-              <div class="spec-kv-row"><dt>Built for</dt><dd>${escHtml(copy.compactAudience)}</dd></div>
-              <div class="spec-kv-row"><dt>Task</dt><dd>${escHtml(copy.compactTask)}</dd></div>
-            </dl>
-            ${scenariosDetailHtml}
+            <p class="endpoint-summary-line">${escHtml(copy.compactTask)}</p>
+            <p class="meta-text">Built for: ${escHtml(copy.compactAudience)}</p>
+            <details class="sample-details"${search?.query ? ' open' : ''}>
+              <summary>${scenarios.length} request ${scenarios.length === 1 ? 'example' : 'examples'}</summary>
+              <div class="sample-details-body">
+                ${scenarios.map((s, i) => `<div class="task-link">
+                  <a href="/tools/${escAttr(t.slug)}#${escAttr(s.taskSlug)}">${escHtml(s.title)}</a>
+                  ${i === 0 && inputs ? `<p>${escHtml(s.summary)}</p>
+                  <p class="meta-text">Sample fields · <code>${inputs}</code></p>` : ''}
+                  <a href="${escAttr(scenarioUrl(s))}" aria-label="Preview request for ${escAttr(s.title)}">Preview request →</a>
+                </div>`).join('')}
+              </div>
+            </details>
             <div class="endpoint-links">
-              <a href="/tools/${escAttr(t.slug)}">Open Tool Page</a>
-              <a href="/docs#${escAttr(t.slug)}">API Schema</a>
+              <a href="/tools/${escAttr(t.slug)}">Open Tool Page →</a>
+              <a href="/docs#${escAttr(t.slug)}">Schema</a>
             </div>
           </article>`;
       })
       .join('\n          ');
+  }
 
-    return `<section id="group-${escAttr(groupId)}" class="doc-block" aria-labelledby="h-grp-${idx}">
-          <h2 id="h-grp-${idx}">${escHtml(GROUP_SHORT_TITLE[groupId])} (${tools.length} APIs)</h2>
+  const emptyState = search && !search.matches.length ? `
+        <p>${search.minimumCredits !== undefined
+          ? `No matching API fits this credit limit. The lowest match costs ${search.minimumCredits} credits per successful call.`
+          : 'No task matched. Try a shorter phrase, a tool name or a field from a sample request.'}</p>
+        <div class="doc-block">
+          <h3>Ways to narrow a search</h3>
+          <dl class="faq-list">
+            <div class="faq-item"><dt>Start with the decision</dt>
+              <dd>Use “target margin” to price a purchase or “landed cost” to evaluate a quote.</dd></div>
+            <div class="faq-item"><dt>Identify the evidence</dt>
+              <dd>Search for “DOI” to review papers or “RAG” to check claims against linked pages.</dd></div>
+            <div class="faq-item"><dt>Use an exact identifier</dt>
+              <dd>Try a sample field such as <code>target_net_margin_pct</code>, an MCP tool name or a route.</dd></div>
+          </dl>
+          <div class="endpoint-links"><a href="/tools">Browse all ${catalog.length} APIs</a><a href="/docs">See request fields</a></div>
+        </div>` : '';
+
+  const groupsHtml = search ? `<section class="doc-block" aria-labelledby="match-heading">
+        <h2 id="match-heading">${search.matches.length} matching ${search.matches.length === 1 ? 'API' : 'APIs'}${search.overBudget ? ' · ' + search.overBudget + ' over budget' : ''}</h2>
+        ${emptyState}
+        <div class="registry-matrix-grid">${renderCards(search.matches)}</div>
+      </section>` : GROUP_ORDER.map((groupId, idx) => {
+    const meta = MATRIX_GROUP_LABELS[groupId];
+    const tools = catalog.filter(t => t.matrixGroup === groupId);
+    return `<details id="group-${escAttr(groupId)}" class="doc-block catalog-group" open>
+          <summary><h2 id="h-grp-${idx}">${escHtml(GROUP_SHORT_TITLE[groupId])} (${tools.length} APIs)</h2></summary>
           <p>${escHtml(meta.subtitle)}</p>
           <div class="registry-matrix-grid">
-            ${cards}
+            ${renderCards(tools.map(tool => ({ tool, scenarios: tool.scenarios })))}
           </div>
-        </section>`;
+        </details>`;
   }).join('\n\n        ');
 
   const mainHtml = `<div class="layout-grid">
       <section class="stage-col ledger-stage" data-subject aria-labelledby="page-h1">
-        ${renderSealSvg('UCL-SPEC · 12-TOOL MATRIX')}
+        ${renderSealSvg(`UCL-SPEC · ${catalog.length}-TOOL MATRIX`)}
         <div class="ledger-inner">
           <div class="stage-head">
-            <h1 id="page-h1">UnitCostLab 12-API Directory</h1>
+            <h1 id="page-h1">UnitCostLab ${catalog.length}-API Directory</h1>
             <nav class="breadcrumb-nav" aria-label="Breadcrumb">
               <a href="/">Studio</a>
               <span aria-hidden="true">/</span>
               <span>Tools</span>
             </nav>
-            <p class="stage-lead">Every UnitCostLab endpoint has a dedicated landing page with live server-computed JSON samples, cURL + Remote MCP examples, scenario tasks, and <code class="inline-code">Accept: text/markdown</code> negotiation.</p>
+            <p class="stage-lead">${scenarioCount(catalog)} scenarios with JSON inputs, cURL and Remote MCP examples. The <a href="/#preset-select">workbench</a> offers ${showcase.workbenchPresets.length} computed samples for ${new Set(showcase.workbenchPresets.map(p => p.endpointPath)).size} APIs.</p>
           </div>
+          <form class="task-finder" role="search" action="/tools" method="get">
+            <div class="field">
+              <label for="task-query">Task, field or tool · English / 中文</label>
+              <input id="task-query" type="search" name="q" maxlength="200" value="${escAttr(search?.query ?? '')}" placeholder="e.g. card grading, 提单预算, FOB" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="credit-limit">Max credits / call</label>
+              <input id="credit-limit" type="number" name="max_credits" inputmode="numeric" min="0" max="9999" placeholder="Any" value="${search?.maxCredits ?? ''}">
+            </div>
+            <button class="btn-secondary" type="submit">Find API</button>
+            <p class="meta-text">Free search and previews · Use keywords only, no keys or private data. ${search ? '<a href="/tools">Clear filters</a>' : ''}</p>
+          </form>
           ${groupsHtml}
         </div>
       </section>
@@ -1078,7 +1126,7 @@ export function renderToolsDirectoryPage(runtime: AppRuntime, showcase: PortalSh
           <ul class="rail-links">
             ${GROUP_ORDER.map((g) => {
               const cnt = catalog.filter((t) => t.matrixGroup === g).length;
-              return `<li><a class="rail-link" href="#group-${escAttr(g)}">${escHtml(GROUP_SHORT_TITLE[g])}<span>${cnt} APIs</span></a></li>`;
+              return `<li><a class="rail-link" href="${search ? '/tools' : ''}#group-${escAttr(g)}">${escHtml(GROUP_SHORT_TITLE[g])}<span>${cnt} APIs</span></a></li>`;
             }).join('\n            ')}
           </ul>
         </section>
@@ -1096,19 +1144,12 @@ export function renderToolsDirectoryPage(runtime: AppRuntime, showcase: PortalSh
             <p class="pack-meta">${escHtml(starter.credits.toLocaleString('en-US'))} credits · up to ${escHtml(starter.callsAtMin.toLocaleString('en-US'))} calls</p>
             <a class="btn-primary" ${renderLinkAttrs(starter.href, starter.external)}>${escHtml(starter.ctaLabel)}</a>
           </div>
-          <a class="btn-secondary" href="/pricing">View All 3 Packs &amp; Rates</a>
-        </section>
-
-        <section class="rail-card" aria-labelledby="dir-disc-heading">
-          <div class="rail-card-head">
-            <h2 id="dir-disc-heading">Machine Discovery</h2>
-            <p>Zero-auth specs &amp; Markdown feeds</p>
-          </div>
+          <a class="btn-secondary" href="/pricing">Compare All 3 Credit Packs</a>
           <ul class="rail-links">
             <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1<span>${catalog.length} APIs</span></a></li>
             <li><a class="rail-link" href="/monid-connector.json">Monid Spec<span>${catalog.length} Tools</span></a></li>
             <li><a class="rail-link" href="/.well-known/webmcp.json">WebMCP<span>${catalog.length + 2} Tools</span></a></li>
-            <li><a class="rail-link" href="/sitemap.xml">Sitemap XML<span>${catalog.length + 4} URLs</span></a></li>
+            <li><a class="rail-link" href="/llms.txt">LLMs Index<span>Routing</span></a></li>
           </ul>
         </section>
       </aside>
@@ -1116,13 +1157,14 @@ export function renderToolsDirectoryPage(runtime: AppRuntime, showcase: PortalSh
 
   return renderShell({
     runtime,
-    title: '12 Deterministic Agent APIs — UnitCostLab Matrix',
+    title: `${catalog.length} Deterministic Agent APIs — UnitCostLab Matrix`,
     description:
-      'Browse all 12 UnitCostLab deterministic REST and Remote MCP APIs across trade, compliance, DevSecOps, and e-commerce intelligence ($0.03-$0.24).',
+      `Browse ${catalog.length} REST and Remote MCP APIs ($0.03-$0.24) with ${scenarioCount(catalog)} examples for sourcing, safety, developer tools, research, local businesses and retail.`,
     canonicalPath: '/tools',
     activeNav: 'tools',
     jsonLdScript,
     mainHtml,
+    extraScripts: `<script src="/assets/portal.js?v=${escAttr(PORTAL_ASSET_VERSION)}" defer></script>`,
   });
 }
 
@@ -1130,6 +1172,10 @@ function buildToolFaqs(tool: StudioToolCatalogEntry, base: string): ReadonlyArra
   const scale = STRIPE_CREDIT_PACKS.scale_2100!;
   const scaleEffective = ((scale.priceUsd / scale.credits) * tool.creditsPerCall).toFixed(4);
   return [
+    {
+      question: `When should an AI agent call ${tool.mcpName} instead of related tools?`,
+      answer: tool.description,
+    },
     {
       question: `How much does POST ${tool.routePath} cost per call?`,
       answer: `${tool.creditsPerCall} credits ($${tool.priceUsd.toFixed(2)} list at $0.01/credit, or ~$${scaleEffective} effective on the Scale prepaid pack). HTTP 400, 401, 402, 413, 429, and 503 responses are always $0.00.`,
@@ -1164,10 +1210,10 @@ export function renderToolDetailPage(
   const faqs = buildToolFaqs(tool, base);
 
   const copy = getToolPortalCopy(tool);
-  const seoTitle = TOOL_SEO_TITLES[tool.slug] ?? `${tool.shortLabel} API — UnitCostLab Meta-API Studio`;
+  const seoTitle = TOOL_SEO_TITLES[tool.slug] ?? `${copy.displayH1} — UnitCostLab Meta-API Studio`;
   const seoDesc =
     TOOL_SEO_DESCRIPTIONS[tool.slug] ??
-    `POST ${tool.routePath} (${tool.creditsPerCall} cr / $${tool.priceUsd.toFixed(2)}): Deterministic REST & Remote MCP API for ${tool.domain}. Zero charge on HTTP 400/503.`;
+    `POST ${tool.routePath} (${tool.creditsPerCall} cr / $${tool.priceUsd.toFixed(2)}): ${copy.compactTask} 400/503=$0.`;
 
   const jsonLdScript = renderJsonLdScript([
     buildOrganizationJsonLd({ origin, name: 'UnitCostLab', email: 'support@unitcostlab.com' }),
@@ -1209,22 +1255,10 @@ export function renderToolDetailPage(
     `curl -X POST ${base}${tool.routePath} \\`,
     `  -H "Authorization: Bearer ama_live_YOUR_KEY" \\`,
     `  -H "Content-Type: application/json" \\`,
-    `  -d '${JSON.stringify(reqObj)}'`,
+    `  -d '${curlBody(reqObj)}'`,
   ].join('\n');
 
-  const mcpSnippet = JSON.stringify(
-    {
-      jsonrpc: '2.0',
-      id: tool.index,
-      method: 'tools/call',
-      params: {
-        name: tool.mcpName,
-        arguments: reqObj,
-      },
-    },
-    null,
-    2,
-  );
+  const mcpSnippet = JSON.stringify(mcpRequest(tool, reqObj), null, 2);
 
   const liveProofHtml = wb
     ? `<section class="doc-block" aria-labelledby="h-live-proof">
@@ -1265,10 +1299,18 @@ export function renderToolDetailPage(
 
   const scenariosHtml = tool.scenarios
     .map(
-      (s) => `<article class="scenario-card">
+      (s) => `<article id="${escAttr(s.taskSlug)}" class="scenario-card">
             <p class="scenario-title">${escHtml(s.title)}</p>
             <p class="meta-text">${escHtml(s.summary)}</p>
             <div class="scenario-query">Query: ${escHtml(s.searchIntentQuery)}</div>
+            <details class="sample-details">
+              <summary>Request JSON</summary>
+              <div class="dark-slot">
+                <div class="dark-slot-bar"><span>JSON</span><button type="button" class="btn-copy-dark" data-copy-btn data-copy-target="input-${escAttr(s.taskSlug)}">Copy JSON</button></div>
+                <pre id="input-${escAttr(s.taskSlug)}" class="is-compact">${escHtml(JSON.stringify(scenarioInput(tool, s), null, 2))}</pre>
+              </div>
+            </details>
+            <div class="endpoint-links"><a href="${escAttr(scenarioUrl(s))}">Preview &amp; edit request →</a></div>
           </article>`,
     )
     .join('\n          ');
@@ -1309,35 +1351,7 @@ export function renderToolDetailPage(
             </div>
           </div>
 
-          <section class="doc-block" aria-labelledby="h-spec">
-            <h2 id="h-spec">Endpoint Specification &amp; Audience</h2>
-            <div class="table-wrap">
-              <table class="ledger-table">
-                <thead>
-                  <tr><th>Property</th><th>Value</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td data-label="Property">Domain</td><td class="is-block-mobile" data-label="Value">${escHtml(tool.domain)}</td></tr>
-                  <tr><td data-label="Property">Built For</td><td class="is-block-mobile" data-label="Value">${escHtml(tool.audience)}</td></tr>
-                  <tr><td data-label="Property">Matrix Group</td><td class="is-block-mobile" data-label="Value">${escHtml(GROUP_SHORT_TITLE[tool.matrixGroup])}</td></tr>
-                  <tr><td data-label="Property">Pricing</td><td class="is-block-mobile" data-label="Value">${tool.creditsPerCall} credits ($${escHtml(tool.priceUsd.toFixed(2))} list · ~$${escHtml(scaleEffective)} Scale prepaid)</td></tr>
-                  <tr><td data-label="Property">Zero-Charge Contract</td><td class="is-block-mobile" data-label="Value">HTTP 400 / 401 / 402 / 413 / 429 / 503 = $0.00 (post-200 debit only)</td></tr>
-                  <tr><td data-label="Property">Topics</td><td class="is-block-mobile" data-label="Value">${escHtml(topicTagsText)}</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-
           ${liveProofHtml}
-          ${releaseGuidance(tool.slug).map(line => `<p>${escHtml(line)}</p>`).join('')}
-          ${tool.slug === 'cn-us-landed-cost' ? `<section class="doc-block" aria-label="Shipment guide">${LANDED_COST_GUIDE_HTML}</section>` : ''}
-
-          <section class="doc-block" aria-labelledby="h-scenarios">
-            <h2 id="h-scenarios">Automation &amp; Search Scenarios</h2>
-            <div class="scenario-grid">
-              ${scenariosHtml}
-            </div>
-          </section>
 
           <section class="doc-block" aria-labelledby="h-code">
             <h2 id="h-code">REST &amp; Remote MCP Integration</h2>
@@ -1365,6 +1379,34 @@ export function renderToolDetailPage(
             </div>
           </section>
 
+          <section class="doc-block" aria-labelledby="h-scenarios">
+            <h2 id="h-scenarios">Automation &amp; Search Scenarios</h2>
+            <p>Preview any request for free. Sending it costs ${tool.creditsPerCall} credits on success.</p>
+            <div class="scenario-grid">
+              ${scenariosHtml}
+            </div>
+          </section>
+
+          <section class="doc-block" aria-labelledby="h-spec">
+            <h2 id="h-spec">Specification &amp; Scope</h2>
+            <div class="table-wrap">
+              <table class="ledger-table">
+                <thead>
+                  <tr><th>Property</th><th>Value</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td data-label="Property">Domain &amp; Group</td><td class="is-block-mobile" data-label="Value">${escHtml(tool.domain)} · ${escHtml(GROUP_SHORT_TITLE[tool.matrixGroup])}</td></tr>
+                  <tr><td data-label="Property">Built For</td><td class="is-block-mobile" data-label="Value">${escHtml(tool.audience)}</td></tr>
+                  <tr><td data-label="Property">Pricing</td><td class="is-block-mobile" data-label="Value">${tool.creditsPerCall} credits ($${escHtml(tool.priceUsd.toFixed(2))} list · ~$${escHtml(scaleEffective)} Scale prepaid)</td></tr>
+                  <tr><td data-label="Property">Zero-Charge</td><td class="is-block-mobile" data-label="Value">HTTP 400 / 401 / 402 / 413 / 429 / 503 = $0.00 (post-200 debit only)</td></tr>
+                  <tr><td data-label="Property">Topics</td><td class="is-block-mobile" data-label="Value">${escHtml(topicTagsText)}</td></tr>
+                </tbody>
+              </table>
+            </div>
+            ${releaseGuidance(tool.slug).map((line) => `<p>${escHtml(line)}</p>`).join('')}
+          </section>
+          ${tool.slug === 'cn-us-landed-cost' ? `<section class="doc-block" aria-label="Shipment guide">${LANDED_COST_GUIDE_HTML}</section>` : ''}
+
           <section class="doc-block" aria-labelledby="h-tool-faq">
             <h2 id="h-tool-faq">Frequently Asked Questions</h2>
             <dl class="faq-list">
@@ -1378,7 +1420,7 @@ export function renderToolDetailPage(
         <section class="rail-card" aria-labelledby="tool-price-heading">
           <div class="rail-card-head">
             <h2 id="tool-price-heading">Call Rate &amp; Guarantee</h2>
-            <p>1 credit = $0.01 list · Shared across 12 APIs</p>
+            <p>1 credit = $0.01 list · Shared across ${catalog.length} APIs</p>
           </div>
           <div class="contract-list">
             <div class="contract-row">
@@ -1400,8 +1442,8 @@ export function renderToolDetailPage(
 
         <section class="rail-card" aria-labelledby="tool-related-heading">
           <div class="rail-card-head">
-            <h2 id="tool-related-heading">Related Matrix APIs</h2>
-            <p>${escHtml(GROUP_SHORT_TITLE[tool.matrixGroup])}</p>
+            <h2 id="tool-related-heading">Related APIs &amp; Specs</h2>
+            <p>${escHtml(GROUP_SHORT_TITLE[tool.matrixGroup])} · Markdown supported</p>
           </div>
           <ul class="rail-links">
             ${related
@@ -1410,20 +1452,9 @@ export function renderToolDetailPage(
                   `<li><a class="rail-link" href="/tools/${escAttr(r.slug)}">${escHtml(r.shortLabel)}<span>${r.creditsPerCall} cr</span></a></li>`,
               )
               .join('\n            ')}
-            <li><a class="rail-link" href="/tools">All 12 Tools<span>Directory</span></a></li>
-          </ul>
-        </section>
-
-        <section class="rail-card" aria-labelledby="tool-links-heading">
-          <div class="rail-card-head">
-            <h2 id="tool-links-heading">Specs &amp; Formats</h2>
-            <p>Markdown via Accept: text/markdown</p>
-          </div>
-          <ul class="rail-links">
             <li><a class="rail-link" href="/docs#${escAttr(tool.slug)}">Full Reference<span>/docs</span></a></li>
             <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1<span>JSON</span></a></li>
-            <li><a class="rail-link" href="/monid-connector.json">Monid Spec<span>JSON</span></a></li>
-            <li><a class="rail-link" href="/.well-known/webmcp.json">WebMCP<span>JSON</span></a></li>
+            <li><a class="rail-link" href="/tools">All ${catalog.length} Tools<span>Directory</span></a></li>
           </ul>
         </section>
       </aside>
@@ -1524,19 +1555,19 @@ export function renderDocsPage(runtime: AppRuntime): string {
 
   const mainHtml = `<div class="layout-grid">
       <section class="stage-col ledger-stage" data-subject aria-labelledby="page-h1">
-        ${renderSealSvg(`UCL-SPEC · 12-API REF · v1.4`)}
+        ${renderSealSvg(`UCL-SPEC · ${catalog.length}-API REF · v${PORTAL_VERSION}`)}
         <div class="ledger-inner">
           <div class="stage-head">
-            <h1 id="page-h1">Meta-API Reference (v1.4)</h1>
-            <p class="stage-lead">Production specification for all twelve live UnitCostLab REST endpoints, Streamable HTTP <code class="inline-code">/mcp</code>, and <code class="inline-code">GET /v1/account/balance</code> ($0.01/credit list; calls priced $0.03–$0.24).</p>
+            <h1 id="page-h1">Meta-API Reference (v${PORTAL_VERSION})</h1>
+            <p class="stage-lead">Production specification for all ${catalog.length} live UnitCostLab REST endpoints, Streamable HTTP <code class="inline-code">/mcp</code>, and <code class="inline-code">GET /v1/account/balance</code> ($0.01/credit list; calls priced $0.03–$0.24).</p>
           </div>
 
-          <p class="geo-summary">Every UnitCostLab Meta-API Studio endpoint executes the same deterministic four-stage pipeline across REST and stateless Streamable HTTP Remote MCP (<code class="inline-code">/mcp</code>). First, strict Zod schema validation runs before authentication or payment gates so malformed requests always return <code class="inline-code">HTTP 400</code> at $0.00. Second, eligible callers authenticate via prepaid Stripe Bearer keys (<code class="inline-code">ama_live_...</code>), Apify Standby &amp; Dataset PPE, Monid Broker, or optional x402 Base USDC. Third, computation runs against versioned rule snapshots and $0 public datasets: USITC <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code> (${escHtml(htsStore.meta.recordCount.toLocaleString('en-US'))} rows), DHS/OFAC <code class="inline-code">${escHtml(sanctionsStore.version)}</code> (${escHtml(sanctionsStore.totalEntries.toLocaleString('en-US'))} records), live openFDA, live RDAP/DNS, Google OSV.dev + deps.dev OpenSSF, and stateless Shopify catalog diffs. Fourth, atomic credit debiting occurs only after verified <code class="inline-code">HTTP 200</code> output (3–24 credits = $0.03–$0.24), while <code class="inline-code">/healthz</code>, <code class="inline-code">/openapi.json</code>, <code class="inline-code">/v1/account/balance</code>, and MCP <code class="inline-code">tools/list</code> remain permanently free.</p>
+          <p class="geo-summary">Every UnitCostLab Meta-API Studio endpoint executes the same deterministic four-stage pipeline across REST and stateless Streamable HTTP Remote MCP (<code class="inline-code">/mcp</code>). First, strict Zod schema validation runs before authentication or payment gates so malformed requests always return <code class="inline-code">HTTP 400</code> at $0.00. Second, eligible callers authenticate via prepaid Stripe Bearer keys (<code class="inline-code">ama_live_...</code>), Apify Standby &amp; Dataset PPE, Monid Broker, or optional x402 Base USDC. Third, computation runs against versioned rule snapshots and $0 public datasets: USITC <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code> (${escHtml(htsStore.meta.recordCount.toLocaleString('en-US'))} rows), DHS/OFAC <code class="inline-code">${escHtml(sanctionsStore.version)}</code> (${escHtml(sanctionsStore.totalEntries.toLocaleString('en-US'))} records), live openFDA, RDAP/DNS, Google OSV.dev, official ATS feeds, Shopify/SaaS diffs, and live citation checks. Fourth, atomic credit debiting occurs only after verified <code class="inline-code">HTTP 200</code> output (3–24 credits = $0.03–$0.24), while <code class="inline-code">/healthz</code>, <code class="inline-code">/openapi.json</code>, <code class="inline-code">/v1/account/balance</code>, and MCP <code class="inline-code">tools/list</code> remain permanently free.</p>
 
           ${toolSectionsHtml}
 
           <section id="error-contract" class="doc-block" aria-labelledby="h-errors">
-            <h2 id="h-errors">13. Zero-Charge Contract &amp; MCP</h2>
+            <h2 id="h-errors">${catalog.length + 1}. Zero-Charge Contract &amp; MCP</h2>
             <p>Connect any MCP client to <code class="inline-code">${escHtml(base)}/mcp</code> with <code class="inline-code">Authorization: Bearer ama_live_...</code>. <code class="inline-code">initialize</code>, <code class="inline-code">tools/list</code>, and <code class="inline-code">GET /v1/account/balance</code> are always $0.00.</p>
             <div class="table-wrap">
               <table class="ledger-table">
@@ -1570,26 +1601,10 @@ export function renderDocsPage(runtime: AppRuntime): string {
       </section>
 
       <aside class="rail-col" aria-label="Documentation navigation and quick actions">
-        <section class="rail-card" aria-labelledby="docs-toc-heading">
-          <div class="rail-card-head">
-            <h2 id="docs-toc-heading">On This Page</h2>
-            <p>Markdown via <code class="inline-code">Accept: text/markdown</code></p>
-          </div>
-          <ul class="rail-links">
-            ${catalog
-              .map(
-                (t) =>
-                  `<li><a class="rail-link" href="#${escAttr(t.slug)}">${escHtml(t.shortLabel)}<span>${t.creditsPerCall} cr</span></a></li>`,
-              )
-              .join('\n            ')}
-            <li><a class="rail-link" href="#error-contract">13. Zero-Charge<span>/mcp</span></a></li>
-          </ul>
-        </section>
-
         <section class="rail-card" aria-labelledby="docs-buy-heading">
           <div class="rail-card-head">
-            <h2 id="docs-buy-heading">Get an API Key</h2>
-            <p>One key works across all ${catalog.length} APIs &amp; /mcp</p>
+            <h2 id="docs-buy-heading">Get an API Key &amp; Specs</h2>
+            <p>One key across all ${catalog.length} APIs &amp; /mcp</p>
           </div>
           <div class="pack-row is-primary-pack">
             <div class="pack-top">
@@ -1600,19 +1615,27 @@ export function renderDocsPage(runtime: AppRuntime): string {
             <a class="btn-primary" ${renderLinkAttrs(starter.href, starter.external)}>${escHtml(starter.ctaLabel)}</a>
           </div>
           <a class="btn-secondary" href="/pricing">Compare All 3 Credit Packs</a>
-        </section>
-
-        <section class="rail-card" aria-labelledby="docs-specs-heading">
-          <div class="rail-card-head">
-            <h2 id="docs-specs-heading">Machine Specs</h2>
-            <p>Always free, zero auth required</p>
-          </div>
           <ul class="rail-links">
-            <li><a class="rail-link" href="/tools">All 12 Tools<span>Pages</span></a></li>
+            <li><a class="rail-link" href="/tools">All ${catalog.length} Tools<span>Pages</span></a></li>
             <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1<span>${catalog.length} APIs</span></a></li>
             <li><a class="rail-link" href="/monid-connector.json">Monid Spec<span>${catalog.length} Tools</span></a></li>
-            <li><a class="rail-link" href="/.well-known/webmcp.json">WebMCP<span>${catalog.length + 2} Tools</span></a></li>
-            <li><a class="rail-link" href="/llms.txt">LLMs Index<span>TEXT</span></a></li>
+            <li><a class="rail-link" href="/llms.txt">LLMs Index<span>Routing</span></a></li>
+          </ul>
+        </section>
+
+        <section class="rail-card" aria-labelledby="docs-toc-heading">
+          <div class="rail-card-head">
+            <h2 id="docs-toc-heading">Jump to Endpoint</h2>
+            <p>Markdown via <code class="inline-code">Accept: text/markdown</code></p>
+          </div>
+          <ul class="rail-links">
+            ${catalog
+              .map(
+                (t) =>
+                  `<li><a class="rail-link" href="#${escAttr(t.slug)}">${escHtml(t.shortLabel)}<span>${t.creditsPerCall} cr</span></a></li>`,
+              )
+              .join('\n            ')}
+            <li><a class="rail-link" href="#error-contract">${catalog.length + 1}. Zero-Charge<span>/mcp</span></a></li>
           </ul>
         </section>
       </aside>
@@ -1620,9 +1643,9 @@ export function renderDocsPage(runtime: AppRuntime): string {
 
   return renderShell({
     runtime,
-    title: 'API Reference (v1.4) — UnitCostLab Meta-API Studio',
+    title: `API Reference (v${PORTAL_VERSION}) — UnitCostLab Meta-API Studio`,
     description:
-      'REST and Remote MCP reference for UnitCostLab Meta-API Studio: schemas, datasets, zero-charge status codes, and examples across all 12 live APIs.',
+      `REST & Remote MCP docs for ${catalog.length} UnitCostLab APIs ($0.03-$0.24): Zod schemas, USITC/DHS/OSV datasets, cURL/MCP snippets & $0.00 on HTTP 400/429/503.`,
     canonicalPath: '/docs',
     activeNav: 'docs',
     jsonLdScript,
@@ -1630,7 +1653,7 @@ export function renderDocsPage(runtime: AppRuntime): string {
   });
 }
 
-function buildPricingFaqs(): ReadonlyArray<{ question: string; answer: string }> {
+function buildPricingFaqs(toolCount: number): ReadonlyArray<{ question: string; answer: string }> {
   const starter = STRIPE_CREDIT_PACKS.starter_85!;
   const growth = STRIPE_CREDIT_PACKS.growth_460!;
   const scale = STRIPE_CREDIT_PACKS.scale_2100!;
@@ -1638,17 +1661,17 @@ function buildPricingFaqs(): ReadonlyArray<{ question: string; answer: string }>
     {
       question: 'Am I ever charged for HTTP 400 validation errors, 429 rate limits, or 503 faults?',
       answer:
-        'No. Input validation runs before auth and payment gates on all twelve UnitCostLab endpoints, and credit debiting is strictly post-200. Every 400, 401, 402, 413, 429, and 503 response costs $0.00.',
+        'No. Input validation runs before auth and payment gates on all UnitCostLab endpoints, and credit debiting is strictly post-200. Every 400, 401, 402, 413, 429, and 503 response costs $0.00.',
     },
     {
-      question: 'How many credits does each of the twelve live endpoints consume?',
+      question: 'How many credits does each endpoint consume?',
       answer:
-        'At $0.01/credit list pricing: #9 Max FOB Calc = 3 credits ($0.03), #11 OSS Package Health = 4 credits ($0.04), #12 Shopify Catalog Diff = 5 credits ($0.05), #10 Entity & Domain Audit = 8 credits ($0.08), #1–#3 & #6–#8 = 12 credits ($0.12), and #4–#5 Deep Audits = 24 credits ($0.24).',
+        `At $0.01 per credit, tools #9–#${toolCount} cost 3–8 credits, #1–#3 and #6–#8 cost 12 credits, and #4–#5 cost 24 credits. See the rate table for each REST endpoint and its MCP name.`,
     },
     {
-      question: 'Does one API key work across all 12 cross-industry APIs and Remote MCP (/mcp)?',
+      question: `Does one API key work across all ${toolCount} cross-industry APIs and Remote MCP (/mcp)?`,
       answer:
-        'Yes. UnitCostLab is a unified, domain-agnostic Meta-API studio. Pass Authorization: Bearer ama_live_... to any of the twelve /v1/* endpoints, future studio APIs, or POST /mcp. Checking initialize, tools/list, and GET /v1/account/balance is always free.',
+        'Yes. UnitCostLab is a unified, domain-agnostic Meta-API studio. Pass Authorization: Bearer ama_live_... to any of the /v1/* endpoints, future studio APIs, or POST /mcp. Checking initialize, tools/list, and GET /v1/account/balance is always free.',
     },
     {
       question: 'Do prepaid credits expire or require a monthly subscription?',
@@ -1673,7 +1696,7 @@ export function renderPricingPage(runtime: AppRuntime): string {
   const scalePack = packs[2]!;
   const scalePerCredit = STRIPE_CREDIT_PACKS.scale_2100!.priceUsd / STRIPE_CREDIT_PACKS.scale_2100!.credits;
   const x402Status = config.x402.enabled ? `Live (${config.x402.network})` : 'Pending Base Payout Wallet';
-  const faqs = buildPricingFaqs();
+  const faqs = buildPricingFaqs(catalog.length);
 
   const jsonLdScript = renderJsonLdScript([
     buildOrganizationJsonLd({ origin, name: 'UnitCostLab', email: 'support@unitcostlab.com' }),
@@ -1730,10 +1753,10 @@ export function renderPricingPage(runtime: AppRuntime): string {
         <div class="ledger-inner">
           <div class="stage-head">
             <h1 id="page-h1">Meta-API Pricing</h1>
-            <p class="stage-lead">One fine-grained prepaid credit balance ($0.01/credit list) covers all twelve live cross-industry UnitCostLab Meta-APIs ($0.03–$0.24 per call), future studio releases, and Remote MCP. Zero subscriptions and <code class="inline-code">400/429/503 = $0.00</code>.</p>
+            <p class="stage-lead">One fine-grained prepaid credit balance ($0.01/credit list) covers all ${catalog.length} live cross-industry UnitCostLab Meta-APIs ($0.03–$0.24 per call), future studio releases, and Remote MCP. Zero subscriptions and <code class="inline-code">400/429/503 = $0.00</code>.</p>
           </div>
 
-          <p class="geo-summary">UnitCostLab bills deterministically at $0.01 per credit list price across all twelve production endpoints and four settlement channels: Stripe Prepaid Credit Packs ($${starterPack.priceUsd} for ${starterPack.credits.toLocaleString('en-US')} credits at $${starterPack.unitPrice}/cr, $${growthPack.priceUsd} for ${growthPack.credits.toLocaleString('en-US')} credits at $${growthPack.unitPrice}/cr, and $${scalePack.priceUsd} for ${scalePack.credits.toLocaleString('en-US')} credits at $${scalePack.unitPrice}/cr), Apify Standby &amp; Dataset Pay-Per-Event (unitcost-credit), Monid Broker, and optional x402 Base USDC. Endpoint pricing scales cleanly with workload complexity: 3–8 credits ($0.03–$0.08) for high-frequency stateless checks (#9–#12), 12 credits ($0.12) for standard multi-rule APIs (#1–#3, #6–#8), and 24 credits ($0.24) for deep multi-source forensics (#4–#5). Every prepaid pack issues an instant <code class="inline-code">ama_live_</code> Bearer key with zero monthly subscription, zero forced credit expiry, free <code class="inline-code">/v1/account/balance</code> and MCP <code class="inline-code">tools/list</code> checks, and an enforced <code class="inline-code">$0.00</code> guarantee on HTTP 400, 401, 402, 413, 429, and 503 responses.</p>
+          <p class="geo-summary">UnitCostLab bills deterministically at $0.01 per credit list price across all ${catalog.length} synchronous endpoints and four settlement channels: Stripe Prepaid Credit Packs ($${starterPack.priceUsd} for ${starterPack.credits.toLocaleString('en-US')} credits at $${starterPack.unitPrice}/cr, $${growthPack.priceUsd} for ${growthPack.credits.toLocaleString('en-US')} credits at $${growthPack.unitPrice}/cr, and $${scalePack.priceUsd} for ${scalePack.credits.toLocaleString('en-US')} credits at $${scalePack.unitPrice}/cr), Apify Standby &amp; Dataset Pay-Per-Event (unitcost-credit), Monid Broker, and optional x402 Base USDC. Check the table for each endpoint’s price. The list rate is 3–8 credits ($0.03–$0.08) for tools #9–#${catalog.length}, 12 credits ($0.12) for standard multi-rule APIs (#1–#3, #6–#8), and 24 credits ($0.24) for deep multi-source forensics (#4–#5). Every prepaid pack issues an instant <code class="inline-code">ama_live_</code> Bearer key with zero monthly subscription, zero forced credit expiry, free <code class="inline-code">/v1/account/balance</code> and MCP <code class="inline-code">tools/list</code> checks, and an enforced <code class="inline-code">$0.00</code> guarantee on HTTP 400, 401, 402, 413, 429, and 503 responses.</p>
 
           <section id="packs" class="doc-block" aria-labelledby="h-packs">
             <div class="section-bar">
@@ -1777,14 +1800,14 @@ export function renderPricingPage(runtime: AppRuntime): string {
                   </tr>
                   <tr>
                     <td data-label="Channel">Apify Standby &amp; Dataset PPE</td>
-                    <td data-label="Status"><span class="status-live">■ Live</span></td>
+                    <td data-label="Status">Check Actor listing</td>
                     <td data-label="Rate" class="num-col">$0.03–$0.24</td>
                     <td class="is-block-mobile" data-label="Auth / Discovery">Apify Actor &amp; Public Tasks</td>
                     <td class="is-block-mobile" data-label="Best Fit">Apify Store workflows &amp; pay-per-event agents</td>
                   </tr>
                   <tr>
                     <td data-label="Channel">Monid Broker</td>
-                    <td data-label="Status"><span class="status-live">■ Live</span></td>
+                    <td data-label="Status">Provider manifest</td>
                     <td data-label="Rate" class="num-col">$0.03–$0.24</td>
                     <td class="is-block-mobile" data-label="Auth / Discovery">/monid-connector.json</td>
                     <td class="is-block-mobile" data-label="Best Fit">Managed agent tool discovery &amp; settlement</td>
@@ -1818,7 +1841,7 @@ export function renderPricingPage(runtime: AppRuntime): string {
           </div>
           <div class="contract-list">
             <div class="contract-row">
-              <span>#9–#12 Fast Matrix (200)</span>
+              <span>#9–#${catalog.length} (200)</span>
               <span class="contract-ok">3–8 cr ($0.03–$0.08)</span>
             </div>
             <div class="contract-row">
@@ -1842,23 +1865,15 @@ export function renderPricingPage(runtime: AppRuntime): string {
 
         <section class="rail-card" aria-labelledby="pricing-claim-heading">
           <div class="rail-card-head">
-            <h2 id="pricing-claim-heading">Already Purchased?</h2>
-            <p>Claim or inspect your Stripe Checkout API key</p>
+            <h2 id="pricing-claim-heading">Claim Key &amp; Explore</h2>
+            <p>Self-serve Stripe receipt &amp; studio links</p>
           </div>
-          <p class="meta-text">Stripe redirects automatically after payment. You can also open the receipt portal with your <code class="inline-code">cs_live_...</code> session ID within the 15-minute grace window.</p>
+          <p class="meta-text">Stripe redirects automatically after payment. You can also claim with your <code class="inline-code">cs_live_...</code> session ID within 15 minutes.</p>
           <a class="btn-secondary" href="/checkout/success">Open Key Claim Receipt</a>
-        </section>
-
-        <section class="rail-card" aria-labelledby="pricing-human-heading">
-          <div class="rail-card-head">
-            <h2 id="pricing-human-heading">Explore Studio</h2>
-            <p>Inspect live payloads or browse all 12 tool pages</p>
-          </div>
           <ul class="rail-links">
-            <li><a class="rail-link" href="/tools">All 12 Tools<span>/tools</span></a></li>
+            <li><a class="rail-link" href="/tools">All ${catalog.length} Tools<span>/tools</span></a></li>
             <li><a class="rail-link" href="/docs">Full API Docs<span>/docs</span></a></li>
             <li><a class="rail-link" href="/">Workbench<span>/</span></a></li>
-            <li><a class="rail-link" href="https://unitcostlab.com/tariff-margin" target="_blank" rel="noopener noreferrer">Calculator<span>Web</span></a></li>
           </ul>
         </section>
       </aside>
@@ -1868,7 +1883,7 @@ export function renderPricingPage(runtime: AppRuntime): string {
     runtime,
     title: 'Pricing & Credits — UnitCostLab Meta-API Studio',
     description:
-      'Prepaid Stripe credit packs ($10/$49/$199), Remote MCP, Apify PPE, Monid, and x402 USDC rates for all 12 UnitCostLab Meta-APIs. 400/503=$0.',
+      `Pay-as-you-go credit packs ($10/$49/$199, $0.01/cr list), Remote MCP, Apify PPE, Monid & x402 rates for ${catalog.length} live APIs ($0.03-$0.24). 400/503=$0.`,
     canonicalPath: '/pricing',
     activeNav: 'pricing',
     jsonLdScript,
@@ -2027,12 +2042,12 @@ export function renderCheckoutSuccessPage(runtime: AppRuntime, sessionIdParam = 
     runtime,
     title: 'Claim API Key — UnitCostLab Meta-API Studio',
     description:
-      'Claim your sealed UnitCostLab Meta-API key after Stripe Checkout to access all 12 live cross-industry REST endpoints and Remote MCP tools.',
+      `Claim your sealed UnitCostLab Meta-API key after Stripe Checkout to access all ${toolCount} live cross-industry REST endpoints and Remote MCP tools.`,
     canonicalPath: '/checkout/success',
     activeNav: 'checkout',
     jsonLdScript,
     mainHtml,
-    extraScripts: `<script src="/assets/checkout.js?v=${escAttr(PORTAL_ASSET_VERSION)}" defer></script>`,
+    extraScripts: `<script src="/assets/checkout.js?v=${escAttr(PORTAL_VERSION)}" defer></script>`,
     noIndex: true,
   });
 }

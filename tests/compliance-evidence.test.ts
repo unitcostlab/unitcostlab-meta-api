@@ -77,6 +77,28 @@ describe('#3 US recall archive evidence and material-change decisions', () => {
     await assert.rejects(check({ product_description: 'Different product', upc: '00639277039958' }), /No charge/);
   });
 
+  it('resolves a short model shared by six brands even when both keyword searches miss', async t => {
+    let active = 0, peak = 0;
+    const ids: string[] = [];
+    t.mock.method(globalThis, 'fetch', async (uri: string) => {
+      const id = new URL(uri).searchParams.get('RecallNumber');
+      peak = Math.max(peak, ++active);
+      await Promise.resolve();
+      --active;
+      if (!id) return Response.json([]);
+      ids.push(id);
+      return Response.json([{
+        RecallNumber: id, Products: [], Hazards: [], Description: 'Model 200',
+        Title: id === '86042' ? 'Jo Gunn Enterprises recalls antennas' : 'Other brand',
+      }]);
+    });
+    const out = await check({ product_description: 'Omnidirectional antenna', brand: 'Jo Gunn', model: '200' });
+    assert.equal(out.decision.action, 'HOLD_RECALL');
+    assert.deepEqual(out.recall_screening.recall_numbers, ['86042']);
+    assert.ok(ids.length >= 6);
+    assert.ok(peak <= 4);
+  });
+
   it('supports legacy CPSC number suffixes and rejects voltage or date as sufficient model evidence', async t => {
     const row = { RecallNumber: '01160b', Products: [], Hazards: [], Description: 'Acme, 20V. Released in 2025. Model X-350.' };
     assert.equal(gtin('193175443663'), '00193175443663');

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { normalizeEntityName } from './sanctions-store.js';
 import type { OwnerRole, Party } from './schema.js';
@@ -82,7 +82,11 @@ export function validControls(s: ControlSnapshot, base?: ControlSnapshot): boole
 }
 
 export function loadControls(rules: string, data = process.env.UNITCOST_EVIDENCE_DIR): ControlSnapshot {
-  const read = (dir: string) => JSON.parse(readFileSync(join(dir, CSL_FILE), 'utf8')) as ControlSnapshot;
+  const read = (dir: string) => {
+    const file = join(dir, CSL_FILE);
+    if (statSync(file).size > 5 * 1024 * 1024) throw new Error('Oversize CSL snapshot');
+    return JSON.parse(readFileSync(file, 'utf8')) as ControlSnapshot;
+  };
   const bundled = read(rules);
   if (!validControls(bundled)) throw new Error('Invalid bundled trade controls');
   if (data) {

@@ -1,9 +1,9 @@
 {
   "name": "agent-meta-api",
-  "version": "1.4.0",
+  "version": "1.6.0",
   "private": true,
   "type": "module",
-  "description": "UnitCostLab Meta-API Studio — 12 Live Deterministic Trade, Compliance, DevSecOps & E-Commerce APIs (One Core, Four Shells: x402 + Apify Standby/Dataset MCP + Monid + Stripe REST)",
+  "description": "UnitCostLab Meta-API Studio — 38 synchronous APIs for trade, compliance, software, research and market analysis via x402, Apify Standby/Dataset MCP, Monid and Stripe REST",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -28,12 +28,15 @@
   "dependencies": {
     "@hono/node-server": "^1.19.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
+    "@renovatebot/pep440": "^4.2.4",
     "@x402/core": "^2.34.0",
     "@x402/evm": "^2.34.0",
     "@x402/extensions": "^2.34.0",
     "@x402/hono": "^2.34.0",
     "hono": "^4.13.7",
+    "htmlparser2": "12.0.0",
     "saxes": "^6.0.0",
+    "semver": "^7.8.6",
     "spdx-expression-parse": "^4.0.0",
     "tldts": "^7.6.9",
     "undici": "^7.30.5",
@@ -42,6 +45,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
+    "@types/semver": "^7.8.0",
     "@types/spdx-expression-parse": "^4.0.0",
     "tsx": "^4.20.0",
     "typescript": "^5.8.3"

@@ -28,6 +28,13 @@ function compact(output: MaxFobReverseCalcOutput): number {
   });
   size = bytes();
   if (size <= MAX_BYTES) return size;
+  // Omit unachievable or unselected sales thresholds only in compact mode.
+  // Never hide a positive sales threshold on the recommended quote.
+  output.quote_tier_comparisons.forEach((tier, i) => {
+    if (i !== output.decision.quote_index || tier.min_units_to_sell === null) delete tier.min_units_to_sell;
+  });
+  size = bytes();
+  if (size <= MAX_BYTES) return size;
   delete output.duty_and_clearance_basis.headings;
   output.disclaimer = 'Estimate. AD/CVD excluded.';
   return bytes();

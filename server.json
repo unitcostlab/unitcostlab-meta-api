@@ -1,14 +1,14 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.unitcostlab.api/cn-us-landed-cost",
-  "title": "UnitCostLab Meta-API Studio — 12 Deterministic Trade, Compliance, DevSecOps & E-Commerce Tools",
-  "description": "12 deterministic APIs: tariffs, FOB, FBA, CPSC, UFLPA, openFDA, pay, promo, SDK, RDAP, OSS, diff",
+  "title": "UnitCostLab — 38 APIs for Trade, Compliance, Software, Research and Market Analysis",
+  "description": "38 REST/MCP tools for tariffs, sourcing, KYB, OSS risk, citations, reviews, pricing and recalls",
   "websiteUrl": "https://api.unitcostlab.com",
   "repository": {
     "url": "https://github.com/unitcostlab/unitcostlab-meta-api",
     "source": "github"
   },
-  "version": "1.4.0",
+  "version": "1.6.0",
   "remotes": [
     {
       "type": "streamable-http",

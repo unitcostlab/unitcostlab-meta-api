@@ -1,4 +1,5 @@
-export const PORTAL_ASSET_VERSION = '20261220n';
+import { createHash } from 'node:crypto';
+import { PORTAL_VERSION } from './discovery.js';
 
 export const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
   <rect width="32" height="32" fill="#211C17"/>
@@ -8,19 +9,20 @@ export const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0
   <rect x="21" y="19" width="3" height="4" fill="#A85305"/>
 </svg>`;
 
-export const OG_CARD_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+export function renderOgCard(toolCount: number): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
   <rect width="1200" height="630" fill="#F3EDE2"/>
   <rect x="28" y="28" width="1144" height="574" fill="#FAF6EE" stroke="#211C17" stroke-width="3"/>
   <rect x="38" y="38" width="1124" height="554" fill="none" stroke="#9E8F78" stroke-width="1.5"/>
   <rect x="38" y="38" width="1124" height="82" fill="#211C17"/>
   <rect x="38" y="120" width="1124" height="4" fill="#A85305"/>
   <rect x="72" y="67" width="20" height="20" fill="#A85305" stroke="#E88B28" stroke-width="2"/>
-  <text x="108" y="85" fill="#FAF6EE" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif" font-size="24" font-weight="700" letter-spacing="0.5">UNITCOSTLAB META-API STUDIO · v1.4</text>
+  <text x="108" y="85" fill="#FAF6EE" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif" font-size="24" font-weight="700" letter-spacing="0.5">UNITCOSTLAB META-API STUDIO · v${PORTAL_VERSION}</text>
   <rect x="742" y="57" width="388" height="42" fill="#E8DFCF" stroke="#9E8F78" stroke-width="1.5"/>
   <rect x="758" y="72" width="12" height="12" fill="#145E41"/>
-  <text x="782" y="83" fill="#1F1A15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">UCL-SPEC · 12 LIVE APIS · 400/503=$0</text>
+  <text x="782" y="83" fill="#1F1A15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">UCL-SPEC · ${toolCount} LIVE APIS · 400/503=$0</text>
   <text x="72" y="180" fill="#1F1A15" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif" font-size="44" font-weight="700">UnitCostLab Meta-API Studio</text>
-  <text x="72" y="218" fill="#52483D" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif" font-size="21">12 Deterministic REST &amp; Remote MCP APIs ($0.03–$0.24) · Trade, Compliance, DevSecOps &amp; E-Commerce</text>
+  <text x="72" y="218" fill="#52483D" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif" font-size="21">${toolCount} Deterministic REST &amp; Remote MCP APIs ($0.03–$0.24) · Trade, Compliance, DevSecOps &amp; Web Intel</text>
   <line x1="72" y1="238" x2="1128" y2="238" stroke="#CEC3B0" stroke-width="1.5"/>
   <rect x="72" y="254" width="252" height="78" fill="#FFFFFF" stroke="#9E8F78" stroke-width="1.5"/>
   <text x="84" y="278" fill="#145E41" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700">#1 · TRADE · 12 CR ($0.12)</text>
@@ -71,8 +73,9 @@ export const OG_CARD_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0
   <text x="888" y="482" fill="#1F1A15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700">/v1/shopify-catalog-diff</text>
   <text x="888" y="502" fill="#52483D" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="12">Stateless Storefront Diff</text>
   <rect x="72" y="528" width="1056" height="44" fill="#E8DFCF" stroke="#9E8F78" stroke-width="1"/>
-  <text x="90" y="556" fill="#1F1A15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">api.unitcostlab.com  ·  $0.01/Credit · 12 Live APIs  ·  Stripe Credits · Remote MCP (/mcp) · Apify PPE · Monid · x402</text>
+  <text x="90" y="556" fill="#1F1A15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">api.unitcostlab.com  ·  $0.01/Credit · ${toolCount} Live APIs  ·  Stripe Credits · Remote MCP (/mcp) · Apify PPE · Monid · x402</text>
 </svg>`;
+}
 
 export const PORTAL_CSS = `:root {
   --bg-sand: #F3EDE2;
@@ -184,7 +187,8 @@ button, input, select, textarea {
   color: var(--ink);
 }
 
-.is-hidden {
+.is-hidden,
+.field.is-hidden {
   display: none;
 }
 
@@ -396,16 +400,46 @@ button, input, select, textarea {
   font-variant-numeric: tabular-nums;
 }
 
-.preset-row {
+.preset-picker-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.preset-quick-group {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 12px;
+}
+
+.preset-select-wrap {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.preset-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  background-color: var(--white);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.preset-select:hover {
+  border-color: var(--ink);
 }
 
 .preset-btn {
   min-height: 44px;
-  padding: 7px 10px;
+  padding: 7px 11px;
   background-color: var(--bg-kraft);
   color: var(--ink);
   border: 1px solid var(--rule-strong);
@@ -639,8 +673,8 @@ button, input, select, textarea {
 }
 
 .dark-slot-bar > span:last-child {
-  white-space: nowrap;
-  flex-shrink: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .dark-slot-bar .slot-accent {
@@ -905,6 +939,10 @@ button, input, select, textarea {
   margin: 0;
 }
 
+.quote-decision .package-actions {
+  grid-template-columns: minmax(0, 1fr) fit-content(45%);
+}
+
 .quote-decision .lowest {
   color: var(--green);
   font-weight: 600;
@@ -1007,45 +1045,39 @@ button, input, select, textarea {
   color: var(--ink-muted);
 }
 
-.spec-kv {
+.endpoint-summary-line {
   margin-top: 8px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
+  font-size: var(--fs-meta);
+  line-height: 1.45;
+  color: var(--ink-muted);
 }
 
-.spec-kv-row {
+.endpoint-foot {
+  margin-top: auto;
+  padding-top: 8px;
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 8px;
-  align-items: baseline;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  border-top: 1px solid var(--rule);
 }
 
-.spec-kv dt {
-  font-family: var(--font-mono);
-  font-size: var(--fs-meta);
-  font-weight: 700;
-  color: var(--ink-muted);
-  text-transform: uppercase;
-  min-width: 72px;
-}
-
-.spec-kv dd {
-  font-size: var(--fs-meta);
-  line-height: 1.42;
-  color: var(--ink);
-  flex: 1 1 180px;
-}
-
-.endpoint-proof {
-  margin-top: 8px;
-  padding: 7px 10px;
-  background-color: var(--bg-kraft);
-  border: 1px solid var(--rule-strong);
+.endpoint-route {
   font-family: var(--font-mono);
   font-size: var(--fs-meta);
   color: var(--ink);
   overflow-wrap: anywhere;
+}
+
+.endpoint-action {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .sample-details {
@@ -1074,11 +1106,6 @@ button, input, select, textarea {
   background-color: var(--white);
 }
 
-.sample-details-body .endpoint-proof {
-  margin-top: 0;
-  margin-bottom: 8px;
-}
-
 .endpoint-links {
   margin-top: auto;
   padding-top: 6px;
@@ -1094,40 +1121,6 @@ button, input, select, textarea {
   min-height: 44px;
   font-size: var(--fs-body);
   font-weight: 600;
-}
-
-/* Studio Scope & Expansion Policy Strip */
-.scope-strip {
-  margin-top: 14px;
-  background-color: var(--bg-sheet);
-  border: 2px solid var(--rule-strong);
-  padding: 2px;
-}
-
-.scope-strip-inner {
-  border: 1px solid var(--rule);
-  border-left: 3px solid var(--amber);
-  background-color: var(--bg-kraft);
-  padding: 10px 14px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px 16px;
-}
-
-.scope-strip-title {
-  font-family: var(--font-mono);
-  font-size: var(--fs-meta);
-  font-weight: 700;
-  color: var(--ink);
-  white-space: nowrap;
-}
-
-.scope-strip-body {
-  font-size: var(--fs-meta);
-  color: var(--ink-muted);
-  flex: 1 1 420px;
 }
 
 .channel-strip {
@@ -1186,12 +1179,6 @@ button, input, select, textarea {
   margin-top: 4px;
   font-size: var(--fs-meta);
   color: var(--ink-muted);
-}
-
-.pack-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 
 .pack-row {
@@ -1313,6 +1300,7 @@ button, input, select, textarea {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  margin-top: 10px;
   margin-bottom: 10px;
 }
 
@@ -1504,6 +1492,7 @@ button, input, select, textarea {
   border: 1px solid var(--rule);
   background-color: var(--white);
   padding: 11px 14px;
+  overflow-wrap: anywhere;
 }
 
 .faq-item dt {
@@ -1651,6 +1640,51 @@ button, input, select, textarea {
   overflow-wrap: anywhere;
 }
 
+.task-finder {
+  margin: 12px 0;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 144px auto;
+  align-items: end;
+  gap: 8px 12px;
+  background-color: var(--bg-kraft);
+  border: 1px solid var(--rule-strong);
+}
+
+.task-finder p, .task-finder .field:first-child {
+  min-width: 0;
+}
+
+.task-finder p { grid-column: 1 / -1; }
+.task-finder .btn-secondary { margin: 0; cursor: pointer; }
+
+.catalog-group > summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 9px 0;
+}
+
+.catalog-group > summary > :is(h2, h3) { display: inline; }
+.catalog-group .registry-matrix-grid, .task-finder + .doc-block .registry-matrix-grid { margin-top: 10px; }
+.sample-details > summary::after { content: '+'; }
+.sample-details[open] > summary::after { content: '−'; }
+.task-link + .task-link { border-top: 1px solid var(--rule); }
+.task-link { overflow-wrap: anywhere; }
+.task-link a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 5px 0;
+  font-weight: 600;
+}
+.task-link a:last-child { font-size: var(--fs-meta); }
+.scenario-card:target { border: 2px solid var(--amber); }
+
+@media (max-width: 680px) {
+  .task-finder { grid-template-columns: minmax(0, 1fr) auto; padding: 8px; }
+  .task-finder .field:first-child { grid-column: 1 / -1; }
+}
+
 .scenario-grid {
   margin-top: 10px;
   display: grid;
@@ -1688,6 +1722,10 @@ button, input, select, textarea {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+
+.slot-copy-row .btn-copy-dark {
+  flex-shrink: 0;
 }
 
 /* --- Site Footer --- */
@@ -1730,6 +1768,10 @@ button, input, select, textarea {
 }
 
 /* --- Responsive Breakpoints --- */
+@media (min-width: 1025px) {
+  .shell:has(.task-finder) + .site-footer { margin-top: 0; }
+}
+
 @media (max-width: 1024px) {
   .layout-grid,
   .registry-matrix-grid,
@@ -1772,13 +1814,21 @@ button, input, select, textarea {
     padding-right: 0;
     padding-top: 24px;
   }
-  .preset-row {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .preset-picker-bar {
+    flex-direction: column;
+    align-items: stretch;
     gap: 6px;
-    overflow: visible;
     padding-bottom: 6px;
     border-bottom: 1px solid var(--rule);
+  }
+  .preset-quick-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .preset-select-wrap {
+    flex: none;
+    width: 100%;
   }
   .preset-btn {
     width: 100%;
@@ -1806,12 +1856,6 @@ button, input, select, textarea {
   }
   .footer-inner {
     padding: 12px 14px 16px;
-  }
-}
-
-@media (max-width: 560px) {
-  .preset-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -1906,7 +1950,7 @@ button, input, select, textarea {
     margin-bottom: 6px;
     gap: 4px 8px;
   }
-  .preset-row {
+  .preset-picker-bar {
     margin-bottom: 8px;
     padding-bottom: 4px;
   }
@@ -1980,9 +2024,6 @@ button, input, select, textarea {
     padding-bottom: 5px;
     margin-bottom: 6px;
   }
-  .pack-list {
-    gap: 5px;
-  }
   .pack-row {
     padding: 7px 9px;
   }
@@ -2032,29 +2073,12 @@ button, input, select, textarea {
     margin-top: 4px;
     padding: 3px 7px;
   }
-  .spec-kv {
-    margin-top: 4px;
-    gap: 2px;
-  }
-  .spec-kv-row {
-    display: block;
-    line-height: 1.34;
-  }
-  .spec-kv dt {
-    display: inline;
-    min-width: 0;
-    margin-right: 5px;
-  }
-  .spec-kv dt::after {
-    content: ":";
-  }
-  .spec-kv dd {
-    display: inline;
-    line-height: 1.34;
-  }
-  .endpoint-proof {
+  .endpoint-summary-line {
     margin-top: 5px;
-    padding: 5px 8px;
+    line-height: 1.38;
+  }
+  .endpoint-foot {
+    padding-top: 4px;
   }
   .sample-details {
     margin-top: 5px;
@@ -2065,12 +2089,6 @@ button, input, select, textarea {
   .endpoint-links {
     margin-top: 0;
     gap: 0 12px;
-  }
-  .scope-strip {
-    margin-top: 8px;
-  }
-  .scope-strip-inner {
-    padding: 7px 9px;
   }
   .channel-strip {
     margin-top: 7px;
@@ -2168,8 +2186,8 @@ export const PORTAL_JS = `(() => {
 
   window.addEventListener(
     'pagehide',
-    () => {
-      ac.abort();
+    (event) => {
+      if (!event.persisted) ac.abort();
       if (activeFetchAc) {
         activeFetchAc.abort();
         activeFetchAc = null;
@@ -2177,8 +2195,21 @@ export const PORTAL_JS = `(() => {
       for (const id of timers) clearTimeout(id);
       timers.clear();
     },
-    { once: true },
+    { signal },
   );
+
+  const groups = document.querySelectorAll('.catalog-group');
+  if (groups.length) {
+    const openGroup = () => {
+      const group = document.getElementById(location.hash.slice(1));
+      if (group?.classList.contains('catalog-group')) group.open = true;
+    };
+    if (matchMedia('(max-width: 1024px)').matches) {
+      groups.forEach((group, i) => { group.open = i === 0 && !location.hash.startsWith('#group-'); });
+    }
+    openGroup();
+    window.addEventListener('hashchange', openGroup, { signal });
+  }
 
   function copyText(text, btn) {
     const prev = btn.textContent || 'Copy';
@@ -2230,7 +2261,8 @@ export const PORTAL_JS = `(() => {
   if (Array.isArray(payload.presets)) {
     for (const p of payload.presets) presetsById.set(p.id, p);
   }
-  const snippets = payload.snippets || {};
+  const purchaseSnippets = payload.purchaseSnippets || {};
+  let snippets = payload.snippets || {};
   const liveDefaults = payload.liveDefaults || {};
 
   const panel = document.getElementById('inspector-panel');
@@ -2285,16 +2317,27 @@ export const PORTAL_JS = `(() => {
   const resJsonEl = document.getElementById('res-json');
   const bytesEl = document.getElementById('res-bytes');
 
-  function renderPreset(id) {
-    const p = presetsById.get(id);
-    if (!p || !panel) return;
-    panel.setAttribute('data-preset', p.id);
+  const presetSelect = document.getElementById('preset-select');
+  const requestOnly = document.getElementById('request-only');
+  const requestExamples = document.getElementById('request-examples');
 
+  function syncPicker(id) {
     document.querySelectorAll('[data-preset-btn]').forEach((btn) => {
-      const active = btn.getAttribute('data-preset-btn') === p.id;
+      const active = btn.getAttribute('data-preset-btn') === id;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
+    if (presetSelect && presetSelect.value !== id) presetSelect.value = id;
+  }
+
+  function renderPreset(id) {
+    const p = presetsById.get(id);
+    if (!p || !panel) return;
+    panel.hidden = false;
+    panel.setAttribute('data-preset', p.id);
+    if (snippetPanel) snippetPanel.hidden = false;
+    if (requestOnly) requestOnly.hidden = true;
+    syncPicker(p.id);
 
     if (endpointEl) {
       const crLabel = p.credits === 1 ? '1 credit' : p.credits + ' credits';
@@ -2326,17 +2369,16 @@ export const PORTAL_JS = `(() => {
 
     if (Array.isArray(p.rulerSegments) && p.rulerSegments.length === 4) {
       const totalW = 640;
-      const w0 = Math.max(0, Math.round((p.rulerSegments[0].pct / 100) * totalW));
-      const w1 = Math.max(0, Math.round((p.rulerSegments[1].pct / 100) * totalW));
-      const w2 = Math.max(0, Math.round((p.rulerSegments[2].pct / 100) * totalW));
-      const w3 = Math.max(0, totalW - w0 - w1 - w2);
-      const xs = [0, w0, w0 + w1, w0 + w1 + w2];
-      const ws = [w0, w1, w2, w3];
+      let cumulative = 0;
+      let start = 0;
       for (let i = 0; i < 4; i += 1) {
+        cumulative += Math.max(0, p.rulerSegments[i].pct);
+        const end = Math.min(totalW, Math.round(cumulative * totalW / 100));
         if (segEls[i]) {
-          segEls[i].setAttribute('x', String(xs[i]));
-          segEls[i].setAttribute('width', String(ws[i]));
+          segEls[i].setAttribute('x', String(start));
+          segEls[i].setAttribute('width', String(end - start));
         }
+        start = end;
         if (legEls[i]) {
           legEls[i].textContent = p.rulerSegments[i].legend;
         }
@@ -2373,18 +2415,13 @@ export const PORTAL_JS = `(() => {
       resJsonEl.scrollLeft = 0;
     }
     if (bytesEl) bytesEl.textContent = p.responseBudgetLabel || p.responseBytes + ' B';
+    snippets = payload.presetSnippets[p.id] || purchaseSnippets[p.endpointPath] || payload.snippets;
+    renderTab(snippetPanel?.dataset.tab || 'curl');
+    if (tryEndpointEl && !activeFetchAc && tryEndpointEl.value !== p.endpointPath) {
+      tryEndpointEl.value = p.endpointPath;
+      tryEndpointEl.dispatchEvent(new Event('change', { bubbles: true }));
+    }
   }
-
-  document.querySelectorAll('[data-preset-btn]').forEach((btn) => {
-    btn.addEventListener(
-      'click',
-      () => {
-        const id = btn.getAttribute('data-preset-btn');
-        if (id) renderPreset(id);
-      },
-      { signal },
-    );
-  });
 
   const snippetPanel = document.getElementById('snippet-panel');
   const snippetCode = document.getElementById('snippet-code');
@@ -2432,14 +2469,8 @@ export const PORTAL_JS = `(() => {
     return ({ express_air: 'Express', air_freight: 'Air freight', ocean_lcl: 'Ocean LCL', ocean_fcl: 'Ocean FCL' })[mode] || mode;
   }
 
-  function showDecision(out) {
-    if (!liveDecision || !out || !out.landed_cost_summary) return;
-    const subtotal = out.meta.quote_status === 'partial';
-    const sum = out.landed_cost_summary;
-    const selected = modeLabel(out.logistics.shipping_mode);
-    const p = out.pricing;
-    const x = out.shipping_comparison;
-    const c = out.classification;
+  function showDecision(out, endpoint) {
+    if (!liveDecision || !out) return;
     const append = (tag, value, parent = liveDecision) => {
       const el = document.createElement(tag);
       if (value) el.textContent = value;
@@ -2451,6 +2482,185 @@ export const PORTAL_JS = `(() => {
       const amount = append('dd', value, list);
       if (best) { label.className = 'lowest'; amount.className = 'lowest'; }
     };
+    const action = code => code.replaceAll('_', ' ').toLowerCase();
+    if (out.max_fob_result && out.decision) {
+      const limit = out.max_fob_result;
+      const offer = out.decision;
+      const tier = out.quote_tier_comparisons[offer.quote_index];
+      const alternative = offer.shipping_option;
+      liveDecision.classList.toggle('is-alert', out.meta.status !== 'estimate' || offer.action !== 'SHORTLIST');
+      append('strong', 'FOB · ' + action(offer.action) + ' · ' + out.meta.status);
+      if (alternative) {
+        append('div', modeLabel(alternative.mode) + ' · ' + fmtUsd(alternative.freight_usd) + ' freight keeps the quote at ' +
+          alternative.margin_pct.toFixed(2) + '% margin. Verify ' + action(alternative.source) + ' and delivery time.');
+        append('small', 'Original mode · Limits below');
+      }
+      const list = append('dl');
+      row(list, 'Unit ceiling', limit.max_unit_fob_usd > 0 ? fmtUsd(limit.max_unit_fob_usd) : 'No whole-cent bid');
+      row(list, 'One cent more exceeds budget by', fmtUsd(limit.next_cent_over_budget_usd));
+      if (tier && offer.counter_fob_usd != null) {
+        row(list, tier.label + ' counteroffer', fmtUsd(offer.counter_fob_usd));
+        row(list, 'Required reduction', tier.required_fob_discount_pct + '%');
+      }
+      if (offer.max_freight_usd != null) row(list, 'Freight cap at quoted FOB', fmtUsd(offer.max_freight_usd));
+      if (offer.min_retail_price_usd != null) row(list, 'Retail needed at quoted FOB', fmtUsd(offer.min_retail_price_usd));
+      if (offer.min_retail_price_usd === null) append('small', 'No retail price up to $100,000 meets the target at planned sales.');
+      for (const quote of out.quote_tier_comparisons) {
+        if (quote.min_units_to_sell != null) row(list, quote.label + ' · minimum sales', quote.min_units_to_sell + ' / ' + quote.moq);
+      }
+      if (tier?.min_units_to_sell === null && !alternative) {
+        append('small', 'At the quoted FOB, selling all ' + tier.moq + ' units still misses the target.');
+      }
+      if (out.meta.warnings.length) append('small', 'Verify · ' + out.meta.warnings.join(' · '));
+      return;
+    }
+    if (out.best_action && out.normalized_package) {
+      const best = out.best_action;
+      liveDecision.classList.toggle('is-alert', best.decision !== 'PILOT');
+      append('strong', 'Carton · ' + action(best.decision) + (best.best_channel ? ' · ' + action(best.best_channel) : ''));
+      append('div', best.summary);
+      const list = append('dl');
+      row(list, 'First-year net', fmtUsd(best.first_year_net_usd), best.first_year_net_usd > 0);
+      if (best.break_even_units > 0) row(list, 'Break-even', best.break_even_units + ' units');
+      if (best.factory_outer_mm) row(list, 'Factory L × W × H', best.factory_outer_mm.join(' × ') + ' mm');
+      if (best.max_packed_mm) row(list, 'Packed limit', best.max_packed_mm.join(' × ') + ' mm');
+      return;
+    }
+    if (out.cpsc_efiling && out.decision && out.recall_screening) {
+      const recall = out.recall_screening;
+      liveDecision.classList.toggle('is-alert', out.decision.action !== 'NO_FLAGS');
+      append('strong', 'Product review · ' + action(out.decision.action));
+      append('div', out.decision.next_step);
+      append('small', 'CPSC recalls · ' + action(recall.status) + (recall.partial ? ' · Partial coverage' : '') +
+        (recall.recall_numbers.length ? ' · ' + recall.recall_numbers.join(', ') : ''));
+      const gaps = out.cpsc_efiling.missing_fields.concat(out.material_change_review?.missing || []);
+      if (gaps.length) append('small', 'Missing · ' + gaps.map(action).join(', '));
+      return;
+    }
+    if (out.payment_review && out.sanctions_screening && out.trade_controls) {
+      const review = out.payment_review;
+      liveDecision.classList.toggle('is-alert', review.action !== 'VERIFY_BEFORE_PAYMENT');
+      append('strong', 'Supplier · ' + action(review.action));
+      append('div', review.next_step);
+      if (review.different_names.length) append('small', 'Different names · ' + review.different_names.map(action).join(', '));
+      append('small', 'DHS / OFAC · ' + action(out.sanctions_screening.status) + ' · BIS / CMIC · ' + action(out.trade_controls.status));
+      if (out.registration_check) append('small', 'GLEIF · ' + action(out.registration_check.status));
+      if (out.ownership_review) append('small', 'Direct owners · ' + action(out.ownership_review.status));
+      return;
+    }
+    if (out.fda_verification && out.lab_and_entity_audit) {
+      const fda = out.fda_verification;
+      const lab = out.lab_and_entity_audit.cpsc;
+      liveDecision.classList.toggle('is-alert', out.risk_level !== 'LOW');
+      append('strong', 'Certificate review · ' + action(out.risk_level));
+      if (fda.recall) append('div', 'FDA recalls · ' + action(fda.recall.status) + (fda.recall.notice ? ' · ' + fda.recall.notice : '') +
+        (fda.recall.partial ? ' · Partial coverage' : ''));
+      if (lab) append('div', 'CPSC lab · ' + action(lab.status));
+      if (out.red_flags[0]) append('div', out.red_flags[0]);
+      if (out.actionable_checklist[0]) append('small', out.actionable_checklist[0]);
+      return;
+    }
+    if (out.payment_review && out.needs_verification) {
+      liveDecision.classList.toggle('is-alert', out.payment_review.action !== 'STANDARD_DUAL_CONTROL');
+      append('strong', 'Payment review · ' + action(out.payment_review.action));
+      append('div', out.needs_verification[0] || 'Use normal dual control. No payment authorization.');
+      append('small', 'Payee · ' + action(out.payment_review.payee_match) + ' · Live checks · ' + action(out.meta.live_checks_status));
+      if (out.payment_review.reply_to_alignment) append('small', 'Reply-To · ' + action(out.payment_review.reply_to_alignment));
+      append('small', 'Sanctions · ' + action(out.sanctions_check.status) + (out.sanctions_check.refresh_required ? ' · Refresh required' : ''));
+      return;
+    }
+    if (Array.isArray(out.packages) && out.overall_verdict) {
+      liveDecision.classList.toggle('is-alert', out.overall_verdict !== 'APPROVED');
+      append('strong', 'Dependencies · ' + action(out.overall_verdict));
+      append('small', out.meta.live_lookup_enabled ? 'Direct packages · Registry and OSV' : 'Offline · Caller evidence only');
+      const list = append('dl');
+      list.className = 'package-actions';
+      for (const item of out.packages) {
+        const task = item.upgrade_path ? 'test ' + item.upgrade_path.target_version :
+          item.flags.includes('CONFLICTING_RELEASE_EVIDENCE') ? 'recheck conflicting evidence' : action(item.next_action);
+        row(list, item.name + '@' + (item.resolved_version || item.requested_version || '?'), task);
+      }
+      append('small', out.action_checklist[0]);
+      return;
+    }
+    if (out.coverage && out.next_action && out.current_context) {
+      const summary = out.summary;
+      const coverage = out.coverage;
+      liveDecision.classList.toggle('is-alert', out.verdict === 'PARTIAL_COVERAGE' || summary.stockouts_count > 0);
+      append('strong', 'Catalog · ' + action(out.verdict));
+      append('div', out.next_action);
+      if (out.verdict !== 'BASELINE_READY') {
+        const list = append('dl');
+        row(list, 'Same basket · ' + coverage.matched_variants + ' variants',
+          summary.matched_basket_change_pct == null ? 'Unavailable' : summary.matched_basket_change_pct + '%');
+        const available = summary.in_stock_basket;
+        if (available) {
+          row(list, 'In stock both times · ' + available.variants, available.change_pct == null
+            ? available.before + ' → ' + available.after : available.change_pct + '%');
+        } else append('small', 'No matched variant confirmed in stock both times.');
+        row(list, 'In-stock price cuts', String(summary.in_stock_price_cuts_count));
+        row(list, 'Stockouts / restocks', summary.stockouts_count + ' / ' + summary.restocks_count);
+      }
+      if (!out.current_context.complete || out.verdict === 'PARTIAL_COVERAGE') append('small', 'Partial coverage · Check pagination before reporting additions or removals.');
+      if (coverage.unknown_availability) append('small', 'Unknown availability · ' + coverage.unknown_availability);
+      if (coverage.omitted_events) append('small', 'Events outside this preview · ' + coverage.omitted_events);
+      if (coverage.snapshot_omitted_products) append('small', 'Products omitted from saved snapshot · ' + coverage.snapshot_omitted_products);
+      return;
+    }
+    if (typeof out.decision?.action === 'string') {
+      const d = out.decision;
+      const s = out.summary;
+      const ok = ['NO_CHANGE', 'USE_OFFICIAL_LINK', 'KEEP_RUNNING', 'BUY_WHOLE_PACKS', 'COMPARE_UNITS',
+        'KEEP', 'PLAN_VISIT', 'CONSOLIDATE', 'KEEP_SEPARATE', 'SHORTLIST_FOR_RESEARCH'].includes(d.action);
+      liveDecision.classList.toggle('is-alert', !ok);
+      append('strong', 'Next step · ' + action(d.action));
+      if (out.next_action) append('div', out.next_action);
+      if (endpoint === '/v1/saas-pricing-diff') {
+        if (d.annual_delta_usd != null) append('div', d.plan_name + ' · Annual change ' + fmtUsd(d.annual_delta_usd));
+        if (d.required_discount_pct != null) append('small', 'Discount to keep budget · ' + d.required_discount_pct + '%');
+        if (d.cost_scope) append('small', action(d.cost_scope));
+      } else if (endpoint === '/v1/job-board-verify') {
+        const job = out.matched_official_job;
+        if (job) append('div', [job.title, job.location].filter(Boolean).join(' · '));
+        append('small', 'Match · ' + action(d.match_basis) + ' · Deadline ' + (d.valid_through || 'not listed'));
+      } else if (endpoint === '/v1/ad-landing-drift') {
+        const priority = out.conflicts.find(c => c.code === d.priority_code);
+        if (d.priority_code) append('div', priority?.summary || action(d.priority_code));
+        if (s.price_gap != null) append('small', 'Price gap · ' + s.price_gap_currency + ' ' + s.price_gap);
+        if (d.missing_evidence.length) append('small', 'Check · ' + d.missing_evidence.map(action).join(', '));
+      } else if (endpoint === '/v1/unit-price-normalize') {
+        const currency = out.meta.target_currency + ' ';
+        if (d.packs != null) append('div', d.packs + ' × ' + d.selected_id + ' · ' + currency + d.total_target);
+        if (d.savings_vs_runner_up_target != null) append('small', 'Savings vs ' + d.runner_up_id + ' · ' + currency + d.savings_vs_runner_up_target);
+        if (s.best_value_id) append('small', 'Lowest per ' + out.meta.normalized_unit + ' · ' + s.best_value_id + ' · ' + currency + s.best_landed_unit_price);
+        if (d.tied_ids) append('small', 'Tie · ' + d.tied_ids.join(', '));
+      } else if (endpoint === '/v1/citation-freshness-check') {
+        for (const i of d.priority_order) {
+          const r = out.results[i];
+          append('small', '#' + (i + 1) + ' ' + (r.sentence_ref || r.id) + ' · ' + action(r.action));
+        }
+      } else if (endpoint === '/v1/local-hours-holiday-check') {
+        append('div', out.open_status_note);
+        if (d.remaining_minutes != null) append('small', 'Continuous minutes left · ' + d.remaining_minutes);
+        if (d.next_window) append('small', 'Next window · ' + d.next_window);
+        if (out.dispatch_check) append('small', 'Dispatch · ' + action(out.dispatch_check.action));
+      } else if (endpoint === '/v1/serp-intent-overlap') {
+        append('div', s.recommended_page_clusters + ' page groups · ' + d.held_keywords.length + ' keywords on hold');
+        append('small', d.comparison_used ? 'Unstable pairs · ' + d.unstable_pairs : 'One sample per keyword');
+        if (d.held_keywords.length) append('small', 'On hold · ' + d.held_keywords.join(', '));
+      } else if (endpoint === '/v1/cross-platform-topic-echo') {
+        if (d.topic_id) append('div', d.topic_id + ' · Platforms with repeat mentions · ' + d.repeated_platforms);
+        append('small', 'Mentions alone do not show purchase intent.');
+      }
+      return;
+    }
+    if (!out.landed_cost_summary) return;
+    const subtotal = out.meta.quote_status === 'partial';
+    const sum = out.landed_cost_summary;
+    const selected = modeLabel(out.logistics.shipping_mode);
+    const p = out.pricing;
+    const x = out.shipping_comparison;
+    const c = out.classification;
     const verdict = subtotal ? 'Subtotal excluding freight' :
       p?.meets_target === false ? selected + ' misses target' :
       p?.meets_target ? selected + ' meets target' : selected + ' landed estimate';
@@ -2512,9 +2722,28 @@ export const PORTAL_JS = `(() => {
     const dimensions = ['unit_weight_kg', 'length', 'width', 'height', 'units_per_carton'];
     const carriers = ['express_air', 'air_freight', 'ocean_lcl', 'ocean_fcl'];
     const money = ['sale_price_usd', 'target_margin_pct', 'selling_fee_pct', 'fulfillment_per_unit_usd', 'sellable_units'];
-    let retry = null;
+    // One unresolved operation per retryable route, scoped to this page. Never store API keys.
+    const retries = new Map();
     let manualJson = false;
-    let endpoint = landed;
+    let endpoint = tryEndpointEl.value;
+    function selectSample(id) {
+      if (!presetsById.has(id) || activeFetchAc) return;
+      renderPreset(id);
+      // A shipment sample can change the input while keeping the same route.
+      // Leave independently edited form fields and JSON drafts intact.
+      if (endpoint !== landed) return;
+      field('editor').value = 'json';
+      if (!manualJson) tryPayloadEl.value = JSON.stringify(presetsById.get(id).requestPayload, null, 2);
+      tryOutWrap.classList.add('is-hidden');
+      tryOutPre.textContent = '';
+      liveDecision.textContent = '';
+      showEditor();
+      if (manualJson) tryStatus.textContent = 'Kept your edited JSON · Review before sending';
+    }
+    document.querySelectorAll('[data-preset-btn]').forEach(btn => {
+      btn.addEventListener('click', () => selectSample(btn.dataset.presetBtn), { signal });
+    });
+    presetSelect?.addEventListener('change', () => selectSample(presetSelect.value), { signal });
     function guided() {
       return endpoint === landed && field('editor').value === 'guide';
     }
@@ -2537,11 +2766,11 @@ export const PORTAL_JS = `(() => {
     }
     function showEditor() {
       const guide = guided();
-      document.getElementById('live-editor-wrap').classList.toggle('is-hidden', endpoint !== landed);
+      document.getElementById('live-editor-wrap')?.classList.toggle('is-hidden', endpoint !== landed);
       document.getElementById('live-payload-wrap').classList.toggle('is-hidden', guide);
       tryPayloadEl.disabled = guide;
-      fields.classList.toggle('is-hidden', !guide);
-      fields.querySelectorAll('input, select').forEach(el => { el.disabled = !guide; });
+      fields?.classList.toggle('is-hidden', !guide);
+      fields?.querySelectorAll('input, select').forEach(el => { el.disabled = !guide; });
       if (guide) updateBasis();
       const credits = liveDefaults[endpoint].credits;
       submit.textContent = (guide ? 'Run quote' : 'Send request') + ' · ' + credits + (credits === 1 ? ' credit' : ' credits');
@@ -2552,8 +2781,32 @@ export const PORTAL_JS = `(() => {
       if (!Object.prototype.hasOwnProperty.call(liveDefaults, next)) return;
       drafts.set(endpoint, tryPayloadEl.value);
       endpoint = next;
-      tryPayloadEl.value = drafts.get(endpoint) ?? JSON.stringify(liveDefaults[endpoint].payload, null, 2);
+      const sample = JSON.stringify(liveDefaults[endpoint].payload, null, 2);
+      tryPayloadEl.value = drafts.get(endpoint) ?? sample;
+      tryOutWrap.classList.add('is-hidden');
+      tryOutPre.textContent = '';
+      liveDecision.textContent = '';
       showEditor();
+      // The paid form and sample picker are both entry points. Keep custom JSON in the form only.
+      if (presetsById.get(panel?.dataset.preset)?.endpointPath !== endpoint) {
+        const preset = payload.presets.find(p => p.endpointPath === endpoint);
+        if (preset) renderPreset(preset.id);
+        else {
+          // A request example is not a computed response. Never carry over the previous tool.
+          syncPicker('');
+          if (panel) {
+            panel.hidden = true;
+            panel.removeAttribute('data-preset');
+          }
+          if (snippetPanel) snippetPanel.hidden = true;
+          if (endpointEl) endpointEl.textContent = 'POST ' + endpoint;
+          if (requestExamples) requestExamples.href = endpoint.replace('/v1/', '/tools/');
+          if (requestOnly) requestOnly.hidden = false;
+        }
+      }
+      if (!guided() && tryPayloadEl.value !== sample) {
+        tryStatus.textContent = 'Restored your edited JSON · Review before sending';
+      }
     }, { signal });
     tryPayloadEl.addEventListener('input', () => {
       if (endpoint === landed) manualJson = true;
@@ -2571,8 +2824,8 @@ export const PORTAL_JS = `(() => {
       showEditor();
       if (!guided() && manualJson) tryStatus.textContent = 'Restored your edited JSON · Check the shipment before sending';
     }, { signal });
-    for (const name of ['basis', 'shipping_mode']) field(name).addEventListener('change', updateBasis, { signal });
-    field('quantity').addEventListener('input', () => {
+    for (const name of ['basis', 'shipping_mode']) field(name)?.addEventListener('change', updateBasis, { signal });
+    field('quantity')?.addEventListener('input', () => {
       field('sellable_units').value = '';
       field('sellable_units').placeholder = 'All imported units';
     }, { signal });
@@ -2632,11 +2885,16 @@ export const PORTAL_JS = `(() => {
         const requestId = crypto.randomUUID();
         const headers = { 'Content-Type': 'application/json', 'X-Request-Id': requestId };
         if (apiKey) headers.Authorization = 'Bearer ' + apiKey;
-        if (endpoint === landed) headers['Idempotency-Key'] = retry && retry.body === body ? retry.id : requestId;
+        const retry = retries.get(endpoint);
+        headers['Idempotency-Key'] = retry?.body === body ? retry.id : requestId;
         activeFetchAc = new AbortController();
         const currentAc = activeFetchAc;
-        const timeoutId = trackTimeout(() => currentAc.abort(), 12000);
-        const controls = Array.from(tryForm.elements).filter(el => !el.disabled);
+        // Leave time for a 12-second optional search plus the gateway round trip.
+        const search = endpoint === '/v1/serp-intent-overlap' || endpoint === '/v1/cross-platform-topic-echo';
+        const timeoutId = trackTimeout(() => currentAc.abort(), search ? 16000 : 12000);
+        // A sample change during a paid request must not detach the response from its tool.
+        const controls = [...tryForm.elements, ...document.querySelectorAll('[data-preset-btn], #preset-select')]
+          .filter(el => !el.disabled);
         controls.forEach(el => { el.disabled = true; });
         liveDecision.textContent = '';
         tryOutWrap.classList.add('is-hidden');
@@ -2649,21 +2907,33 @@ export const PORTAL_JS = `(() => {
             signal: currentAc.signal,
           });
           const text = await res.text();
-          retry = endpoint === landed && res.status >= 500 ? { body, id: headers['Idempotency-Key'] } : null;
           document.getElementById('live-limit').textContent = endpoint === landed ? '≤ 3 KB' : '≤ 16 KB shown';
           let formatted = text.slice(0, 16384);
           let output = null;
           try {
             output = JSON.parse(text);
-            formatted = JSON.stringify(output, null, 2).slice(0, 16384);
+            const pretty = JSON.stringify(output, null, 2);
+            formatted = res.ok && pretty.length > 16384 ? JSON.stringify(output) : pretty.slice(0, 16384);
+            if (res.ok) {
+              document.getElementById('live-limit').textContent = new TextEncoder().encode(text).length + ' B · full result';
+            }
           } catch {
             // keep raw bounded text
+          }
+          // A concurrent retry can conflict before the first call settles.
+          const duplicate = res.status === 409 && output?.error === 'DUPLICATE_IDEMPOTENCY_KEY';
+          const pending = duplicate && output.in_progress === true;
+          const paid = duplicate && output.in_progress === false;
+          if (res.status >= 500 || (res.status === 409 && !paid)) {
+            retries.set(endpoint, { body, id: headers['Idempotency-Key'] });
+          } else if ((res.ok || paid) && retry?.body === body) {
+            retries.delete(endpoint);
           }
           const rem = res.headers.get('x-credits-remaining');
           const ch = res.headers.get('x-billing-channel') || '';
           const chargedHdr = res.headers.get('x-credits-charged');
           const defaultCr = (liveDefaults[endpoint] && liveDefaults[endpoint].credits) || 12;
-          let chargeNote = 'Zero charge ($0.00)';
+          let chargeNote = res.ok ? 'Check balance for settlement' : 'Zero charge ($0.00)';
           if (res.status === 200) {
             if (ch === 'stripe_credit') {
               const n = Number(chargedHdr || defaultCr);
@@ -2674,10 +2944,23 @@ export const PORTAL_JS = `(() => {
               chargeNote = 'Settled via ' + ch;
             }
           }
-          if (res.status === 409) chargeNote = 'Already processed · no new debit';
+          if (res.status === 409) chargeNote = duplicate ? 'Duplicate request · no new debit' : 'Check balance for settlement';
           if (res.status >= 500) chargeNote = 'Check request ' + requestId;
-          if (res.ok) showDecision(output);
-          else if (output) liveDecision.textContent = output.message || output.issues?.[0]?.message || output.error;
+          if (res.ok) {
+            try {
+              showDecision(output, endpoint);
+            } catch (error) {
+              // The response was received. A display problem is never a transport failure.
+              console.error('Decision summary unavailable', error);
+              liveDecision.textContent = 'Result received. Read the JSON below. Do not resubmit.';
+            }
+          } else if (pending) {
+            liveDecision.textContent = 'The earlier request is still in progress. Wait before retrying. This page keeps the same key for an unchanged request.';
+          } else if (paid) {
+            liveDecision.textContent = 'The earlier request was charged. Its result cannot be replayed. Sending again starts a new paid check.';
+          } else if (res.status === 409) {
+            liveDecision.textContent = 'The earlier payment status is unknown. Check your balance before retrying.';
+          } else if (output) liveDecision.textContent = output.message || output.issues?.[0]?.message || output.error;
           if (tryStatus) {
             tryStatus.textContent =
               'HTTP ' +
@@ -2690,7 +2973,7 @@ export const PORTAL_JS = `(() => {
           if (tryOutPre) tryOutPre.textContent = formatted;
           if (tryOutWrap) tryOutWrap.classList.remove('is-hidden');
         } catch {
-          retry = endpoint === landed ? { body, id: headers['Idempotency-Key'] } : null;
+          retries.set(endpoint, { body, id: headers['Idempotency-Key'] });
           tryStatus.textContent = 'Response interrupted. Check balance before retrying. Request ' + requestId;
         } finally {
           activeFetchAc = null;
@@ -2704,6 +2987,10 @@ export const PORTAL_JS = `(() => {
   }
 })();
 `;
+
+// Immutable asset URLs must change even when a portal fix ships within one API version.
+export const PORTAL_ASSET_VERSION = PORTAL_VERSION + '-' +
+  createHash('sha256').update(PORTAL_CSS).update(PORTAL_JS).digest('hex').slice(0, 12);
 
 export const CHECKOUT_JS = `(() => {
   'use strict';

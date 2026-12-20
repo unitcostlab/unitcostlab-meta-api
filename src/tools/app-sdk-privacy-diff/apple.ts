@@ -144,6 +144,10 @@ export class AppleAudit {
     const path = bundle ? 'ios_sdk_evidence.' + this.bundleIndex.get(key) : 'ios_sdk_evidence';
     const present = bundle?.manifest ? true : bundle?.manifest_present;
     this.checkManifest(bundle?.manifest, bundle?.required_reason_apis_used, entry.name, path + '.manifest_text', present === false);
+    if (present && !bundle?.manifest) {
+      findings.add('IOS_MANIFEST_CONTENT_NEEDED', 'MEDIUM',
+        'Provide the archived SDK plist. Presence alone cannot verify its keys or values.', path + '.manifest_text');
+    }
     if (rule?.tracking_risk === 'HIGH') this.report.att_tracking_review_sdks.push(entry.name);
     // Xcode checks the identity of previously shipped binaries as well. This
     // check is independent of Apple's new-app / newly-added SDK list.

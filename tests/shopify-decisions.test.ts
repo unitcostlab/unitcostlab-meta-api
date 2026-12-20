@@ -33,6 +33,28 @@ describe('Shopify catalog decisions', () => {
     assert.ok(responseBytes <= 3072, String(responseBytes));
   });
 
+  it('keeps the actionable cut in a bounded report and separates the in-stock basket from unavailable prices', async () => {
+    const assortment = (after: boolean) => Array.from({ length: 30 }, (_, i) => ({
+      id: String(i), title: 'Lamp ' + i, handle: 'lamp-' + i,
+      variants: [{ id: 'v' + i, price: !after ? 100 : i === 29 ? 95 : 200, available: i === 29 }],
+    }));
+    for (const include_compact_snapshot of [true, false]) {
+      const o = await read(assortment(false), assortment(true), { include_compact_snapshot });
+      assert.equal(o.summary.matched_basket_change_pct, 96.5);
+      assert.deepEqual(o.summary.in_stock_basket, { variants: 1, before: 100, after: 95, change_pct: -5 });
+      assert.ok(o.coverage.omitted_events >= 10);
+      assert.match(o.next_action, /lamp-29/);
+      assert.equal(o.price_changes[0]?.handle, 'lamp-29');
+      assert.equal(o.price_changes[0]?.was_available, true);
+    }
+    const before = [{ ...lamp(), variants: [
+      { id: 'a', price: 0, available: true }, { id: 'b', price: 2, available: null }, { id: 'c', price: 4, available: false },
+    ] }];
+    const after = [{ ...lamp(), variants: ['a', 'b', 'c'].map(id => ({ id, price: 1, available: true })) }];
+    assert.deepEqual((await read(before, after)).summary.in_stock_basket, { variants: 1, before: 0, after: 1, change_pct: null });
+    assert.equal((await read([], after)).summary.in_stock_basket, null);
+  });
+
   it('tracks renames by ID before falling back to a handle, including handle reuse', async () => {
     const o = await read([lamp()], [lamp('11', 'desk-lamp', 300), lamp('10', 'new-name', 70)]);
     assert.deepEqual(o.handle_changes, [{ id: '10', old_handle: 'desk-lamp', new_handle: 'new-name' }]);
@@ -243,6 +265,48 @@ describe('Shopify Storefront API connections', () => {
     }],
   });
   const parse = (a: unknown, b: unknown) => schema.parse({ baseline_products: a, current_products: b });
+
+  it('accepts Storefront edges without losing pagination or inventing a second identity', async () => {
+    const current = connection('20');
+    const product = current.nodes[0]!;
+    const node = { ...product, variants: {
+      pageInfo, edges: product.variants.nodes.map(v => ({ cursor: 'v1', node: v })),
+    } };
+    const raw = { pageInfo, edges: [{ cursor: 'p1', node }] };
+    const { output } = await service.diff(parse(connection('25'), raw));
+    assert.equal(output.coverage.matched_variants, 1);
+    assert.equal(output.summary.matched_basket_change_pct, -20);
+    assert.equal(output.verdict, 'CHANGES_DETECTED');
+    const page = { pageInfo: { hasNextPage: false }, edges: raw.edges };
+    assert.equal((await service.diff(parse(current, page))).output.verdict, 'PARTIAL_COVERAGE');
+    assert.throws(() => parse(current, { ...raw, nodes: current.nodes }), /nodes or edges/);
+    assert.throws(() => parse(current, { ...raw, edges: [...raw.edges, {
+      node: { ...node, id: 'gid://shopify/Product/12', handle: 'other' },
+    }] }), /Duplicate Storefront variant/);
+  });
+
+  it('saves a first observation on explicit request and compares only the verifiable part on replay', async () => {
+    const source = connection('25.00', { ...pageInfo, hasNextPage: true });
+    assert.equal(schema.safeParse({ current_products: source }).success, false);
+    assert.equal(schema.safeParse({ current_products: [], include_compact_snapshot: true }).success, false);
+    const { output: first } = await service.diff(schema.parse({
+      current_products: source, include_compact_snapshot: true,
+      current_context: { market: 'US', captured_at: '2026-01-01T10:00:00Z' },
+    }));
+    assert.equal(first.meta.mode, 'SNAPSHOT_BASELINE');
+    assert.equal(first.verdict, 'BASELINE_READY');
+    assert.equal(first.summary.new_products_count, 0);
+    assert.equal(first.current_context.complete, false);
+    assert.equal(first.compact_current_snapshot?.length, 1);
+    const { output: second } = await service.diff(schema.parse({
+      baseline_products: first.compact_current_snapshot, baseline_context: first.current_context,
+      current_products: connection('20.00'), current_context: { market: 'US', captured_at: '2026-01-02T10:00:00Z' },
+    }));
+    assert.equal(second.verdict, 'PARTIAL_COVERAGE');
+    assert.equal(second.summary.matched_basket_change_pct, -20);
+    assert.equal(second.summary.new_products_count, 0);
+    assert.equal(second.summary.removed_products_count, 0);
+  });
 
   it('normalizes a MoneyV2 connection and replays large GIDs across representations', async () => {
     const input = parse(connection('25.00'), connection('20.00'));

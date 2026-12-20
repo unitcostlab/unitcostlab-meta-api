@@ -21,7 +21,7 @@ const snapshot = {
   platform: 'ios', ios_submission: 'update',
   old_lockfile_text: 'PODS:\n  - SnapKit (5.7.1)\n',
   new_lockfile_text: 'PODS:\n  - SnapKit (5.7.1)\n',
-  ios_sdk_evidence: [{ name: 'SnapKit', distribution: 'source', manifest_present: true, required_reason_apis_used: [] }],
+  ios_sdk_evidence: [{ name: 'SnapKit', distribution: 'source', manifest_text: '{"NSPrivacyTracking":false}', required_reason_apis_used: [] }],
   ios_required_reason_apis_used: [defaults],
   ios_tracking: { tracks_users: false, accesses_idfa: false },
   current_apple_app_privacy: [], verified_apple_data_types: [],
@@ -184,7 +184,8 @@ describe('#8 Apple bundle ownership and evidence', () => {
   it('distinguishes source, unknown, binary, added, retained, repackaged and pre-enforcement cases', () => {
     const check = (bundle: Record<string, unknown>, extra: Record<string, unknown> = {}) => run({
       ...snapshot, old_lockfile_text: undefined, old_sdks: [], ios_required_reason_apis_used: [],
-      ios_sdk_evidence: [{ name: 'SnapKit', manifest_present: true, required_reason_apis_used: [], ...bundle }], ...extra,
+      ios_sdk_evidence: [{ name: 'SnapKit', manifest_present: true, required_reason_apis_used: [],
+        ...(bundle.manifest_present === false ? {} : { manifest_text: '{"NSPrivacyTracking":false}' }), ...bundle }], ...extra,
     });
     const source = check({ distribution: 'source' });
     assert.equal(source.apple_manifest_audit.mandatory_manifest_sdks[0]?.signature_required, false);
@@ -202,6 +203,17 @@ describe('#8 Apple bundle ownership and evidence', () => {
       ios_sdk_evidence: [{ name: 'Wrapper', distribution: 'binary', repackages: ['SnapKit'], manifest_present: false }] });
     assert.equal(wrapper.apple_manifest_audit.mandatory_manifest_sdks[0]?.matched_name, 'SnapKit');
     assert.equal(wrapper.release_gate.decision, 'BLOCK');
+  });
+
+  it('keeps a present but unread SDK manifest out of the automatic release path', () => {
+    const input = { ...snapshot, ios_privacy_manifest_text: reasonXml('CA92.1') };
+    const presence = { name: 'SnapKit', distribution: 'source', manifest_present: true, required_reason_apis_used: [] };
+    const out = run({ ...input, ios_sdk_evidence: [presence] });
+    assert.equal(out.release_gate.decision, 'REVIEW');
+    assert.equal(issue(out, 'IOS_MANIFEST_CONTENT_NEEDED')?.field, 'ios_sdk_evidence.0.manifest_text');
+    const verify = (manifest_text: string) => run({ ...input, ios_sdk_evidence: [{ ...presence, manifest_text }] });
+    assert.equal(verify('{"NSPrivacyTracking":false,"NSPrivacyAccessedAPITypes":[]}').release_gate.decision, 'BLOCK');
+    assert.equal(verify('{"NSPrivacyTracking":false}').release_gate.decision, 'PASS');
   });
 
   it('never clears a failed binary signature just because the SDK was already in the app', () => {

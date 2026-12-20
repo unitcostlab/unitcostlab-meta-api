@@ -4,6 +4,7 @@ import { after, before, describe, it } from 'node:test';
 import type { FacilitatorClient } from '@x402/core/server';
 import { BudgetGuardError } from '../src/core/cost-guard.js';
 import { createAppRuntime, type AppRuntime } from '../src/core/runtime.js';
+import { products } from '../src/products/registry.js';
 import { createHttpApp } from '../src/shells/http-server.js';
 
 process.env.LOG_SILENT = '1';
@@ -118,6 +119,29 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       assert.equal(decoded.accepts?.[0]?.network, 'eip155:8453');
       assert.equal(decoded.accepts?.[0]?.amount, '120000'); // $0.12 USDC (6 decimals)
       assert.ok(decoded.extensions && 'bazaar' in decoded.extensions, 'Expected Bazaar discovery extension in 402');
+      assert.equal(settleCalls, 0);
+    });
+
+    it('prices each new synchronous route in Base USDC without executing an unpaid request', async () => {
+      const app = createHttpApp(runtime, {
+        x402FacilitatorClient: mockFacilitator,
+        x402SyncOnStart: true,
+      });
+      const challenges = runtime.metrics.paymentRequired402;
+      for (const { catalog: tool } of products) {
+        const res = await app.request(tool.routePath, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(tool.inputExample),
+        });
+        assert.equal(res.status, 402, tool.routePath);
+        const header = res.headers.get('payment-required');
+        assert.ok(header);
+        const offer = JSON.parse(Buffer.from(header, 'base64').toString('utf8'));
+        assert.equal(offer.resource.url, runtime.config.publicBaseUrl + tool.routePath);
+        assert.equal(offer.accepts[0].network, 'eip155:8453');
+        assert.equal(offer.accepts[0].amount, String(tool.creditsPerCall * 10_000));
+      }
+      assert.equal(runtime.metrics.paymentRequired402 - challenges, 18);
+      assert.equal(runtime.metrics.chargedByChannel.x402, undefined);
       assert.equal(settleCalls, 0);
     });
   });
@@ -536,6 +560,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       });
       assert.equal(listRes.status, 200);
       const listJson = (await listRes.json()) as { result?: { tools?: Array<{ name: string }> } };
+      assert.equal(listJson.result?.tools?.length, 38);
       assert.deepEqual(
         listJson.result?.tools?.map((t) => t.name),
         [
@@ -551,6 +576,15 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
           'check_entity_domain_consistency',
           'audit_oss_package_health',
           'diff_shopify_catalog',
+          'diff_saas_pricing',
+          'verify_job_board_listing',
+          'check_ad_landing_drift',
+          'normalize_unit_prices',
+          'check_citation_freshness',
+          'check_local_hours_holiday',
+          'analyze_serp_intent_overlap',
+          'analyze_cross_platform_topics',
+          ...products.map(p => p.catalog.mcpName),
         ],
       );
 
@@ -759,11 +793,25 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
 
       const healthz = await app.request('/healthz');
       assert.equal(healthz.status, 200);
+      const healthJson = await healthz.json() as { version: string; tools_live: string[] };
+      assert.equal(healthJson.version, '1.6.0');
+      assert.equal(healthJson.tools_live.length, 38);
 
       const root = await app.request('/');
       assert.equal(root.status, 200);
-      const rootJson = (await root.json()) as { endpoints: Array<{ path: string }> };
+      const rootJson = (await root.json()) as {
+        version: string;
+        endpoints: Array<{ path: string; title?: string; description?: string; tags?: string[] }>;
+      };
+      assert.equal(rootJson.version, '1.6.0');
+      assert.equal(rootJson.endpoints.length, 38);
+      assert.deepEqual(rootJson.endpoints.map(ep => ep.path), healthJson.tools_live);
       assert.equal(rootJson.endpoints[0]?.path, '/v1/cn-us-landed-cost');
+      for (const ep of rootJson.endpoints) {
+        assert.ok(ep.title && ep.title.length >= 10, `Root discovery ${ep.path} must include title`);
+        assert.ok(ep.description && ep.description.length >= 60, `Root discovery ${ep.path} must include rich description`);
+        assert.ok(Array.isArray(ep.tags) && ep.tags.length >= 3, `Root discovery ${ep.path} must include tags`);
+      }
 
       const robots = await app.request('/robots.txt');
       assert.equal(robots.status, 200);
@@ -785,11 +833,28 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       assert.ok('/v1/entity-domain-consistency' in oaJson.paths);
       assert.ok('/v1/oss-package-health-audit' in oaJson.paths);
       assert.ok('/v1/shopify-catalog-diff' in oaJson.paths);
+      assert.ok('/v1/saas-pricing-diff' in oaJson.paths);
+      assert.ok('/v1/job-board-verify' in oaJson.paths);
+      assert.ok('/v1/ad-landing-drift' in oaJson.paths);
+      assert.ok('/v1/unit-price-normalize' in oaJson.paths);
+      assert.ok('/v1/citation-freshness-check' in oaJson.paths);
+      assert.ok('/v1/local-hours-holiday-check' in oaJson.paths);
+      assert.ok('/v1/serp-intent-overlap' in oaJson.paths);
+      assert.ok('/v1/cross-platform-topic-echo' in oaJson.paths);
+      for (const { catalog } of products) assert.ok(catalog.routePath in oaJson.paths, catalog.routePath);
 
       const monid = await app.request('/monid-connector.json');
       assert.equal(monid.status, 200);
-      const mJson = (await monid.json()) as { endpoints: Array<{ price_usd: number; path: string }> };
-      assert.equal(mJson.endpoints.length, 12);
+      const mJson = (await monid.json()) as {
+        endpoints: Array<{ price_usd: number; path: string; title?: string; description?: string }>;
+      };
+      assert.equal(mJson.endpoints.length, 38);
+      assert.deepEqual(mJson.endpoints.map(ep => ep.path), healthJson.tools_live);
+      assert.deepEqual(mJson.endpoints.slice(20).map(ep => ep.price_usd), products.map(p => p.catalog.priceUsd));
+      for (const ep of mJson.endpoints) {
+        assert.ok(ep.title && ep.title.length >= 10, `Monid endpoint ${ep.path} must include title`);
+        assert.ok(ep.description && ep.description.length >= 60, `Monid endpoint ${ep.path} must include rich description`);
+      }
       assert.equal(mJson.endpoints[0]?.price_usd, 0.12);
       assert.equal(mJson.endpoints[0]?.path, '/v1/cn-us-landed-cost');
       assert.equal(mJson.endpoints[3]?.price_usd, 0.24);
@@ -810,6 +875,22 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       assert.equal(mJson.endpoints[10]?.path, '/v1/oss-package-health-audit');
       assert.equal(mJson.endpoints[11]?.price_usd, 0.05);
       assert.equal(mJson.endpoints[11]?.path, '/v1/shopify-catalog-diff');
+      assert.equal(mJson.endpoints[12]?.price_usd, 0.05);
+      assert.equal(mJson.endpoints[12]?.path, '/v1/saas-pricing-diff');
+      assert.equal(mJson.endpoints[13]?.price_usd, 0.06);
+      assert.equal(mJson.endpoints[13]?.path, '/v1/job-board-verify');
+      assert.equal(mJson.endpoints[14]?.price_usd, 0.06);
+      assert.equal(mJson.endpoints[14]?.path, '/v1/ad-landing-drift');
+      assert.equal(mJson.endpoints[15]?.price_usd, 0.03);
+      assert.equal(mJson.endpoints[15]?.path, '/v1/unit-price-normalize');
+      assert.equal(mJson.endpoints[16]?.price_usd, 0.05);
+      assert.equal(mJson.endpoints[16]?.path, '/v1/citation-freshness-check');
+      assert.equal(mJson.endpoints[17]?.price_usd, 0.03);
+      assert.equal(mJson.endpoints[17]?.path, '/v1/local-hours-holiday-check');
+      assert.equal(mJson.endpoints[18]?.price_usd, 0.04);
+      assert.equal(mJson.endpoints[18]?.path, '/v1/serp-intent-overlap');
+      assert.equal(mJson.endpoints[19]?.price_usd, 0.04);
+      assert.equal(mJson.endpoints[19]?.path, '/v1/cross-platform-topic-echo');
 
       // Exhaust rate limit (maxHits=8) from a fresh IP
       let saw429 = false;

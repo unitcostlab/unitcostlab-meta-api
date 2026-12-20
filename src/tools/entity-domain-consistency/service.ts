@@ -2,7 +2,7 @@ import type { BoundedTtlCache } from '../../core/cache.js';
 import { UnsafeTargetError } from '../../core/safe-http.js';
 import type { SanctionsStore } from '../china-supplier-audit/sanctions-store.js';
 import { DomainNotFoundError } from '../cn-us-landed-cost/service.js';
-import { domainComparison } from './identity.js';
+import { domainComparison, replaySpf, screenObservedDomains } from './identity.js';
 import {
   defaultDnsMailResolver, defaultRdapFetcher, defaultWebsiteProbeFetcher, evaluateEntityDomainConsistency,
   UNAVAILABLE_DNS, UNAVAILABLE_RDAP, UNAVAILABLE_SITE,
@@ -92,6 +92,8 @@ export class EntityDomainConsistencyService {
     const output = evaluateEntityDomainConsistency({
       input, sanctionsStore: this.deps.sanctionsStore, liveBundle, cacheHit, latencyMs: 0,
     });
+    if (input.spf_snapshot) output.spf_budget = replaySpf(input);
+    if (input.brand_watch) output.brand_screen = screenObservedDomains(input);
     const complete = output.meta.live_checks_status === 'COMPLETE';
     if (input.require_live_evidence && !complete) {
       throw new DomainNotFoundError('LIVE_EVIDENCE_INCOMPLETE', 'A required live check was unavailable. Retry before payment.', 503);

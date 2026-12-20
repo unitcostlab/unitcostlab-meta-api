@@ -60,6 +60,16 @@ function fitResponse(out: UsComplianceGuardOutput): number {
   out.resolved_hts.description_short = null;
   out.recall_screening.top_hazards = out.recall_screening.top_hazards.slice(0, 1);
   if ((bytes = size()) <= limit) return bytes;
+  // If echoing identifiers would displace evidence, use indices into the original
+  // request. Never truncate an identifier or drop a listing decision.
+  const comparison = out.caller_notice_check;
+  if (comparison) {
+    const indexed = comparison.listings.map(({ action }, listing_index) => ({ listing_index, action }));
+    if (Buffer.byteLength(JSON.stringify(indexed)) < Buffer.byteLength(JSON.stringify(comparison.listings))) {
+      comparison.listings = indexed;
+      if ((bytes = size()) <= limit) return bytes;
+    }
+  }
   const documents = out.mandatory_documents;
   const claims = out.listing_copy_audit.violations;
   const warnings = out.channel_listing_warnings;
@@ -163,9 +173,32 @@ export class UsComplianceGuardService {
         latency_ms: latencyMs,
       },
       ...evaluated,
+      ...(input.recall_watch && { caller_notice_check: {
+        notice_ref: input.recall_watch.notice_ref,
+        listings: input.recall_watch.listings.map(row => {
+          const key = (value?: string) => value?.normalize('NFKC').toUpperCase();
+          const other = (row.brand && input.brand && key(row.brand) !== key(input.brand)) ||
+            (row.model && input.model && key(row.model) !== key(input.model));
+          return { listing_id: row.listing_id, action: !row.active ? 'INACTIVE' : other ? 'OTHER_PRODUCT'
+            : !row.brand || !row.model || !input.brand || !input.model || !row.lot || !input.lot_code ? 'CHECK_IDENTIFIERS'
+            : key(row.lot) === key(input.lot_code) ? 'VERIFY_NOTICE' : 'OTHER_LOT' };
+        }),
+      } }),
       disclaimer: DISCLAIMER,
     };
 
+    const listings = output.caller_notice_check?.listings;
+    const match = listings?.some(row => row.action === 'VERIFY_NOTICE');
+    if (match || listings?.some(row => row.action === 'CHECK_IDENTIFIERS')) {
+      // A seller's notice can warrant review but cannot establish an official hit.
+      if (output.risk_level === 'LOW') output.risk_level = 'MEDIUM';
+      if (output.decision.action === 'NO_FLAGS' ||
+          (output.decision.action === 'REVIEW' && !output.recall_screening.partial)) {
+        output.decision = { action: 'REVIEW', next_step: match
+          ? 'Compare the matching listing and lot with the original notice supplied by the seller.'
+          : 'Confirm missing listing identifiers against the original notice before sale.' };
+      }
+    }
     const responseBytes = fitResponse(output);
     return {
       output,
