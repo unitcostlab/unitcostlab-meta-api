@@ -21,6 +21,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8787
 ENV HOST=0.0.0.0
+ENV UNITCOSTLAB_MATRIX_GROUP=compliance-legal
+ENV UNITCOSTLAB_ENABLED_TOOLS=check_us_product_compliance,verify_job_board_listing,eu_global_entity_kyb_graph,outdoor_event_weather_guard
 
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
