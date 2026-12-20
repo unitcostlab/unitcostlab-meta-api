@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — US Merchant Physical Address & Shell-Company Fraud Shield",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-us-address-business-fraud-shield",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/us-address-business-fraud-shield",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"us-address-business-fraud-shield-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"business_name\": \"Cloudflare Inc\",\n  \"primary_line\": \"101 Townsend St\",\n  \"city\": \"San Francisco\",\n  \"state\": \"CA\",\n  \"zip_code\": \"94107\",\n  \"domain\": \"cloudflare.com\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-us-address-business-fraud-shield",
+      "name": "US Merchant Fraud Shield",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## US Merchant Physical Address & Shell-Company Fraud Shield\n\nUse before onboarding a US merchant or extending B2B credit to detect virtual mailboxes (CMRA), vacant addresses, young domains and shell-company risk. Requires business_name, US primary_line/city/state/zip_code and domain. Fuses Lob USPS CMRA/DPV verification, SimilarWeb visits, Maps reviews, GLEIF LEI, RDAP age and OFAC screening into a 0-100 fraud score. $0.40/call ($0 on errors). Not for non-US postal addresses, consumer credit bureau scores, or personal identity KYC.\n\n- **Pricing**: $0.40 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/us-address-business-fraud-shield",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-us-address-business-fraud-shield",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "US Merchant Fraud Shield",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "us-address-business-fraud-shield",
+    "unitcostlab_mcp_tool": "shield_us_business_address_fraud",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/us-address-business-fraud-shield"
+  }
+}

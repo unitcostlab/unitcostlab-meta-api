@@ -1,6 +1,6 @@
 # R20: Used Car True Value, Dealer Markup & NHTSA Recall Audit
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/used-car-true-value-recall-audit` · MCP `audit_used_car_value_and_recalls` · **40 credits (`$0.40`)** · Upstream Cost Cap `$0.0800` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 

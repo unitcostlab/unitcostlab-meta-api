@@ -77,7 +77,7 @@ describe('UnitCostLab v2.0.0 synchronous gateway', () => {
       endpoints: { path: string; mcp_tool: string; credits_per_call: number; price_usd: number }[];
     };
     assert.equal(root.docs.monitors, runtime.config.publicBaseUrl + '/v1/monitors');
-    assert.equal(root.recipes.length, 40);
+    assert.equal(root.recipes.length, 50);
     assert.equal(root.endpoints.length, 16);
     assert.deepEqual([...root.recipes, ...root.endpoints].map(e => [e.path, e.mcp_tool, e.credits_per_call, e.price_usd]),
       allTools.map(t => [t.routePath, t.mcpName, t.creditsPerCall, t.priceUsd]));

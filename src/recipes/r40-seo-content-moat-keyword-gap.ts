@@ -3,6 +3,7 @@ import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipe
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   normalizeDomainToken,
   parseAnyNumber,
@@ -137,14 +138,26 @@ export const r40 = defineRecipe({
     if (!kwRes && !drRes && !aioRes && !trendsRes) {
       throw new RecipeUpstreamError('All live Ahrefs, Google AI Overview and Trends feeds failed ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R40 seo-content-moat-keyword-gap');
 
     const drRec = asRecord(asRecord(drRes?.value)?.domain_rating) ?? asRecord(drRes?.value);
     const domainRating = parseAnyNumber(drRec?.domain_rating ?? drRec?.dr);
     const ahrefsRank = parseAnyNumber(drRec?.ahrefs_rank ?? drRec?.rank);
 
     const aioRec = asRecord(aioRes?.value);
-    const aioText = pickString(aioRec, ['text', 'markdown', 'answer', 'ai_overview']) ?? '';
-    const aioBlocks = asArray(aioRec?.text_blocks ?? aioRec?.references ?? aioRec?.citations);
+    const aioNested = asRecord(aioRec?.ai_overview);
+    const aioText =
+      pickString(aioRec, ['text', 'markdown', 'answer', 'ai_overview']) ??
+      pickString(aioNested, ['text', 'markdown', 'answer']) ??
+      '';
+    const aioBlocks = asArray(
+      aioNested?.text_blocks ??
+        aioNested?.references ??
+        aioNested?.citations ??
+        aioRec?.text_blocks ??
+        aioRec?.references ??
+        aioRec?.citations,
+    );
     const aioPresent = Boolean(aioText.length > 40 || aioBlocks.length > 0 || aioRec?.has_ai_overview === true);
 
     const trendRec = asRecord(trendsRes?.value);

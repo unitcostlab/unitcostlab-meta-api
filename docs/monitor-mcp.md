@@ -1,6 +1,6 @@
 # UnitCostLab 周期监测 MCP
 
-监测 MCP 为独立的无会话 Streamable HTTP 服务。v2 的 12 个配方和 16 个官方数据工具可在 `/mcp` 单次调用。周期监测使用 `https://api.unitcostlab.com/mcp/monitors`，提供 6 个快照分析工具和 7 个计划工具。每个 `/mcp/monitors/{slug}` 只列出本产品的分析工具和同范围内的 7 个计划工具。Apify 的同步服务不挂载监测。
+监测 MCP 为独立的无会话 Streamable HTTP 服务。v2 的 50 个配方和 16 个官方数据工具可在 `/mcp` 单次调用。周期监测使用 `https://api.unitcostlab.com/mcp/monitors`，提供 6 个快照分析工具和 7 个计划工具。每个 `/mcp/monitors/{slug}` 只列出本产品的分析工具和同范围内的 7 个计划工具。Apify 的同步服务不挂载监测。
 
 ## 连接和费用
 
@@ -127,4 +127,4 @@ curl --fail-with-body https://api.unitcostlab.com/mcp/monitors \
 
 成功结果可从 `result.structuredContent` 或 `result.content[0].text` 读取。执行失败先检查 HTTP 状态、JSON-RPC 错误和 `result.isError`，对应 REST 错误含 `http_status`。遇到交付未确认、网络超时或身份错误时，勿自动生成新的扣费标识。报告可先核对领取状态再重领。
 
-[详细限制与任务生命周期](./combo-lab/MONITORS.md)
+[详细限制与任务生命周期](https://api.unitcostlab.com/monitors)

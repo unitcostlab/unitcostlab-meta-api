@@ -1,0 +1,581 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "US Property STR vs LTR Cash-Flow Underwriting | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when underwriting a US property purchase for Airbnb short-term rental versus long-term lease cash flow. Requires numeric Zillow zpid and location (city/state or ZIP). Fuses Zillow price, Zestimate, rent index, mortgage rates, Airbnb comps and Booking hotels into PITI, cash-on-cash yield and break-even occupancy. $0.75/call ($0 on errors). Not for non-US properties, HOA bylaws legal review, or generic mortgage theory.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/us-str-vs-ltr-property-underwrite": {
+      "post": {
+        "operationId": "underwrite_us_str_vs_ltr_property",
+        "summary": "US Property STR vs LTR Cash-Flow Underwriting",
+        "description": "Use when underwriting a US property purchase for Airbnb short-term rental versus long-term lease cash flow. Requires numeric Zillow zpid and location (city/state or ZIP). Fuses Zillow price, Zestimate, rent index, mortgage rates, Airbnb comps and Booking hotels into PITI, cash-on-cash yield and break-even occupancy. $0.75/call ($0 on errors). Not for non-US properties, HOA bylaws legal review, or generic mortgage theory.",
+        "tags": [
+          "recipes",
+          "executive",
+          "real-estate",
+          "zillow",
+          "airbnb"
+        ],
+        "x-unitcostlab-recipe-id": "R13",
+        "x-unitcostlab-credits": 75,
+        "x-unitcostlab-price-usd": 0.75,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.15,
+        "x-unitcostlab-monid-ingredients": [
+          "zillow_property",
+          "airbnb_search",
+          "zillow_zestimate",
+          "zillow_neighborhood",
+          "zillow_mortgage_rates",
+          "booking_search"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "zpid": {
+                    "type": "string",
+                    "pattern": "^\\d{4,16}$",
+                    "description": "Numeric Zillow property ID (zpid), e.g. \"29505949\". Used for live property, tax and Zestimate lookups."
+                  },
+                  "location": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "Neighborhood, city/state, or ZIP code (e.g. \"Austin, TX\") for area rent trends, Airbnb comps and hotel anchor."
+                  },
+                  "down_payment_pct": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 20,
+                    "description": "Down payment percentage (0-100, default 20) used to compute 30-year mortgage principal and cash-on-cash yield."
+                  },
+                  "bedrooms": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 12,
+                    "description": "Optional minimum bedroom filter for Airbnb comparable stays; defaults to the Zillow property bedroom count."
+                  },
+                  "check_in_date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Optional YYYY-MM-DD check-in date for Airbnb/Booking nightly rate sampling (defaults to 30 days ahead)."
+                  },
+                  "check_out_date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Optional YYYY-MM-DD check-out date after check_in_date (defaults to 3 nights after check-in)."
+                  }
+                },
+                "required": [
+                  "zpid",
+                  "location"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "zpid": "29505949",
+                "location": "Austin, TX",
+                "down_payment_pct": 20,
+                "bedrooms": 3
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "STR_ADVANTAGE",
+                        "LTR_PREFERRED",
+                        "NEGATIVE_CASH_FLOW_RISK",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "zpid": {
+                      "type": "string"
+                    },
+                    "location": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "property": {
+                      "type": "object",
+                      "properties": {
+                        "address": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "asking_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "zestimate_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "price_vs_zestimate_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "beds": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "baths": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "sqft": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "annual_tax_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "address",
+                        "asking_price_usd",
+                        "zestimate_usd",
+                        "price_vs_zestimate_pct",
+                        "beds",
+                        "baths",
+                        "sqft",
+                        "annual_tax_usd"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "financing": {
+                      "type": "object",
+                      "properties": {
+                        "mortgage_rate_30y_pct": {
+                          "type": "number"
+                        },
+                        "rate_source": {
+                          "type": "string",
+                          "enum": [
+                            "ZILLOW_LIVE",
+                            "BENCHMARK_FALLBACK"
+                          ]
+                        },
+                        "down_payment_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "monthly_piti_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "mortgage_rate_30y_pct",
+                        "rate_source",
+                        "down_payment_usd",
+                        "monthly_piti_usd"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "ltr_underwriting": {
+                      "type": "object",
+                      "properties": {
+                        "monthly_rent_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "rent_source": {
+                          "type": "string"
+                        },
+                        "area_typical_home_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "area_typical_rent_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "net_monthly_cash_flow_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "annual_cash_on_cash_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "monthly_rent_usd",
+                        "rent_source",
+                        "area_typical_home_usd",
+                        "area_typical_rent_usd",
+                        "net_monthly_cash_flow_usd",
+                        "annual_cash_on_cash_pct"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "str_underwriting": {
+                      "type": "object",
+                      "properties": {
+                        "airbnb_comps_count": {
+                          "type": "integer"
+                        },
+                        "median_nightly_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "p25_nightly_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "p75_nightly_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "booking_hotel_median_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "est_monthly_net_at_60pct_occ_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "breakeven_occupancy_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "annual_cash_on_cash_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "airbnb_comps_count",
+                        "median_nightly_usd",
+                        "p25_nightly_usd",
+                        "p75_nightly_usd",
+                        "booking_hotel_median_usd",
+                        "est_monthly_net_at_60pct_occ_usd",
+                        "breakeven_occupancy_pct",
+                        "annual_cash_on_cash_pct"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "decision_boundaries": {
+                      "type": "object",
+                      "properties": {
+                        "max_purchase_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "min_str_occupancy_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "max_tolerable_mortgage_rate_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "max_purchase_price_usd",
+                        "min_str_occupancy_pct",
+                        "max_tolerable_mortgage_rate_pct"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "stress_scenarios": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "scenario": {
+                            "type": "string"
+                          },
+                          "str_net_monthly_usd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "ltr_net_monthly_usd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "cash_flow_positive": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "scenario",
+                          "str_net_monthly_usd",
+                          "ltr_net_monthly_usd",
+                          "cash_flow_positive"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 3
+                    },
+                    "key_risks": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "zpid",
+                    "location",
+                    "summary",
+                    "property",
+                    "financing",
+                    "ltr_underwriting",
+                    "str_underwriting",
+                    "key_risks",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

@@ -3,6 +3,7 @@ import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipe
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   parseAnyNumber,
   pickString,
@@ -71,14 +72,14 @@ const outputSchema = z.object({
 function extractPrices(payload: unknown, cny = false): number[] {
   const rec = asRecord(payload);
   const rows = asArray(
-    rec?.offers ?? rec?.results ?? rec?.shopping_results ?? rec?.organic_results ?? rec?.items ?? rec?.data ?? payload,
+    rec?.offers ?? rec?.products ?? rec?.results ?? rec?.shopping_results ?? rec?.organic_results ?? rec?.items ?? rec?.data ?? payload,
   );
   const prices: number[] = [];
   for (const row of rows) {
     const obj = asRecord(row);
     const priceObj = asRecord(obj?.price);
     const raw = parseAnyNumber(
-      obj?.extracted_price ?? obj?.price_usd ?? obj?.price_cny ?? priceObj?.value ?? priceObj?.raw ?? obj?.price,
+      obj?.extracted_price ?? obj?.price_usd ?? obj?.price_cny ?? obj?.price_min ?? priceObj?.value ?? priceObj?.raw ?? obj?.price,
     );
     if (raw !== null && raw > 0) {
       prices.push(round2(cny ? raw * CNY_TO_USD : raw));
@@ -176,6 +177,7 @@ export const r33 = defineRecipe({
     if (!c3Res && !amzRes && !walRes && !ebayRes && !gshopRes && !f1688Res) {
       throw new RecipeUpstreamError('All live brand protection and retail channel feeds failed ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R33 brand-counterfeit-channel-leak');
 
     const c3Rec = asRecord(c3Res?.value);
     const c3Brands = asArray(c3Rec?.brands ?? c3Rec?.results ?? c3Rec?.data ?? c3Res?.value);

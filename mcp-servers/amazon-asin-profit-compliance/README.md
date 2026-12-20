@@ -41,6 +41,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `target_margin_pct` — Target net contribution margin percentage used to reverse-solve max allowable FOB (default: 25).
 - `referral_fee_pct` — Amazon marketplace referral fee percentage (default: 15).
 - `include_reviews` — Set true to also fetch live Amazon customer reviews via Monid and cluster return/defect pain points.
+- `pack_units` — Optional number of identical units per retail pack (default 1) to normalize per-unit retail price and max FOB.
 
 ## Get an API Key
 

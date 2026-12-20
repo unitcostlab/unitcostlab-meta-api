@@ -3,6 +3,7 @@ import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipe
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   pickString,
   RecipeMetaSchema,
@@ -25,8 +26,8 @@ const inputSchema = z.strictObject({
     .describe('Optional list of up to 4 competitor brand names to benchmark AI answer share-of-voice against.'),
   country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/).default('US')
     .describe('Uppercase ISO-3166 alpha-2 country code for logged-out consumer AI queries (default "US").'),
-  include_google_aio: z.boolean().default(false)
-    .describe('Set true to also probe classic Google AI Overview alongside the 4 core conversational AI engines (ChatGPT, Gemini, Google AI Mode, Bing AI Mode).'),
+  include_google_aio: z.boolean().default(true)
+    .describe('When true (default), also probes live Google AI Overview via LiteScrape alongside the 4 conversational AI engines (ChatGPT, Gemini, Google AI Mode, Bing AI Mode) for cross-provider verification.'),
 });
 
 const EngineResultSchema = z.object({
@@ -83,15 +84,31 @@ function inspectAiEngine(
     };
   }
   const obj = asRecord(payload);
-  const text = (
-    pickString(obj, ['text', 'answer', 'markdown', 'ai_overview', 'summary']) ?? JSON.stringify(payload)
-  ).toLowerCase();
-  const sources = [
+  const aioObj = asRecord(obj?.ai_overview);
+  const blockTexts = asArray(aioObj?.text_blocks ?? obj?.text_blocks)
+    .map((b) => {
+      const br = asRecord(b);
+      return pickString(br, ['snippet', 'text', 'title']) ?? (typeof b === 'string' ? b : '');
+    })
+    .filter(Boolean)
+    .join(' ');
+  const rawText =
+    pickString(obj, ['text', 'answer', 'markdown', 'ai_overview', 'summary']) ??
+    pickString(aioObj, ['text', 'markdown', 'summary']) ??
+    (blockTexts || null);
+  const text = (rawText ?? JSON.stringify(payload)).toLowerCase();
+  const rawSources = [
     ...asArray(obj?.sources),
     ...asArray(obj?.citationPills),
     ...asArray(obj?.citations),
     ...asArray(obj?.references),
+    ...asArray(aioObj?.references),
+    ...asArray(aioObj?.citations),
   ];
+  const sources = rawSources.filter((s) => {
+    const sr = asRecord(s);
+    return !(sr && sr.footnote === true);
+  });
   const sourceBlob = sources.map((s) => JSON.stringify(s)).join(' ').toLowerCase();
   const brandLower = brand.toLowerCase();
   const domLower = domain.toLowerCase().replace(/^www\./, '');
@@ -120,8 +137,8 @@ export const r27 = defineRecipe({
   latencyTarget: '10–28s parallel 4-engine live probe',
   maxPayloadBytes: MAX_PAYLOAD_BYTES,
   tags: ['recipes', 'pro', 'geo', 'chatgpt', 'gemini', 'google-ai-mode', 'bing-ai-mode'],
-  requiredIngredients: ['chatgpt_ask', 'gemini_ask', 'google_ai_mode', 'bing_ai_mode'],
-  optionalIngredients: ['google_ai_overview'],
+  requiredIngredients: ['chatgpt_ask', 'gemini_ask', 'google_ai_mode', 'bing_ai_mode', 'google_ai_overview'],
+  optionalIngredients: [],
   freeSources: ['Cross-engine brand mention, citation attribution & competitor SOV matrix'],
   description: 'Runs one buyer-intent prompt live across ChatGPT, Gemini, Google AI Mode, Bing AI Mode and Google AI Overview to benchmark brand citations and competitor Share-of-Voice.',
   inputExample: {
@@ -178,6 +195,9 @@ export const r27 = defineRecipe({
     const available = matrix.filter((m) => m.available);
     if (available.length === 0) {
       throw new RecipeUpstreamError('All live AI answer engine probes failed ($0.00 charged).');
+    }
+    if (input.include_google_aio) {
+      assertMultiSourceQuorum(scope, 2, 'R27 multi-model-brand-share-of-voice');
     }
 
     const mentioned = available.filter((m) => m.brand_mentioned).length;

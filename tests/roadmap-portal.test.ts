@@ -67,11 +67,11 @@ describe('UnitCostLab v2.0.0 synchronous portal', () => {
     const urls = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), m => m[1]);
     const pages = catalog.map(t => '/tools/' + t.slug);
     assert.equal(pages.length, 16);
-    assert.equal(RECIPES.length, 40);
+    assert.equal(RECIPES.length, 50);
     const recipePages = ['/recipes', ...RECIPES.map(r => '/recipes/' + r.slug)];
     assert.deepEqual(urls.sort(), ['/', '/docs', '/pricing', '/tools', ...pages, ...recipePages, '/monitors', ...monitors.map(m => '/monitors/'+m.slug)].map(p => origin + p).sort());
     const total = catalog.flatMap(t => t.scenarios).length;
-    assert.ok(llms.includes(`v2.0.0 offers 40 flagship recipes at /mcp/recipes and 16 official data APIs`));
+    assert.ok(llms.includes(`v2.0.0 offers 50 flagship recipes at /mcp/recipes and 16 official data APIs`));
     assert.ok(llms.includes(`${total} Scenario Inputs`));
     assert.match(llms, /Free recipe previews and offline official-data examples/);
     const quick = llms.split('## When to Call Which Tool')[1]?.split('\n## ')[0];
@@ -82,8 +82,8 @@ describe('UnitCostLab v2.0.0 synchronous portal', () => {
     };
     const posts = tools.filter(t => t.method === 'POST');
     const recipePaths = new Set(RECIPES.map(r => r.routePath));
-    assert.equal(posts.length, 62);
-    assert.equal(recipePaths.size, 40);
+    assert.equal(posts.length, 72);
+    assert.equal(recipePaths.size, 50);
     for (const recipe of RECIPES) {
       const matches = posts.filter(t => t.endpoint === recipe.routePath);
       assert.equal(matches.length, 1, recipe.slug);
@@ -251,7 +251,7 @@ describe('UnitCostLab v2.0.0 synchronous portal', () => {
     }
     assert.equal(findRecipes('卡牌').matches[0]?.id, 'R05');
     assert.deepEqual(finder.search('引用').matches.map(m => m.tool.index).sort(), [17, 23]);
-    assert.deepEqual(findRecipes('广告').matches.map(m => m.id), ['R03', 'R32', 'R36']);
+    assert.deepEqual(findRecipes('广告').matches.map(m => m.id), ['R03', 'R32', 'R36', 'R49']);
     assert.deepEqual(finder.search('sale_price_usd').matches.map(m => m.tool.index), [1]);
     for (const q of ['#39', 'B999', '/v1/wrong-recall', 'invalid_price_usd', 'IPO price', '不存在的量子转账']) {
       assert.equal(finder.search(q).matches.length, 0, q);
@@ -294,8 +294,8 @@ describe('UnitCostLab v2.0.0 synchronous portal', () => {
     const account = runtime.creditLedger.createAccount({ label: 'recipe-preview', initialCredits: 65 });
     const catalog = JSON.parse(await read('/v1/recipes'));
     const all = JSON.parse(await read('/tools?format=json'));
-    assert.equal(all.totalProducts, 62);
-    assert.equal(all.recipes.length, 40);
+    assert.equal(all.totalProducts, 72);
+    assert.equal(all.recipes.length, 50);
     assert.ok(all.matches.every((t: { officialData?: { source: string } }) => t.officialData?.source));
     for (const page of ['/', '/tools', '/recipes', '/docs', '/pricing']) {
       const html = await read(page);

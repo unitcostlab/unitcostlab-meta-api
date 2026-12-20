@@ -1,6 +1,6 @@
 # R07: SaaS Renewal Leverage and Churn Risk Signals
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/saas-renewal-churn-intel` · MCP `saas_renewal_churn_intel` · **25 credits (`$0.25`)** · Upstream Cost Cap `$0.0150` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 

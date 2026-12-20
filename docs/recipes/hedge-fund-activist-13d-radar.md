@@ -1,6 +1,6 @@
 # R24: Activist 13D/13F, Congressional Trades & Insider Convergence Radar
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/hedge-fund-activist-13d-radar` · MCP `scan_activist_13d_and_congress_flow` · **75 credits (`$0.75`)** · Upstream Cost Cap `$0.1500` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -21,9 +21,11 @@ Use when detecting activist 13D stakes, US Congressional STOCK Act trades and Fo
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `ticker` | string | yes | US public equity ticker symbol (e.g. "NVDA", "MSFT", "DIS"). |
+| `issuer_cik` | string | no | Optional issuer SEC CIK number (e.g. "1045810" for NVDA) to bypass live ticker-to-CIK lookup for Form 4 insider filings. |
 | `hedge_fund_cik` | string | no | Optional institutional/activist hedge fund SEC CIK (e.g. "1067983") to check 13F position alignment. |
 | `chamber` | string | no | Optional US Congressional chamber filter for STOCK Act filings ("house" or "senate"). |
 | `date_range` | string | no | Optional transaction window in YYYY-MM-DD..YYYY-MM-DD format for Congressional disclosures. |
+| `as_of_date` | string | no | Optional YYYY-MM-DD point-in-time cutoff; excludes 13D, Congress and Form 4 disclosures published after this date. |
 
 ## Monid Ingredients
 
@@ -39,6 +41,7 @@ The recipe can use these sources when enabled. A missing required feed returns H
 
 ## Free Official Feeds & Local Engines
 
+- SEC EDGAR official company_tickers.json CIK resolver
 - Deterministic smart-money convergence vs distribution divergence engine
 
 ## Example Request

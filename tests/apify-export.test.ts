@@ -107,7 +107,7 @@ test('the six exported contracts match their running Standby endpoints, includin
 test('every Public Task has a priced Store listing and exactly one matching Actor tool', () => {
   const { tasks, task_count } = json('ops/apify-matrix/public-tasks.json');
   const catalog = new Map([...RECIPES, ...tools].map(t => [t.mcpName, t]));
-  assert.equal(catalog.size, 56);
+  assert.equal(catalog.size, 66);
   assert.equal(tasks.length, RECIPES.length + tools.flatMap(t => t.scenarios).length);
   assert.equal(tasks.length, task_count);
   const covered = new Set<string>();

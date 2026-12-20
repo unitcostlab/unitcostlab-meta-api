@@ -1,6 +1,6 @@
 # R14: US Equity Wall Street vs Alt-Data Divergence Radar
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/us-equity-altdata-divergence` · MCP `audit_us_equity_altdata_divergence` · **99 credits (`$0.99`)** · Upstream Cost Cap `$0.2000` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -24,6 +24,8 @@ Use before earnings or equity trades to measure divergence between Wall Street r
 | `company_domain` | string | no | Optional public company domain (e.g. "duolingo.com") for live Similarweb traffic momentum. |
 | `company_name` | string | no | Optional company or brand name (e.g. "Duolingo") for LinkedIn hiring, Reddit and X sentiment sampling. |
 | `exchange` | string | no | Optional primary exchange (NASDAQ/NYSE/AMEX) for MarketBeat analyst ratings lookup. |
+| `cik` | string | no | Optional SEC CIK (1-10 digits) to bypass ticker-to-CIK resolution for SECForm4 insider lookup. |
+| `as_of_date` | string | no | Optional YYYY-MM-DD point-in-time cutoff; excludes Form 4 filings published after this date. |
 
 ## Monid Ingredients
 
@@ -33,9 +35,9 @@ The recipe can use these sources when enabled. A missing required feed returns H
 |---|---|---|---:|---|---|
 | `stockanalysis_stats` | `stockanalysis:/get_stock_statistics` | Required | `$0.01` | `default` | StockAnalysis valuation multiples, margins, cash flow, short interest and analyst forecasts |
 | `sec_insider_trading` | `secform4:/get_company_insider_trading` | Required | `$0.01` | `default` | Company insider purchases and sales by SEC CIK |
+| `marketbeat_analyst_ratings` | `marketbeat:/get_analyst_ratings` | Required | `$0.02` | `default` | MarketBeat Wall Street analyst buy/hold/sell consensus counts and 3-year trend |
+| `finviz_news_sentiment` | `finviz:/get_stock_news_sentiment` | Required | `$0.01` | `default` | Finviz ticker news headlines tagged with positive, negative or neutral sentiment |
 | `nasdaq_financials` | `nasdaq:/get_stock_financials` | Optional | `$0.01` | `default` | Nasdaq 4-period annual or quarterly income statement, balance sheet and cash flow ratios |
-| `marketbeat_analyst_ratings` | `marketbeat:/get_analyst_ratings` | Optional | `$0.02` | `default` | MarketBeat Wall Street analyst buy/hold/sell consensus counts and 3-year trend |
-| `finviz_news_sentiment` | `finviz:/get_stock_news_sentiment` | Optional | `$0.01` | `default` | Finviz ticker news headlines tagged with positive, negative or neutral sentiment |
 | `similarweb_overview` | `anyapi:/similarweb.overview` | Optional | `$0.00081` | `albatross` | Similarweb monthly visits, global rank & traffic footprint (locked route: albatross) |
 | `linkedin_jobs` | `litescrape:/linkedin/jobs` | Optional | `$0.00015` | `default` | Active LinkedIn job postings as live operational hiring signal |
 | `reddit_search` | `anyapi:/reddit.search` | Optional | `$0.0003` | `backchannel` | Reddit live thread search (locked route: backchannel) |
@@ -43,6 +45,7 @@ The recipe can use these sources when enabled. A missing required feed returns H
 
 ## Free Official Feeds & Local Engines
 
+- SEC EDGAR company tickers (CIK resolution)
 - Cross-dimensional Wall Street vs Alt-Data divergence scoring engine
 
 ## Example Request

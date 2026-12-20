@@ -1,0 +1,492 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SaaS Renewal Leverage and Churn Risk Signals | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before a SaaS contract renewal to assess churn signals, public pricing and negotiation leverage. Supply the vendor domain. Checks G2 reputation, Similarweb traffic, LinkedIn hiring, Reddit and vendor status to suggest renewal terms. $0.25/call ($0 on errors). No measured churn rate, guaranteed savings or security clearance.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/saas-renewal-churn-intel": {
+      "post": {
+        "operationId": "saas_renewal_churn_intel",
+        "summary": "SaaS Renewal Leverage and Churn Risk Signals",
+        "description": "Use before a SaaS contract renewal to assess churn signals, public pricing and negotiation leverage. Supply the vendor domain. Checks G2 reputation, Similarweb traffic, LinkedIn hiring, Reddit and vendor status to suggest renewal terms. $0.25/call ($0 on errors). No measured churn rate, guaranteed savings or security clearance.",
+        "tags": [
+          "saas",
+          "renewal",
+          "churn",
+          "g2",
+          "similarweb",
+          "procurement",
+          "monid-recipe"
+        ],
+        "x-unitcostlab-recipe-id": "R07",
+        "x-unitcostlab-credits": 25,
+        "x-unitcostlab-price-usd": 0.25,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.015,
+        "x-unitcostlab-monid-ingredients": [
+          "g2_profile",
+          "similarweb_overview",
+          "linkedin_company",
+          "linkedin_jobs",
+          "reddit_search"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 180,
+                    "pattern": "^[a-z0-9.-]+$",
+                    "description": "Public SaaS vendor domain only, e.g. slack.com. Used for pricing, traffic and vendor identity checks."
+                  },
+                  "g2_slug": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,99}$",
+                    "description": "Optional G2 product slug if it differs from the domain brand. The vendor must still match."
+                  }
+                },
+                "required": [
+                  "domain"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "domain": "slack.com"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "REVIEW_BEFORE_RENEWAL",
+                        "NEGOTIATE_TERMS",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "domain": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "g2": {
+                      "type": "object",
+                      "properties": {
+                        "product": {
+                          "type": "string"
+                        },
+                        "slug": {
+                          "type": "string"
+                        },
+                        "rating_5": {
+                          "type": "number"
+                        },
+                        "reviews": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "product",
+                        "slug",
+                        "rating_5",
+                        "reviews"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "traffic": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "monthly_visits": {
+                              "type": "integer"
+                            },
+                            "month": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "change_pct": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "monthly_visits",
+                            "month",
+                            "change_pct"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "team": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "employees": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "change_pct": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "linkedin_job_sample": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "employees",
+                            "change_pct",
+                            "linkedin_job_sample"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "reddit": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "matched_posts": {
+                              "type": "integer"
+                            },
+                            "switching_mentions": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "matched_posts",
+                            "switching_mentions"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "public_pricing": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "plan": {
+                            "type": "string"
+                          },
+                          "unit": {
+                            "type": "string"
+                          },
+                          "monthly_usd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "annual_usd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "plan",
+                          "unit",
+                          "monthly_usd",
+                          "annual_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 3
+                    },
+                    "status_indicator": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "pricing_page_osv": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "npm_release": {
+                              "type": "string"
+                            },
+                            "advisories": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "npm_release",
+                            "advisories"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "renewal_leverage": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "data_freshness": {
+                      "type": "object",
+                      "properties": {
+                        "oldest_fetch": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "window": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "oldest_fetch",
+                        "window"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 9
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "domain",
+                    "summary",
+                    "g2",
+                    "traffic",
+                    "team",
+                    "reddit",
+                    "public_pricing",
+                    "status_indicator",
+                    "pricing_page_osv",
+                    "renewal_leverage",
+                    "data_freshness",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

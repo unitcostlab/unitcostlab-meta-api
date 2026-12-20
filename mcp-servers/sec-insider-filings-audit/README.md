@@ -33,6 +33,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 
 - `ticker` — US ticker, e.g. AAPL or BRK-B. Give exactly one of ticker or cik.
 - `cik` — Issuer SEC CIK, 1–10 decimal digits, with or without leading zeros. Omit when using ticker.
+- `as_of_date` — Optional YYYY-MM-DD point-in-time cutoff; excludes SEC filings, Form 4 trades and posts published after this date.
 
 ## Get an API Key
 

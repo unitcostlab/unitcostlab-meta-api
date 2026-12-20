@@ -1,6 +1,6 @@
 # R16: China Viral Trend to Global Retail Arbitrage Radar
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/cn-to-global-product-arbitrage` · MCP `scan_cn_to_global_product_arbitrage` · **50 credits (`$0.50`)** · Upstream Cost Cap `$0.1000` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -32,9 +32,9 @@ The recipe can use these sources when enabled. A missing required feed returns H
 | Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
 |---|---|---|---:|---|---|
 | `xiaohongshu_search` | `everyinfra:/xiaohongshu/search` | Required | `$0.005556` | `default` | Xiaohongshu trending notes search with likes, collects, comments and commercial tags |
+| `alibaba1688_search` | `everyinfra:/alibaba1688/search` | Required | `$0.002778` | `default` | 1688 wholesale offers search capped to 1 block (20 rows) for factory price bands and MOQs |
 | `amazon_search` | `litescrape:/amazon/search` | Required | `$0.00015` | `default` | Amazon search result page for keyword competition & price bands |
 | `douyin_product_search` | `everyinfra:/douyin/product_search` | Optional | `$0.008` | `default` | Douyin Mall product search with CNY price, 30-day sales, review ratio and creator count |
-| `alibaba1688_search` | `everyinfra:/alibaba1688/search` | Optional | `$0.002778` | `default` | 1688 wholesale offers search capped to 1 block (20 rows) for factory price bands and MOQs |
 | `walmart_search` | `litescrape:/walmart/search` | Optional | `$0.00015` | `default` | Walmart US search listings for retail channel price comparison |
 | `google_shopping` | `litescrape:/google/shopping` | Optional | `$0.00015` | `default` | Google Shopping retail offer price bands |
 

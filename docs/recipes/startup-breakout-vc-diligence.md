@@ -1,6 +1,6 @@
 # R28: Early-Stage Startup Breakout & VC Diligence Pack
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/startup-breakout-vc-diligence` · MCP `audit_startup_breakout_diligence` · **75 credits (`$0.75`)** · Upstream Cost Cap `$0.1500` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 

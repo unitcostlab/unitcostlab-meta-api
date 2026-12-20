@@ -3,6 +3,7 @@ import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipe
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   pickNumber,
   pickString,
@@ -69,6 +70,17 @@ const outputSchema = z.object({
     breakeven_occupancy_pct: z.number().nullable(),
     annual_cash_on_cash_pct: z.number().nullable(),
   }),
+  decision_boundaries: z.object({
+    max_purchase_price_usd: z.number().nullable(),
+    min_str_occupancy_pct: z.number().nullable(),
+    max_tolerable_mortgage_rate_pct: z.number().nullable(),
+  }).optional(),
+  stress_scenarios: z.array(z.object({
+    scenario: z.string(),
+    str_net_monthly_usd: z.number().nullable(),
+    ltr_net_monthly_usd: z.number().nullable(),
+    cash_flow_positive: z.boolean(),
+  })).max(3).optional(),
   key_risks: z.array(z.string()).max(6),
   limitations: z.array(z.string()).max(6),
   sources: z.array(RecipeSourceReceiptSchema).max(8),
@@ -121,7 +133,7 @@ function extractMortgageRate30y(raw: unknown): number | null {
       return rate;
     }
   }
-  const direct = pickNumber(asRecord(root?.data) ?? root, ['fixed30Year', 'thirtyYearFixed', 'rate30Yr', 'rate']);
+  const direct = pickNumber(asRecord(root?.data) ?? root, ['rate30YearFixed', 'fixed30Year', 'thirtyYearFixed', 'rate30Yr', 'rate']);
   return direct !== null && direct > 1 && direct < 18 ? direct : null;
 }
 
@@ -137,9 +149,19 @@ function extractAirbnbNightlyRates(raw: unknown, nights: number): number[] {
       rates.push(directNight);
       continue;
     }
-    const total = parseMoney(r.price ?? r.total_price ?? asRecord(r.price)?.total ?? r.price_label);
+    const explicitTotal = parseMoney(r.total_price ?? r.totalPrice ?? asRecord(r.price)?.total);
+    if (explicitTotal !== null && nights > 0) {
+      const perNight = explicitTotal / nights;
+      if (perNight >= 25 && perNight <= 5000) {
+        rates.push(perNight);
+        continue;
+      }
+    }
+    const labelStr = typeof r.price_label === 'string' ? r.price_label : typeof r.price === 'string' ? r.price : '';
+    const total = parseMoney(r.price ?? r.price_label);
     if (total !== null) {
-      const perNight = total > 600 && nights > 1 ? total / nights : total;
+      const mentionsTotalStay = nights > 1 && /\b(?:total|for\s+\d+\s+nights?)\b/i.test(labelStr);
+      const perNight = (mentionsTotalStay || (total > 600 && nights > 1)) ? total / nights : total;
       if (perNight >= 25 && perNight <= 5000) rates.push(perNight);
     }
   }
@@ -231,10 +253,10 @@ export const r13 = defineRecipe({
     const nights = Math.max(1, Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86_400_000) || fallbackDates.nights);
 
     const [propRes, zestimateRes, neighborhoodRes, ratesRes, airbnbRes, bookingRes] = await Promise.all([
-      scope.callMonid('zillow_property', { zpid: input.zpid }, { required: true, label: 'zillow:property' }),
-      scope.callMonid('zillow_zestimate', { zpid: input.zpid }, { required: false, label: 'zillow:zestimate' }),
-      scope.callMonid('zillow_neighborhood', { location: input.location }, { required: false, label: 'zillow:neighborhood' }),
-      scope.callMonid('zillow_mortgage_rates', {}, { required: false, label: 'zillow:mortgage-rates' }),
+      scope.callMonid('zillow_property', { zpid: input.zpid }, { required: true }),
+      scope.callMonid('zillow_zestimate', { zpid: input.zpid }, { required: false }),
+      scope.callMonid('zillow_neighborhood', { location: input.location }, { required: false }),
+      scope.callMonid('zillow_mortgage_rates', {}, { required: false }),
       scope.callMonid(
         'airbnb_search',
         {
@@ -245,14 +267,15 @@ export const r13 = defineRecipe({
           currency: 'USD',
           ...(input.bedrooms !== undefined ? { bedrooms: input.bedrooms } : {}),
         },
-        { required: true, label: 'litescrape:airbnb-search' },
+        { required: true },
       ),
       scope.callMonid(
         'booking_search',
         { query: input.location, checkIn, checkOut, adults: 2, currency: 'USD', limit: 8 },
-        { required: false, label: 'anyapi:booking-search' },
+        { required: false },
       ),
     ]);
+    assertMultiSourceQuorum(scope, 2, 'R13 us-str-vs-ltr-property-underwrite');
 
     const prop = asRecord(asRecord(propRes?.value)?.data) ?? asRecord(propRes?.value) ?? {};
     const zest = asRecord(asRecord(zestimateRes?.value)?.data) ?? asRecord(zestimateRes?.value) ?? {};
@@ -263,13 +286,18 @@ export const r13 = defineRecipe({
     const askingPrice = parseMoney(prop.price ?? prop.listPrice ?? prop.unformattedPrice);
     const zestimateUsd = parseMoney(zest.zestimate ?? prop.zestimate ?? zest.homeValue);
     const rentZestimateUsd = parseMoney(zest.rentZestimate ?? prop.rentZestimate ?? zest.rent_zestimate);
-    const areaHomeUsd = parseMoney(area.typicalHomeValue ?? asRecord(area.zhvi)?.typicalHomeValue);
-    const areaRentUsd = parseMoney(area.typicalRent ?? asRecord(area.zori)?.typicalRent);
+    const areaHomeUsd = parseMoney(area.typicalHomeValue ?? area.zhvi ?? asRecord(area.zhvi)?.typicalHomeValue);
+    const areaRentUsd = parseMoney(area.typicalRent ?? area.zori ?? asRecord(area.zori)?.typicalRent);
     const beds = pickNumber(prop, ['bedrooms', 'beds']);
     const baths = pickNumber(prop, ['bathrooms', 'baths']);
     const sqft = pickNumber(prop, ['livingArea', 'sqft', 'livingAreaValue']);
+    const propertyTaxRatePct = pickNumber(prop, ['propertyTaxRate', 'taxRate']);
     const annualTax = parseMoney(prop.annualTax ?? prop.propertyTax ?? prop.taxAnnualAmount)
-      ?? (askingPrice ? round2(askingPrice * 0.0125) : null);
+      ?? (askingPrice && propertyTaxRatePct !== null && propertyTaxRatePct > 0 && propertyTaxRatePct < 10
+        ? round2(askingPrice * (propertyTaxRatePct / 100))
+        : askingPrice
+          ? round2(askingPrice * 0.0125)
+          : null);
 
     const liveRate = extractMortgageRate30y(ratesRes?.value);
     const mortgageRatePct = liveRate ?? 6.75;
@@ -302,8 +330,78 @@ export const r13 = defineRecipe({
     const strNetMonthly60 = strGross60 !== null && monthlyPiti !== null ? round2(strGross60 * 0.78 - monthlyPiti) : null;
     const strCocPct = strNetMonthly60 !== null && cashInvested && cashInvested > 0
       ? round2((strNetMonthly60 * 12 / cashInvested) * 100) : null;
-    const breakevenOccPct = medianNightly !== null && monthlyPiti !== null && medianNightly > 0
-      ? round2(Math.min(100, (monthlyPiti / (medianNightly * 30 * 0.78)) * 100)) : null;
+    const breakevenOccRaw = medianNightly !== null && monthlyPiti !== null && medianNightly > 0
+      ? round2((monthlyPiti / (medianNightly * 30 * 0.78)) * 100) : null;
+    const breakevenOccPct = breakevenOccRaw !== null ? Math.min(100, breakevenOccRaw) : null;
+
+    // Reverse-solving decision boundaries + 3 stress scenarios (zero upstream cost)
+    const strNoi60 = medianNightly !== null ? medianNightly * 30 * 0.6 * 0.78 : null;
+    const ltrNoi = effectiveRent !== null ? effectiveRent * 0.9 : null;
+    const bestNoi = strNoi60 !== null && ltrNoi !== null
+      ? Math.max(strNoi60, ltrNoi)
+      : (strNoi60 ?? ltrNoi);
+    const effectiveTaxRate = purchaseBasis && annualTax !== null ? annualTax / purchaseBasis : 0.0125;
+    const pitiPerDollar = (ratePct: number) => {
+      const ltv = Math.max(0, 1 - input.down_payment_pct / 100);
+      return monthlyMortgagePI(ltv, ratePct) + effectiveTaxRate / 12 + 0.0045 / 12;
+    };
+    const pitiPerDollarNow = pitiPerDollar(mortgageRatePct);
+    const maxPurchasePriceUsd = bestNoi !== null && pitiPerDollarNow > 0
+      ? round2(bestNoi / pitiPerDollarNow) : null;
+
+    let maxTolerableMortgageRatePct: number | null = null;
+    if (bestNoi !== null && purchaseBasis !== null && loanPrincipal !== null && loanPrincipal > 0) {
+      const netForPI = bestNoi - monthlyTax - monthlyIns;
+      if (netForPI > monthlyMortgagePI(loanPrincipal, 0)) {
+        let lo = 0;
+        let hi = 20;
+        for (let i = 0; i < 22; i++) {
+          const mid = (lo + hi) / 2;
+          if (monthlyMortgagePI(loanPrincipal, mid) <= netForPI) lo = mid;
+          else hi = mid;
+        }
+        maxTolerableMortgageRatePct = round2(lo);
+      } else {
+        maxTolerableMortgageRatePct = 0;
+      }
+    }
+
+    const pitiAtRatePlus1 = loanPrincipal !== null
+      ? round2(monthlyMortgagePI(loanPrincipal, mortgageRatePct + 1) + monthlyTax + monthlyIns)
+      : null;
+    const stressScenarios = monthlyPiti !== null && (strNoi60 !== null || ltrNoi !== null)
+      ? [
+          (() => {
+            const sNet = strNoi60 !== null && pitiAtRatePlus1 !== null ? round2(strNoi60 - pitiAtRatePlus1) : null;
+            const lNet = ltrNoi !== null && pitiAtRatePlus1 !== null ? round2(ltrNoi - pitiAtRatePlus1) : null;
+            return {
+              scenario: 'rate_plus_100bps',
+              str_net_monthly_usd: sNet,
+              ltr_net_monthly_usd: lNet,
+              cash_flow_positive: (sNet ?? -1) > 0 || (lNet ?? -1) > 0,
+            };
+          })(),
+          (() => {
+            const sNet = medianNightly !== null ? round2(medianNightly * 30 * 0.5 * 0.78 - monthlyPiti) : null;
+            return {
+              scenario: 'occupancy_minus_10pp',
+              str_net_monthly_usd: sNet,
+              ltr_net_monthly_usd: ltrNetMonthly,
+              cash_flow_positive: (sNet ?? -1) > 0 || (ltrNetMonthly ?? -1) > 0,
+            };
+          })(),
+          (() => {
+            const sNet = strNoi60 !== null ? round2(strNoi60 * 0.9 - monthlyPiti) : null;
+            const lNet = ltrNoi !== null ? round2(ltrNoi * 0.9 - monthlyPiti) : null;
+            return {
+              scenario: 'rent_and_adr_minus_10pct',
+              str_net_monthly_usd: sNet,
+              ltr_net_monthly_usd: lNet,
+              cash_flow_positive: (sNet ?? -1) > 0 || (lNet ?? -1) > 0,
+            };
+          })(),
+        ]
+      : undefined;
 
     const priceVsZestimatePct = askingPrice !== null && zestimateUsd !== null && zestimateUsd > 0
       ? round2(((askingPrice - zestimateUsd) / zestimateUsd) * 100) : null;
@@ -386,6 +484,12 @@ export const r13 = defineRecipe({
         breakeven_occupancy_pct: breakevenOccPct,
         annual_cash_on_cash_pct: strCocPct,
       },
+      decision_boundaries: {
+        max_purchase_price_usd: maxPurchasePriceUsd,
+        min_str_occupancy_pct: breakevenOccRaw,
+        max_tolerable_mortgage_rate_pct: maxTolerableMortgageRatePct,
+      },
+      ...(stressScenarios ? { stress_scenarios: stressScenarios } : {}),
       key_risks: risks.slice(0, 6),
       limitations: limitations.slice(0, 6),
       sources: scope.receipts.slice(0, 8),

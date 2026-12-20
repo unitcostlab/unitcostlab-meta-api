@@ -1,6 +1,6 @@
-# UnitCostLab live-data recipes · v2.0.0
+# UnitCostLab · 50 live-data recipes
 
-[All products](../tools/README.md) · [Recipe MCP](https://api.unitcostlab.com/mcp/recipes) · [OpenAPI](https://api.unitcostlab.com/openapi/recipes.json)
+[Supporting API reference](../tools/README.md) · [Recipe MCP](https://api.unitcostlab.com/mcp/recipes) · [OpenAPI](https://api.unitcostlab.com/openapi/recipes.json)
 
 Each request uses one identifier and optional filters. A valid result costs the listed price. Missing required sources and other errors cost $0.00. Verify deployment and source availability before use.
 
@@ -46,3 +46,13 @@ Each request uses one identifier and optional filters. A valid result costs the 
 | R38 | [Deep China Factory Customs, 1688 & Sanctions Penetration Pack](./china-factory-export-truth-deep.md) | Requires supplier_name and product_keyword_cn (optional uscc, alibaba_1688_url). | $0.85 |
 | R39 | [Hotel & STR Cross-OTA Pricing Parity & Hidden Complaint Audit](./travel-hotel-pricing-parity-audit.md) | Requires destination_or_hotel, check_in and check_out (optional adults, google_maps_place_id). | $0.35 |
 | R40 | [AI-Resistant High-Value SEO Keyword Gap Blueprint](./seo-content-moat-keyword-gap.md) | Requires domain and 1–3 keywords (optional country). | $0.55 |
+| R41 | [B2B Org Mail-Pattern, Activity & Funding Reachability Pack](./b2b-decision-maker-verify-pack.md) | Requires root domain (optional company_name, department, linkedin_profile_url). | $0.65 |
+| R42 | [US Federal/State Statute & Live Recall Compliance Brief](./us-statute-industry-compliance-brief.md) | Requires 1–4 Bluebook citations and product_or_topic (optional state, agency_focus). | $0.55 |
+| R43 | [US Merchant Physical Address & Shell-Company Fraud Shield](./us-address-business-fraud-shield.md) | Requires business_name, US primary_line/city/state/zip_code and domain. | $0.40 |
+| R44 | [Web3 & AI Engineering Compensation & Hiring Health Radar](./web3-talent-compensation-radar.md) | Requires company_slug and role_query (optional github_org, location). | $0.45 |
+| R45 | [VC Fund Dry Powder, Recent Deals & Thesis Fit Radar](./vc-fund-dry-powder-thesis-radar.md) | Requires investor_name (optional stage, industry, country, closed_since). | $0.75 |
+| R46 | [US Auto Lease vs Buy 36-Month Total Cost Underwriter](./auto-fleet-lease-vs-buy-tco.md) | Requires 17-char vin, US state_code and 5-digit zip (optional make, model, powertrain). | $0.40 |
+| R47 | [Crypto Narrative Mindshare vs On-Chain TVL/Fees Bubble Detector](./crypto-narrative-mindshare-vs-tvl.md) | Requires protocol slug and x_handle (optional DeFi category). | $0.50 |
+| R48 | [Enterprise External Tech-Stack CVE & Supply-Chain Exposure Audit](./enterprise-cyber-supplychain-exposure.md) | Requires enterprise domain (optional up to 3 npm_packages). | $0.55 |
+| R49 | [Podcast, Long-Form Video & Newsletter Sponsor Fit Audit](./podcast-newsletter-sponsor-fit.md) | Requires creator_name and handle (optional platform, domain, sample_youtube_url). | $0.40 |
+| R50 | [Global Freight Hub Weather, Fuel & Tariff Disruption Radar](./global-commodity-freight-weather-risk.md) | Requires hub_city (optional us_state_code, hs_code, commodity_keyword). | $0.50 |

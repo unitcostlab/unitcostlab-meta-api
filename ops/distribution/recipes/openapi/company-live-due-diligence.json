@@ -1,0 +1,498 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Company & Supplier Live Multi-Source Due Diligence Recipe | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when vetting a B2B supplier, vendor or counterparty for KYB before wiring a deposit: LinkedIn headcount/hiring, web traffic, domain age, DNS SPF/DMARC, customs and OFAC/UFLPA sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses LinkedIn, Similarweb, Tendata customs, RDAP & OFAC/UFLPA into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Not wire approval; $0 HTTP 503 if feeds fail.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/company-live-due-diligence": {
+      "post": {
+        "operationId": "audit_company_live_due_diligence",
+        "summary": "Company & Supplier Live Multi-Source Due Diligence Recipe",
+        "description": "Use when vetting a B2B supplier, vendor or counterparty for KYB before wiring a deposit: LinkedIn headcount/hiring, web traffic, domain age, DNS SPF/DMARC, customs and OFAC/UFLPA sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses LinkedIn, Similarweb, Tendata customs, RDAP & OFAC/UFLPA into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Not wire approval; $0 HTTP 503 if feeds fail.",
+        "tags": [
+          "kyb",
+          "supplier",
+          "due-diligence",
+          "linkedin",
+          "similarweb",
+          "sanctions",
+          "rdap",
+          "monid-recipe"
+        ],
+        "x-unitcostlab-recipe-id": "R02",
+        "x-unitcostlab-credits": 25,
+        "x-unitcostlab-price-usd": 0.25,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.025,
+        "x-unitcostlab-monid-ingredients": [
+          "linkedin_company",
+          "similarweb_overview",
+          "linkedin_jobs",
+          "tendata_company_list",
+          "tendata_row_count"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 180,
+                    "description": "Public company website domain to audit (e.g. cloudflare.com). Provide domain and/or company_name."
+                  },
+                  "company_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 160,
+                    "description": "Legal or trade name of the supplier/counterparty to verify across LinkedIn, sanctions & trade logs."
+                  },
+                  "country": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$",
+                    "description": "Optional 2-letter ISO country code (e.g. CN, US, DE) for context and trade lookup."
+                  },
+                  "include_trade_signals": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Set true to probe zero-cost Tendata customs importer/exporter count when company_name is given."
+                  },
+                  "declared_payee_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 160,
+                    "description": "Optional bank beneficiary / payee name on the invoice to cross-check against the contracting company."
+                  },
+                  "declared_manufacturer_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 160,
+                    "description": "Optional claimed producing factory name when different from the contracting exporter."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Run live multi-source supplier/counterparty due diligence fusing LinkedIn, Similarweb, customs trade probes, DNS/RDAP, and DHS/OFAC sanctions."
+              },
+              "example": {
+                "domain": "cloudflare.com",
+                "company_name": "Cloudflare",
+                "country": "US",
+                "include_trade_signals": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "PASS_LOW_RISK",
+                        "VERIFY_CONFLICTS",
+                        "HIGH_RISK_HOLD"
+                      ]
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "entity_profile": {
+                      "type": "object",
+                      "properties": {
+                        "input_domain": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "input_company_name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "linkedin_name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "linkedin_website_domain": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "employee_count": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "open_jobs_count": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "monthly_web_visits": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "global_web_rank": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "customs_trade_rows": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "input_domain",
+                        "input_company_name",
+                        "linkedin_name",
+                        "linkedin_website_domain",
+                        "employee_count",
+                        "open_jobs_count",
+                        "monthly_web_visits",
+                        "global_web_rank",
+                        "customs_trade_rows"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "infrastructure_and_sanctions": {
+                      "type": "object",
+                      "properties": {
+                        "domain_age_days": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "mx_valid": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "spf_present": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "dmarc_present": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "sanctions_hit": {
+                          "type": "boolean"
+                        },
+                        "sanctions_lists": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 6
+                        }
+                      },
+                      "required": [
+                        "domain_age_days",
+                        "mx_valid",
+                        "spf_present",
+                        "dmarc_present",
+                        "sanctions_hit",
+                        "sanctions_lists"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "cross_source_conflicts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 8
+                    },
+                    "coverage_gaps": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 8
+                    },
+                    "counterparty_roles": {
+                      "type": "object",
+                      "properties": {
+                        "contracting_entity": {
+                          "type": "string"
+                        },
+                        "declared_payee": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "payee_matches_contracting": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "exporter_verified_rows": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "declared_manufacturer": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "unresolved_links": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "conflict_veto": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "contracting_entity",
+                        "declared_payee",
+                        "payee_matches_contracting",
+                        "exporter_verified_rows",
+                        "declared_manufacturer",
+                        "unresolved_links",
+                        "conflict_veto"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "summary",
+                    "entity_profile",
+                    "infrastructure_and_sanctions",
+                    "cross_source_conflicts",
+                    "coverage_gaps",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

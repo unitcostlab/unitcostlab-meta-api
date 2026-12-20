@@ -1,0 +1,456 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "US Equity Wall Street vs Alt-Data Divergence Radar | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before earnings or equity trades to measure divergence between Wall Street ratings and live insider, traffic, hiring and social alt-data. Requires US stock ticker (plus optional domain, company_name and exchange). Fuses StockAnalysis, Nasdaq, MarketBeat, Finviz, SEC Form 4, Similarweb, LinkedIn and Reddit/X into a divergence score. $0.99/call ($0 on errors). Not investment advice or real-time tick quotes; built for Wall Street consensus vs multi-source alt-data.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/us-equity-altdata-divergence": {
+      "post": {
+        "operationId": "audit_us_equity_altdata_divergence",
+        "summary": "US Equity Wall Street vs Alt-Data Divergence Radar",
+        "description": "Use before earnings or equity trades to measure divergence between Wall Street ratings and live insider, traffic, hiring and social alt-data. Requires US stock ticker (plus optional domain, company_name and exchange). Fuses StockAnalysis, Nasdaq, MarketBeat, Finviz, SEC Form 4, Similarweb, LinkedIn and Reddit/X into a divergence score. $0.99/call ($0 on errors). Not investment advice or real-time tick quotes; built for Wall Street consensus vs multi-source alt-data.",
+        "tags": [
+          "recipes",
+          "executive",
+          "equities",
+          "altdata",
+          "earnings"
+        ],
+        "x-unitcostlab-recipe-id": "R14",
+        "x-unitcostlab-credits": 99,
+        "x-unitcostlab-price-usd": 0.99,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.2,
+        "x-unitcostlab-monid-ingredients": [
+          "stockanalysis_stats",
+          "sec_insider_trading",
+          "marketbeat_analyst_ratings",
+          "finviz_news_sentiment",
+          "nasdaq_financials",
+          "similarweb_overview",
+          "linkedin_jobs",
+          "reddit_search",
+          "x_search_posts"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ticker": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{1,5}(?:\\.[A-Z])?$",
+                    "description": "US listed stock ticker symbol (e.g. \"DUOL\", \"SHOP\", \"NVDA\")."
+                  },
+                  "company_domain": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 160,
+                    "description": "Optional public company domain (e.g. \"duolingo.com\") for live Similarweb traffic momentum."
+                  },
+                  "company_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100,
+                    "description": "Optional company or brand name (e.g. \"Duolingo\") for LinkedIn hiring, Reddit and X sentiment sampling."
+                  },
+                  "exchange": {
+                    "type": "string",
+                    "enum": [
+                      "NASDAQ",
+                      "NYSE",
+                      "AMEX"
+                    ],
+                    "description": "Optional primary exchange (NASDAQ/NYSE/AMEX) for MarketBeat analyst ratings lookup."
+                  },
+                  "cik": {
+                    "type": "string",
+                    "pattern": "^(?!0+$)\\d{1,10}$",
+                    "description": "Optional SEC CIK (1-10 digits) to bypass ticker-to-CIK resolution for SECForm4 insider lookup."
+                  },
+                  "as_of_date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Optional YYYY-MM-DD point-in-time cutoff; excludes Form 4 filings published after this date."
+                  }
+                },
+                "required": [
+                  "ticker"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "ticker": "DUOL",
+                "company_domain": "duolingo.com",
+                "company_name": "Duolingo",
+                "exchange": "NASDAQ"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "BEARISH_DIVERGENCE",
+                        "BULLISH_DIVERGENCE",
+                        "ALIGNED_BULLISH",
+                        "ALIGNED_CAUTIOUS",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "ticker": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "wall_street": {
+                      "type": "object",
+                      "properties": {
+                        "consensus_score": {
+                          "type": "number"
+                        },
+                        "buy_ratings": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "hold_ratings": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "sell_ratings": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "pe_ratio": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "revenue_growth": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "profit_margin": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "financial_periods_found": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "consensus_score",
+                        "buy_ratings",
+                        "hold_ratings",
+                        "sell_ratings",
+                        "pe_ratio",
+                        "revenue_growth",
+                        "profit_margin",
+                        "financial_periods_found"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "alt_data_reality": {
+                      "type": "object",
+                      "properties": {
+                        "reality_score": {
+                          "type": "number"
+                        },
+                        "divergence_gap": {
+                          "type": "number"
+                        },
+                        "insider_buys": {
+                          "type": "integer"
+                        },
+                        "insider_sells": {
+                          "type": "integer"
+                        },
+                        "finviz_positive_news": {
+                          "type": "integer"
+                        },
+                        "finviz_negative_news": {
+                          "type": "integer"
+                        },
+                        "monthly_web_visits": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "linkedin_job_sample": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "social_bearish_mentions": {
+                          "type": "integer"
+                        },
+                        "social_bullish_mentions": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "reality_score",
+                        "divergence_gap",
+                        "insider_buys",
+                        "insider_sells",
+                        "finviz_positive_news",
+                        "finviz_negative_news",
+                        "monthly_web_visits",
+                        "linkedin_job_sample",
+                        "social_bearish_mentions",
+                        "social_bullish_mentions"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "signals": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "point_in_time": {
+                      "type": "object",
+                      "properties": {
+                        "as_of_date": {
+                          "type": "string"
+                        },
+                        "excluded_post_cutoff_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "as_of_date",
+                        "excluded_post_cutoff_count"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 10
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "ticker",
+                    "summary",
+                    "wall_street",
+                    "alt_data_reality",
+                    "signals",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

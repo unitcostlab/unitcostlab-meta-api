@@ -36,7 +36,7 @@ python3 monitor.py
 python3 monitor.py sources
 ```
 
-1. 用示例结构准备 `job.json`，替换主体、时间和初始样本，核对 `max_credits` 和 `report_mode`。快照只能含经授权且符合接口规范的字段。不要提交个人信息、密钥、签名网址或上游原始响应。参考 [输入规范和离线转换器](../combo-lab/MONITORS.md)。
+1. 用示例结构准备 `job.json`，替换主体、时间和初始样本，核对 `max_credits` 和 `report_mode`。快照只能含经授权且符合接口规范的字段。不要提交个人信息、密钥、签名网址或上游原始响应。参考 [输入规范和离线转换器](https://api.unitcostlab.com/monitors)。
 2. 在私有环境中配置 `UNITCOSTLAB_API_KEY`。密钥只发送到 `https://api.unitcostlab.com`。创建一次，保存响应中的 `job_id` 到 `UNITCOSTLAB_JOB_ID`。如网络中断，先核对现有任务，切勿盲目重新创建。
 3. 更新 `new.json`，格式为 `{"samples":[…]}`。同一任务只使用一种稳定的观测口径。每批提交所有当期记录，新观测时间须晚于已收样本的 `last_at`。迟到或同一时刻另补的记录需单独核查。
 4. 在定时器中仅安排 `tick`。它先查询费用上限和最新采样时间，跳过旧数据，按需追加。计划暂停、预算用完或达到 64 份样本后停止提交。服务端在计划时点分析，上传成功不会立即返回新报告。

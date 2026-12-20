@@ -1,0 +1,415 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Pre-IPO S-1 Narrative vs Live Customer, Traffic & Morale Reality | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before investing in an upcoming IPO or pre-IPO shares to verify IPO calendar and S-1 status vs live demand. Requires company_name and domain (optional ticker, sec_cik, g2_url, app_store_id). Fuses StockAnalysis IPO pricing, SEC S-1 dates, SimilarWeb visits, G2/App Store and Indeed into a readiness verdict. $0.85/call ($0 on errors). Not for post-IPO earnings models, prospectus drafting, or investment advice.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/ipo-s1-market-readiness-brief": {
+      "post": {
+        "operationId": "audit_ipo_s1_market_readiness",
+        "summary": "Pre-IPO S-1 Narrative vs Live Customer, Traffic & Morale Reality",
+        "description": "Use before investing in an upcoming IPO or pre-IPO shares to verify IPO calendar and S-1 status vs live demand. Requires company_name and domain (optional ticker, sec_cik, g2_url, app_store_id). Fuses StockAnalysis IPO pricing, SEC S-1 dates, SimilarWeb visits, G2/App Store and Indeed into a readiness verdict. $0.85/call ($0 on errors). Not for post-IPO earnings models, prospectus drafting, or investment advice.",
+        "tags": [
+          "recipes",
+          "executive",
+          "ipo",
+          "sec-s1",
+          "stockanalysis",
+          "similarweb",
+          "g2"
+        ],
+        "x-unitcostlab-recipe-id": "R29",
+        "x-unitcostlab-credits": 85,
+        "x-unitcostlab-price-usd": 0.85,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.18,
+        "x-unitcostlab-monid-ingredients": [
+          "stockanalysis_ipo_calendar",
+          "similarweb_overview",
+          "indeed_company_reviews",
+          "g2_profile",
+          "app_store_reviews",
+          "glassdoor_profile"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "company_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100,
+                    "description": "Pre-IPO or newly filing company name (e.g. \"CoreWeave\", \"Klarna\", \"Chime\")."
+                  },
+                  "domain": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$",
+                    "description": "Issuer primary domain for live web demand and customer corroboration (e.g. \"klarna.com\")."
+                  },
+                  "ticker": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{1,5}$",
+                    "description": "Optional proposed IPO ticker symbol to match inside the StockAnalysis IPO calendar."
+                  },
+                  "sec_cik": {
+                    "type": "string",
+                    "pattern": "^\\d{1,10}$",
+                    "description": "Optional SEC CIK number to verify live EDGAR S-1 / S-1/A registration filings."
+                  },
+                  "g2_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Optional G2 product URL to verify enterprise customer satisfaction against S-1 growth claims."
+                  },
+                  "app_store_id": {
+                    "type": "string",
+                    "pattern": "^\\d{5,15}$",
+                    "description": "Optional Apple App Store numeric app ID to sample recent consumer complaints."
+                  },
+                  "glassdoor_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Optional Glassdoor company Overview/Reviews URL for employer profile corroboration."
+                  }
+                },
+                "required": [
+                  "company_name",
+                  "domain"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "company_name": "Klarna",
+                "domain": "klarna.com",
+                "ticker": "KLAR"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "STRONG_MARKET_READINESS",
+                        "SOLID_WITH_WATCH_ITEMS",
+                        "VALUATION_VS_TRACTION_RISK",
+                        "CUSTOMER_OR_MORALE_RED_FLAG",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "company": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "ipo_filing_status": {
+                      "type": "object",
+                      "properties": {
+                        "calendar_matched": {
+                          "type": "boolean"
+                        },
+                        "proposed_ticker": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "ipo_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "exchange": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "price_range": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "est_market_cap_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "edgar_s1_filings_count": {
+                          "type": "integer"
+                        },
+                        "latest_s1_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "calendar_matched",
+                        "proposed_ticker",
+                        "ipo_date",
+                        "exchange",
+                        "price_range",
+                        "est_market_cap_usd",
+                        "edgar_s1_filings_count",
+                        "latest_s1_date"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "live_reality_check": {
+                      "type": "object",
+                      "properties": {
+                        "similarweb_monthly_visits": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "g2_rating": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "app_store_avg_rating": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "indeed_morale_rating": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "indeed_reviews_sampled": {
+                          "type": "integer"
+                        },
+                        "glassdoor_size_band": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "similarweb_monthly_visits",
+                        "g2_rating",
+                        "app_store_avg_rating",
+                        "indeed_morale_rating",
+                        "indeed_reviews_sampled",
+                        "glassdoor_size_band"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "company",
+                    "summary",
+                    "ipo_filing_status",
+                    "live_reality_check",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

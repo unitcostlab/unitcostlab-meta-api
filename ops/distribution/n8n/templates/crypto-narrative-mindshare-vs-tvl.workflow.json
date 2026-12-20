@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Crypto Narrative Mindshare vs On-Chain TVL/Fees Bubble Detector",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-crypto-narrative-mindshare-vs-tvl",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/crypto-narrative-mindshare-vs-tvl",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"crypto-narrative-mindshare-vs-tvl-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"protocol\": \"aave\",\n  \"x_handle\": \"aave\",\n  \"category\": \"Lending\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-crypto-narrative-mindshare-vs-tvl",
+      "name": "Crypto Hype vs TVL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Crypto Narrative Mindshare vs On-Chain TVL/Fees Bubble Detector\n\nUse when testing whether a crypto token surge is backed by real on-chain TVL and fees or driven by an unsustainable X narrative bubble. Requires protocol slug and x_handle (optional DeFi category). Fuses X mindshare, X sentiment, DefiLlama category & live TVL/fees, and Surf valuation into a 0-100 bubble risk score. $0.50/call ($0 on errors). Not for token unlock cliff schedules, wallet tracing, or smart-contract security audits.\n\n- **Pricing**: $0.50 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/crypto-narrative-mindshare-vs-tvl",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-crypto-narrative-mindshare-vs-tvl",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Crypto Hype vs TVL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "crypto-narrative-mindshare-vs-tvl",
+    "unitcostlab_mcp_tool": "detect_crypto_mindshare_tvl_bubble",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/crypto-narrative-mindshare-vs-tvl"
+  }
+}

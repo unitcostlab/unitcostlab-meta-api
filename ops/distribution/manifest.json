@@ -1,21 +1,21 @@
 {
   "version": "2.0.0",
-  "total_tools": 56,
+  "total_tools": 66,
   "public_base_url": "https://api.unitcostlab.com",
-  "recipes": 40,
+  "recipes": 50,
   "official_bases": 16,
   "recommended_mcp": "https://api.unitcostlab.com/mcp/recipes",
   "official_mcp": "https://api.unitcostlab.com/mcp/pack/data",
   "artifacts": {
-    "openapi_specs": 56,
-    "postman_collections": 56,
-    "agent_skills": 56,
-    "mcp_server_readmes": 56,
-    "n8n_templates": 56,
-    "dify_plugins": 56,
-    "chatgpt_app_zips": 56,
-    "docker_mcp_entries": 56,
-    "mcp_directory_listings": 56
+    "openapi_specs": 66,
+    "postman_collections": 66,
+    "agent_skills": 66,
+    "mcp_server_readmes": 66,
+    "n8n_templates": 66,
+    "dify_plugins": 66,
+    "chatgpt_app_zips": 66,
+    "docker_mcp_entries": 66,
+    "mcp_directory_listings": 66
   },
   "tools": [
     {
@@ -112,8 +112,8 @@
       "creditsPerCall": 25,
       "priceUsd": 0.25,
       "latencyTarget": "2–6s live multi-source",
-      "description": "Use when vetting a B2B supplier or company before wiring/onboarding: headcount, hiring, web traffic, customs trade, domain age, and sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses live LinkedIn, Similarweb, Tendata customs, DNS/RDAP & DHS/OFAC lists into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Does not guess live data or approve wires; $0 HTTP 503 if feeds fail.",
-      "studioDescription": "Use when vetting a B2B supplier or company before wiring/onboarding: headcount, hiring, web traffic, customs trade, domain age, and sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses live LinkedIn, Similarweb, Tendata customs, DNS/RDAP & DHS/OFAC lists into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Does not guess live data or approve wires; $0 HTTP 503 if feeds fail. For ads use audit_competitor_ads_and_landing; for ASIN sourcing use analyze_amazon_asin_profit_compliance.",
+      "description": "Use when vetting a B2B supplier, vendor or counterparty for KYB before wiring a deposit: LinkedIn headcount/hiring, web traffic, domain age, DNS SPF/DMARC, customs and OFAC/UFLPA sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses LinkedIn, Similarweb, Tendata customs, RDAP & OFAC/UFLPA into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Not wire approval; $0 HTTP 503 if feeds fail.",
+      "studioDescription": "Use when vetting a B2B supplier, vendor or counterparty for KYB before wiring a deposit: LinkedIn headcount/hiring, web traffic, domain age, DNS SPF/DMARC, customs and OFAC/UFLPA sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses LinkedIn, Similarweb, Tendata customs, RDAP & OFAC/UFLPA into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Not wire approval; $0 HTTP 503 if feeds fail. For ads use audit_competitor_ads_and_landing; for ASIN sourcing use analyze_amazon_asin_profit_compliance.",
       "tags": [
         "kyb",
         "supplier",
@@ -2954,6 +2954,766 @@
           "sprint planning tool"
         ],
         "country": "us"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R41",
+      "tier": "recipe",
+      "index": "R41",
+      "slug": "b2b-decision-maker-verify-pack",
+      "name": "UnitCostLab — B2B Org Mail-Pattern, Activity & Funding Reachability Pack",
+      "registryTitle": "B2B Org Mail-Pattern & Reachability Pack | UnitCostLab",
+      "registryDescription": "Hunter.io × Apollo × LinkedPulse × Fundable × DNS B2B reachability audit — $0.65/call ($0 err).",
+      "shortLabel": "B2B Reachability Pack",
+      "mcpName": "verify_b2b_org_reachability",
+      "matrixGroup": "trade-sourcing",
+      "matrixGroupTitle": "Trade, Tariffs & Sourcing",
+      "domain": "B2B Sales Ops & Outbound Verification",
+      "audience": "RevOps teams, enterprise SDRs, and B2B outbound automation agents",
+      "creditsPerCall": 65,
+      "priceUsd": 0.65,
+      "latencyTarget": "4–14s live Hunter × Apollo × LinkedPulse × Fundable × DNS",
+      "description": "Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Joins Hunter.io, Apollo, Fundable, LinkedPulse and DNS into a 0-100 reachability score. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.",
+      "studioDescription": "Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Joins Hunter.io, Apollo, Fundable, LinkedPulse and DNS into a 0-100 reachability score. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.",
+      "tags": [
+        "recipes",
+        "pro",
+        "b2b",
+        "sales-ops",
+        "hunterio",
+        "apollo",
+        "linkedpulse",
+        "fundable"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/b2b-decision-maker-verify-pack",
+        "toolPage": "https://api.unitcostlab.com/recipes/b2b-decision-maker-verify-pack",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/b2b-decision-maker-verify-pack.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/b2b-decision-maker-verify-pack",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/b2b-decision-maker-verify-pack",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-b2b-decision-maker-verify-pack": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/b2b-decision-maker-verify-pack",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-b2b-decision-maker-verify-pack": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "b2b-decision-maker-verify-pack"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "domain": "linear.app",
+        "company_name": "Linear",
+        "department": "executive"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R42",
+      "tier": "recipe",
+      "index": "R42",
+      "slug": "us-statute-industry-compliance-brief",
+      "name": "UnitCostLab — US Federal/State Statute & Live Recall Compliance Brief",
+      "registryTitle": "US Statute & Live Recall Compliance Brief | UnitCostLab",
+      "registryDescription": "Vaquill US statutes × Exa regulatory search × CPSC/openFDA recalls — $0.55/call ($0 on err).",
+      "shortLabel": "US Statute & Recall Brief",
+      "mcpName": "audit_us_statute_compliance_brief",
+      "matrixGroup": "compliance-legal",
+      "matrixGroupTitle": "Compliance, Identity & Public Alerts",
+      "domain": "US Legal, Regulatory & Product Safety Compliance",
+      "audience": "Compliance counsel, regulatory ops teams, and US consumer/healthcare importers",
+      "creditsPerCall": 55,
+      "priceUsd": 0.55,
+      "latencyTarget": "4–14s live Vaquill × Exa × CPSC/openFDA compliance brief",
+      "description": "Use when verifying US federal or state Bluebook statute/CFR citations alongside live CPSC/FDA recalls and recent enforcement actions. Requires 1–4 Bluebook citations and product_or_topic (optional state, agency_focus). Fuses Vaquill statutory text resolution, Exa regulatory guidance and CPSC/openFDA recall APIs into a cited compliance brief. $0.55/call ($0 on errors). Not for formal legal representation, non-US statutory codes, or patent prior-art searches.",
+      "studioDescription": "Use when verifying US federal or state Bluebook statute/CFR citations alongside live CPSC/FDA recalls and recent enforcement actions. Requires 1–4 Bluebook citations and product_or_topic (optional state, agency_focus). Fuses Vaquill statutory text resolution, Exa regulatory guidance and CPSC/openFDA recall APIs into a cited compliance brief. $0.55/call ($0 on errors). Not for formal legal representation, non-US statutory codes, or patent prior-art searches.",
+      "tags": [
+        "recipes",
+        "pro",
+        "legal",
+        "statutes",
+        "vaquill",
+        "exa",
+        "cpsc",
+        "fda",
+        "compliance"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/us-statute-industry-compliance-brief",
+        "toolPage": "https://api.unitcostlab.com/recipes/us-statute-industry-compliance-brief",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/us-statute-industry-compliance-brief.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/us-statute-industry-compliance-brief",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/us-statute-industry-compliance-brief",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-us-statute-industry-compliance-brief": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/us-statute-industry-compliance-brief",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-us-statute-industry-compliance-brief": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "us-statute-industry-compliance-brief"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "citations": [
+          "16 C.F.R. 1213",
+          "15 U.S.C. 2063"
+        ],
+        "product_or_topic": "bunk bed guardrail consumer safety",
+        "agency_focus": "cpsc"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R43",
+      "tier": "recipe",
+      "index": "R43",
+      "slug": "us-address-business-fraud-shield",
+      "name": "UnitCostLab — US Merchant Physical Address & Shell-Company Fraud Shield",
+      "registryTitle": "US Address & Shell-Company Fraud Shield | UnitCostLab",
+      "registryDescription": "Lob USPS/CMRA × SimilarWeb × Maps × GLEIF × RDAP × OFAC merchant fraud shield — $0.40/call.",
+      "shortLabel": "US Merchant Fraud Shield",
+      "mcpName": "shield_us_business_address_fraud",
+      "matrixGroup": "compliance-legal",
+      "matrixGroupTitle": "Compliance, Identity & Public Alerts",
+      "domain": "KYB Onboarding & Merchant Fraud Prevention",
+      "audience": "Payments risk teams, fintech KYB underwriters, and B2B trade-credit analysts",
+      "creditsPerCall": 40,
+      "priceUsd": 0.4,
+      "latencyTarget": "4–14s live Lob × SimilarWeb × Google Maps × GLEIF × RDAP × OFAC",
+      "description": "Use before onboarding a US merchant or extending B2B credit to detect virtual mailboxes (CMRA), vacant addresses, young domains and shell-company risk. Requires business_name, US primary_line/city/state/zip_code and domain. Fuses Lob USPS CMRA/DPV verification, SimilarWeb visits, Maps reviews, GLEIF LEI, RDAP age and OFAC screening into a 0-100 fraud score. $0.40/call ($0 on errors). Not for non-US postal addresses, consumer credit bureau scores, or personal identity KYC.",
+      "studioDescription": "Use before onboarding a US merchant or extending B2B credit to detect virtual mailboxes (CMRA), vacant addresses, young domains and shell-company risk. Requires business_name, US primary_line/city/state/zip_code and domain. Fuses Lob USPS CMRA/DPV verification, SimilarWeb visits, Maps reviews, GLEIF LEI, RDAP age and OFAC screening into a 0-100 fraud score. $0.40/call ($0 on errors). Not for non-US postal addresses, consumer credit bureau scores, or personal identity KYC.",
+      "tags": [
+        "recipes",
+        "pro",
+        "kyb",
+        "fraud",
+        "lob",
+        "usps",
+        "cmra",
+        "gleif",
+        "ofac"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/us-address-business-fraud-shield",
+        "toolPage": "https://api.unitcostlab.com/recipes/us-address-business-fraud-shield",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/us-address-business-fraud-shield.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/us-address-business-fraud-shield",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/us-address-business-fraud-shield",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-us-address-business-fraud-shield": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/us-address-business-fraud-shield",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-us-address-business-fraud-shield": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "us-address-business-fraud-shield"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "business_name": "Cloudflare Inc",
+        "primary_line": "101 Townsend St",
+        "city": "San Francisco",
+        "state": "CA",
+        "zip_code": "94107",
+        "domain": "cloudflare.com"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R44",
+      "tier": "recipe",
+      "index": "R44",
+      "slug": "web3-talent-compensation-radar",
+      "name": "UnitCostLab — Web3 & AI Engineering Compensation & Hiring Health Radar",
+      "registryTitle": "Web3 & AI Engineering Comp & Hiring Radar | UnitCostLab",
+      "registryDescription": "Web3.career × Wellfound × Built In × Surf × GitHub engineering comp radar — $0.45/call.",
+      "shortLabel": "Web3/AI Comp Radar",
+      "mcpName": "scan_web3_talent_comp_radar",
+      "matrixGroup": "devops-software",
+      "matrixGroupTitle": "Software, Mobile & Research",
+      "domain": "Web3 & AI Technical Talent Intelligence",
+      "audience": "Engineering leaders, technical recruiters, and senior Web3/AI job candidates",
+      "creditsPerCall": 45,
+      "priceUsd": 0.45,
+      "latencyTarget": "4–16s live Web3.career × Wellfound × Built In × Surf × GitHub",
+      "description": "Use when benchmarking Web3 or AI engineering salary bands, remote mix and hiring velocity for a specific startup or protocol. Requires company_slug and role_query (optional github_org, location). Fuses Web3.career, Wellfound, Built In salary bands, Surf funding and GitHub repos into P25/median/P75 pay and hiring verdict. $0.45/call ($0 on errors). Not for broad general-enterprise Glassdoor culture reviews or executive background checks.",
+      "studioDescription": "Use when benchmarking Web3 or AI engineering salary bands, remote mix and hiring velocity for a specific startup or protocol. Requires company_slug and role_query (optional github_org, location). Fuses Web3.career, Wellfound, Built In salary bands, Surf funding and GitHub repos into P25/median/P75 pay and hiring verdict. $0.45/call ($0 on errors). Not for broad general-enterprise Glassdoor culture reviews or executive background checks.",
+      "tags": [
+        "recipes",
+        "pro",
+        "web3",
+        "talent",
+        "compensation",
+        "wellfound",
+        "builtin",
+        "surf"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/web3-talent-compensation-radar",
+        "toolPage": "https://api.unitcostlab.com/recipes/web3-talent-compensation-radar",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/web3-talent-compensation-radar.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/web3-talent-compensation-radar",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/web3-talent-compensation-radar",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-web3-talent-compensation-radar": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/web3-talent-compensation-radar",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-web3-talent-compensation-radar": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "web3-talent-compensation-radar"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "company_slug": "coinbase",
+        "role_query": "Rust Engineer",
+        "github_org": "coinbase"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R45",
+      "tier": "recipe",
+      "index": "R45",
+      "slug": "vc-fund-dry-powder-thesis-radar",
+      "name": "UnitCostLab — VC Fund Dry Powder, Recent Deals & Thesis Fit Radar",
+      "registryTitle": "VC Fund Dry Powder & Thesis Fit Radar | UnitCostLab",
+      "registryDescription": "FundMomentum × Fundable × Surf × YC × SEC Form D VC dry powder & thesis radar — $0.75/call.",
+      "shortLabel": "VC Dry Powder Radar",
+      "mcpName": "scan_vc_fund_dry_powder_thesis",
+      "matrixGroup": "trade-sourcing",
+      "matrixGroupTitle": "Trade, Tariffs & Sourcing",
+      "domain": "Fundraising Intelligence & VC Investor Targeting",
+      "audience": "Startup founders raising Seed–Series B, IR advisors, and placement agents",
+      "creditsPerCall": 75,
+      "priceUsd": 0.75,
+      "latencyTarget": "5–16s live FundMomentum × Fundable × Surf × YC × SEC Form D",
+      "description": "Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Fuses FundMomentum closes, Fundable investor profiles, Surf portfolio lead deals, YC partners and SEC Form D into a fundraising fit verdict. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.",
+      "studioDescription": "Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Fuses FundMomentum closes, Fundable investor profiles, Surf portfolio lead deals, YC partners and SEC Form D into a fundraising fit verdict. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.",
+      "tags": [
+        "recipes",
+        "executive",
+        "vc",
+        "fundraising",
+        "fundmomentum",
+        "fundable",
+        "surf",
+        "ycombinator",
+        "sec"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/vc-fund-dry-powder-thesis-radar",
+        "toolPage": "https://api.unitcostlab.com/recipes/vc-fund-dry-powder-thesis-radar",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/vc-fund-dry-powder-thesis-radar.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/vc-fund-dry-powder-thesis-radar",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/vc-fund-dry-powder-thesis-radar",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-vc-fund-dry-powder-thesis-radar": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/vc-fund-dry-powder-thesis-radar",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-vc-fund-dry-powder-thesis-radar": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "vc-fund-dry-powder-thesis-radar"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "investor_name": "a16z",
+        "stage": "seed",
+        "industry": "ai_ml",
+        "country": "United States"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R46",
+      "tier": "recipe",
+      "index": "R46",
+      "slug": "auto-fleet-lease-vs-buy-tco",
+      "name": "UnitCostLab — US Auto Lease vs Buy 36-Month Total Cost Underwriter",
+      "registryTitle": "US Auto Lease vs Buy 36-Month TCO Underwriter | UnitCostLab",
+      "registryDescription": "CARFAX × Edmunds × Cars.com × AAA fuel/EV × NHTSA 36-month lease vs buy TCO — $0.40/call.",
+      "shortLabel": "Auto Lease vs Buy TCO",
+      "mcpName": "underwrite_auto_lease_vs_buy_tco",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "Automotive Finance & Fleet TCO Underwriting",
+      "audience": "Fleet managers, corporate auto-leasing analysts, and US vehicle buyers",
+      "creditsPerCall": 40,
+      "priceUsd": 0.4,
+      "latencyTarget": "5–18s live CARFAX × Edmunds × Cars.com × AAA Fuel/EV × NHTSA",
+      "description": "Use when comparing 36-month US auto lease vs buy TCO including state gas or EV charging costs. Requires 17-char vin, US state_code and 5-digit zip (optional make, model, powertrain). Fuses CARFAX payment/value, Edmunds, Cars.com comps, AAA fuel/EV rates and NHTSA recalls into a 36m verdict. $0.40/call ($0 on errors). Not for auto insurance quotes, standalone accident title checks, or non-US vehicles.",
+      "studioDescription": "Use when comparing 36-month US auto lease vs buy TCO including state gas or EV charging costs. Requires 17-char vin, US state_code and 5-digit zip (optional make, model, powertrain). Fuses CARFAX payment/value, Edmunds, Cars.com comps, AAA fuel/EV rates and NHTSA recalls into a 36m verdict. $0.40/call ($0 on errors). Not for auto insurance quotes, standalone accident title checks, or non-US vehicles.",
+      "tags": [
+        "recipes",
+        "pro",
+        "automotive",
+        "lease-vs-buy",
+        "tco",
+        "carfax",
+        "cars.com",
+        "aaa"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/auto-fleet-lease-vs-buy-tco",
+        "toolPage": "https://api.unitcostlab.com/recipes/auto-fleet-lease-vs-buy-tco",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/auto-fleet-lease-vs-buy-tco.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/auto-fleet-lease-vs-buy-tco",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/auto-fleet-lease-vs-buy-tco",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-auto-fleet-lease-vs-buy-tco": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/auto-fleet-lease-vs-buy-tco",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-auto-fleet-lease-vs-buy-tco": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "auto-fleet-lease-vs-buy-tco"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "vin": "5YJ3E1EA5PF512345",
+        "state_code": "CA",
+        "zip": "94107",
+        "make": "tesla",
+        "model": "model-3",
+        "powertrain": "ev",
+        "monthly_lease_quote_usd": 449
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R47",
+      "tier": "recipe",
+      "index": "R47",
+      "slug": "crypto-narrative-mindshare-vs-tvl",
+      "name": "UnitCostLab — Crypto Narrative Mindshare vs On-Chain TVL/Fees Bubble Detector",
+      "registryTitle": "Crypto Mindshare vs On-Chain TVL Bubble Detector | UnitCostLab",
+      "registryDescription": "X mindshare × X sentiment × DefiLlama TVL/fees × Surf crypto bubble detector — $0.50/call.",
+      "shortLabel": "Crypto Hype vs TVL",
+      "mcpName": "detect_crypto_mindshare_tvl_bubble",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "Crypto Market Structure & Sentiment Divergence",
+      "audience": "Crypto hedge funds, token analysts, and digital-asset risk desks",
+      "creditsPerCall": 50,
+      "priceUsd": 0.5,
+      "latencyTarget": "3–12s live TwitterData Mindshare/Sentiment × DefiLlama × Surf",
+      "description": "Use when testing whether a crypto token surge is backed by real on-chain TVL and fees or driven by an unsustainable X narrative bubble. Requires protocol slug and x_handle (optional DeFi category). Fuses X mindshare, X sentiment, DefiLlama category & live TVL/fees, and Surf valuation into a 0-100 bubble risk score. $0.50/call ($0 on errors). Not for token unlock cliff schedules, wallet tracing, or smart-contract security audits.",
+      "studioDescription": "Use when testing whether a crypto token surge is backed by real on-chain TVL and fees or driven by an unsustainable X narrative bubble. Requires protocol slug and x_handle (optional DeFi category). Fuses X mindshare, X sentiment, DefiLlama category & live TVL/fees, and Surf valuation into a 0-100 bubble risk score. $0.50/call ($0 on errors). Not for token unlock cliff schedules, wallet tracing, or smart-contract security audits.",
+      "tags": [
+        "recipes",
+        "pro",
+        "crypto",
+        "mindshare",
+        "sentiment",
+        "defillama",
+        "surf",
+        "bubble"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/crypto-narrative-mindshare-vs-tvl",
+        "toolPage": "https://api.unitcostlab.com/recipes/crypto-narrative-mindshare-vs-tvl",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/crypto-narrative-mindshare-vs-tvl.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/crypto-narrative-mindshare-vs-tvl",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/crypto-narrative-mindshare-vs-tvl",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-crypto-narrative-mindshare-vs-tvl": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/crypto-narrative-mindshare-vs-tvl",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-crypto-narrative-mindshare-vs-tvl": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "crypto-narrative-mindshare-vs-tvl"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "protocol": "aave",
+        "x_handle": "aave",
+        "category": "Lending"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R48",
+      "tier": "recipe",
+      "index": "R48",
+      "slug": "enterprise-cyber-supplychain-exposure",
+      "name": "UnitCostLab — Enterprise External Tech-Stack CVE & Supply-Chain Exposure Audit",
+      "registryTitle": "Enterprise Tech-Stack CVE & Cyber Exposure | UnitCostLab",
+      "registryDescription": "DataForSEO tech × Strale SSL/DNS × OSV.dev enterprise cyber exposure audit — $0.55/call.",
+      "shortLabel": "Cyber & CVE Exposure",
+      "mcpName": "audit_enterprise_techstack_cve_exposure",
+      "matrixGroup": "devops-software",
+      "matrixGroupTitle": "Software, Mobile & Research",
+      "domain": "Third-Party Cyber Risk & Vendor Security",
+      "audience": "CISOs, TPRM vendor-security analysts, and cyber insurance underwriters",
+      "creditsPerCall": 55,
+      "priceUsd": 0.55,
+      "latencyTarget": "5–18s live DataForSEO Tech × Strale SSL/DNS × OSV.dev",
+      "description": "Use when auditing third-party vendor external tech stacks, TLS certificate expiry, DNS SPF/DMARC and OSV.dev CVEs. Requires enterprise domain (optional up to 3 npm_packages). Fuses DataForSEO tech stack, Strale SSL/DNS checks and OSV.dev advisories into a 0-100 exposure score. $0.55/call ($0 on errors). Not for active penetration testing, port scanning, or private-repo SBOM audits.",
+      "studioDescription": "Use when auditing third-party vendor external tech stacks, TLS certificate expiry, DNS SPF/DMARC and OSV.dev CVEs. Requires enterprise domain (optional up to 3 npm_packages). Fuses DataForSEO tech stack, Strale SSL/DNS checks and OSV.dev advisories into a 0-100 exposure score. $0.55/call ($0 on errors). Not for active penetration testing, port scanning, or private-repo SBOM audits.",
+      "tags": [
+        "recipes",
+        "pro",
+        "cybersecurity",
+        "tprm",
+        "ssl",
+        "dns",
+        "cve",
+        "osv",
+        "dataforseo"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/enterprise-cyber-supplychain-exposure",
+        "toolPage": "https://api.unitcostlab.com/recipes/enterprise-cyber-supplychain-exposure",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/enterprise-cyber-supplychain-exposure.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/enterprise-cyber-supplychain-exposure",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/enterprise-cyber-supplychain-exposure",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-enterprise-cyber-supplychain-exposure": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/enterprise-cyber-supplychain-exposure",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-enterprise-cyber-supplychain-exposure": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "enterprise-cyber-supplychain-exposure"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "domain": "cloudflare.com",
+        "npm_packages": [
+          "react"
+        ]
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R49",
+      "tier": "recipe",
+      "index": "R49",
+      "slug": "podcast-newsletter-sponsor-fit",
+      "name": "UnitCostLab — Podcast, Long-Form Video & Newsletter Sponsor Fit Audit",
+      "registryTitle": "Podcast & Newsletter Sponsor Fit Audit | UnitCostLab",
+      "registryDescription": "ScrapeCreators × transcripts × Exa × SimilarWeb podcast/newsletter sponsor fit — $0.40/call.",
+      "shortLabel": "Podcast/Newsletter Sponsor Fit",
+      "mcpName": "audit_creator_newsletter_sponsor_fit",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "Creator Media Buying & Sponsorship Diligence",
+      "audience": "Growth marketers, podcast media buyers, and B2B newsletter sponsors",
+      "creditsPerCall": 40,
+      "priceUsd": 0.4,
+      "latencyTarget": "4–16s live ScrapeCreators × YouTube Transcript × Exa × SimilarWeb",
+      "description": "Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle (optional platform, domain, sample_youtube_url). Fuses ScrapeCreators reach, transcript sponsor cues, Exa press and SimilarWeb traffic into a 0-100 fit score. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.",
+      "studioDescription": "Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle (optional platform, domain, sample_youtube_url). Fuses ScrapeCreators reach, transcript sponsor cues, Exa press and SimilarWeb traffic into a 0-100 fit score. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.",
+      "tags": [
+        "recipes",
+        "pro",
+        "podcast",
+        "newsletter",
+        "sponsorship",
+        "scrapecreators",
+        "exa",
+        "similarweb"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/podcast-newsletter-sponsor-fit",
+        "toolPage": "https://api.unitcostlab.com/recipes/podcast-newsletter-sponsor-fit",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/podcast-newsletter-sponsor-fit.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/podcast-newsletter-sponsor-fit",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/podcast-newsletter-sponsor-fit",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-podcast-newsletter-sponsor-fit": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/podcast-newsletter-sponsor-fit",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-podcast-newsletter-sponsor-fit": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "podcast-newsletter-sponsor-fit"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "creator_name": "Lenny Rachitsky",
+        "handle": "lennyspodcast",
+        "platform": "youtube",
+        "newsletter_or_site_domain": "lennysnewsletter.com",
+        "sponsor_category": "B2B SaaS"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R50",
+      "tier": "recipe",
+      "index": "R50",
+      "slug": "global-commodity-freight-weather-risk",
+      "name": "UnitCostLab — Global Freight Hub Weather, Fuel & Tariff Disruption Radar",
+      "registryTitle": "Freight Hub Weather, Fuel & Tariff Radar | UnitCostLab",
+      "registryDescription": "Open-Meteo × AccuWeather × AAA diesel × NWS × GDELT × USITC freight risk radar — $0.50/call.",
+      "shortLabel": "Freight Weather & Tariff Radar",
+      "mcpName": "assess_freight_hub_weather_tariff_risk",
+      "matrixGroup": "trade-sourcing",
+      "matrixGroupTitle": "Trade, Tariffs & Sourcing",
+      "domain": "Supply Chain & Logistics Disruption Intelligence",
+      "audience": "Supply-chain planners, freight forwarders, and commodity procurement desks",
+      "creditsPerCall": 50,
+      "priceUsd": 0.5,
+      "latencyTarget": "4–18s live Open-Meteo × AccuWeather × AAA Diesel × NWS × GDELT × USITC",
+      "description": "Use when monitoring a port or freight hub for severe weather delays, US diesel spikes, GDELT news and HTS tariffs. Requires hub_city (optional us_state_code, hs_code, commodity_keyword). Fuses Open-Meteo, AccuWeather, AAA diesel, NWS alerts, GDELT news and USITC HTS into a 0-100 risk score. $0.50/call ($0 on errors). Not for live vessel AIS tracking, parcel quotes, or full CN-US Section 301 landed cost.",
+      "studioDescription": "Use when monitoring a port or freight hub for severe weather delays, US diesel spikes, GDELT news and HTS tariffs. Requires hub_city (optional us_state_code, hs_code, commodity_keyword). Fuses Open-Meteo, AccuWeather, AAA diesel, NWS alerts, GDELT news and USITC HTS into a 0-100 risk score. $0.50/call ($0 on errors). Not for live vessel AIS tracking, parcel quotes, or full CN-US Section 301 landed cost.",
+      "tags": [
+        "recipes",
+        "pro",
+        "supply-chain",
+        "freight",
+        "weather",
+        "diesel",
+        "tariff",
+        "nws",
+        "gdelt"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/global-commodity-freight-weather-risk",
+        "toolPage": "https://api.unitcostlab.com/recipes/global-commodity-freight-weather-risk",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/global-commodity-freight-weather-risk.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/global-commodity-freight-weather-risk",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/global-commodity-freight-weather-risk",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-global-commodity-freight-weather-risk": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/global-commodity-freight-weather-risk",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-global-commodity-freight-weather-risk": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "global-commodity-freight-weather-risk"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "hub_city": "Savannah",
+        "us_state_code": "GA",
+        "hs_code": "8504.40",
+        "commodity_keyword": "Savannah port freight delay"
       },
       "scenarioCount": 0
     },
