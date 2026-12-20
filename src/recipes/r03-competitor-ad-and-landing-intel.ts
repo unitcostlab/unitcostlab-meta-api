@@ -193,13 +193,93 @@ function extractAdList(payload: unknown): Record<string, unknown>[] {
   return [];
 }
 
+const GENERIC_REDIRECT_HOST_RE =
+  /(?:^|\.)(?:l\.facebook\.com|lm\.facebook\.com|bit\.ly|t\.co|linktr\.ee|amzn\.to|amazon\.com|sho\.pe|tinyurl\.com|ow\.ly|fb\.me|instagram\.com|youtube\.com|youtu\.be|tiktok\.com)$/i;
+
+function normalizeBrandAlphaNum(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
+function hostBelongsToDomain(host: string, targetDomain: string): boolean {
+  const h = host.toLowerCase().replace(/^www\./, '');
+  const d = targetDomain.toLowerCase().replace(/^www\./, '');
+  return h === d || h.endsWith(`.${d}`);
+}
+
+function textMatchesTargetBrand(text: string, target: { domain: string | null; brandQuery: string; rawInput: string }): boolean {
+  const lower = text.toLowerCase();
+  if (target.domain && lower.includes(target.domain)) return true;
+  const compact = normalizeBrandAlphaNum(text);
+  const brandCompact = normalizeBrandAlphaNum(target.brandQuery);
+  if (brandCompact.length >= 3 && compact.includes(brandCompact)) return true;
+  const rawCompact = normalizeBrandAlphaNum(target.rawInput);
+  if (rawCompact.length >= 3 && compact.includes(rawCompact)) return true;
+  const words = target.brandQuery
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 3);
+  if (words.length > 0 && words.every((w) => new RegExp(`\\b${w}\\b`, 'i').test(text))) return true;
+  return false;
+}
+
+function isAdAttributedToTarget(
+  row: Record<string, unknown>,
+  snapshot: Record<string, unknown>,
+  landingUrl: string | null,
+  target: { domain: string | null; brandQuery: string; rawInput: string },
+): boolean {
+  const advertiserName =
+    pickString(snapshot, ['page_name', 'pageName', 'advertiser_name', 'advertiserName', 'brand_name', 'brandName']) ??
+    pickString(row, ['page_name', 'pageName', 'advertiser_name', 'advertiserName', 'brand_name', 'brandName']);
+  const explicitRowDomain = normalizeDomainToken(
+    pickString(row, ['domain', 'advertiser_domain', 'website', 'website_domain']) ??
+      pickString(snapshot, ['domain', 'advertiser_domain', 'website', 'website_domain']) ??
+      '',
+  );
+  let landingHost: string | null = null;
+  if (landingUrl) {
+    try {
+      landingHost = normalizeDomainToken(new URL(landingUrl).hostname);
+    } catch {
+      landingHost = null;
+    }
+  }
+
+  if (target.domain) {
+    if (explicitRowDomain && !hostBelongsToDomain(explicitRowDomain, target.domain)) {
+      return false;
+    }
+    const landingMatchesDomain = landingHost ? hostBelongsToDomain(landingHost, target.domain) : false;
+    const advertiserMatchesBrand = advertiserName ? textMatchesTargetBrand(advertiserName, target) : false;
+    if (landingHost && !landingMatchesDomain && !GENERIC_REDIRECT_HOST_RE.test(landingHost) && !advertiserMatchesBrand) {
+      return false;
+    }
+    if (advertiserName && !advertiserMatchesBrand && !landingMatchesDomain) {
+      return false;
+    }
+    return true;
+  }
+
+  const advertiserMatchesBrand = advertiserName ? textMatchesTargetBrand(advertiserName, target) : false;
+  const landingMatchesBrand = landingHost ? textMatchesTargetBrand(landingHost, target) : false;
+  if (advertiserName && !advertiserMatchesBrand && !landingMatchesBrand) {
+    return false;
+  }
+  if (landingHost && !GENERIC_REDIRECT_HOST_RE.test(landingHost) && !landingMatchesBrand && !advertiserMatchesBrand) {
+    return false;
+  }
+  return true;
+}
+
 function normalizePlatformAds(
   platform: 'meta' | 'google' | 'tiktok',
   payload: unknown,
   nowMs: number,
-): NormalizedAd[] {
+  target: { domain: string | null; brandQuery: string; rawInput: string },
+): { ads: NormalizedAd[]; excludedOffBrand: number } {
   const items = extractAdList(payload).slice(0, 60);
   const out: NormalizedAd[] = [];
+  let excludedOffBrand = 0;
   for (let i = 0; i < items.length; i += 1) {
     const row = items[i]!;
     if (row.is_active === false || row.active === false ||
@@ -229,6 +309,10 @@ function normalizePlatformAds(
       pickString(snapshot, ['link_url', 'linkUrl', 'landing_url', 'landingUrl', 'destination_url', 'destinationUrl', 'website_url', 'tracking_link', 'link', 'url']) ??
         pickString(row, ['landing_url', 'landingUrl', 'destination_url', 'destinationUrl', 'link_url', 'linkUrl', 'website_url', 'tracking_link', 'link', 'url']),
     );
+    if (!isAdAttributedToTarget(row, snapshot, landingUrl, target)) {
+      excludedOffBrand += 1;
+      continue;
+    }
     const startRaw =
       row.start_date ??
       row.startDate ??
@@ -256,7 +340,7 @@ function normalizePlatformAds(
       hookAngles: classifyHooks(combinedText),
     });
   }
-  return out;
+  return { ads: out, excludedOffBrand };
 }
 
 export const r03CompetitorAdAndLandingIntel = defineRecipe({
@@ -370,9 +454,20 @@ export const r03CompetitorAdAndLandingIntel = defineRecipe({
       );
     }
 
-    const metaAds = metaRes ? normalizePlatformAds('meta', metaRes.value, nowMs) : [];
-    const googleCompanyAds = googleRes ? normalizePlatformAds('google', googleRes.value, nowMs) : [];
-    const googleSerpAds = googleSerpRes ? normalizePlatformAds('google', googleSerpRes.value, nowMs) : [];
+    const targetIdentity = { domain, brandQuery, rawInput: input.brand_or_domain };
+    const metaParsed = metaRes ? normalizePlatformAds('meta', metaRes.value, nowMs, targetIdentity) : { ads: [], excludedOffBrand: 0 };
+    const googleCompanyParsed = googleRes ? normalizePlatformAds('google', googleRes.value, nowMs, targetIdentity) : { ads: [], excludedOffBrand: 0 };
+    const googleSerpParsed = googleSerpRes ? normalizePlatformAds('google', googleSerpRes.value, nowMs, targetIdentity) : { ads: [], excludedOffBrand: 0 };
+    const tiktokParsed = tiktokRes ? normalizePlatformAds('tiktok', tiktokRes.value, nowMs, targetIdentity) : { ads: [], excludedOffBrand: 0 };
+    const excludedOffBrand =
+      metaParsed.excludedOffBrand +
+      googleCompanyParsed.excludedOffBrand +
+      googleSerpParsed.excludedOffBrand +
+      tiktokParsed.excludedOffBrand;
+
+    const metaAds = metaParsed.ads;
+    const googleCompanyAds = googleCompanyParsed.ads;
+    const googleSerpAds = googleSerpParsed.ads;
     const googleSeen = new Set<string>();
     const googleAds: NormalizedAd[] = [];
     for (const ad of [...googleCompanyAds, ...googleSerpAds]) {
@@ -381,7 +476,7 @@ export const r03CompetitorAdAndLandingIntel = defineRecipe({
       googleSeen.add(gKey);
       googleAds.push(ad);
     }
-    const tiktokAds = tiktokRes ? normalizePlatformAds('tiktok', tiktokRes.value, nowMs) : [];
+    const tiktokAds = tiktokParsed.ads;
     if (uniquePlatforms.includes('tiktok') && tiktokRes && tiktokAds.length === 0 && !EU_EEA_COUNTRIES.has(input.country)) {
       coverageGaps.push(`TikTok Commercial Content Library covers EU/EEA only; ${input.country} returned 0 active ads.`);
     }
@@ -521,7 +616,8 @@ export const r03CompetitorAdAndLandingIntel = defineRecipe({
         a.verdict === 'CRITICAL_AD_WASTE_STOP' ||
         a.verdict === 'LANDING_FETCH_NON_200',
     );
-    const isAggressiveScaling = totalAds >= 8 || (longestRunningDays !== null && longestRunningDays >= 30);
+    const hasMultiPeriodRunHistory = longestRunningDays !== null && longestRunningDays >= 14;
+    const isAggressiveScaling = hasMultiPeriodRunHistory && (totalAds >= 8 || longestRunningDays >= 30);
 
     let verdict: z.output<typeof R03OutputSchema>['verdict'];
     if (isAggressiveScaling && hasDrift) {
@@ -533,9 +629,13 @@ export const r03CompetitorAdAndLandingIntel = defineRecipe({
     }
 
     const topAngle = creativeThemes[0]?.angle ?? 'none';
+    const caveatParts: string[] = [];
+    if (excludedOffBrand > 0) caveatParts.push(`excluded ${excludedOffBrand} off-brand ad(s)`);
+    if (!hasMultiPeriodRunHistory) caveatParts.push('single-snapshot sample (<14d active history); scaling verdict withheld');
+    const caveatSuffix = caveatParts.length ? ` Note: ${caveatParts.join('; ')}.` : '';
     const summary = truncateStr(
-      `Found ${totalAds} unique active ads for ${input.brand_or_domain} (${input.country}; longest ${longestRunningDays ?? 'n/a'}d; top hook: ${topAngle}). Verified ${landingAudits.length} landing page(s): ${hasDrift ? 'offer/availability drift detected' : 'no confirmed offer drift'}.`,
-      260,
+      `Found ${totalAds} unique active ads for ${input.brand_or_domain} (${input.country}; longest ${longestRunningDays ?? 'n/a'}d; top hook: ${topAngle}). Verified ${landingAudits.length} landing page(s): ${hasDrift ? 'offer/availability drift detected' : 'no confirmed offer drift'}.${caveatSuffix}`,
+      320,
     );
 
     const output: z.output<typeof R03OutputSchema> = {

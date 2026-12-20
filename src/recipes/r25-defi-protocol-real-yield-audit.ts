@@ -153,11 +153,55 @@ export const r25 = defineRecipe({
     const mcap = pickNumber(tokenInfo, ['market_cap_usd', 'market_cap', 'marketCap']) ?? pickNumber(tokenomicsObj, ['market_cap_usd']);
     const fdv = pickNumber(tokenInfo, ['fdv', 'fdv_usd', 'fully_diluted_valuation']) ?? pickNumber(tokenomicsObj, ['fdv']);
     const tvl = latestSeriesValue(tvlSeries?.value) ?? freeTvl;
-    const revDaily = latestSeriesValue(revSeries?.value);
+    const revRoot = asRecord(revSeries?.value);
+    const revDaily = latestSeriesValue(revSeries?.value) ?? (() => {
+      const m30 = pickNumber(revRoot, ['revenue_30d_usd', 'fees_30d_usd']);
+      return m30 !== null ? m30 / 30 : pickNumber(revRoot, ['revenue_24h_usd', 'daily_revenue_usd']);
+    })();
     const revAnnual = revDaily !== null ? round2(revDaily * 365) : null;
 
+    // Separate protocol revenue from actual tokenholder distribution:
+    // growing protocol revenue with explicit 0 holder distribution is NOT tokenholder real yield.
+    const revRows = asArray(revRoot?.data ?? revRoot?.series ?? revRoot?.points ?? revSeries?.value);
+    const latestRevRow = revRows.length ? asRecord(revRows[revRows.length - 1]) : null;
+    const holderDistDaily =
+      pickNumber(latestRevRow, ['holders_revenue', 'holder_revenue', 'holder_distribution_usd', 'holders_distribution_usd', 'staking_revenue', 'holder_revenue_30d_usd', 'holders_revenue_30d_usd']) ??
+      pickNumber(revRoot, ['holders_revenue', 'holder_revenue', 'holder_distribution_usd', 'holders_distribution_usd', 'holder_revenue_30d_usd', 'holders_revenue_30d_usd', 'holder_distribution_30d_usd']) ??
+      pickNumber(tokenInfo, ['holders_revenue_24h', 'holder_distribution_daily_usd', 'holder_revenue_30d_usd']) ??
+      pickNumber(tokenomicsObj, ['holders_revenue_24h', 'holder_distribution_daily_usd', 'holder_revenue_30d_usd']);
+    const holderDistSharePct =
+      pickNumber(latestRevRow, ['holder_distribution_pct', 'holder_share_pct', 'revenue_share_pct']) ??
+      pickNumber(tokenInfo, ['holder_distribution_pct', 'holder_share_pct', 'revenue_share_pct']) ??
+      pickNumber(tokenomicsObj, ['holder_distribution_pct', 'holder_share_pct', 'revenue_share_pct']);
+    const feeSwitchFlag =
+      typeof tokenInfo?.fee_switch_active === 'boolean'
+        ? tokenInfo.fee_switch_active
+        : typeof tokenomicsObj?.fee_switch_active === 'boolean'
+          ? tokenomicsObj.fee_switch_active
+          : typeof revRoot?.fee_switch_active === 'boolean'
+            ? revRoot.fee_switch_active
+            : typeof tokenInfo?.distributes_to_holders === 'boolean'
+              ? tokenInfo.distributes_to_holders
+              : null;
+
+    const explicitZeroHolderDistribution =
+      feeSwitchFlag === false ||
+      (holderDistDaily !== null && holderDistDaily <= 0) ||
+      (holderDistSharePct !== null && holderDistSharePct <= 0);
+
+    const effectiveHolderAnnualUsd = explicitZeroHolderDistribution
+      ? 0
+      : holderDistDaily !== null
+        ? round2(holderDistDaily * 365)
+        : holderDistSharePct !== null && revAnnual !== null
+          ? round2(revAnnual * (Math.min(100, Math.max(0, holderDistSharePct)) / 100))
+          : revAnnual;
+
     const fdvToMcap = mcap && fdv && mcap > 0 ? round2(fdv / mcap) : null;
-    const realYieldPct = mcap && revAnnual !== null && mcap > 0 ? round2((revAnnual / mcap) * 100) : null;
+    const realYieldPct =
+      mcap && effectiveHolderAnnualUsd !== null && mcap > 0
+        ? round2((effectiveHolderAnnualUsd / mcap) * 100)
+        : null;
     const revToTvlPct = tvl && revAnnual !== null && tvl > 0 ? round2((revAnnual / tvl) * 100) : null;
 
     const unlockedPct = latestSeriesValue(tokenomics?.value);
@@ -179,10 +223,13 @@ export const r25 = defineRecipe({
       : null;
 
     const riskFlags: string[] = [];
+    if (explicitZeroHolderDistribution) {
+      riskFlags.push('Protocol revenue is NOT distributed to tokenholders ($0 holder distribution / fee switch off) — do not treat protocol fees as holder yield.');
+    }
     if (fdvToMcap !== null && fdvToMcap >= 2.5) riskFlags.push(`High FDV/MCap overhang (${fdvToMcap}x) indicates heavy future token unlock supply pressure.`);
     if (unlockedPct !== null && unlockedPct < 45) riskFlags.push(`Only ${round2(unlockedPct)}% of total supply is unlocked — watch upcoming cliff emissions.`);
     if (realYieldPct !== null && realYieldPct < 1.5 && (msChange ?? 0) > 40) {
-      riskFlags.push(`Social mindshare surged +${msChange}% while annualized revenue/MCap sits at just ${realYieldPct}%.`);
+      riskFlags.push(`Social mindshare surged +${msChange}% while holder real yield sits at just ${realYieldPct}%.`);
     }
     if (revAnnual !== null && tvl !== null && tvl > 0 && revAnnual / tvl < 0.003) {
       riskFlags.push('Very low protocol fee capture relative to TVL (<0.3% annualized).');
@@ -195,11 +242,16 @@ export const r25 = defineRecipe({
       verdict = 'EMISSION_DILUTION_TRAP';
     } else if ((msChange ?? 0) >= 50 && (realYieldPct ?? 0) < 2) {
       verdict = 'HYPE_VS_REVENUE_BUBBLE';
-    } else if (realYieldPct !== null && realYieldPct >= 4 && (fdvToMcap === null || fdvToMcap <= 1.8)) {
+    } else if (!explicitZeroHolderDistribution && realYieldPct !== null && realYieldPct >= 4 && (fdvToMcap === null || fdvToMcap <= 1.8)) {
       verdict = 'SUSTAINABLE_REAL_YIELD';
     }
 
     const limitations: string[] = [];
+    if (explicitZeroHolderDistribution) {
+      limitations.push('Tokenholder distribution is explicitly $0; annualized_revenue_usd reflects treasury/protocol fees only, while real_yield_revenue_to_mcap_pct is reported as 0%.');
+    } else if (holderDistDaily === null && holderDistSharePct === null && feeSwitchFlag === null) {
+      limitations.push('Upstream feed did not break out separate tokenholder fee-switch distribution; verify whether protocol revenue accrues to governance holders.');
+    }
     if (!input.token_symbol) limitations.push('Pass token_symbol to pull Surf token unlock schedule percentages.');
     if (!input.x_handle) limitations.push('Pass x_handle to compare on-chain revenue against 30-day X crypto mindshare.');
 

@@ -74,6 +74,50 @@ const outputSchema = z.object({
   meta: RecipeMetaSchema,
 });
 
+function normalizeCitationKey(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/§|sec\.|section|part|pt\./gi, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function citationMatchesRow(requested: string, row: Record<string, unknown>, expectedState?: string): boolean {
+  const secRec = asRecord(row.section);
+  const contRec = asRecord(row.container);
+  const candidates = [
+    pickString(row, ['inputCitation', 'citation', 'input', 'query', 'normalized_citation']),
+    pickString(secRec, ['citation', 'citationShort', 'label']),
+    pickString(contRec, ['citation', 'label']),
+  ].filter((c): c is string => Boolean(c));
+  if (candidates.length === 0) return false;
+
+  const reqNorm = normalizeCitationKey(requested);
+  const reqNums = reqNorm.match(/\d+[a-z0-9-]*/g) ?? [];
+  const reqTokens = reqNorm.split(' ').filter((t) => t.length >= 2);
+  if (reqTokens.length === 0) return false;
+
+  if (expectedState) {
+    const rowState = (pickString(secRec, ['state', 'jurisdiction']) ?? pickString(row, ['state', 'jurisdiction']) ?? '').toLowerCase();
+    if (rowState && rowState !== 'us' && rowState !== 'federal' && rowState !== expectedState.toLowerCase()) {
+      return false;
+    }
+  }
+
+  for (const cand of candidates) {
+    const candNorm = normalizeCitationKey(cand);
+    if (candNorm === reqNorm) return true;
+    // All numeric title/section identifiers in the requested citation must appear in the returned citation.
+    const candWords = new Set(candNorm.split(' '));
+    const numsMatch = reqNums.length > 0 && reqNums.every((n) => candWords.has(n));
+    const nonNumReq = reqTokens.filter((t) => !/^\d/.test(t));
+    const codeMatch = nonNumReq.length === 0 || nonNumReq.every((t) => candWords.has(t));
+    if (numsMatch && codeMatch) return true;
+  }
+  return false;
+}
+
 export const r42 = defineRecipe({
   id: 'R42',
   slug: 'us-statute-industry-compliance-brief',
@@ -199,14 +243,9 @@ export const r42 = defineRecipe({
       .map(asRecord)
       .filter((r): r is Record<string, unknown> => Boolean(r));
 
-    const resolvedCitations = boundedCitations.map((cit, idx) => {
-      const matched = vList.find((r) => {
-        const secRec = asRecord(r.section);
-        const c = pickString(r, ['inputCitation', 'citation', 'input', 'query', 'normalized_citation'])
-          ?? pickString(secRec, ['citation', 'citationShort'])
-          ?? '';
-        return c.toLowerCase().includes(cit.toLowerCase().slice(0, 10));
-      }) ?? vList[idx] ?? null;
+    const resolvedCitations = boundedCitations.map((cit) => {
+      // Strictly match requested Bluebook citation; NEVER backfill an unrelated row by array index.
+      const matched = vList.find((r) => citationMatchesRow(cit, r, input.state)) ?? null;
       const sec = asRecord(matched?.section);
       const cont = asRecord(matched?.container);
       const text = pickString(sec, ['excerpt', 'text', 'body', 'content', 'snippet', 'summary'])
@@ -221,9 +260,9 @@ export const r42 = defineRecipe({
       return {
         citation: cit,
         resolved: isResolved,
-        title_or_heading: heading ? truncateStr(heading, 90) : null,
-        jurisdiction,
-        snippet: text ? truncateStr(text, 140) : null,
+        title_or_heading: isResolved && heading ? truncateStr(heading, 90) : null,
+        jurisdiction: isResolved ? jurisdiction : null,
+        snippet: isResolved && text ? truncateStr(text, 140) : null,
       };
     });
     const resolvedCount = resolvedCitations.filter((c) => c.resolved).length;
@@ -260,12 +299,17 @@ export const r42 = defineRecipe({
     }
 
     const recallTotal = (cpscRows?.length ?? 0) + (fdaRows?.length ?? 0);
+    const recallFeedUnavailable = (runCpsc && cpscRows === null) || (runFda && fdaRows === null);
+    const anyRecallFeedChecked = (runCpsc && cpscRows !== null) || (runFda && fdaRows !== null);
     const hasEnforcementWeb = exaRows.some((r) =>
       /\b(recall|penalty|consent decree|enforcement|violation|warning letter|fine)\b/i.test(
         `${pickString(r, ['title']) ?? ''} ${pickString(r, ['text', 'snippet']) ?? ''}`,
       ),
     );
 
+    // High-consequence compliance guard:
+    // 1. Official recall source failure NEVER equals "0 recalls / clean".
+    // 2. Unrelated returned statute rows never resolve requested citations.
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'STATUTES_VERIFIED_CLEAN_RECALLS';
     if (!vaquillRes && exaRows.length === 0) {
       verdict = 'LIMITED_EVIDENCE';
@@ -273,18 +317,26 @@ export const r42 = defineRecipe({
       verdict = 'ACTIVE_RECALL_OR_ENFORCEMENT_RISK';
     } else if (resolvedCount < boundedCitations.length) {
       verdict = 'UNRESOLVED_CITATIONS_REVIEW';
-    } else if (hasEnforcementWeb) {
+    } else if (recallFeedUnavailable || !anyRecallFeedChecked || hasEnforcementWeb) {
       verdict = 'STATUTES_VERIFIED_MONITOR_GUIDANCE';
     }
 
     const limitations: string[] = [];
     if (!vaquillRes) limitations.push('Vaquill statutory resolver unavailable; verify Bluebook citations manually.');
-    if (runCpsc && cpscRows === null) limitations.push('CPSC SaferProducts live recall endpoint was unreachable.');
-    if (runFda && fdaRows === null) limitations.push('openFDA live enforcement endpoint was unreachable.');
+    if (resolvedCount < boundedCitations.length) {
+      limitations.push(`Only ${resolvedCount}/${boundedCitations.length} requested citations matched Vaquill records; unrelated returned rows were excluded.`);
+    }
+    if (runCpsc && cpscRows === null) limitations.push('CPSC SaferProducts live recall endpoint was unreachable — unavailable feed does NOT prove zero recalls.');
+    if (runFda && fdaRows === null) limitations.push('openFDA live enforcement endpoint was unreachable — unavailable feed does NOT prove zero recalls.');
+    if (!anyRecallFeedChecked && (runCpsc || runFda)) {
+      limitations.push('No official federal recall feed completed successfully; clean-recall clearance withheld.');
+    }
     limitations.push('Informational regulatory brief only; not formal legal advice or counsel opinion.');
 
+    const cpscSummary = runCpsc ? (cpscRows === null ? 'UNAVAILABLE' : String(cpscRows.length)) : 'skipped';
+    const fdaSummary = runFda ? (fdaRows === null ? 'UNAVAILABLE' : String(fdaRows.length)) : 'skipped';
     const summary = truncateStr(
-      `US Compliance Brief (${input.product_or_topic}): ${verdict}. Resolved ${resolvedCount}/${boundedCitations.length} citations, CPSC recalls=${cpscRows?.length ?? 0}, FDA enforcements=${fdaRows?.length ?? 0}, Exa sources=${exaRows.length}.`,
+      `US Compliance Brief (${input.product_or_topic}): ${verdict}. Resolved ${resolvedCount}/${boundedCitations.length} citations, CPSC recalls=${cpscSummary}, FDA enforcements=${fdaSummary}, Exa sources=${exaRows.length}.`,
       360,
     );
 

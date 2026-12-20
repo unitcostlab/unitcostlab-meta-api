@@ -120,19 +120,25 @@ export const r47 = defineRecipe({
         const direct = parseAnyNumber(text);
         if (direct !== null && direct > 0 && /^[\d.,eE+-]+$/.test(text)) {
           scope.recordSource({ source: 'defillama:protocol_tvl', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
-          return { tvl: direct, change7d: null as number | null, category: null as string | null };
+          return { tvl: direct, change7d: null as number | null, category: null as string | null, latestTsMs: null as number | null };
         }
         const parsed = asRecord(JSON.parse(text));
         if (!parsed) return null;
         scope.recordSource({ source: 'defillama:protocol_tvl', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
         const tvlArr = asArray(parsed.tvl).map(asRecord).filter((r): r is Record<string, unknown> => Boolean(r));
-        const latest = tvlArr.length ? pickNumber(tvlArr[tvlArr.length - 1]!, ['totalLiquidityUSD']) : null;
+        const latestRow = tvlArr.length ? tvlArr[tvlArr.length - 1]! : null;
+        const latest = latestRow ? pickNumber(latestRow, ['totalLiquidityUSD']) : null;
+        const latestDateNum = latestRow ? pickNumber(latestRow, ['date']) : null;
+        const latestTsMs = latestDateNum !== null
+          ? (latestDateNum > 1e11 ? latestDateNum : latestDateNum * 1000)
+          : null;
         const weekAgo = tvlArr.length >= 8 ? pickNumber(tvlArr[tvlArr.length - 8]!, ['totalLiquidityUSD']) : null;
         const change7d = latest !== null && weekAgo && weekAgo > 0 ? round2(((latest - weekAgo) / weekAgo) * 100) : null;
         return {
           tvl: latest ?? pickNumber(parsed, ['tvl']),
           change7d,
           category: pickString(parsed, ['category']),
+          latestTsMs,
         };
       })
       .catch(() => null);
@@ -172,15 +178,36 @@ export const r47 = defineRecipe({
     assertMultiSourceQuorum(scope, 2, 'R47 crypto-narrative-mindshare-vs-tvl');
 
     const msObj = asRecord(msRes?.value);
-    const msPoints = asArray(msObj?.data ?? msObj?.points ?? msRes?.value)
-      .map((p) => pickNumber(asRecord(p), ['value', 'share_ratio', 'mindshare']))
+    const msRows = asArray(msObj?.data ?? msObj?.points ?? msRes?.value)
+      .map(asRecord)
+      .filter((r): r is Record<string, unknown> => Boolean(r));
+    const orderedMsRows = [...msRows].sort((a, b) => {
+      const ta = Date.parse(pickString(a, ['date', 'timestamp', 'time']) ?? '');
+      const tb = Date.parse(pickString(b, ['date', 'timestamp', 'time']) ?? '');
+      if (Number.isFinite(ta) && Number.isFinite(tb)) return ta - tb;
+      return 0;
+    });
+    const msPoints = orderedMsRows
+      .map((p) => pickNumber(p, ['value', 'share_ratio', 'mindshare', 'mindshare_pct']))
       .filter((v): v is number => v !== null);
+    const scalarMs = pickNumber(msObj, ['mindshare_pct', 'mindshare', 'value']);
     const latestMs = msPoints.length
       ? round2(msPoints[msPoints.length - 1]! * (msPoints[msPoints.length - 1]! <= 1 ? 100 : 1))
-      : null;
+      : scalarMs !== null
+        ? round2(scalarMs <= 1 ? scalarMs * 100 : scalarMs)
+        : null;
     const msChange30d = msPoints.length >= 2 && msPoints[0]! > 0
       ? round2(((msPoints[msPoints.length - 1]! - msPoints[0]!) / msPoints[0]!) * 100)
+      : pickNumber(msObj, ['change_30d_pct', 'change_7d_pct']);
+    const latestMsDateStr = orderedMsRows.length > 0
+      ? pickString(orderedMsRows[orderedMsRows.length - 1]!, ['date', 'timestamp', 'time'])
+      : pickString(msObj, ['date', 'timestamp', 'as_of']);
+    const msLatestTsMs = latestMsDateStr ? Date.parse(latestMsDateStr) : Number.NaN;
+    const tvlLatestTsMs = llamaProto?.latestTsMs ?? null;
+    const dateGapDays = Number.isFinite(msLatestTsMs) && tvlLatestTsMs !== null
+      ? round2(Math.abs(msLatestTsMs - tvlLatestTsMs) / (24 * 60 * 60 * 1000))
       : null;
+    const dateWindowMisaligned = dateGapDays !== null && dateGapDays > 7;
 
     const sentObj = asRecord(asRecord(sentRes?.value)?.data) ?? asRecord(asRecord(sentRes?.value)?.sentiment) ?? asRecord(sentRes?.value);
     const rawBull = pickNumber(sentObj, ['bullish_pct', 'positive_pct', 'bullish', 'positive']);
@@ -241,8 +268,11 @@ export const r47 = defineRecipe({
     if (fees24h !== null && fees24h >= 250_000) bubble -= 10;
     const boundedBubble = Math.max(0, Math.min(100, Math.round(bubble)));
 
+    const hasNarrativeSignal = latestMs !== null || bullishPct !== null || netSent !== null;
+    const hasOnchainFundamentals = tvl !== null || fees24h !== null;
+
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'ALIGNED_MOMENTUM_AND_TVL';
-    if (latestMs === null && bullishPct === null && tvl === null && mcap === null) {
+    if (!hasNarrativeSignal || !hasOnchainFundamentals || dateWindowMisaligned) {
       verdict = 'LIMITED_EVIDENCE';
     } else if (boundedBubble >= 68) {
       verdict = 'NARRATIVE_BUBBLE_WARNING';
@@ -253,9 +283,18 @@ export const r47 = defineRecipe({
     }
 
     const limitations: string[] = [];
+    if (!hasNarrativeSignal) {
+      limitations.push('X narrative mindshare and sentiment signals are unavailable; market cap or TVL alone cannot certify narrative synchronization.');
+    }
+    if (!hasOnchainFundamentals) {
+      limitations.push('On-chain TVL and 24h fee series are unavailable; market cap alone cannot certify narrative-vs-TVL alignment.');
+    }
+    if (dateWindowMisaligned) {
+      limitations.push(`Mindshare and TVL observation timestamps differ by ${dateGapDays} days; align observation dates before concluding synchronization.`);
+    }
     if (tvl === null) limitations.push('DefiLlama public TVL not matched under exact protocol slug; pass canonical DefiLlama slug.');
     if (fees24h === null) limitations.push('Protocol 24h fee summary unavailable on DefiLlama.');
-    limitations.push('Quantitative narrative divergence telemetry only; not investment or trading advice.');
+    limitations.push('USD TVL reflects both native token price moves and net inflows; adjust for token price and align observation windows before trading.');
 
     const summary = truncateStr(
       `${input.protocol} (@${cleanHandle}): ${verdict} (bubble score ${boundedBubble}/100). Mindshare 30d=${msChange30d !== null ? `${msChange30d}%` : 'n/a'}, bullish=${bullishPct ?? 'n/a'}%, TVL=${tvl ? `$${round2(tvl / 1e6)}M` : 'n/a'}, MCap/TVL=${mcapToTvl ?? 'n/a'}x.`,

@@ -180,14 +180,21 @@ export const r30 = defineRecipe({
     const refIncome = input.household_income_usd ?? censusIncome;
 
     const cityFirst = input.city_state.split(',')[0]!.trim().toLowerCase();
+    const escapedCity = cityFirst.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const cityBoundaryRx = new RegExp(`(?:^|[^a-z0-9])${escapedCity}(?:$|[^a-z0-9])`, 'i');
     const gasObj = asRecord(gas?.value);
     const gasRows = asArray(gasObj?.metros ?? gasObj?.prices ?? gasObj?.data ?? gas?.value)
       .map(asRecord)
       .filter((r): r is Record<string, unknown> => r !== null);
-    const matchedMetro = gasRows.find((r) => (pickString(r, ['metro', 'name', 'city', 'area']) ?? '').toLowerCase().includes(cityFirst))
-      ?? gasRows[0];
+    // Strict metro match only — never silently inherit another city's gas price (e.g. Charlotte for Raleigh).
+    const matchedMetro = gasRows.find((r) => cityBoundaryRx.test(pickString(r, ['metro', 'name', 'city', 'area']) ?? '')) ?? null;
     const gasRegular = matchedMetro ? pickNumber(matchedMetro, ['regular', 'regular_price', 'price', 'avg_regular']) : null;
     const metroName = matchedMetro ? pickString(matchedMetro, ['metro', 'name', 'city', 'area']) : null;
+    const otherMetroPrices = !matchedMetro
+      ? gasRows
+          .map((r) => pickNumber(r, ['regular', 'regular_price', 'price', 'avg_regular']))
+          .filter((v): v is number => v !== null && v > 0)
+      : [];
 
     const iqObj = asRecord(iqair?.value);
     const aqiRaw = pickNumber(asRecord(iqObj?.current ?? iqObj), ['aqi', 'aqius', 'aqi_us']);
@@ -195,8 +202,9 @@ export const r30 = defineRecipe({
 
     const rentBurdenPct = effectiveRent && refIncome ? round2(((effectiveRent * 12) / refIncome) * 100) : null;
     const priceToIncome = typicalHome && refIncome ? round2(typicalHome / refIncome) : null;
-    // Assume ~45 gallons/mo typical single-car US commute fuel consumption.
-    const monthlyHousingFuel = effectiveRent !== null ? round2(effectiveRent + (gasRegular ?? 3.5) * 45) : null;
+    // Assume ~45 gallons/mo typical single-car US commute fuel consumption only when target metro gas is matched.
+    const monthlyHousingFuel =
+      effectiveRent !== null && gasRegular !== null ? round2(effectiveRent + gasRegular * 45) : null;
 
     let score = 62;
     if (rentBurdenPct !== null) score += rentBurdenPct <= 22 ? 18 : rentBurdenPct <= 30 ? 8 : rentBurdenPct >= 38 ? -20 : -8;
@@ -231,6 +239,14 @@ export const r30 = defineRecipe({
     }
 
     const limitations: string[] = [];
+    if (gas && !matchedMetro) {
+      const rangeNote = otherMetroPrices.length > 0
+        ? ` (other ${input.state_code} metros sampled: $${Math.min(...otherMetroPrices).toFixed(2)}–$${Math.max(...otherMetroPrices).toFixed(2)}/gal, not substituted)`
+        : '';
+      limitations.push(
+        `No AAA metro gas row matched "${input.city_state}"; metro gas price left unknown rather than borrowing another city's price${rangeNote}.`,
+      );
+    }
     if (!input.household_income_usd) limitations.push('Pass household_income_usd for personalized rent-burden % instead of area Census median.');
     if (!input.iqair_city_slug) limitations.push('Pass iqair_state_slug and iqair_city_slug to include live AQI environmental scoring.');
 

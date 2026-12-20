@@ -34,6 +34,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `domain` *(required)* — Target B2B enterprise account website domain (e.g. "datadoghq.com" or "cloudflare.com").
 - `company_name` — Optional display or legal name of the target account (defaults to domain label).
 - `product_pitch_category` — Optional solution category you are pitching (e.g. "observability", "CRM", "payments") to tailor displacement hooks.
+- `active_rfp_notice` — Optional verified active RFP or public procurement notice for this account, which overrides low-priority momentum baselines.
 
 ## Get an API Key
 

@@ -81,6 +81,12 @@
                     "minLength": 2,
                     "maxLength": 80,
                     "description": "Optional solution category you are pitching (e.g. \"observability\", \"CRM\", \"payments\") to tailor displacement hooks."
+                  },
+                  "active_rfp_notice": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 200,
+                    "description": "Optional verified active RFP or public procurement notice for this account, which overrides low-priority momentum baselines."
                   }
                 },
                 "required": [

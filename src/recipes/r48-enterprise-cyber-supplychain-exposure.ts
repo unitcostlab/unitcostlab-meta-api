@@ -56,7 +56,21 @@ const outputSchema = z.object({
   meta: RecipeMetaSchema,
 });
 
-function inferNpmPackagesFromStack(stackNames: string[]): string[] {
+function parseVersionedPackage(spec: string): { name: string; version: string | null } {
+  const trimmed = spec.trim();
+  // Support scoped (@scope/pkg@1.2.3) and unscoped (lodash@4.17.20)
+  const atIdx = trimmed.lastIndexOf('@');
+  if (atIdx > 0) {
+    const name = trimmed.slice(0, atIdx).trim();
+    const version = trimmed.slice(atIdx + 1).trim();
+    if (name && /^\d+\.\d+/.test(version)) {
+      return { name, version };
+    }
+  }
+  return { name: trimmed, version: null };
+}
+
+function inferVersionedPackagesFromStack(stackEntries: Array<{ name: string; version: string | null }>): Array<{ name: string; version: string | null }> {
   const map: Array<[RegExp, string]> = [
     [/\bnext\.?js\b/i, 'next'],
     [/\breact\b/i, 'react'],
@@ -66,10 +80,14 @@ function inferNpmPackagesFromStack(stackNames: string[]): string[] {
     [/\bexpress\b/i, 'express'],
     [/\blodash\b/i, 'lodash'],
   ];
-  const found: string[] = [];
-  for (const name of stackNames) {
+  const found: Array<{ name: string; version: string | null }> = [];
+  for (const entry of stackEntries) {
+    // Also detect inline version strings like "jQuery 3.5.1" or "React 18.2.0"
+    const inlineVer = entry.version ?? entry.name.match(/\b(\d+\.\d+(?:\.\d+)?)\b/)?.[1] ?? null;
     for (const [re, pkg] of map) {
-      if (re.test(name) && !found.includes(pkg)) found.push(pkg);
+      if (re.test(entry.name) && !found.some((f) => f.name === pkg)) {
+        found.push({ name: pkg, version: inlineVer });
+      }
     }
     if (found.length >= 2) break;
   }
@@ -137,6 +155,15 @@ export const r48 = defineRecipe({
 
     // Parse DataForSEO domain technologies (supports top-level array [{ technologies: {...} }] or tasks[0].result[0])
     const stackSet = new Set<string>();
+    const stackEntries: Array<{ name: string; version: string | null }> = [];
+    const addStackItem = (name: string, version: string | null = null) => {
+      const clean = name.trim();
+      if (!clean) return;
+      if (!stackSet.has(clean)) {
+        stackSet.add(clean);
+        stackEntries.push({ name: clean, version });
+      }
+    };
     const tRoot = Array.isArray(techRes?.value) ? asRecord(techRes.value[0]) : asRecord(techRes?.value);
     const tasks = asArray(tRoot?.tasks);
     const firstTask = asRecord(tasks[0]);
@@ -146,7 +173,12 @@ export const r48 = defineRecipe({
       for (const group of Object.values(techObj)) {
         if (Array.isArray(group)) {
           for (const item of group) {
-            if (typeof item === 'string' && item.trim()) stackSet.add(item.trim());
+            if (typeof item === 'string') addStackItem(item);
+            else {
+              const ir = asRecord(item);
+              const n = pickString(ir, ['name', 'technology']);
+              if (n) addStackItem(n, pickString(ir, ['version']));
+            }
           }
           continue;
         }
@@ -154,7 +186,12 @@ export const r48 = defineRecipe({
         if (gRec) {
           for (const sub of Object.values(gRec)) {
             for (const item of asArray(sub)) {
-              if (typeof item === 'string' && item.trim()) stackSet.add(item.trim());
+              if (typeof item === 'string') addStackItem(item);
+              else {
+                const ir = asRecord(item);
+                const n = pickString(ir, ['name', 'technology']);
+                if (n) addStackItem(n, pickString(ir, ['version']));
+              }
             }
           }
         }
@@ -163,36 +200,30 @@ export const r48 = defineRecipe({
     for (const item of asArray(tRoot?.technologies_list ?? tRoot?.items ?? tRoot?.results)) {
       const r = asRecord(item);
       const n = typeof item === 'string' ? item.trim() : pickString(r, ['name', 'technology']);
-      if (n) stackSet.add(n);
+      if (n) addStackItem(n, pickString(r, ['version']));
     }
     const stackList = [...stackSet];
 
-    const packagesToCheck = (input.npm_packages && input.npm_packages.length > 0
-      ? input.npm_packages
-      : inferNpmPackagesFromStack(stackList)).slice(0, 3);
+    const parsedPackages = (input.npm_packages && input.npm_packages.length > 0
+      ? input.npm_packages.map(parseVersionedPackage)
+      : inferVersionedPackagesFromStack(stackEntries)).slice(0, 3);
+    const packagesToCheck = parsedPackages.map((p) => (p.version ? `${p.name}@${p.version}` : p.name));
+    const pinnedPackages = parsedPackages.filter((p): p is { name: string; version: string } => Boolean(p.version));
+    const unversionedPackages = parsedPackages.filter((p) => !p.version).map((p) => p.name);
 
+    // High-consequence CVE guard:
+    // Never assert a target domain is vulnerable to CVEs without an actual observed/pinned component version.
     const osvIds: string[] = [];
     let osvTotal = 0;
-    if (packagesToCheck.length > 0) {
+    if (pinnedPackages.length > 0) {
       const advisoryResults = await Promise.all(
-        packagesToCheck.map((pkg) =>
+        pinnedPackages.map((pkg) =>
           fetcher(
-            `https://api.deps.dev/v3/systems/npm/packages/${encodeURIComponent(pkg)}`,
+            `https://api.deps.dev/v3/systems/npm/packages/${encodeURIComponent(pkg.name)}/versions/${encodeURIComponent(pkg.version)}`,
             { timeoutMs: 4000, headers: { Accept: 'application/json' } },
           )
-            .then(async (res) => {
-              if (!res.ok) return null;
-              const parsed = asRecord(JSON.parse(res.bodyText));
-              const versions = asArray(parsed?.versions).map(asRecord).filter((v): v is Record<string, unknown> => Boolean(v));
-              const defVer = versions.find((v) => v.isDefault === true) ?? versions[versions.length - 1] ?? null;
-              const verKey = asRecord(defVer?.versionKey);
-              const verStr = pickString(verKey, ['version']);
-              if (!verStr) return [] as string[];
-              const vRes = await fetcher(
-                `https://api.deps.dev/v3/systems/npm/packages/${encodeURIComponent(pkg)}/versions/${encodeURIComponent(verStr)}`,
-                { timeoutMs: 3500, headers: { Accept: 'application/json' } },
-              ).catch(() => null);
-              if (!vRes || !vRes.ok) return [] as string[];
+            .then((vRes) => {
+              if (!vRes.ok) return null;
               const vParsed = asRecord(JSON.parse(vRes.bodyText));
               return asArray(vParsed?.advisoryKeys)
                 .map((a) => pickString(asRecord(a), ['id']))
@@ -227,13 +258,17 @@ export const r48 = defineRecipe({
 
     const dnsRoot = asRecord(asRecord(dnsRes?.value)?.output) ?? asRecord(asRecord(dnsRes?.value)?.data) ?? asRecord(dnsRes?.value);
     const recordsObj = asRecord(dnsRoot?.records) ?? dnsRoot;
-    const txtJoined = JSON.stringify(recordsObj?.TXT ?? recordsObj?.txt ?? dnsRoot?.txt_records ?? dnsRoot ?? '');
+    const rawTxt = recordsObj?.TXT ?? recordsObj?.txt ?? dnsRoot?.txt_records;
+    const txtInspectable = Array.isArray(rawTxt) || typeof rawTxt === 'string';
+    const txtJoined = txtInspectable ? JSON.stringify(rawTxt) : '';
+    // High-consequence DNS guard:
+    // Distinguish unavailable/uninspected TXT records (null = unknown) from verified missing SPF/DMARC (false).
     const hasSpf = typeof dnsRoot?.has_spf === 'boolean'
       ? dnsRoot.has_spf
-      : (dnsRes ? /v=spf1/i.test(txtJoined) : null);
+      : (dnsRes && txtInspectable ? /v=spf1/i.test(txtJoined) : null);
     const hasDmarc = typeof dnsRoot?.has_dmarc === 'boolean'
       ? dnsRoot.has_dmarc
-      : (dnsRes ? /v=dmarc1/i.test(txtJoined) : null);
+      : (dnsRes && txtInspectable ? /v=dmarc1/i.test(txtJoined) : null);
     const nsCount = asArray(recordsObj?.NS ?? recordsObj?.ns ?? dnsRoot?.ns_records).length;
 
     const riskFlags: string[] = [];
@@ -248,17 +283,18 @@ export const r48 = defineRecipe({
     }
     if (hasSpf === false) {
       exposure += 12;
-      riskFlags.push('No SPF TXT record detected in external DNS lookup (email spoofing exposure).');
+      riskFlags.push('Verified external DNS TXT records contain no SPF policy (email spoofing exposure).');
     }
     if (hasDmarc === false) {
       exposure += 10;
-      riskFlags.push('No DMARC policy detected in root DNS response.');
+      riskFlags.push('Verified external DNS TXT records contain no DMARC policy.');
     }
     if (osvTotal >= 10) {
       exposure += 18;
-      riskFlags.push(`${osvTotal} historical OSV.dev advisories exist for detected/supplied npm packages — confirm patched versions.`);
+      riskFlags.push(`${osvTotal} verified OSV/deps.dev advisories affect pinned component version(s) — patch immediately.`);
     } else if (osvTotal > 0) {
       exposure += 8;
+      riskFlags.push(`${osvTotal} verified OSV/deps.dev advisory(s) affect pinned component version(s).`);
     }
     const boundedExposure = Math.max(0, Math.min(100, Math.round(exposure)));
 
@@ -271,11 +307,19 @@ export const r48 = defineRecipe({
       verdict = 'ELEVATED_SUPPLYCHAIN_OR_TLS_RISK';
     } else if (boundedExposure >= 35) {
       verdict = 'MODERATE_HYGIENE_GAPS';
+    } else if (sslValid === null && hasSpf === null && hasDmarc === null) {
+      verdict = 'LIMITED_EVIDENCE';
     }
 
     const limitations: string[] = [];
-    if (packagesToCheck.length === 0) limitations.push('No npm packages inferred or supplied; pass npm_packages for OSV.dev CVE screening.');
-    limitations.push('Passive external posture check only; OSV package counts reflect ecosystem history across unpinned versions.');
+    if (hasSpf === null || hasDmarc === null) {
+      limitations.push('Email DNS TXT records (SPF/DMARC) were not retrieved or inspectable — treated as unknown rather than missing.');
+    }
+    if (unversionedPackages.length > 0) {
+      limitations.push(`Unversioned package(s) (${unversionedPackages.join(', ')}) were not counted as confirmed CVEs; supply exact versions (e.g. pkg@x.y.z) for version-bound CVE matching.`);
+    }
+    if (packagesToCheck.length === 0) limitations.push('No npm packages inferred or supplied; pass versioned npm_packages (e.g. ["lodash@4.17.20"]) for CVE screening.');
+    limitations.push('Passive external posture check only; confirmed CVE attribution requires pinned component versions.');
 
     const summary = truncateStr(
       `Cyber Posture (${cleanDomain}): ${verdict} (exposure ${boundedExposure}/100). Stack=${stackList.length} techs, SSL=${sslValid ?? 'n/a'} (${sslDays ?? '?'}d left), SPF=${hasSpf ?? 'n/a'}, OSV advisories=${osvTotal}.`,

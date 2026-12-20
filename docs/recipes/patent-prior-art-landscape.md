@@ -22,6 +22,7 @@ Use when scouting patent prior art, invention claims or competing assignees befo
 |---|---|---|---|
 | `query` | string | yes | Invention keywords or one patent publication number including kind code, e.g. wireless charging or US11303135B2. |
 | `country` | string | no | Optional two-letter patent office code, e.g. US, EP or WO. Filters patent hits only. |
+| `cutoff_date` | string | no | Optional prior-art cutoff date (YYYY-MM-DD). Excludes patents and academic papers published after this date. |
 
 ## Monid Ingredients
 

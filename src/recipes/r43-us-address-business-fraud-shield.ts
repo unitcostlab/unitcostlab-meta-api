@@ -246,19 +246,37 @@ export const r43 = defineRecipe({
     if (mapsRows.length >= 5) risk -= 8;
     const boundedRisk = Math.max(0, Math.min(100, Math.round(risk)));
 
+    const hasVerifiedLobReceipt = Boolean(lobRes && deliverability && /^deliverable/i.test(deliverability));
+    const hasOperatingFootprint = Boolean(gleifFound || mapsRows.length >= 1 || (visits !== null && visits >= 2_000));
+
+    if (!lobRes || !deliverability) {
+      riskFlags.push('USPS/Lob address receipt missing — web traffic alone cannot certify a physical merchant address.');
+    } else if (hasVerifiedLobReceipt && !hasOperatingFootprint) {
+      riskFlags.push('Address is USPS-deliverable, but independent operating footprint (LEI, storefront reviews, or web traffic) is unverified.');
+    }
+
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'VERIFIED_PHYSICAL_MERCHANT';
     if (sanctionsHits.length > 0) {
       verdict = 'SANCTIONS_HOLD';
-    } else if (!lobRes && !swRes) {
-      verdict = 'LIMITED_EVIDENCE';
-    } else if (boundedRisk >= 62 || vacantFlag === true || (deliverability && /undeliverable/i.test(deliverability))) {
+    } else if (boundedRisk >= 62 || vacantFlag === true || (deliverability && /undeliverable|no_match/i.test(deliverability))) {
       verdict = 'HIGH_SHELL_COMPANY_RISK';
+    } else if (!hasVerifiedLobReceipt) {
+      // High-consequence KYB guard: never certify physical address without a verified Lob/USPS receipt.
+      verdict = cmraFlag === true ? 'VIRTUAL_MAILBOX_OR_CMRA_CAUTION' : 'LIMITED_EVIDENCE';
     } else if (cmraFlag === true || boundedRisk >= 38) {
       verdict = 'VIRTUAL_MAILBOX_OR_CMRA_CAUTION';
+    } else if (!hasOperatingFootprint) {
+      // Postal deliverability alone does not prove active physical operations by this merchant.
+      verdict = 'LIMITED_EVIDENCE';
     }
 
     const limitations: string[] = [];
-    if (!lobRes) limitations.push('Lob USPS address verification unavailable; CMRA/vacancy status unconfirmed.');
+    if (!lobRes || !deliverability) {
+      limitations.push('Lob USPS address verification receipt unavailable; physical address, CMRA and vacancy status are unconfirmed.');
+    }
+    if (hasVerifiedLobReceipt && !hasOperatingFootprint) {
+      limitations.push('USPS deliverability only confirms a valid mail drop, not that this business actively operates on-site.');
+    }
     if (rdapAgeDays === null) limitations.push('RDAP domain registration timestamp unavailable.');
     limitations.push('Registered-agent addresses in DE/WY/NV frequently trigger CMRA flags for legitimate startups; review alongside web traffic and LEI.');
 
