@@ -142,6 +142,26 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       runtime.close();
     });
 
+    it('advertises x402 prices for mounted paid operations and omits free routes', async () => {
+      const app = createHttpApp(runtime, { x402FacilitatorClient: mockFacilitator, x402SyncOnStart: true });
+      const response = await app.request('/openapi.json');
+      assert.equal(response.status, 200);
+      const { paths } = await response.json() as {
+        paths: Record<string, Record<string, Record<string, unknown>>>;
+      };
+      const tools = [...RECIPES, ...getStudioToolCatalog(runtime.config)];
+      for (const t of tools) {
+        const post = paths[t.routePath]!.post!;
+        assert.deepEqual(post['x-payment-info'], {
+          price: { mode: 'fixed', currency: 'USD', amount: t.priceUsd.toFixed(2) },
+          protocols: [{ x402: {} }],
+        }, t.routePath);
+        assert.ok('402' in (post.responses as object), t.routePath);
+      }
+      const advertised = Object.values(paths).flatMap(p => Object.values(p)).filter(op => op['x-payment-info']);
+      assert.equal(advertised.length, tools.length);
+    });
+
     it('GT-06 over HTTP: invalid payload returns 400 BEFORE x402 gate (never returns 402)', async () => {
       const app = createHttpApp(runtime, {
         x402FacilitatorClient: mockFacilitator,

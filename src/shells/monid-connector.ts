@@ -1890,6 +1890,15 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
     const post = paths[tool.routePath]?.post;
     if (post) post['x-unitcostlab-index'] = tool.index;
   }
+  if (config.x402.enabled) {
+    for (const tool of [...RECIPES, ...catalogByMcpName.values()]) {
+      const post = paths[tool.routePath]?.post;
+      if (post) post['x-payment-info'] = {
+        price: { mode: 'fixed', currency: 'USD', amount: tool.priceUsd.toFixed(2) },
+        protocols: [{ x402: {} }],
+      };
+    }
+  }
   return doc;
 }
 
@@ -1918,6 +1927,7 @@ export function applyApifyOpenApiBilling(doc: Record<string, unknown>): void {
   for (const { post } of Object.values(paths)) {
     if (!post) continue;
     delete post.security;
+    Reflect.deleteProperty(post, 'x-payment-info');
     const params = post.parameters?.filter(p => p.in !== 'header' ||
       !['payment-signature', 'idempotency-key'].includes(p.name.toLowerCase()));
     if (params?.length) post.parameters = params;
