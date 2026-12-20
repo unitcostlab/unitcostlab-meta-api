@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-xiaohongshu-seeding-roi-audit
-description: "Xiaohongshu Seeding Authenticity & Taobao Price-Band Audit — Use when auditing China Xiaohongshu seeding authenticity, store buyer reviews and Taobao/Tmall price-band leakage for a consumer product. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Reports seeding, reviews and price gaps. Organic conversion requires attributed orders and impressions. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling."
+description: "Xiaohongshu Seeding Authenticity & Taobao Price-Band Audit — Use when auditing Xiaohongshu seeding ROI (小红书种草/淘宝比价), store buyer reviews and Taobao/Tmall price-band leakage. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Returns seeding ratio, store review pain points, Taobao/Tmall price-band leakage and ROI verdict. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling."
 homepage: https://api.unitcostlab.com/recipes/xiaohongshu-seeding-roi-audit
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: ecommerce-intel
+  category: ecommerce-sourcing
   pricing_usd: "0.45"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/xiaohongshu-seeding-roi-audit
   openapi_url: https://api.unitcostlab.com/openapi/recipes/xiaohongshu-seeding-roi-audit.json
@@ -13,7 +13,7 @@ metadata:
 
 # Xiaohongshu Seeding Authenticity & Taobao Price-Band Audit
 
-Use when auditing China Xiaohongshu seeding authenticity, store buyer reviews and Taobao/Tmall price-band leakage for a consumer product. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Reports seeding, reviews and price gaps. Organic conversion requires attributed orders and impressions. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling.
+Use when auditing Xiaohongshu seeding ROI (小红书种草/淘宝比价), store buyer reviews and Taobao/Tmall price-band leakage. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Returns seeding ratio, store review pain points, Taobao/Tmall price-band leakage and ROI verdict. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling.
 
 - **Audience**: China consumer brands, Xiaohongshu growth agencies, and retail investors
 - **Domain**: China Consumer & Social Commerce Intel
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-xiaohongshu-seeding-roi-audit": {
       "url": "https://api.unitcostlab.com/mcp/recipes/xiaohongshu-seeding-roi-audit",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/xiaohongshu-seeding-roi-audit" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"keyword":"物理防晒霜","tmall_only":false}'

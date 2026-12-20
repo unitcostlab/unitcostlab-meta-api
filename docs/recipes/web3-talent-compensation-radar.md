@@ -2,7 +2,7 @@
 
 [Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
-> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/web3-talent-compensation-radar` · MCP `scan_web3_talent_comp_radar` · **45 credits (`$0.45`)** · Upstream Cost Cap `$0.0900` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
+> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/web3-talent-compensation-radar` · MCP `scan_web3_talent_comp_radar` · **45 credits (`$0.45`)** · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
 ## Overview
 
@@ -25,18 +25,18 @@ Use when benchmarking Web3 or AI engineering salary bands, remote mix and hiring
 | `github_org` | string | no | Optional public GitHub organization slug to cross-check live open-source repository velocity. |
 | `location` | string | no | Optional US city filter for Built In job search (e.g. "New York", "San Francisco"). |
 
-## Monid Ingredients
+## Data Sources & Composition
 
-Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
+Delivery requires independent external evidence across multiple live sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source provenance, coverage and limitations before acting.
 
-| Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
-|---|---|---|---:|---|---|
-| `web3_career_company_jobs` | `web3.career:/get_company_jobs` | Required | `$0.01` | `default` | Web3.career active job listings and disclosed crypto engineering salary bands by company_slug |
-| `wellfound_company_jobs` | `wellfound:/get_company_jobs` | Required | `$0.02` | `default` | Wellfound startup job board openings with base salary and equity ranges by company_slug |
-| `builtin_search_jobs` | `builtin:/search_jobs` | Required | `$0.01` | `default` | Built In US tech job search with salary bands, work arrangement and employer hiring volume |
-| `surf_project_detail` | `surf:/project/detail` | Required | `$0.012` | `default` | Surf crypto/DeFi project profile: token price, market cap, FDV, circulating supply, chains and funding |
+### Live Market Data Sources
 
-## Free Official Feeds & Local Engines
+- Web3.career Job Postings
+- Wellfound Startup Job Openings
+- Built In Tech Job Postings
+- Web3 Protocol Overview
+
+### Official, Public & Analytical Sources
 
 - GitHub Public Organization API
 
@@ -57,6 +57,75 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/web3-talent-compensation
   "company_slug": "coinbase",
   "role_query": "Rust Engineer",
   "github_org": "coinbase"
+}
+```
+
+## Sanitized Sample Output (Illustrative · `$0.00`)
+
+> Illustrative sanitized response schema example (also readable free via MCP resource `unitcostlab://recipes/web3-talent-compensation-radar/sample`). Run a live call for real-time market values.
+
+```json
+{
+  "verdict": "AGGRESSIVE_FUNDED_HIRING",
+  "company_slug": "coinbase",
+  "role_query": "Rust Engineer",
+  "summary": "Illustrative sanitized R44 (Web3/AI Comp Radar) sample report. Call /v1/recipes/web3-talent-compensation-radar for live data.",
+  "hiring_and_comp": {
+    "web3_career_open_roles": 12,
+    "wellfound_open_roles": 12,
+    "builtin_benchmark_roles": 12,
+    "company_salary_samples": 12,
+    "benchmark_salary_samples": 12,
+    "benchmark_median_salary_usd": 12,
+    "median_salary_usd": 12,
+    "p25_salary_usd": 12,
+    "p75_salary_usd": 12,
+    "remote_role_share_pct": 24.5
+  },
+  "org_engineering_health": {
+    "surf_project_tracked": false,
+    "surf_total_raise_usd": 49.99,
+    "github_public_repos": 12,
+    "github_followers": 12
+  },
+  "sample_roles": [
+    "sample_sample_roles_0"
+  ],
+  "limitations": [
+    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+  ],
+  "sources": [
+    {
+      "source": "Web3.career Job Postings",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "Wellfound Startup Job Openings",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "GitHub Public Organization API",
+      "kind": "official_live",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "recipe_id": "R44",
+    "schema_version": "1.0",
+    "generated_at": "2026-12-20T12:00:00.000Z",
+    "latency_ms": 2180,
+    "cache_hits": 0,
+    "sources_succeeded": 4,
+    "sources_total": 4,
+    "distinct_providers_succeeded": 2,
+    "evidence_grade": "MULTI_SOURCE_FULL",
+    "report_id": "R44-sample-001"
+  }
 }
 ```
 
@@ -81,5 +150,5 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/web3-talent-compensation
 ## Billing & Fail-Closed Contract
 
 - Valid HTTP 200 results debit **45 credits** (`$0.45` list) or settle via x402 Base Mainnet USDC.
-- Upstream Monid spend is hard-capped at **`$0.0900`** per request (<= 25% of list price) with server-locked routes and TTL caching.
+- Multi-source verification fails closed with cached/live provenance stamps on every delivered report.
 - Validation failures (`400`), auth failures (`401`/`402`), duplicate `Idempotency-Key` (`409`), rate limits (`429`), and unconfigured/unavailable upstream feeds (`503`) always charge **`$0.00`**.

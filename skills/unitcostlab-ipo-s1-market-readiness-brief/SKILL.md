@@ -5,7 +5,7 @@ homepage: https://api.unitcostlab.com/recipes/ipo-s1-market-readiness-brief
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: compliance-legal
+  category: equities-defi
   pricing_usd: "0.85"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/ipo-s1-market-readiness-brief
   openapi_url: https://api.unitcostlab.com/openapi/recipes/ipo-s1-market-readiness-brief.json
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-ipo-s1-market-readiness-brief": {
       "url": "https://api.unitcostlab.com/mcp/recipes/ipo-s1-market-readiness-brief",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/ipo-s1-market-readiness-brief" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"company_name":"Klarna","domain":"klarna.com","ticker":"KLAR"}'

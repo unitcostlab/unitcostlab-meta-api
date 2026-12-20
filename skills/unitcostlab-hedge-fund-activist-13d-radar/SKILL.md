@@ -5,7 +5,7 @@ homepage: https://api.unitcostlab.com/recipes/hedge-fund-activist-13d-radar
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: compliance-legal
+  category: equities-defi
   pricing_usd: "0.75"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/hedge-fund-activist-13d-radar
   openapi_url: https://api.unitcostlab.com/openapi/recipes/hedge-fund-activist-13d-radar.json
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-hedge-fund-activist-13d-radar": {
       "url": "https://api.unitcostlab.com/mcp/recipes/hedge-fund-activist-13d-radar",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/hedge-fund-activist-13d-radar" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"ticker":"NVDA","chamber":"house"}'

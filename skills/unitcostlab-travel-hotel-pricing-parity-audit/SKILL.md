@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-travel-hotel-pricing-parity-audit
-description: "Hotel & STR Cross-OTA Pricing Parity & Hidden Complaint Audit — Use when comparing live hotel and short-term rental nightly rates across Google Hotels, Booking.com and Airbnb plus recent guest complaint risks. Requires destination_or_hotel, check_in and check_out (optional adults, google_maps_place_id). Fuses live Google Hotels, Booking, Airbnb and Google Maps reviews into cheapest channel, OTA spread % and complaint risk. $0.35/call ($0 on errors). Not for US residential real-estate STR vs LTR investment underwriting."
+description: "Hotel & STR Cross-OTA Pricing Parity & Hidden Complaint Audit — Use when comparing live hotel/STR nightly rates across Google Hotels, Booking and Airbnb plus guest complaint risks. Requires destination_or_hotel, check_in and check_out (optional adults, google_maps_place_id). Fuses live Google Hotels, Booking, Airbnb and Google Maps reviews into cheapest channel, OTA spread % and complaint risk. $0.35/call ($0 on errors). Not for US residential real-estate STR vs LTR investment underwriting."
 homepage: https://api.unitcostlab.com/recipes/travel-hotel-pricing-parity-audit
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: ecommerce-intel
+  category: realestate-local
   pricing_usd: "0.35"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/travel-hotel-pricing-parity-audit
   openapi_url: https://api.unitcostlab.com/openapi/recipes/travel-hotel-pricing-parity-audit.json
@@ -13,7 +13,7 @@ metadata:
 
 # Hotel & STR Cross-OTA Pricing Parity & Hidden Complaint Audit
 
-Use when comparing live hotel and short-term rental nightly rates across Google Hotels, Booking.com and Airbnb plus recent guest complaint risks. Requires destination_or_hotel, check_in and check_out (optional adults, google_maps_place_id). Fuses live Google Hotels, Booking, Airbnb and Google Maps reviews into cheapest channel, OTA spread % and complaint risk. $0.35/call ($0 on errors). Not for US residential real-estate STR vs LTR investment underwriting.
+Use when comparing live hotel/STR nightly rates across Google Hotels, Booking and Airbnb plus guest complaint risks. Requires destination_or_hotel, check_in and check_out (optional adults, google_maps_place_id). Fuses live Google Hotels, Booking, Airbnb and Google Maps reviews into cheapest channel, OTA spread % and complaint risk. $0.35/call ($0 on errors). Not for US residential real-estate STR vs LTR investment underwriting.
 
 - **Audience**: Corporate travel managers, hospitality revenue teams, and AI booking agents
 - **Domain**: Travel & Hospitality Revenue Intel
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-travel-hotel-pricing-parity-audit": {
       "url": "https://api.unitcostlab.com/mcp/recipes/travel-hotel-pricing-parity-audit",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/travel-hotel-pricing-parity-audit" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"destination_or_hotel":"Downtown Austin TX","check_in":"2027-02-10","check_out":"2027-02-13","adults":2}'

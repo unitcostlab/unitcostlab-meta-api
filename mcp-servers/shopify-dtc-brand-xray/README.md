@@ -1,8 +1,8 @@
 # UnitCostLab — Shopify DTC Brand Full X-Ray (Traffic × Ads × Stack × Catalog × Trust) (Remote MCP Server)
 
-Use when running a full competitive X-ray on a Shopify or DTC ecommerce brand across traffic, ads, tech stack, catalog and Trustpilot. Requires domain (optional brand_name, country). Fuses SimilarWeb, Meta/Google/TikTok ads, DataForSEO tech stack, Trustpilot and /products.json into a growth & risk X-ray. $0.60/call ($0 on errors). Not for B2B SaaS account attack briefs or Amazon ASIN FBA fee modeling.
+Use when running a full competitive X-ray on a Shopify or DTC ecommerce brand across traffic, ads, tech stack, catalog and Trustpilot. Requires domain (optional brand_name, country). Fuses SimilarWeb, Meta/Google/TikTok ads, domain tech-stack detection, Trustpilot and /products.json into a growth & risk X-ray. $0.60/call ($0 on errors). Not for B2B SaaS account attack briefs or Amazon ASIN FBA fee modeling.
 
-SimilarWeb × Meta/Google/TikTok ads × DataForSEO stack × Trustpilot × /products.json — $0.60/call.
+SimilarWeb × Meta/Google/TikTok ads × tech stack × Trustpilot × /products.json — $0.60/call.
 
 - **MCP Tool Name**: `xray_shopify_dtc_brand`
 - **Remote Streamable HTTP MCP Endpoint**: `https://api.unitcostlab.com/mcp/recipes/shopify-dtc-brand-xray`

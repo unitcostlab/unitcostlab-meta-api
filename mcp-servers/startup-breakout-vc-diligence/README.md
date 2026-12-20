@@ -1,8 +1,8 @@
 # UnitCostLab — Early-Stage Startup Breakout & VC Diligence Pack (Remote MCP Server)
 
-Use when screening early-stage startups for VC diligence to fuse Vela Breakout growth signals, YC/Wellfound and traffic. Requires domain and company_name (optional yc_slug, wellfound_slug). Joins Vela Breakout percentiles, YC/Wellfound metadata, Fundable funding and SimilarWeb traffic into a 0-100 score. $0.75/call ($0 on errors). Not for public-equity SEC filings, cap-table audits, or background checks.
+Use when screening early-stage startups for VC diligence to fuse breakout growth signals, YC/Wellfound and traffic. Requires domain and company_name (optional yc_slug, wellfound_slug). Joins startup breakout percentiles, YC/Wellfound metadata, Fundable funding and SimilarWeb traffic into a 0-100 score. $0.75/call ($0 on errors). Not for public-equity SEC filings, cap-table audits, or background checks.
 
-Vela Breakout × Y Combinator × Wellfound × Fundable VC diligence pack — $0.75/call ($0 on errors).
+Breakout signals × Y Combinator × Wellfound × Fundable VC diligence — $0.75/call ($0 on errors).
 
 - **MCP Tool Name**: `audit_startup_breakout_diligence`
 - **Remote Streamable HTTP MCP Endpoint**: `https://api.unitcostlab.com/mcp/recipes/startup-breakout-vc-diligence`
@@ -31,7 +31,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 
 ## Input Parameters
 
-- `domain` *(required)* — Startup primary web domain for Vela Breakout, SimilarWeb and Fundable lookup (e.g. "supabase.com").
+- `domain` *(required)* — Startup primary web domain for breakout growth signals, SimilarWeb and Fundable lookup (e.g. "supabase.com").
 - `company_name` *(required)* — Startup display name for LinkedIn job velocity and cross-source matching (e.g. "Supabase").
 - `yc_slug` — Optional Y Combinator directory slug (e.g. "supabase", "posthog") to pull batch, founders & team size.
 - `wellfound_slug` — Optional Wellfound company slug (e.g. "supabase") for startup stage & hiring badges.

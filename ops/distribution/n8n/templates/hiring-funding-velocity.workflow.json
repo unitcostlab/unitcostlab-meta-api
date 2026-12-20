@@ -26,6 +26,10 @@
               "value": "application/json"
             },
             {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
               "name": "Idempotency-Key",
               "value": "={{ \"hiring-funding-velocity-\" + $execution.id }}"
             }
@@ -49,7 +53,7 @@
     },
     {
       "parameters": {
-        "content": "## Hiring Velocity and SEC Form D Funding Signals\n\nUse when qualifying B2B leads by hiring velocity, job openings or recent US funding disclosures. Supply the company domain. Matches LinkedIn to the employer, compares two 30-day ATS posting windows and checks SEC Form D sales. $0.20/call ($0 on errors). Open jobs cannot prove hires. Form D cannot prove a closed round.\n\n- **Pricing**: $0.20 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/hiring-funding-velocity",
+        "content": "## Hiring Velocity and SEC Form D Funding Signals\n\nUse when qualifying B2B leads before outreach by hiring velocity, new job openings month over month, or recent US funding. Supply the company domain. Matches LinkedIn to the employer, compares two 30-day ATS posting windows and checks SEC Form D sales. $0.20/call ($0 on errors). Open jobs cannot prove hires. Form D cannot prove a closed round.\n\n- **Pricing**: $0.20 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/hiring-funding-velocity",
         "height": 260,
         "width": 440
       },

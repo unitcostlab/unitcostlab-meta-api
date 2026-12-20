@@ -1,8 +1,8 @@
 # UnitCostLab — DeFi Protocol Real Yield vs Token Emission & Mindshare Audit (Remote MCP Server)
 
-Use before allocating to a DeFi protocol or governance token to audit real protocol revenue vs FDV unlock dilution and social mindshare. Requires protocol slug/name (optional token_symbol, x_handle, chain). Fuses Surf TVL/revenue/tokenomics, DefiLlama emissions and TwitterData mindshare into real-yield %, FDV overhang and a dilution verdict. $0.45/call ($0 on errors). Not for wallet custody, DEX swap routing, or smart-contract bytecode verification.
+Use before allocating to a DeFi protocol or governance token to audit real protocol revenue vs FDV unlock dilution and social mindshare. Requires protocol slug/name (optional token_symbol, x_handle, chain). Fuses Surf TVL/revenue/tokenomics, DefiLlama emissions and X mindshare into real-yield %, FDV overhang and a dilution verdict. $0.45/call ($0 on errors). Not for wallet custody, DEX swap routing, or smart-contract bytecode verification.
 
-Surf × DefiLlama × X mindshare DeFi real yield & FDV unlock audit — $0.45/call ($0 on err).
+Audit DeFi protocol real revenue yield vs FDV unlock dilution & X mindshare ($0.45/call).
 
 - **MCP Tool Name**: `audit_defi_protocol_real_yield`
 - **Remote Streamable HTTP MCP Endpoint**: `https://api.unitcostlab.com/mcp/recipes/defi-protocol-real-yield-audit`
@@ -33,7 +33,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 
 - `protocol` *(required)* — DeFi protocol slug or name (e.g. "aave", "uniswap", "lido", "pendle").
 - `token_symbol` — Optional governance token ticker for Surf token-unlock schedule lookup (e.g. "AAVE", "UNI", "ARB").
-- `x_handle` — Optional protocol X (Twitter) handle without @ for TwitterData 30-day crypto mindshare lookup.
+- `x_handle` — Optional protocol X (Twitter) handle without @ for 30-day crypto mindshare lookup.
 - `chain` — Optional blockchain network filter for Surf DeFi TVL and revenue time-series.
 
 ## Get an API Key

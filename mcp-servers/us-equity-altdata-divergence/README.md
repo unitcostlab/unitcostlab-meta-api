@@ -35,8 +35,10 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `company_domain` — Optional public company domain (e.g. "duolingo.com") for live Similarweb traffic momentum.
 - `company_name` — Optional company or brand name (e.g. "Duolingo") for LinkedIn hiring, Reddit and X sentiment sampling.
 - `exchange` — Optional primary exchange (NASDAQ/NYSE/AMEX) for MarketBeat analyst ratings lookup.
-- `cik` — Optional SEC CIK (1-10 digits) to bypass ticker-to-CIK resolution for SECForm4 insider lookup.
+- `cik` — Optional SEC CIK (1-10 digits) to bypass ticker-to-CIK resolution for SEC Form 4 insider lookup.
 - `as_of_date` — Optional YYYY-MM-DD point-in-time cutoff; excludes Form 4 filings published after this date.
+- `previous_report_id` — Optional prior R14 report_id to compute delta changes in Wall Street vs alt-data divergence.
+- `compare_previous` — When true, automatically compares against the latest cached R14 snapshot for this ticker.
 
 ## Get an API Key
 

@@ -3,7 +3,7 @@
   "info": {
     "title": "TikTok Viral Hashtag & Product Inflection Velocity Tracker | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when checking whether a TikTok product hashtag is accelerating into mainstream search demand or already plateauing. Requires hashtag and product_keyword (optional country, time_window, creator_handle, creator_user_id). Fuses TikTok hashtag posts, trending-board rank, Google Trends spillover and creator milestones into a velocity verdict. $0.40/call ($0 on errors). Not for single-creator fake-follower CPM audits or China 1688 factory cost sourcing.",
+    "description": "Use when checking if a TikTok product hashtag is accelerating into search demand or plateauing. Requires hashtag and product_keyword (optional country, time_window, creator_handle, creator_user_id). Fuses TikTok hashtag posts, trending-board rank, Google Trends spillover and creator milestones into a velocity verdict. $0.40/call ($0 on errors). Not for single-creator fake-follower CPM audits or China 1688 factory cost sourcing.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "track_tiktok_viral_product_velocity",
         "summary": "TikTok Viral Hashtag & Product Inflection Velocity Tracker",
-        "description": "Use when checking whether a TikTok product hashtag is accelerating into mainstream search demand or already plateauing. Requires hashtag and product_keyword (optional country, time_window, creator_handle, creator_user_id). Fuses TikTok hashtag posts, trending-board rank, Google Trends spillover and creator milestones into a velocity verdict. $0.40/call ($0 on errors). Not for single-creator fake-follower CPM audits or China 1688 factory cost sourcing.",
+        "description": "Use when checking if a TikTok product hashtag is accelerating into search demand or plateauing. Requires hashtag and product_keyword (optional country, time_window, creator_handle, creator_user_id). Fuses TikTok hashtag posts, trending-board rank, Google Trends spillover and creator milestones into a velocity verdict. $0.40/call ($0 on errors). Not for single-creator fake-follower CPM audits or China 1688 factory cost sourcing.",
         "tags": [
           "recipes",
           "pro",
@@ -38,18 +38,18 @@
           "hashtag",
           "viral",
           "google-trends",
-          "tikhub"
+          "tiktok-shop"
         ],
         "x-unitcostlab-recipe-id": "R34",
         "x-unitcostlab-credits": 40,
         "x-unitcostlab-price-usd": 0.4,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.08,
-        "x-unitcostlab-monid-ingredients": [
-          "tiktok_hashtag_posts",
-          "tiktok_trending_hashtags",
-          "google_trends_interest",
-          "tiktok_shop_creator",
-          "tikhub_creator_milestones"
+        "x-unitcostlab-data-sources": [
+          "TikTok Hashtag Posts",
+          "TikTok Trending Hashtags",
+          "Google Trends Search Interest",
+          "TikTok Shop Creator Sales",
+          "TikTok Creator Growth Milestones",
+          "Deterministic post engagement dispersion & search spillover inflection detector"
         ],
         "security": [
           {
@@ -101,7 +101,7 @@
                   "creator_user_id": {
                     "type": "string",
                     "pattern": "^\\d{3,25}$",
-                    "description": "Optional numeric TikTok creator user_id to pull historical follower milestones via TikHub."
+                    "description": "Optional numeric TikTok creator user_id to pull historical follower milestones."
                   }
                 },
                 "required": [
@@ -121,7 +121,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -153,13 +153,9 @@
                           "type": "integer"
                         },
                         "median_post_views": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "median_engagement_rate_pct": {
@@ -172,13 +168,9 @@
                           "type": "boolean"
                         },
                         "trending_board_rank": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "trending_board_total_sampled": {
@@ -192,8 +184,7 @@
                         "in_market_trending_board",
                         "trending_board_rank",
                         "trending_board_total_sampled"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "spillover_and_creator": {
                       "type": "object",
@@ -217,23 +208,15 @@
                           ]
                         },
                         "creator_shop_units_sold": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "creator_milestones_count": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         }
                       },
@@ -243,8 +226,7 @@
                         "google_trends_acceleration",
                         "creator_shop_units_sold",
                         "creator_milestones_count"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "limitations": {
                       "type": "array",
@@ -264,7 +246,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -279,13 +261,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -295,10 +271,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -318,14 +292,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -353,6 +319,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -360,13 +359,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -379,8 +375,63 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "INFLECTION_BREAKOUT_NOW",
+                  "hashtag": "ledfacemask",
+                  "product_keyword": "led face mask",
+                  "summary": "Illustrative sanitized R34 (TikTok Viral Velocity) sample report. Call /v1/recipes/tiktok-viral-sound-product-velocity for live data.",
+                  "tiktok_velocity": {
+                    "hashtag_posts_sampled": 12,
+                    "median_post_views": 12,
+                    "median_engagement_rate_pct": 24.5,
+                    "in_market_trending_board": false,
+                    "trending_board_rank": 12,
+                    "trending_board_total_sampled": 12
+                  },
+                  "spillover_and_creator": {
+                    "google_trends_latest": 15,
+                    "google_trends_avg": 15,
+                    "google_trends_acceleration": 15,
+                    "creator_shop_units_sold": 12,
+                    "creator_milestones_count": 12
+                  },
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "sources": [
+                    {
+                      "source": "TikTok Hashtag Posts",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "TikTok Trending Hashtags",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Deterministic post engagement dispersion & search spillover inflection detector",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R34",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R34-sample-001"
+                  }
                 }
               }
             }
@@ -401,7 +452,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

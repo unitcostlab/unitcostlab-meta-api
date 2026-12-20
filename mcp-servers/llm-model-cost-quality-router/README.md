@@ -38,6 +38,8 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `min_quality_score` — Optional minimum workload quality score floor (0–100) so low price never masks sub-threshold models.
 - `monthly_tokens_millions` — Expected monthly token volume in millions (default 100M) for monthly spend & savings math.
 - `include_cost_per_task` — When true, also pulls Artificial Analysis cost-per-task reasoning-token inflation data.
+- `previous_report_id` — Optional prior R23 report_id to detect primary model or pricing frontier shifts.
+- `compare_previous` — When true, automatically compares against the latest cached R23 snapshot for this workload.
 
 ## Get an API Key
 

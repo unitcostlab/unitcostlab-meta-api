@@ -2,7 +2,7 @@
 
 Use before signing a dev-shop or marketing agency retainer to cross-check Clutch vs Trustpilot and domain age. Requires clutch_slug and domain (optional linkedin_url, quoted_hourly_rate_usd). Fuses Clutch reviews, Trustpilot summary, Ahrefs DR and RDAP age into divergence flags and a vendor verdict. $0.50/call ($0 on errors). Not for SaaS renewals, factory audits, or contract law.
 
-Clutch × Trustpilot × Ahrefs × RDAP agency credibility audit — $0.50/call ($0 on err).
+Verify B2B agencies via Clutch vs Trustpilot, Ahrefs DR & RDAP domain age ($0.50/call).
 
 - **MCP Tool Name**: `audit_b2b_agency_credibility`
 - **Remote Streamable HTTP MCP Endpoint**: `https://api.unitcostlab.com/mcp/recipes/agency-vendor-credibility-audit`

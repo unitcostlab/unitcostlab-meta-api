@@ -44,12 +44,12 @@
         "x-unitcostlab-recipe-id": "R47",
         "x-unitcostlab-credits": 50,
         "x-unitcostlab-price-usd": 0.5,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.1,
-        "x-unitcostlab-monid-ingredients": [
-          "twitter_mindshare",
-          "twitter_user_sentiment",
-          "defillama_categories",
-          "surf_project_detail"
+        "x-unitcostlab-data-sources": [
+          "X (Twitter) Topic Mindshare",
+          "X (Twitter) Account Sentiment",
+          "DefiLlama DeFi Category TVL",
+          "Web3 Protocol Overview",
+          "DefiLlama Public Protocol TVL & 24h Fees API"
         ],
         "security": [
           {
@@ -72,7 +72,7 @@
                   "x_handle": {
                     "type": "string",
                     "pattern": "^@?[A-Za-z0-9_]{1,15}$",
-                    "description": "Protocol or founder X (Twitter) handle for TwitterData mindshare and sentiment telemetry (e.g. \"aave\", \"pendle_fi\")."
+                    "description": "Protocol or founder X (Twitter) handle for live mindshare and sentiment telemetry (e.g. \"aave\", \"pendle_fi\")."
                   },
                   "category": {
                     "type": "string",
@@ -97,7 +97,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -120,16 +120,12 @@
                       "type": "string"
                     },
                     "bubble_risk_score_0_to_100": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 100
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "maximum": 100
                     },
                     "summary": {
                       "type": "string"
@@ -181,8 +177,7 @@
                         "bullish_sentiment_pct",
                         "bearish_sentiment_pct",
                         "net_sentiment_score"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "onchain_fundamentals": {
                       "type": "object",
@@ -230,13 +225,9 @@
                           ]
                         },
                         "category_protocol_count": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         }
                       },
@@ -249,8 +240,7 @@
                         "mcap_to_tvl_ratio",
                         "category_matched",
                         "category_protocol_count"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "limitations": {
                       "type": "array",
@@ -270,7 +260,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -285,13 +275,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -301,10 +285,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -324,14 +306,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -359,6 +333,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -366,13 +373,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -386,8 +390,67 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "NARRATIVE_BUBBLE_WARNING",
+                  "protocol": "aave",
+                  "x_handle": "aave",
+                  "bubble_risk_score_0_to_100": 72,
+                  "summary": "Illustrative sanitized R47 (Crypto Hype vs TVL) sample report. Call /v1/recipes/crypto-narrative-mindshare-vs-tvl for live data.",
+                  "narrative_signals": {
+                    "mindshare_latest_pct": 24.5,
+                    "mindshare_30d_change_pct": 24.5,
+                    "mindshare_7d_change_pct": 24.5,
+                    "bullish_sentiment_pct": 24.5,
+                    "bearish_sentiment_pct": 24.5,
+                    "net_sentiment_score": 15
+                  },
+                  "onchain_fundamentals": {
+                    "tvl_usd": 49.99,
+                    "tvl_7d_change_pct": 24.5,
+                    "fees_24h_usd": 49.99,
+                    "fees_7d_usd": 49.99,
+                    "market_cap_usd": 49.99,
+                    "mcap_to_tvl_ratio": 15,
+                    "category_matched": "sample_category_matched",
+                    "category_protocol_count": 12
+                  },
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "sources": [
+                    {
+                      "source": "X (Twitter) Topic Mindshare",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "X (Twitter) Account Sentiment",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "DefiLlama Public Protocol TVL & 24h Fees API",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R47",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R47-sample-001"
+                  }
                 }
               }
             }
@@ -408,7 +471,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

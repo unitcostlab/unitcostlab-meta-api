@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-agency-vendor-credibility-audit-v1",
+    "name": "UnitCostLab — B2B Agency & Outsourcing Vendor Credibility Audit",
+    "description": "Use before signing a dev-shop or marketing agency retainer to cross-check Clutch vs Trustpilot and domain age. Requires clutch_slug and domain (optional linkedin_url, quoted_hourly_rate_usd). Fuses Clutch reviews, Trustpilot summary, Ahrefs DR and RDAP age into divergence flags and a vendor verdict. $0.50/call ($0 on errors). Not for SaaS renewals, factory audits, or contract law.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/agency-vendor-credibility-audit`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/agency-vendor-credibility-audit`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/agency-vendor-credibility-audit\n- **Pricing**: 50 credits ($0.50 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Agency Credibility Audit (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "agency-vendor-credibility-audit-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clutch_slug\": \"simform\",\n  \"domain\": \"simform.com\",\n  \"quoted_hourly_rate_usd\": 85\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/agency-vendor-credibility-audit",
+        "description": "Primary example payload for B2B Agency & Outsourcing Vendor Credibility Audit."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/agency-vendor-credibility-audit",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

@@ -5,7 +5,7 @@ homepage: https://api.unitcostlab.com/recipes/employer-offer-truth-audit
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: compliance-legal
+  category: tech-talent-ip
   pricing_usd: "0.45"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/employer-offer-truth-audit
   openapi_url: https://api.unitcostlab.com/openapi/recipes/employer-offer-truth-audit.json
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-employer-offer-truth-audit": {
       "url": "https://api.unitcostlab.com/mcp/recipes/employer-offer-truth-audit",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/employer-offer-truth-audit" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"company_slug":"databricks","company_name":"Databricks","job_family_slug":"software-engineer","offer_total_comp_usd":265000,"offer_base_usd":185000}'

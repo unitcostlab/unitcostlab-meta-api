@@ -1,6 +1,6 @@
 ---
 name: unitcostlab-entity-domain-consistency
-description: "B2B Vendor Payee, Email Domain, RDAP Age & Sanctions Check — Use before wiring B2B funds or accepting changed payee details to spot BEC spoofing, lookalike Reply-To domains, webmail, new RDAP domains, MX/SPF/DMARC gaps, and sanctions. Supply claimed_entity_name plus website_domain, contact_email, or payee_or_beneficiary_name. Returns payment_review.action, BEC risk flags, RDAP/DNS findings, and evidence gaps. $0.08/call ($0 on errors). Never send bank numbers; screening only, no payment authorization."
+description: "B2B Vendor Payee, Email Domain, RDAP Age & Sanctions Check — Use before wiring B2B funds or payee changes to spot BEC spoofing, lookalike domains, webmail, new RDAP, MX/SPF/DMARC gaps, and sanctions. Supply claimed_entity_name plus website_domain, contact_email, or payee_or_beneficiary_name. Returns payment_review.action, BEC risk flags, RDAP/DNS findings, and evidence gaps. $0.08/call ($0 on errors). Never send bank numbers; screening only, no payment authorization."
 homepage: https://api.unitcostlab.com/tools/entity-domain-consistency
 metadata:
   author: UnitCostLab
@@ -13,7 +13,7 @@ metadata:
 
 # B2B Vendor Payee, Email Domain, RDAP Age & Sanctions Check
 
-Use before wiring B2B funds or accepting changed payee details to spot BEC spoofing, lookalike Reply-To domains, webmail, new RDAP domains, MX/SPF/DMARC gaps, and sanctions. Supply claimed_entity_name plus website_domain, contact_email, or payee_or_beneficiary_name. Returns payment_review.action, BEC risk flags, RDAP/DNS findings, and evidence gaps. $0.08/call ($0 on errors). Never send bank numbers; screening only, no payment authorization.
+Use before wiring B2B funds or payee changes to spot BEC spoofing, lookalike domains, webmail, new RDAP, MX/SPF/DMARC gaps, and sanctions. Supply claimed_entity_name plus website_domain, contact_email, or payee_or_beneficiary_name. Returns payment_review.action, BEC risk flags, RDAP/DNS findings, and evidence gaps. $0.08/call ($0 on errors). Never send bank numbers; screening only, no payment authorization.
 
 - **Audience**: B2B buyers, marketplace trust & safety teams, procurement & compliance agents
 - **Domain**: Counterparty & Vendor Risk Verification
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-entity-domain-consistency": {
       "url": "https://api.unitcostlab.com/mcp/entity-domain-consistency",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/entity-domain-consistency" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"claimed_entity_name":"Shenzhen BrightCore Precision Co., Ltd.","website_domain":"brightcore-precision.com","contact_email":"sales.brightcore@gmail.com","payee_or_beneficiary_name":"Hong Kong Apex Universal Trading Limited","claimed_country":"CN","claimed_founded_year":2009,"include_live_checks":false,"include_website_probe":false}'

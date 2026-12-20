@@ -1,6 +1,6 @@
 # UnitCostLab — Hiring Velocity and SEC Form D Funding Signals (Remote MCP Server)
 
-Use when qualifying B2B leads by hiring velocity, job openings or recent US funding disclosures. Supply the company domain. Matches LinkedIn to the employer, compares two 30-day ATS posting windows and checks SEC Form D sales. $0.20/call ($0 on errors). Open jobs cannot prove hires. Form D cannot prove a closed round.
+Use when qualifying B2B leads before outreach by hiring velocity, new job openings month over month, or recent US funding. Supply the company domain. Matches LinkedIn to the employer, compares two 30-day ATS posting windows and checks SEC Form D sales. $0.20/call ($0 on errors). Open jobs cannot prove hires. Form D cannot prove a closed round.
 
 Check LinkedIn jobs, official hiring boards and SEC Form D sales by domain ($0.20/call).
 

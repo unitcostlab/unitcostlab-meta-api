@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-us-statute-industry-compliance-brief-v1",
+    "name": "UnitCostLab — US Federal/State Statute & Live Recall Compliance Brief",
+    "description": "Use when verifying US statute/CFR citations alongside live CPSC/FDA recalls and enforcement alerts. Requires product_or_topic (citations auto-inferred if omitted; optional citations, state, agency_focus). Fuses US statutory text, Exa regulatory guidance and CPSC/openFDA recall APIs into a cited compliance brief. $0.55/call ($0 on errors). Not for formal legal representation, non-US statutory codes, or patent prior-art searches.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/us-statute-industry-compliance-brief`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/us-statute-industry-compliance-brief`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/us-statute-industry-compliance-brief\n- **Pricing**: 55 credits ($0.55 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "US Statute & Recall Brief (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "us-statute-industry-compliance-brief-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"citations\": [\n    \"16 C.F.R. 1213\",\n    \"15 U.S.C. 2063\"\n  ],\n  \"product_or_topic\": \"bunk bed guardrail consumer safety\",\n  \"agency_focus\": \"cpsc\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/us-statute-industry-compliance-brief",
+        "description": "Primary example payload for US Federal/State Statute & Live Recall Compliance Brief."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/us-statute-industry-compliance-brief",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

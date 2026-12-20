@@ -1,17 +1,17 @@
 ---
 name: unitcostlab-geo-ai-search-visibility
-description: "Live Google SERP, AI Overview & ChatGPT Brand Citation Recipe — Use when measuring brand citations in Google AI Overview and ChatGPT Search vs organic SERP, rival cited domains, and robots.txt AI crawler blocks. Supply brand_domain and 1–3 queries (optional brand_aliases, country, check_site_crawler_access). Separates search hits, mentions and citations across Google and ChatGPT, with a 0–100 GEO score. $0.25/call ($0 on errors). Incomplete required probes return HTTP 503 with no charge."
+description: "Live Google SERP, AI Overview & ChatGPT GEO Visibility — Use when measuring brand citations in Google AI Overview and ChatGPT Search vs organic SERP, rival cited domains, and robots.txt AI crawler blocks. Supply brand_domain and 1–3 queries (optional brand_aliases, country, check_site_crawler_access). Separates search hits, mentions and citations across Google and ChatGPT, with a 0–100 GEO score. $0.25/call ($0 on errors). Incomplete required probes return HTTP 503 with no charge."
 homepage: https://api.unitcostlab.com/recipes/geo-ai-search-visibility
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: ecommerce-intel
+  category: seo-geo-creator
   pricing_usd: "0.25"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/geo-ai-search-visibility
   openapi_url: https://api.unitcostlab.com/openapi/recipes/geo-ai-search-visibility.json
 ---
 
-# Live Google SERP, AI Overview & ChatGPT Brand Citation Recipe
+# Live Google SERP, AI Overview & ChatGPT GEO Visibility
 
 Use when measuring brand citations in Google AI Overview and ChatGPT Search vs organic SERP, rival cited domains, and robots.txt AI crawler blocks. Supply brand_domain and 1–3 queries (optional brand_aliases, country, check_site_crawler_access). Separates search hits, mentions and citations across Google and ChatGPT, with a 0–100 GEO score. $0.25/call ($0 on errors). Incomplete required probes return HTTP 503 with no charge.
 
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-geo-ai-search-visibility": {
       "url": "https://api.unitcostlab.com/mcp/recipes/geo-ai-search-visibility",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/geo-ai-search-visibility" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"brand_domain":"linear.app","queries":["best issue tracker for software teams","jira alternatives for startups"],"brand_aliases":["Linear"],"country":"US","check_site_crawler_access":true}'

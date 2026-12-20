@@ -1,0 +1,184 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-ai-site-readiness-audit-v1",
+    "name": "UnitCostLab — AI crawler and structured data readiness",
+    "description": "Use when diagnosing why ChatGPT, Claude, or Perplexity cannot crawl a site via HTTPS redirects, robots.txt, llms.txt, canonicals, sitemaps, and JSON-LD. Supply domain (plus live=true for public probes or an offline snapshot object). Returns prioritized crawler blockers, header/canonical conflicts, and structured-data fixes. $0.05/call ($0 on errors). Crawlability audit only; no indexing or ranking guarantee.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/ai-site-readiness-audit`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/ai-site-readiness-audit`\n- **Tool Landing Page**: https://api.unitcostlab.com/tools/ai-site-readiness-audit\n- **Pricing**: 5 credits ($0.05 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "#32 AI Site Audit (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "ai-site-readiness-audit-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"example.com\",\n  \"snapshot\": {\n    \"dns_public\": true,\n    \"rdap\": \"OK\",\n    \"robots\": {\n      \"status\": 200,\n      \"body\": \"User-agent: GPTBot\\nDisallow: /\\nUser-agent: *\\nAllow: /\"\n    },\n    \"llms\": {\n      \"status\": 200,\n      \"body\": \"# Example\\n## Docs\\n- [Help](https://example.com/help)\"\n    },\n    \"home\": {\n      \"status\": 200,\n      \"body\": \"<script type=\\\"application/ld+json\\\">{\\\"@context\\\":\\\"https://schema.org\\\",\\\"@type\\\":\\\"Organization\\\"}</script>\"\n    },\n    \"sitemap\": {\n      \"status\": 404,\n      \"body\": \"\"\n    }\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/ai-site-readiness-audit",
+        "description": "Primary example payload for AI crawler and structured data readiness."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/ai-site-readiness-audit",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    },
+    {
+      "name": "Scenario: Audit public files for AI crawler access",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "ai-site-readiness-audit-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"example.com\",\n  \"snapshot\": {\n    \"dns_public\": true,\n    \"rdap\": \"OK\",\n    \"robots\": {\n      \"status\": 200,\n      \"body\": \"User-agent: GPTBot\\nDisallow: /\\nUser-agent: *\\nAllow: /\"\n    },\n    \"llms\": {\n      \"status\": 200,\n      \"body\": \"# Example\\n## Docs\\n- [Help](https://example.com/help)\"\n    },\n    \"home\": {\n      \"status\": 200,\n      \"body\": \"<script type=\\\"application/ld+json\\\">{\\\"@context\\\":\\\"https://schema.org\\\",\\\"@type\\\":\\\"Organization\\\"}</script>\"\n    },\n    \"sitemap\": {\n      \"status\": 404,\n      \"body\": \"\"\n    }\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/ai-site-readiness-audit",
+        "description": "Distinguish explicit root blocks, missing files and unreadable content."
+      }
+    },
+    {
+      "name": "Scenario: Retry an incomplete robots file before changing crawler rules",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "ai-site-readiness-audit-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"docs.example.com\",\n  \"live\": false,\n  \"bots\": [\n    \"OAI-SearchBot\",\n    \"GPTBot\"\n  ],\n  \"snapshot\": {\n    \"dns_public\": true,\n    \"rdap\": \"OK\",\n    \"robots\": {\n      \"status\": 200,\n      \"body\": \"User-agent: *\\nDisallow: /\\n\",\n      \"truncated\": true\n    },\n    \"llms\": {\n      \"status\": 200,\n      \"body\": \"# Documentation\\n## Guides\"\n    },\n    \"home\": {\n      \"status\": 200,\n      \"body\": \"<script type=\\\"application/ld+json\\\">{\\\"@type\\\":\\\"WebSite\\\"}</script>\"\n    },\n    \"sitemap\": {\n      \"status\": 200,\n      \"body\": \"<urlset></urlset>\"\n    }\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/ai-site-readiness-audit",
+        "description": "A partial file ends with a wildcard block. Collect the complete rules before deciding whether either bot needs an exception."
+      }
+    },
+    {
+      "name": "Scenario: Check sitemap redirects and lost structured data after a store move",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "ai-site-readiness-audit-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"shop.example.com\",\n  \"live\": false,\n  \"bots\": [\n    \"OAI-SearchBot\"\n  ],\n  \"snapshot\": {\n    \"dns_public\": true,\n    \"rdap\": \"OK\",\n    \"robots\": {\n      \"status\": 200,\n      \"body\": \"User-agent: *\\nAllow: /\\nDisallow: /cart/\"\n    },\n    \"llms\": {\n      \"status\": 200,\n      \"body\": \"# Store\\n## Collections\"\n    },\n    \"home\": {\n      \"status\": 200,\n      \"body\": \"<script type=\\\"application/ld+json\\\">{\\\"name\\\":\\\"Example Store\\\"}</script>\"\n    },\n    \"sitemap\": {\n      \"status\": 301,\n      \"body\": \"\"\n    }\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/ai-site-readiness-audit",
+        "description": "Inspect the redirected sitemap and a homepage template missing its schema type while the search crawler has no observed root block."
+      }
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 Use before buying an expired, auction or brand domain to detect SEO penalties, PBN link decay, spam anchors and Wayback history gaps. Requires target domain (optional asking_price_usd and include_anchors). Fuses Ahrefs DR, live-vs-all-time backlinks, top-5 anchors, Google indexation, Similarweb traffic and Wayback history into a risk verdict. $0.50/call ($0 on errors). Not for brand AI search citation audits or company KYB checks.
 
-Ahrefs DR/anchors × Wayback × Google indexation domain acquisition audit — $0.50/call ($0 on err).
+Audit expired/auction domains via Ahrefs DR, anchors, Wayback & Google index ($0.50/call).
 
 - **MCP Tool Name**: `audit_domain_acquisition_risk`
 - **Remote Streamable HTTP MCP Endpoint**: `https://api.unitcostlab.com/mcp/recipes/domain-acquisition-risk-audit`

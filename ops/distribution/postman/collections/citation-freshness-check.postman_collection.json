@@ -1,0 +1,184 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-citation-freshness-check-v1",
+    "name": "UnitCostLab — RAG & Web Citation Link-Rot, Quote & Number Drift Verifier",
+    "description": "Use before you cite a web page in documentation or a RAG answer. Check that the page still opens and mentions the cited text or figures. Supply 1–10 URL or snapshot citations with optional quotes or figures. Returns broken links, paywalls, redirects and quote changes in repair order. $0.05/call ($0 on errors). Checks text presence. Cannot determine factual accuracy.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/citation-freshness-check`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/citation-freshness-check`\n- **Tool Landing Page**: https://api.unitcostlab.com/tools/citation-freshness-check\n- **Pricing**: 5 credits ($0.05 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "#17 Citation Check (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "citation-freshness-check-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"include_live_fetch\": false,\n  \"citations\": [\n    {\n      \"id\": \"cit-cpsc-rule\",\n      \"url\": \"https://docs.example.org/cpsc-efiling-2026\",\n      \"claimed_title\": \"CPSC eFiling 2026 Timeline\",\n      \"expected_quote\": \"mandatory eFiling starts July 8, 2026\",\n      \"expected_numbers\": [\n        \"2026\",\n        \"July 8\"\n      ],\n      \"current_http_status\": 200,\n      \"current_html\": \"<html><head><title>CPSC eFiling 2026 Timeline</title><link rel=\\\"canonical\\\" href=\\\"https://docs.example.org/cpsc-efiling-2026\\\"></head><body><p>Under the final rule, mandatory eFiling starts July 8, 2026 for standard imports.</p></body></html>\"\n    },\n    {\n      \"id\": \"cit-vendor-price\",\n      \"url\": \"https://vendor.example.com/pricing\",\n      \"claimed_title\": \"Starter Plan Pricing\",\n      \"expected_quote\": \"Starter plan is $29 per month\",\n      \"expected_numbers\": [\n        \"$29\"\n      ],\n      \"expected_figures\": [\n        {\n          \"context\": \"Starter plan\",\n          \"value\": \"$29\"\n        }\n      ],\n      \"current_http_status\": 200,\n      \"current_html\": \"<html><head><title>Updated 2026 Enterprise Plans</title></head><body><p>Notice: Legacy Starter tier deprecated. Starter plan is now $49 per seat.</p></body></html>\"\n    },\n    {\n      \"id\": \"cit-old-spec\",\n      \"url\": \"https://spec.example.net/v1-archive\",\n      \"claimed_title\": \"v1 Specification\",\n      \"current_http_status\": 404\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/citation-freshness-check",
+        "description": "Primary example payload for RAG & Web Citation Link-Rot, Quote & Number Drift Verifier."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/citation-freshness-check",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    },
+    {
+      "name": "Scenario: Batch RAG Citation Link-Rot, Quote & Number Drift Verifier ($0.05)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "citation-freshness-check-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"include_live_fetch\": false,\n  \"citations\": [\n    {\n      \"id\": \"cit-cpsc-rule\",\n      \"url\": \"https://docs.example.org/cpsc-efiling-2026\",\n      \"claimed_title\": \"CPSC eFiling 2026 Timeline\",\n      \"expected_quote\": \"mandatory eFiling starts July 8, 2026\",\n      \"expected_numbers\": [\n        \"2026\",\n        \"July 8\"\n      ],\n      \"current_http_status\": 200,\n      \"current_html\": \"<html><head><title>CPSC eFiling 2026 Timeline</title><link rel=\\\"canonical\\\" href=\\\"https://docs.example.org/cpsc-efiling-2026\\\"></head><body><p>Under the final rule, mandatory eFiling starts July 8, 2026 for standard imports.</p></body></html>\"\n    },\n    {\n      \"id\": \"cit-vendor-price\",\n      \"url\": \"https://vendor.example.com/pricing\",\n      \"claimed_title\": \"Starter Plan Pricing\",\n      \"expected_quote\": \"Starter plan is $29 per month\",\n      \"expected_numbers\": [\n        \"$29\"\n      ],\n      \"expected_figures\": [\n        {\n          \"context\": \"Starter plan\",\n          \"value\": \"$29\"\n        }\n      ],\n      \"current_http_status\": 200,\n      \"current_html\": \"<html><head><title>Updated 2026 Enterprise Plans</title></head><body><p>Notice: Legacy Starter tier deprecated. Starter plan is now $49 per seat.</p></body></html>\"\n    },\n    {\n      \"id\": \"cit-old-spec\",\n      \"url\": \"https://spec.example.net/v1-archive\",\n      \"claimed_title\": \"v1 Specification\",\n      \"current_http_status\": 404\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/citation-freshness-check",
+        "description": "Verify fresh quotes, detect deprecated pricing figures ($29 -> $49), and isolate HTTP 404 dead citations in one call."
+      }
+    },
+    {
+      "name": "Scenario: Detect Paywalled & Cross-Domain Redirected Source Citations",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "citation-freshness-check-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"include_live_fetch\": false,\n  \"citations\": [\n    {\n      \"id\": \"cit-paywall\",\n      \"url\": \"https://journal.example.org/2026-report\",\n      \"claimed_title\": \"2026 Annual Market Report\",\n      \"expected_quote\": \"global shipments grew 14%\",\n      \"current_http_status\": 403\n    },\n    {\n      \"id\": \"cit-redirect\",\n      \"url\": \"https://oldbrand.example.com/policy\",\n      \"current_final_url\": \"https://acquired.example.net/legal-archive\",\n      \"claimed_title\": \"OldBrand Refund Policy\",\n      \"expected_quote\": \"30-day no-questions-asked refund\",\n      \"current_http_status\": 200,\n      \"current_text\": \"This policy has been superseded and archived. Contact support for terms.\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/citation-freshness-check",
+        "description": "Flag off-domain redirects and paywall/access blocks before an AI summary or compliance document relies on stale citations."
+      }
+    },
+    {
+      "name": "Scenario: Locate stale numeric claims in a knowledge base",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "citation-freshness-check-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"include_live_fetch\": false,\n  \"citations\": [\n    {\n      \"sentence_ref\": \"guide/p4/s1\",\n      \"url\": \"https://example.org/rates\",\n      \"expected_quote\": \"Team costs $19.\",\n      \"current_text\": \"Team costs $29.\",\n      \"expected_figures\": [\n        {\n          \"value\": \"$19\",\n          \"context\": \"Team\"\n        }\n      ]\n    },\n    {\n      \"sentence_ref\": \"guide/p4/s2\",\n      \"url\": \"https://example.org/fees\",\n      \"expected_quote\": \"Fee is 10%.\",\n      \"current_text\": \"Fee  is 10 %.\"\n    },\n    {\n      \"sentence_ref\": \"guide/p4/s3\",\n      \"url\": \"https://example.org/status\",\n      \"expected_quote\": \"Office open\",\n      \"current_http_status\": 504\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/citation-freshness-check",
+        "description": "Distinguish an actual price change from formatting and an upstream timeout. Return the affected sentence locator."
+      }
+    }
+  ]
+}

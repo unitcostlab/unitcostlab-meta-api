@@ -2,11 +2,11 @@
 
 [Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
-> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/brand-counterfeit-channel-leak` · MCP `detect_brand_channel_price_leak` · **50 credits (`$0.50`)** · Upstream Cost Cap `$0.1000` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
+> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/brand-counterfeit-channel-leak` · MCP `detect_brand_channel_price_leak` · **50 credits (`$0.50`)** · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
 ## Overview
 
-Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.
+Use when auditing a brand SKU for MAP violations, unauthorized sellers, gray-market cuts and 1688 leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.
 
 - **Domain**: Brand Protection & Channel Compliance
 - **Built For**: DTC brand operators, MAP enforcement leads, and IP counsel
@@ -23,24 +23,26 @@ Use when auditing a brand SKU for MAP violations, unauthorized third-party selle
 | `brand_name` | string | yes | Official brand name to audit for MAP policy enforcement and unauthorized sellers (e.g. "Stanley"). |
 | `product_query` | string | yes | Specific SKU name or model string to scan for MAP violations (e.g. "Stanley Quencher 40oz"). |
 | `map_price_usd` | number | yes | Authorized Minimum Advertised Price (MAP) in USD used to compute channel undercut severity. |
-| `asin` | string | no | Optional 10-character Amazon US ASIN to pull live BuyBox and third-party seller offer counts. |
+| `asin` | string | no | Optional 10-character Amazon US ASIN or Amazon product URL to pull live BuyBox and third-party seller offer counts. |
 | `cn_wholesale_query` | string | no | Optional Chinese 1688 search keyword to check for unauthorized factory overruns or knockoffs. |
+| `previous_report_id` | string | no | Optional prior R33 report_id to compute delta changes in MAP violations and worst undercut. |
+| `compare_previous` | boolean | no | When true, automatically compares against the latest cached R33 snapshot for this brand/SKU. |
 
-## Monid Ingredients
+## Data Sources & Composition
 
-Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
+Delivery requires independent external evidence across multiple live sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source provenance, coverage and limitations before acting.
 
-| Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
-|---|---|---|---:|---|---|
-| `channel3_brands_search` | `channel3:/v1/brands/search` | Required | `$0` | `default` | Channel3 canonical brand catalog lookup returning verified brand IDs, names and descriptions |
-| `walmart_search` | `litescrape:/walmart/search` | Required | `$0.00015` | `default` | Walmart US search listings for retail channel price comparison |
-| `ebay_search` | `litescrape:/ebay/search` | Required | `$0.00015` | `default` | Live eBay active listings & asking-price distribution |
-| `google_shopping` | `litescrape:/google/shopping` | Required | `$0.00015` | `default` | Google Shopping retail offer price bands |
-| `alibaba1688_search` | `everyinfra:/alibaba1688/search` | Required | `$0.002778` | `default` | 1688 wholesale offers search capped to 1 block (20 rows) for factory price bands and MOQs |
-| `amazon_offers` | `anyapi:/amazon.offers` | Optional | `$0.00085` | `badger` | Amazon live seller offers, BuyBox winner & FBA/FBM seller count (locked route: badger) |
-| `amazon_search` | `litescrape:/amazon/search` | Optional | `$0.00015` | `default` | Amazon search result page for keyword competition & price bands |
+### Live Market Data Sources
 
-## Free Official Feeds & Local Engines
+- Brand Authorized Catalog Index
+- Walmart Marketplace Catalog
+- eBay Active Listings
+- Google Shopping Listings
+- 1688 Wholesale Search
+- Amazon Marketplace Offers
+- Amazon Search Results
+
+### Official, Public & Analytical Sources
 
 - Deterministic MAP undercut deviation & gray-market leakage scorer
 
@@ -62,6 +64,79 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/brand-counterfeit-channe
   "product_query": "Stanley Quencher H2.0 40oz",
   "map_price_usd": 45,
   "cn_wholesale_query": "史丹利 保温杯 40oz"
+}
+```
+
+## Sanitized Sample Output (Illustrative · `$0.00`)
+
+> Illustrative sanitized response schema example (also readable free via MCP resource `unitcostlab://recipes/brand-counterfeit-channel-leak/sample`). Run a live call for real-time market values.
+
+```json
+{
+  "verdict": "SEVERE_MAP_AND_GRAY_MARKET_LEAK",
+  "brand_name": "Stanley",
+  "map_price_usd": 49.99,
+  "summary": "Illustrative sanitized R33 (Brand MAP & Leak Audit) sample report. Call /v1/recipes/brand-counterfeit-channel-leak for live data.",
+  "brand_registry": {
+    "channel3_brand_id": "sample_channel3_brand_id",
+    "channel3_canonical_name": "sample_channel3_canonical_name",
+    "amazon_third_party_sellers": 12
+  },
+  "leak_metrics": {
+    "channels_with_data": 12,
+    "total_map_violations": 12,
+    "worst_undercut_channel": "sample_worst_undercut_channel",
+    "worst_undercut_price_usd": 49.99,
+    "worst_undercut_pct": 24.5,
+    "wholesale_1688_matches": 12
+  },
+  "channel_matrix": [
+    {
+      "channel": "amazon",
+      "listings_checked": 12,
+      "lowest_price_usd": 49.99,
+      "median_price_usd": 49.99,
+      "sku_matches": 12,
+      "unauthorized_undercuts": 12,
+      "map_violations": 12,
+      "max_undercut_pct": 24.5
+    }
+  ],
+  "limitations": [
+    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+  ],
+  "sources": [
+    {
+      "source": "Brand Authorized Catalog Index",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "Walmart Marketplace Catalog",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "Deterministic MAP undercut deviation & gray-market leakage scorer",
+      "kind": "official_live",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "recipe_id": "R33",
+    "schema_version": "1.0",
+    "generated_at": "2026-12-20T12:00:00.000Z",
+    "latency_ms": 2180,
+    "cache_hits": 0,
+    "sources_succeeded": 4,
+    "sources_total": 4,
+    "distinct_providers_succeeded": 2,
+    "evidence_grade": "MULTI_SOURCE_FULL",
+    "report_id": "R33-sample-001"
+  }
 }
 ```
 
@@ -87,5 +162,5 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/brand-counterfeit-channe
 ## Billing & Fail-Closed Contract
 
 - Valid HTTP 200 results debit **50 credits** (`$0.50` list) or settle via x402 Base Mainnet USDC.
-- Upstream Monid spend is hard-capped at **`$0.1000`** per request (<= 25% of list price) with server-locked routes and TTL caching.
+- Multi-source verification fails closed with cached/live provenance stamps on every delivered report.
 - Validation failures (`400`), auth failures (`401`/`402`), duplicate `Idempotency-Key` (`409`), rate limits (`429`), and unconfigured/unavailable upstream feeds (`503`) always charge **`$0.00`**.

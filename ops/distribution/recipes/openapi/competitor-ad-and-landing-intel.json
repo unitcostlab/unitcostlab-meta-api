@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Competitor Live Ad Library & Landing-Page Offer Drift Recipe | UnitCostLab",
+    "title": "Competitor Live Ad Library & Landing-Page Offer Drift Audit | UnitCostLab",
     "version": "2.0.0",
     "description": "Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking long-running creatives, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Returns the current ad inventory, creative age, common hooks and verified landing-page mismatches. $0.20/call ($0 on errors). One snapshot cannot prove spend growth. HTTP 503 costs $0.",
     "contact": {
@@ -29,7 +29,7 @@
     "/v1/recipes/competitor-ad-and-landing-intel": {
       "post": {
         "operationId": "audit_competitor_ads_and_landing",
-        "summary": "Competitor Live Ad Library & Landing-Page Offer Drift Recipe",
+        "summary": "Competitor Live Ad Library & Landing-Page Offer Drift Audit",
         "description": "Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking long-running creatives, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Returns the current ad inventory, creative age, common hooks and verified landing-page mismatches. $0.20/call ($0 on errors). One snapshot cannot prove spend growth. HTTP 503 costs $0.",
         "tags": [
           "meta-ads",
@@ -38,17 +38,18 @@
           "ad-library",
           "landing-page",
           "cro",
-          "monid-recipe"
+          "live-recipe"
         ],
         "x-unitcostlab-recipe-id": "R03",
         "x-unitcostlab-credits": 20,
         "x-unitcostlab-price-usd": 0.2,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.01,
-        "x-unitcostlab-monid-ingredients": [
-          "facebook_ads",
-          "google_ads_company",
-          "tiktok_ads",
-          "google_ads_serp"
+        "x-unitcostlab-data-sources": [
+          "Meta Ad Library",
+          "Google Ads Transparency Center",
+          "TikTok Ad Library",
+          "Google Paid Search Ads",
+          "SSRF-Guarded Public Landing-Page Fetcher",
+          "Ad-to-Landing Price/Stock/Promo Drift Auditor"
         ],
         "security": [
           {
@@ -90,12 +91,22 @@
                       "meta",
                       "google"
                     ],
-                    "description": "Ad libraries to query in parallel via Monid: meta, google, and/or tiktok (default: [\"meta\", \"google\"])."
+                    "description": "Ad libraries to query in parallel: meta, google, and/or tiktok (default: [\"meta\", \"google\"])."
                   },
                   "verify_landing_pages": {
                     "type": "boolean",
                     "default": true,
                     "description": "Set true to fetch up to 2 unique public ad landing pages and audit live price, stock, and promo drift."
+                  },
+                  "previous_report_id": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 64,
+                    "description": "Optional prior R03 report_id to compute delta changes in active ad volume and landing-page drift."
+                  },
+                  "compare_previous": {
+                    "type": "boolean",
+                    "description": "When true, automatically compares against the latest cached R03 snapshot for this brand."
                   }
                 },
                 "required": [
@@ -118,7 +129,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -168,8 +179,7 @@
                         "domain",
                         "country",
                         "platforms_queried"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "channel_coverage": {
                       "type": "object",
@@ -179,48 +189,32 @@
                           "minimum": 0
                         },
                         "meta_active_ads": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
                         },
                         "google_active_ads": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
                         },
                         "tiktok_active_ads": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
                         },
                         "longest_running_days": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "minimum": 0
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
                         }
                       },
                       "required": [
@@ -229,8 +223,7 @@
                         "google_active_ads",
                         "tiktok_active_ads",
                         "longest_running_days"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "creative_themes": {
                       "type": "array",
@@ -248,8 +241,7 @@
                         "required": [
                           "angle",
                           "ads_count"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "maxItems": 6
                     },
@@ -291,15 +283,11 @@
                             ]
                           },
                           "active_days": {
-                            "anyOf": [
-                              {
-                                "type": "integer",
-                                "minimum": 0
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0
                           },
                           "hook_angles": {
                             "type": "array",
@@ -318,8 +306,7 @@
                           "started_at",
                           "active_days",
                           "hook_angles"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "maxItems": 6
                     },
@@ -343,13 +330,9 @@
                             "type": "string"
                           },
                           "http_status": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
-                              {
-                                "type": "null"
-                              }
+                            "type": [
+                              "integer",
+                              "null"
                             ]
                           },
                           "verdict": {
@@ -384,8 +367,7 @@
                           "conflict_count",
                           "critical_count",
                           "top_conflict_codes"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "maxItems": 2
                     },
@@ -407,7 +389,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -422,13 +404,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -438,10 +414,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       }
                     },
                     "meta": {
@@ -460,14 +434,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -495,6 +461,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -502,13 +501,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -522,8 +518,96 @@
                     "coverage_gaps",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "AGGRESSIVE_SCALING_WITH_DRIFT",
+                  "summary": "Illustrative sanitized R03 (R03 Competitor Ads & Landing Audit) sample report. Call /v1/recipes/competitor-ad-and-landing-intel for live data.",
+                  "target": {
+                    "brand_or_domain": "ridge.com",
+                    "domain": "example.com",
+                    "country": "US",
+                    "platforms_queried": [
+                      "meta"
+                    ]
+                  },
+                  "channel_coverage": {
+                    "total_unique_ads": 12,
+                    "meta_active_ads": 12,
+                    "google_active_ads": 12,
+                    "tiktok_active_ads": 12,
+                    "longest_running_days": 12
+                  },
+                  "creative_themes": [
+                    {
+                      "angle": "sample_angle",
+                      "ads_count": 12
+                    }
                   ],
-                  "additionalProperties": false
+                  "top_longest_running_ads": [
+                    {
+                      "platform": "meta",
+                      "ad_id": "sample_ad_id",
+                      "headline": "sample_headline",
+                      "cta": "sample_cta",
+                      "landing_url": "https://example.com/public-evidence",
+                      "started_at": "sample_started_at",
+                      "active_days": 12,
+                      "hook_angles": [
+                        "sample_hook_angles_0"
+                      ]
+                    }
+                  ],
+                  "landing_page_audits": [
+                    {
+                      "landing_url": "https://example.com/public-evidence",
+                      "platform": "meta",
+                      "ad_headline": "sample_ad_headline",
+                      "http_status": 12,
+                      "verdict": "sample_verdict",
+                      "recommended_action": "sample_recommended_action",
+                      "conflict_count": 12,
+                      "critical_count": 12,
+                      "top_conflict_codes": [
+                        "sample_top_conflict_codes_0"
+                      ]
+                    }
+                  ],
+                  "coverage_gaps": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Meta Ad Library",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Google Ads Transparency Center",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "SSRF-Guarded Public Landing-Page Fetcher",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R03",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R03-sample-001"
+                  }
                 }
               }
             }
@@ -544,7 +628,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

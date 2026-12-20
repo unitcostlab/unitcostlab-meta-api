@@ -1,8 +1,8 @@
 # UnitCostLab — VC Fund Dry Powder, Recent Deals & Thesis Fit Radar (Remote MCP Server)
 
-Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Reports fundraising and lead deals. Remaining capital requires disclosed amounts raised and deployed. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.
+Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Returns fresh fund closes, SEC Form D filings, lead-deal pace, sector thesis fit and pitch-readiness verdict. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.
 
-FundMomentum × Fundable × Surf × YC × SEC Form D VC dry powder & thesis radar — $0.75/call.
+Fresh VC funds × Fundable × Surf × YC × SEC Form D dry powder & thesis radar — $0.75/call.
 
 - **MCP Tool Name**: `scan_vc_fund_dry_powder_thesis`
 - **Remote Streamable HTTP MCP Endpoint**: `https://api.unitcostlab.com/mcp/recipes/vc-fund-dry-powder-thesis-radar`
@@ -32,9 +32,9 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 ## Input Parameters
 
 - `investor_name` *(required)* — Target VC firm or lead investor name to profile across Fundable, Surf portfolio and SEC Form D (e.g. "a16z", "Sequoia Capital", "Paradigm").
-- `stage` — Startup fundraising stage filter for FundMomentum dry-powder matching (default "seed").
-- `industry` — Vertical thesis filter for FundMomentum recently closed VC funds (default "ai_ml").
-- `country` — Optional full country name for FundMomentum (e.g. "United States", "United Kingdom", NOT ISO codes).
+- `stage` — Startup fundraising stage filter for recently closed VC fund matching (default "seed").
+- `industry` — Vertical thesis filter for recently closed VC funds (default "ai_ml").
+- `country` — Optional full country name for VC fund filtering (e.g. "United States", "United Kingdom", NOT ISO codes).
 - `closed_since` — Optional YYYY-MM-DD floor for recently closed VC funds with fresh dry powder.
 
 ## Get an API Key

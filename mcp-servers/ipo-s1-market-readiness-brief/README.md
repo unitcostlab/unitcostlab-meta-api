@@ -2,7 +2,7 @@
 
 Use before investing in an upcoming IPO or pre-IPO shares to verify IPO calendar and S-1 status vs live demand. Requires company_name and domain (optional ticker, sec_cik, g2_url, app_store_id). Fuses StockAnalysis IPO pricing, SEC S-1 dates, SimilarWeb visits, G2/App Store and Indeed into a readiness verdict. $0.85/call ($0 on errors). Not for post-IPO earnings models, prospectus drafting, or investment advice.
 
-StockAnalysis IPO × SEC S-1 × SimilarWeb × G2/Indeed IPO audit — $0.85/call ($0 on err).
+Audit pre-IPO S-1 readiness via StockAnalysis IPO, SimilarWeb & customer reviews ($0.85/call).
 
 - **MCP Tool Name**: `audit_ipo_s1_market_readiness`
 - **Remote Streamable HTTP MCP Endpoint**: `https://api.unitcostlab.com/mcp/recipes/ipo-s1-market-readiness-brief`

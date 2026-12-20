@@ -1,6 +1,6 @@
 # UnitCostLab — Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit (Remote MCP Server)
 
-Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.
+Use when auditing a brand SKU for MAP violations, unauthorized sellers, gray-market cuts and 1688 leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.
 
 Audit SKU prices, MAP undercuts and seller evidence across retail channels — $0.50/call.
 
@@ -34,8 +34,10 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `brand_name` *(required)* — Official brand name to audit for MAP policy enforcement and unauthorized sellers (e.g. "Stanley").
 - `product_query` *(required)* — Specific SKU name or model string to scan for MAP violations (e.g. "Stanley Quencher 40oz").
 - `map_price_usd` *(required)* — Authorized Minimum Advertised Price (MAP) in USD used to compute channel undercut severity.
-- `asin` — Optional 10-character Amazon US ASIN to pull live BuyBox and third-party seller offer counts.
+- `asin` — Optional 10-character Amazon US ASIN or Amazon product URL to pull live BuyBox and third-party seller offer counts.
 - `cn_wholesale_query` — Optional Chinese 1688 search keyword to check for unauthorized factory overruns or knockoffs.
+- `previous_report_id` — Optional prior R33 report_id to compute delta changes in MAP violations and worst undercut.
+- `compare_previous` — When true, automatically compares against the latest cached R33 snapshot for this brand/SKU.
 
 ## Get an API Key
 

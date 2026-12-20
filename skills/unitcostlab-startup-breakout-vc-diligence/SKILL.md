@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-startup-breakout-vc-diligence
-description: "Early-Stage Startup Breakout & VC Diligence Pack — Use when screening early-stage startups for VC diligence to fuse Vela Breakout growth signals, YC/Wellfound and traffic. Requires domain and company_name (optional yc_slug, wellfound_slug). Joins Vela Breakout percentiles, YC/Wellfound metadata, Fundable funding and SimilarWeb traffic into a 0-100 score. $0.75/call ($0 on errors). Not for public-equity SEC filings, cap-table audits, or background checks."
+description: "Early-Stage Startup Breakout & VC Diligence Pack — Use when screening early-stage startups for VC diligence to fuse breakout growth signals, YC/Wellfound and traffic. Requires domain and company_name (optional yc_slug, wellfound_slug). Joins startup breakout percentiles, YC/Wellfound metadata, Fundable funding and SimilarWeb traffic into a 0-100 score. $0.75/call ($0 on errors). Not for public-equity SEC filings, cap-table audits, or background checks."
 homepage: https://api.unitcostlab.com/recipes/startup-breakout-vc-diligence
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: trade-sourcing
+  category: b2b-revops
   pricing_usd: "0.75"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/startup-breakout-vc-diligence
   openapi_url: https://api.unitcostlab.com/openapi/recipes/startup-breakout-vc-diligence.json
@@ -13,7 +13,7 @@ metadata:
 
 # Early-Stage Startup Breakout & VC Diligence Pack
 
-Use when screening early-stage startups for VC diligence to fuse Vela Breakout growth signals, YC/Wellfound and traffic. Requires domain and company_name (optional yc_slug, wellfound_slug). Joins Vela Breakout percentiles, YC/Wellfound metadata, Fundable funding and SimilarWeb traffic into a 0-100 score. $0.75/call ($0 on errors). Not for public-equity SEC filings, cap-table audits, or background checks.
+Use when screening early-stage startups for VC diligence to fuse breakout growth signals, YC/Wellfound and traffic. Requires domain and company_name (optional yc_slug, wellfound_slug). Joins startup breakout percentiles, YC/Wellfound metadata, Fundable funding and SimilarWeb traffic into a 0-100 score. $0.75/call ($0 on errors). Not for public-equity SEC filings, cap-table audits, or background checks.
 
 - **Audience**: VC associates, angel syndicates, corp-dev M&A scouts, and enterprise buyers
 - **Domain**: Venture Capital & Private Startup Diligence
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-startup-breakout-vc-diligence": {
       "url": "https://api.unitcostlab.com/mcp/recipes/startup-breakout-vc-diligence",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/startup-breakout-vc-diligence" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"domain":"supabase.com","company_name":"Supabase","yc_slug":"supabase"}'

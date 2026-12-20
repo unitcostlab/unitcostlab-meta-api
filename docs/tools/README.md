@@ -89,7 +89,7 @@ _Shopify catalogs, SaaS pricing, vendor domains and store hours_
 
 ### Overview
 
-Use when quoting China/HK-to-US landed cost, 2026 HTSUS MFN + Sec. 301 (9903.05.31)/232 duties, CBP MPF/HMF, or air/ocean freight. Supply unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Returns itemized landed cost, duty stack, freight quotes, margin math, and AD/CVD/UFLPA flags. $0.12/call ($0 on errors). Dated USITC estimate; confirm final entry with a licensed broker.
+Use when quoting China/HK-to-US landed cost (中国出口美国/关税), 2026 HTSUS MFN + Sec. 301/232 & 9903.05.31 duties, CBP MPF/HMF, or freight. Supply unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Returns itemized landed cost, duty stack, freight quotes, margin math, and AD/CVD/UFLPA flags. $0.12/call ($0 on errors). Dated USITC estimate; confirm final entry with a licensed broker.
 
 **Tags:** `customs` `tariff` `us-china-trade` `hts-code` `landed-cost` `import-duty` `section-301` `ad-cvd` `anti-circumvention` `uflpa` `cpsc-compliance` `freight-calculator` `profit-margin` `ecommerce-sourcing` `supply-chain`
 
@@ -377,7 +377,7 @@ Send the same `POST https://api.unitcostlab.com/v1/us-compliance-guard` request 
 
 ### Overview
 
-Use before wiring a deposit to a China/HK factory or trader to check 18-digit GB 32100 USCC, proxy-export risk, and DHS UFLPA/OFAC/BIS/CMIC sanctions. Supply supplier_name (plus optional USCC, exporter/beneficiary names, or business_scope). Returns risk verdict, sanctions/50%-rule hits, factory-vs-trader check, and evidence gaps. $0.24/call ($0 on errors). Screening only; not legal clearance or on-site audit.
+Use before wiring a China/HK supplier deposit (中国验厂) to check USCC, wire beneficiary red flags, business scope and DHS UFLPA/OFAC SDN/BIS sanctions. Supply supplier_name (plus optional USCC, exporter/beneficiary names, or business_scope). Returns risk verdict, sanctions/50%-rule hits, factory-vs-trader check, and evidence gaps. $0.24/call ($0 on errors). Screening only; not legal clearance or on-site audit.
 
 **Tags:** `china-sourcing` `hong-kong-supplier` `supplier-due-diligence` `uflpa-sanctions` `ofac-screening` `bis-entity-list` `uscc-validator` `gleif` `factory-audit` `trading-company-check` `supply-chain-risk`
 
@@ -401,7 +401,7 @@ Use before wiring a deposit to a China/HK factory or trader to check 18-digit GB
 | `manufacturer_uscc` | string | No | — | 18-digit China USCC of the manufacturing factory. |
 | `verify_registration` | boolean | No | default: `false` | Send only the seller USCC to GLEIF. Compare current LEI legal names. Limited coverage, not GSXT. |
 | `owners` | array<object ({ name, uscc, share_pct })> | No | minItems: `1`, maxItems: `8` | Direct corporate owners of the supplier, one row per owner. No individuals or indirect shares. Local screening only. |
-| `include_trade_signals` | boolean | No | default: `false` | Opt in to send only the supplier name to Monid/Tendata for candidate and prior-year import-line counts. Requires configured gateway. |
+| `include_trade_signals` | boolean | No | default: `false` | Opt in to send only the supplier name to Tendata customs records for candidate and prior-year import-line counts. Requires configured gateway. |
 | `uscc` | string | No | — | 18-character China Unified Social Credit Code (GB 32100-2015). |
 | `city_or_address` | string | No | minLen: `2`, maxLen: `240` | Registered city, province, or factory address (screens high-risk regions). |
 | `business_scope` | string | No | minLen: `2`, maxLen: `800` | Registered Chinese/English business scope text to distinguish factory vs trading company. |
@@ -645,7 +645,7 @@ Send the same `POST https://api.unitcostlab.com/v1/cert-lab-verify` request with
 
 ### Overview
 
-Use before wiring B2B funds or accepting changed payee details to spot BEC spoofing, lookalike Reply-To domains, webmail, new RDAP domains, MX/SPF/DMARC gaps, and sanctions. Supply claimed_entity_name plus website_domain, contact_email, or payee_or_beneficiary_name. Returns payment_review.action, BEC risk flags, RDAP/DNS findings, and evidence gaps. $0.08/call ($0 on errors). Never send bank numbers; screening only, no payment authorization.
+Use before wiring B2B funds or payee changes to spot BEC spoofing, lookalike domains, webmail, new RDAP, MX/SPF/DMARC gaps, and sanctions. Supply claimed_entity_name plus website_domain, contact_email, or payee_or_beneficiary_name. Returns payment_review.action, BEC risk flags, RDAP/DNS findings, and evidence gaps. $0.08/call ($0 on errors). Never send bank numbers; screening only, no payment authorization.
 
 **Tags:** `vendor-verification` `counterparty-due-diligence` `bec-fraud` `wire-verification` `rdap-domain-age` `email-domain-check` `dns-dmarc` `payee-mismatch` `ofac-sanctions` `kyb` `b2b-risk`
 
@@ -970,7 +970,7 @@ Use when comparing baseline vs current Shopify product JSON snapshots (or permit
 | `store_domain` | string | No | minLen: `3`, maxLen: `253` | For a store you may check. Without a current capture, fetch one public /products.json page, or one authorized product page for a single-line order. An Admin-only margin check stays offline. |
 | `baseline_products` | array<object ({ id, handle, title, vendor, product_type, ... })> \| object ({ __typename, pageInfo, nodes, edges }) \| object ({ pages }) \| object ({ data, extensions }) \| object ({ events }) \| string | No | — | Prior Shopify products array (or Storefront API data.products / compact snapshot) used as the diff baseline. |
 | `baseline_context` | object ({ store_domain, shop, market, currency, captured_at, ... }) | No | — | Copy current_context together with the previous compact_current_snapshot. |
-| `current_products` | array<object ({ id, handle, title, vendor, product_type, ... })> \| object ({ __typename, pageInfo, nodes, edges }) \| object ({ pages }) \| object ({ data, extensions }) | No | — | Structured object input for current products. |
+| `current_products` | array<object ({ id, handle, title, vendor, product_type, ... })> \| object ({ __typename, pageInfo, nodes, edges }) \| object ({ pages }) \| object ({ data, extensions }) | No | — | Current Shopify products array (or Storefront API data.products) to compare against baseline_products. |
 | `current_context` | object ({ store_domain, shop, market, currency, captured_at, ... }) | No | — | Caller-declared scope. For live reads, capture time and coverage are determined by the service. |
 | `limit` | integer | No | default: `50`, min: `1`, max: `100` | Live product limit, a single bounded page. |
 | `price_change_threshold_pct` | number | No | default: `0.5`, min: `0`, max: `100` | Minimum percentage price delta required before reporting a variant price change (default 0). |
@@ -1477,7 +1477,7 @@ Send the same `POST https://api.unitcostlab.com/v1/saas-pricing-diff` request wi
 
 ### Overview
 
-Use when verifying if a job listing is live on an employer’s official Greenhouse, Lever, Ashby, SmartRecruiters, or JSON-LD feed and matches remote country/US state limits. Supply official ATS board/company details, claimed title/ID, and optional applicant location. Returns decision.action (active/stale/mismatch), geo/timezone fit, and direct apply link. $0.06/call ($0 on errors). Partial sources cannot prove absence; verify board ownership separately.
+Use when verifying a job listing on official Greenhouse, Lever, Ashby, SmartRecruiters, or JSON-LD feeds and remote geo limits. Supply official ATS board/company details, claimed title/ID, and optional applicant location. Returns decision.action (active/stale/mismatch), geo/timezone fit, and direct apply link. $0.06/call ($0 on errors). Partial sources cannot prove absence; verify board ownership separately.
 
 **Tags:** `job-verification` `ghost-jobs` `job-scam-check` `ats` `greenhouse` `lever` `ashby` `smartrecruiters` `careers-page` `remote-work` `remote-eligibility` `recruiting`
 
@@ -1803,7 +1803,7 @@ Send the same `POST https://api.unitcostlab.com/v1/citation-freshness-check` req
 
 ### Overview
 
-Use before dispatching a visit or delivery to reconcile official LocalBusiness JSON-LD hours, map conflicts, split shifts, DST, and CN/UK/US public holidays or makeup workdays. Send business_name, target_date and official_url or a schedule. Add target_time for a visit. Returns decision.action, remaining open minutes, next valid window, and source conflict flags. $0.03/call ($0 on errors). Check published exceptions before traveling. Entry is never guaranteed.
+Use before a visit or delivery to reconcile LocalBusiness JSON-LD hours, map conflicts, split shifts, DST, and CN/UK/US holidays. Send business_name, target_date and official_url or a schedule. Add target_time for a visit. Returns decision.action, remaining open minutes, next valid window, and source conflict flags. $0.03/call ($0 on errors). Check published exceptions before traveling. Entry is never guaranteed.
 
 **Tags:** `local-business` `store-hours` `opening-hours` `holidays` `public-holidays` `google-maps` `local-seo` `json-ld` `field-dispatch` `operations` `travel-agents`
 
@@ -1961,7 +1961,7 @@ Send the same `POST https://api.unitcostlab.com/v1/local-hours-holiday-check` re
 
 ### Overview
 
-Use before journal submission or press handoff to audit academic DOIs or JATS proofs against Crossref/OpenAlex/Europe PMC for retractions, errata, and preprint/trial overlap. Send works with up to 10 DOIs and live=true, or a JATS proof with registry evidence. Returns press_gate holds and per-DOI retraction/lineage alerts to prevent citing retracted papers. $0.05/call ($0 on errors). Live lookup accepts up to 10 DOIs; citation audit only, not peer review.
+Use before journal or press handoff to audit academic DOIs/JATS proofs via Crossref/OpenAlex/Europe PMC for retractions, errata, and trials. Send works with up to 10 DOIs and live=true, or a JATS proof with registry evidence. Returns press_gate holds and per-DOI retraction/lineage alerts to prevent citing retracted papers. $0.05/call ($0 on errors). Live lookup accepts up to 10 DOIs; citation audit only, not peer review.
 
 **Tags:** `doi` `retraction` `NCT` `preprint` `citation`
 
@@ -2098,7 +2098,7 @@ Send the same `POST https://api.unitcostlab.com/v1/academic-citation-integrity` 
 
 ### Overview
 
-Use before paying an EU/UK corporate invoice (or redacted UBL XML) to verify GLEIF LEI, direct parent lineage, EU VIES VAT ID, UK Companies House status, RDAP, and sanctions. Send payee_name, LEI or EU VAT ID and live=true for lookup. UK records need a snapshot. Returns payment_review holds, entity-graph conflicts, and missing KYB evidence. $0.08/call ($0 on errors). Stale sanctions stop checks; never authorizes payment.
+Use before paying an EU/UK invoice (or UBL XML) to verify GLEIF LEI, parent lineage, EU VIES VAT, UK Companies House, RDAP, and sanctions. Send payee_name, LEI or EU VAT ID and live=true for lookup. UK records need a snapshot. Returns payment_review holds, entity-graph conflicts, and missing KYB evidence. $0.08/call ($0 on errors). Stale sanctions stop checks; never authorizes payment.
 
 **Tags:** `kyb` `gleif` `vies` `vat` `sanctions` `invoice`
 
@@ -2124,7 +2124,7 @@ Use before paying an EU/UK corporate invoice (or redacted UBL XML) to verify GLE
 | `expected_parent_lei` | string | No | — | Independent direct-parent LEI from the supplier file. Requires the claimed subsidiary LEI. |
 | `website_domain` | string | No | minLen: `3`, maxLen: `253` | Official corporate domain name for RDAP age and identity consistency check. |
 | `contact_email` | string | No | maxLen: `160`, format: `email` | Billing or contact email address associated with the invoice. |
-| `gleif_records` | array<object ({ lei, legal_name, status, registration_status, former_names, ... })> | No | default: `[]`, maxItems: `15` | Optional offline GLEIF LEI/parent relationship records for deterministic evaluation. |
+| `gleif_records` | array<object ({ lei, legal_name, status, registration_status, former_names, ... })> | No | maxItems: `15` | Optional offline GLEIF LEI/parent relationship records for deterministic evaluation. |
 | `vies_record` | object ({ as_of, vat_id, valid, name }) | No | — | Optional offline EU VIES VAT validation response snapshot. |
 | `companies_house_record` | object ({ company_number, current_name, as_of, previous_names }) | No | — | Optional offline UK Companies House company profile snapshot. |
 | `rdap_record` | object ({ domain, registration_date, as_of }) | No | — | Optional offline RDAP domain registration snapshot. |
@@ -2253,9 +2253,9 @@ Use when comparing recent iPhone App Store reviews across storefronts by country
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
 | `app_id` | string | **Yes** | minLen: `1`, maxLen: `128` | App Store numeric/bundle ID or Google Play package name being triaged. |
-| `stores` | array<object ({ platform, country, version, release_id, features, ... })> | No | default: `[]`, maxItems: `2` | Array of store review batches grouped by platform (ios/android), country/region, and app version. |
+| `stores` | array<object ({ platform, country, version, release_id, features, ... })> | No | maxItems: `2` | Array of store review batches grouped by platform (ios/android), country/region, and app version. |
 | `min_reviews` | integer | No | default: `15`, min: `5`, max: `250` | Minimum review volume per version/region bucket before triggering a triage alert. |
-| `review_feed` | enum (`apple`, `monid`) | No | — | For live_ios_reviews only. Apple RSS by default. Explicit monid uses the configured connector for reviews and Apple Lookup for versions. No silent fallback. |
+| `review_feed` | enum (`apple`, `live`) | No | — | For live_ios_reviews only. Apple RSS by default. Explicit live uses the configured market review feed and Apple Lookup for versions. No silent fallback. |
 | `live_ios_reviews` | array<string> | No | minItems: `1`, maxItems: `2` | Fetch Apple Lookup and the newest RSS page for one or two ISO country codes such as ["US"]. Numeric app_id. Omit stores, rollout and verify_ios_versions. |
 | `rollout` | object ({ captured_at, territories, max_excess_bps, advance, versions, ... }) | No | — | Instead of stores, check two territories on one iOS release. Use exports and window end within 24h. |
 | `keywords` | array<string> | No | default: `[]`, maxItems: `25` | Optional complaint terms such as crash or login. Live mode accepts up to five terms of 40 characters each. |
@@ -2364,7 +2364,7 @@ Send the same `POST https://api.unitcostlab.com/v1/app-market-review-triage` req
 
 ### Overview
 
-Use when diagnosing why ChatGPT, Claude, or Perplexity cannot crawl a site by auditing HTTPS redirects, robots.txt (GPTBot/ClaudeBot), llms.txt, canonicals, sitemaps, and JSON-LD. Supply domain (plus live=true for public probes or an offline snapshot object). Returns prioritized crawler blockers, header/canonical conflicts, and structured-data fixes. $0.05/call ($0 on errors). Crawlability audit only; no indexing or ranking guarantee.
+Use when diagnosing why ChatGPT, Claude, or Perplexity cannot crawl a site via HTTPS redirects, robots.txt, llms.txt, canonicals, sitemaps, and JSON-LD. Supply domain (plus live=true for public probes or an offline snapshot object). Returns prioritized crawler blockers, header/canonical conflicts, and structured-data fixes. $0.05/call ($0 on errors). Crawlability audit only; no indexing or ranking guarantee.
 
 **Tags:** `robots` `llms.txt` `json-ld` `rdap`
 
@@ -2497,7 +2497,7 @@ Send the same `POST https://api.unitcostlab.com/v1/ai-site-readiness-audit` requ
 
 ### Overview
 
-Use before opening gates or delaying a US outdoor concert, festival, or sports event to match NWS alert polygons and UGC county codes against admission, showtime, and curfew hours. Send US venue coordinates, country, ISO starts/ends, time_zone and live_nws=true or an alert snapshot. Returns alert overlaps per event phase and candidate delay windows within venue curfew. $0.04/call ($0 on errors). Active alerts only. Never use as safety clearance.
+Use before opening gates or delaying a US outdoor event to match NWS alert polygons and UGC county codes against showtime and curfew hours. Send US venue coordinates, country, ISO starts/ends, time_zone and live_nws=true or an alert snapshot. Returns alert overlaps per event phase and candidate delay windows within venue curfew. $0.04/call ($0 on errors). Active alerts only. Never use as safety clearance.
 
 **Tags:** `weather` `nws` `events`
 
@@ -2682,11 +2682,11 @@ Send the same `POST https://api.unitcostlab.com/v1/outdoor-event-weather-guard` 
 
 Find a current top-ten page repeatedly skipped in favor of another source, or a cited page worth studying across low-backlink days. Supply authorized snapshots only.
 
-### Scheduled recipe · [R04 Live Google SERP, AI Overview & ChatGPT Brand Citation Recipe](../recipes/geo-ai-search-visibility.md)
+### Scheduled recipe · [R04 Live Google SERP, AI Overview & ChatGPT GEO Visibility](../recipes/geo-ai-search-visibility.md)
 
 Supply brand_domain and 1–3 queries (optional brand_aliases, country, check_site_crawler_access).
 
-Does not guess citations; $0 HTTP 503 if all probes fail.
+Incomplete required probes return HTTP 503 with no charge.
 
 Submit the following JSON to `POST /v1/monitors/jobs` with a prepaid Bearer key to authorize recurring charges. Check the deployed source configuration first.
 
@@ -2753,7 +2753,7 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/preview" \
         "observed_at": "2026-06-01T09:00:00Z",
         "model": "answer-v1",
         "market": "US-en",
-        "source_id": "anyapi.bright-data",
+        "source_id": "chatgpt.search",
         "organic_urls": [
           "https://shop.example/bags",
           "https://guide.example/bags"
@@ -2770,7 +2770,7 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/preview" \
         "observed_at": "2026-06-01T12:00:00Z",
         "model": "answer-v1",
         "market": "US-en",
-        "source_id": "anyapi.bright-data",
+        "source_id": "chatgpt.search",
         "organic_urls": [
           "https://shop.example/bags",
           "https://guide.example/bags"
@@ -2785,7 +2785,7 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/preview" \
         "observed_at": "2026-06-02T09:00:00Z",
         "model": "answer-v1",
         "market": "US-en",
-        "source_id": "anyapi.bright-data",
+        "source_id": "chatgpt.search",
         "organic_urls": [
           "https://shop.example/bags",
           "https://guide.example/bags"
@@ -2802,7 +2802,7 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/preview" \
         "observed_at": "2026-06-02T10:00:00Z",
         "model": "answer-v1",
         "market": "US-en",
-        "source_id": "anyapi.bright-data",
+        "source_id": "chatgpt.search",
         "organic_urls": [
           "https://shop.example/bags",
           "https://guide.example/bags"
@@ -2835,7 +2835,7 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
         "observed_at": "2026-06-01T09:00:00Z",
         "model": "answer-v1",
         "market": "US-en",
-        "source_id": "anyapi.bright-data",
+        "source_id": "chatgpt.search",
         "organic_urls": [
           "https://shop.example/bags",
           "https://guide.example/bags"
@@ -2852,7 +2852,7 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
         "observed_at": "2026-06-01T12:00:00Z",
         "model": "answer-v1",
         "market": "US-en",
-        "source_id": "anyapi.bright-data",
+        "source_id": "chatgpt.search",
         "organic_urls": [
           "https://shop.example/bags",
           "https://guide.example/bags"
@@ -2867,7 +2867,7 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
         "observed_at": "2026-06-02T09:00:00Z",
         "model": "answer-v1",
         "market": "US-en",
-        "source_id": "anyapi.bright-data",
+        "source_id": "chatgpt.search",
         "organic_urls": [
           "https://shop.example/bags",
           "https://guide.example/bags"
@@ -2884,7 +2884,7 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
         "observed_at": "2026-06-02T10:00:00Z",
         "model": "answer-v1",
         "market": "US-en",
-        "source_id": "anyapi.bright-data",
+        "source_id": "chatgpt.search",
         "organic_urls": [
           "https://shop.example/bags",
           "https://guide.example/bags"
@@ -3417,11 +3417,11 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
 
 Compare the last two complete ad inventories by claim and distinct asset (creative, video, then ad ID). Audit linked objections or rank recurring sponsored search results after partner exclusions.
 
-### Scheduled recipe · [R03 Competitor Live Ad Library & Landing-Page Offer Drift Recipe](../recipes/competitor-ad-and-landing-intel.md)
+### Scheduled recipe · [R03 Competitor Live Ad Library & Landing-Page Offer Drift Audit](../recipes/competitor-ad-and-landing-intel.md)
 
 Supply brand_or_domain (optional country, platforms, verify_landing_pages).
 
-Does not guess live ads; $0 HTTP 503 if all ad feeds fail.
+One snapshot cannot prove spend growth. HTTP 503 costs $0.
 
 Submit the following JSON to `POST /v1/monitors/jobs` with a prepaid Bearer key to authorize recurring charges. Check the deployed source configuration first.
 

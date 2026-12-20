@@ -3,7 +3,7 @@
   "info": {
     "title": "Podcast, Long-Form Video & Newsletter Sponsor Fit Audit | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. Returns reach. Fit and pricing require audience evidence and a linked episode with views. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.",
+    "description": "Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. Returns cross-channel reach, transcript ad density, press safety checks, fair-CPM band and sponsor-fit verdict. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,26 +30,26 @@
       "post": {
         "operationId": "audit_creator_newsletter_sponsor_fit",
         "summary": "Podcast, Long-Form Video & Newsletter Sponsor Fit Audit",
-        "description": "Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. Returns reach. Fit and pricing require audience evidence and a linked episode with views. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.",
+        "description": "Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. Returns cross-channel reach, transcript ad density, press safety checks, fair-CPM band and sponsor-fit verdict. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.",
         "tags": [
           "recipes",
           "pro",
           "podcast",
           "newsletter",
           "sponsorship",
-          "scrapecreators",
+          "creator-profiles",
           "exa",
           "similarweb"
         ],
         "x-unitcostlab-recipe-id": "R49",
         "x-unitcostlab-credits": 40,
         "x-unitcostlab-price-usd": 0.4,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.08,
-        "x-unitcostlab-monid-ingredients": [
-          "scrapecreators_social_profiles",
-          "exa_search",
-          "youtube_transcript",
-          "similarweb_overview"
+        "x-unitcostlab-data-sources": [
+          "Cross-Platform Creator Profiles",
+          "Semantic Web Research Index",
+          "YouTube Video Transcripts",
+          "Similarweb Web Traffic",
+          "Deterministic transcript sponsor-density & brand-safety classifier"
         ],
         "security": [
           {
@@ -73,7 +73,7 @@
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 60,
-                    "description": "Primary social handle (without @) for ScrapeCreators profile lookup (e.g. \"lennysan\", \"lexfridman\")."
+                    "description": "Primary social handle (without @) for creator audience profile lookup (e.g. \"lennysan\", \"lexfridman\")."
                   },
                   "platform": {
                     "type": "string",
@@ -84,7 +84,7 @@
                       "twitter"
                     ],
                     "default": "youtube",
-                    "description": "Social platform for ScrapeCreators profile check (default \"youtube\")."
+                    "description": "Social platform for creator audience profile check (default \"youtube\")."
                   },
                   "newsletter_or_site_domain": {
                     "type": "string",
@@ -121,7 +121,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -141,16 +141,12 @@
                       "type": "string"
                     },
                     "fit_score_0_to_100": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 100
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "maximum": 100
                     },
                     "summary": {
                       "type": "string"
@@ -159,53 +155,33 @@
                       "type": "object",
                       "properties": {
                         "social_followers": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "newsletter_monthly_visits": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "transcript_word_count": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "transcript_sponsor_mentions": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "episode_views": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "audience_category_match": {
@@ -236,8 +212,7 @@
                         "audience_category_match",
                         "exa_sponsor_and_press_hits",
                         "brand_safety_flags_count"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "decision_boundaries": {
                       "type": "object",
@@ -256,8 +231,7 @@
                         "estimated_effective_reach",
                         "benchmark_cpm_usd",
                         "max_recommended_sponsorship_usd"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "stress_scenarios": {
                       "type": "array",
@@ -290,8 +264,7 @@
                           "est_clicks",
                           "effective_cpc_usd",
                           "max_fair_fee_usd"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "maxItems": 3
                     },
@@ -320,7 +293,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -335,13 +308,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -351,10 +318,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -374,14 +339,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -409,6 +366,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -416,13 +406,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -435,8 +422,75 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "STRONG_SPONSOR_FIT",
+                  "creator_name": "Lenny Rachitsky",
+                  "fit_score_0_to_100": 72,
+                  "summary": "Illustrative sanitized R49 (Podcast/Newsletter Sponsor Fit) sample report. Call /v1/recipes/podcast-newsletter-sponsor-fit for live data.",
+                  "reach_and_sponsorship": {
+                    "social_followers": 12,
+                    "newsletter_monthly_visits": 12,
+                    "transcript_word_count": 12,
+                    "transcript_sponsor_mentions": 12,
+                    "episode_views": 12,
+                    "audience_category_match": false,
+                    "transcript_density_per_1k_words": 15,
+                    "exa_sponsor_and_press_hits": 12,
+                    "brand_safety_flags_count": 12
+                  },
+                  "decision_boundaries": {
+                    "estimated_effective_reach": 12,
+                    "benchmark_cpm_usd": 49.99,
+                    "max_recommended_sponsorship_usd": 49.99
+                  },
+                  "stress_scenarios": [
+                    {
+                      "scenario": "ctr_minus_30pct",
+                      "est_clicks": 12,
+                      "effective_cpc_usd": 49.99,
+                      "max_fair_fee_usd": 49.99
+                    }
                   ],
-                  "additionalProperties": false
+                  "sponsor_signals": [
+                    "sample_sponsor_signals_0"
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Cross-Platform Creator Profiles",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Semantic Web Research Index",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Deterministic transcript sponsor-density & brand-safety classifier",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R49",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R49-sample-001"
+                  }
                 }
               }
             }
@@ -457,7 +511,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

@@ -34,7 +34,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `app_id` *(required)* — App Store numeric/bundle ID or Google Play package name being triaged.
 - `stores` — Array of store review batches grouped by platform (ios/android), country/region, and app version.
 - `min_reviews` — Minimum review volume per version/region bucket before triggering a triage alert.
-- `review_feed` — For live_ios_reviews only. Apple RSS by default. Explicit monid uses the configured connector for reviews and Apple Lookup for versions. No silent fallback.
+- `review_feed` — For live_ios_reviews only. Apple RSS by default. Explicit live uses the configured market review feed and Apple Lookup for versions. No silent fallback.
 - `live_ios_reviews` — Fetch Apple Lookup and the newest RSS page for one or two ISO country codes such as ["US"]. Numeric app_id. Omit stores, rollout and verify_ios_versions.
 - `rollout` — Instead of stores, check two territories on one iOS release. Use exports and window end within 24h.
 - `keywords` — Optional complaint terms such as crash or login. Live mode accepts up to five terms of 40 characters each.

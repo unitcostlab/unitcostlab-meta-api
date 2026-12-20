@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-global-commodity-freight-weather-risk-v1",
+    "name": "UnitCostLab — Global Freight Hub Weather, Fuel & Tariff Disruption Radar",
+    "description": "Use when monitoring a port or freight hub for severe weather delays, US diesel spikes, GDELT news and HTS tariffs. Requires hub_city (optional us_state_code, hs_code, commodity_keyword). Fuses Open-Meteo, AccuWeather, AAA diesel, NWS alerts, GDELT news and USITC HTS into a 0-100 risk score. $0.50/call ($0 on errors). Not for live vessel AIS tracking, parcel quotes, or full CN-US Section 301 landed cost.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/global-commodity-freight-weather-risk`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/global-commodity-freight-weather-risk`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/global-commodity-freight-weather-risk\n- **Pricing**: 50 credits ($0.50 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Freight Weather & Tariff Radar (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "global-commodity-freight-weather-risk-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"hub_city\": \"Savannah\",\n  \"us_state_code\": \"GA\",\n  \"hs_code\": \"8504.40\",\n  \"commodity_keyword\": \"Savannah port freight delay\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/global-commodity-freight-weather-risk",
+        "description": "Primary example payload for Global Freight Hub Weather, Fuel & Tariff Disruption Radar."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/global-commodity-freight-weather-risk",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

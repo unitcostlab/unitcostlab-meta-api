@@ -5,7 +5,7 @@ homepage: https://api.unitcostlab.com/recipes/used-car-true-value-recall-audit
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: compliance-legal
+  category: realestate-local
   pricing_usd: "0.40"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/used-car-true-value-recall-audit
   openapi_url: https://api.unitcostlab.com/openapi/recipes/used-car-true-value-recall-audit.json
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-used-car-true-value-recall-audit": {
       "url": "https://api.unitcostlab.com/mcp/recipes/used-car-true-value-recall-audit",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/used-car-true-value-recall-audit" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"vin":"5YJ3E1EA5PF512345","asking_price_usd":29900,"zip":"94107"}'

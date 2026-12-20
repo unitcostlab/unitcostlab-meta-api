@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-saas-renewal-churn-intel
-description: "SaaS Renewal Leverage and Churn Risk Signals — Use before a SaaS contract renewal to assess churn signals, public pricing and negotiation leverage. Supply the vendor domain. Checks G2 reputation, Similarweb traffic, LinkedIn hiring, Reddit and vendor status to suggest renewal terms. $0.25/call ($0 on errors). No measured churn rate, guaranteed savings or security clearance."
+description: "SaaS Renewal Leverage and Churn Risk Signals — Use before a SaaS subscription renewal to assess churn risk, customer sentiment, public pricing and negotiation leverage. Supply the vendor domain. Checks G2 sentiment, Similarweb traffic, LinkedIn hiring, Reddit and vendor status for renewal talking points. $0.25/call ($0 on errors). No measured churn rate, guaranteed savings or security clearance."
 homepage: https://api.unitcostlab.com/recipes/saas-renewal-churn-intel
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: devops-software
+  category: b2b-revops
   pricing_usd: "0.25"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/saas-renewal-churn-intel
   openapi_url: https://api.unitcostlab.com/openapi/recipes/saas-renewal-churn-intel.json
@@ -13,7 +13,7 @@ metadata:
 
 # SaaS Renewal Leverage and Churn Risk Signals
 
-Use before a SaaS contract renewal to assess churn signals, public pricing and negotiation leverage. Supply the vendor domain. Checks G2 reputation, Similarweb traffic, LinkedIn hiring, Reddit and vendor status to suggest renewal terms. $0.25/call ($0 on errors). No measured churn rate, guaranteed savings or security clearance.
+Use before a SaaS subscription renewal to assess churn risk, customer sentiment, public pricing and negotiation leverage. Supply the vendor domain. Checks G2 sentiment, Similarweb traffic, LinkedIn hiring, Reddit and vendor status for renewal talking points. $0.25/call ($0 on errors). No measured churn rate, guaranteed savings or security clearance.
 
 - **Audience**: Software buyers, FinOps and vendor management teams
 - **Domain**: SaaS procurement
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-saas-renewal-churn-intel": {
       "url": "https://api.unitcostlab.com/mcp/recipes/saas-renewal-churn-intel",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/saas-renewal-churn-intel" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"domain":"slack.com"}'

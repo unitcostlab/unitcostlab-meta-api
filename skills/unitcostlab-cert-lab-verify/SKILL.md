@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-cert-lab-verify": {
       "url": "https://api.unitcostlab.com/mcp/cert-lab-verify",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/cert-lab-verify" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"product_type":"10000mAh portable lithium power bank with Bluetooth tracker","product_scope":"end_product","has_wireless_rf":true,"claim_type":"certification_mark_listing","fcc_authorization_type":"fcc_sdoc","ul_standard":"UL 1642","lab_name":"Shenzhen Huatongwei Testing Lab","lab_country":"CN","lab_accreditations":["CNAS"],"certificate_holder_name":"Dongguan Xinyuan Energy Co., Ltd.","listing_manufacturer_name":"ApexVolt USA Brand LLC","target_marketplace":"amazon_us","include_live_fda_lookup":false}'

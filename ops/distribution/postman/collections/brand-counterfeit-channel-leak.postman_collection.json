@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-brand-counterfeit-channel-leak-v1",
+    "name": "UnitCostLab — Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit",
+    "description": "Use when auditing a brand SKU for MAP violations, unauthorized sellers, gray-market cuts and 1688 leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/brand-counterfeit-channel-leak`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/brand-counterfeit-channel-leak`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/brand-counterfeit-channel-leak\n- **Pricing**: 50 credits ($0.50 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Brand MAP & Leak Audit (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "brand-counterfeit-channel-leak-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"brand_name\": \"Stanley\",\n  \"product_query\": \"Stanley Quencher H2.0 40oz\",\n  \"map_price_usd\": 45,\n  \"cn_wholesale_query\": \"史丹利 保温杯 40oz\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/brand-counterfeit-channel-leak",
+        "description": "Primary example payload for Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/brand-counterfeit-channel-leak",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

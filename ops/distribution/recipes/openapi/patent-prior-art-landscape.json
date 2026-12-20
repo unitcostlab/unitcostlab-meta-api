@@ -38,15 +38,17 @@
           "cpc",
           "assignee",
           "crossref",
-          "monid-recipe"
+          "live-recipe"
         ],
         "x-unitcostlab-recipe-id": "R11",
         "x-unitcostlab-credits": 20,
         "x-unitcostlab-price-usd": 0.2,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.01,
-        "x-unitcostlab-monid-ingredients": [
-          "google_patents",
-          "google_patents_serper"
+        "x-unitcostlab-data-sources": [
+          "Google Patents",
+          "Google Patents publication pages",
+          "Crossref",
+          "OpenAlex",
+          "Europe PMC"
         ],
         "security": [
           {
@@ -91,7 +93,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -125,8 +127,7 @@
                       "required": [
                         "patent_search_at",
                         "cross_check_at"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "publications_found": {
                       "type": "number"
@@ -190,30 +191,25 @@
                             "maxItems": 4
                           },
                           "best_claim": {
-                            "anyOf": [
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "number": {
-                                    "type": "number"
-                                  },
-                                  "terms": {
-                                    "type": "array",
-                                    "items": {
-                                      "type": "string"
-                                    },
-                                    "maxItems": 8
-                                  }
-                                },
-                                "required": [
-                                  "number",
-                                  "terms"
-                                ],
-                                "additionalProperties": false
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "number": {
+                                "type": "number"
                               },
-                              {
-                                "type": "null"
+                              "terms": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "maxItems": 8
                               }
+                            },
+                            "required": [
+                              "number",
+                              "terms"
                             ]
                           }
                         },
@@ -227,8 +223,7 @@
                           "cross_checked",
                           "cpc",
                           "best_claim"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "minItems": 1,
                       "maxItems": 6
@@ -251,8 +246,7 @@
                             "required": [
                               "key",
                               "count"
-                            ],
-                            "additionalProperties": false
+                            ]
                           }
                         },
                         "cpc": {
@@ -270,8 +264,7 @@
                             "required": [
                               "key",
                               "count"
-                            ],
-                            "additionalProperties": false
+                            ]
                           }
                         },
                         "assignee": {
@@ -289,8 +282,7 @@
                             "required": [
                               "key",
                               "count"
-                            ],
-                            "additionalProperties": false
+                            ]
                           }
                         }
                       },
@@ -298,8 +290,7 @@
                         "priority_year",
                         "cpc",
                         "assignee"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "academic_overlap": {
                       "type": "array",
@@ -334,8 +325,7 @@
                           "sources",
                           "shared_terms",
                           "publication_number"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "maxItems": 3
                     },
@@ -356,7 +346,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -371,13 +361,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -387,10 +371,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       }
                     },
                     "meta": {
@@ -409,14 +391,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -444,6 +418,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -451,13 +458,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -475,8 +479,104 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "summary": "Illustrative sanitized R11 (R11 Patent Prior Art) sample report. Call /v1/recipes/patent-prior-art-landscape for live data.",
+                  "query": "wireless charging",
+                  "country": "us",
+                  "data_freshness": {
+                    "patent_search_at": "sample_patent_search_at",
+                    "cross_check_at": "sample_cross_check_at"
+                  },
+                  "publications_found": 15,
+                  "cross_checked": 15,
+                  "conflicts": [
+                    "sample_conflicts_0"
                   ],
-                  "additionalProperties": false
+                  "earliest_priority": "sample_earliest_priority",
+                  "publications": [
+                    {
+                      "publication_number": "sample_publication_number",
+                      "title": "sample_title",
+                      "url": "https://example.com/public-evidence",
+                      "priority_date": "2026-12-20",
+                      "published_on": "sample_published_on",
+                      "assignee": "sample_assignee",
+                      "cross_checked": false,
+                      "cpc": [
+                        "sample_cpc_0"
+                      ],
+                      "best_claim": {
+                        "number": 15,
+                        "terms": [
+                          "sample_terms_0"
+                        ]
+                      }
+                    }
+                  ],
+                  "clusters": {
+                    "priority_year": [
+                      {
+                        "key": "sample_key",
+                        "count": 15
+                      }
+                    ],
+                    "cpc": [
+                      {
+                        "key": "sample_key",
+                        "count": 15
+                      }
+                    ],
+                    "assignee": [
+                      {
+                        "key": "sample_key",
+                        "count": 15
+                      }
+                    ]
+                  },
+                  "academic_overlap": [
+                    {
+                      "doi": "sample_doi",
+                      "title": "sample_title",
+                      "sources": [
+                        "sample_sources_0"
+                      ],
+                      "shared_terms": [
+                        "sample_shared_terms_0"
+                      ],
+                      "publication_number": "sample_publication_number"
+                    }
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Google Patents",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Google Patents publication pages",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R11",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R11-sample-001"
+                  }
                 }
               }
             }
@@ -497,7 +597,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

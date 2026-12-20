@@ -1,4 +1,4 @@
-# UnitCostLab — Company & Supplier Live Multi-Source Due Diligence Recipe (Remote MCP Server)
+# UnitCostLab — Company & Supplier Live Multi-Source Due Diligence Dossier (Remote MCP Server)
 
 Use when vetting a B2B supplier, vendor or counterparty for KYB before wiring a deposit: LinkedIn headcount/hiring, web traffic, domain age, DNS SPF/DMARC, customs and OFAC/UFLPA sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses LinkedIn, Similarweb, Tendata customs, RDAP & OFAC/UFLPA into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Not wire approval; $0 HTTP 503 if feeds fail.
 

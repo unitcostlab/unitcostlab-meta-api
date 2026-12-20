@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-china-factory-export-truth-deep-v1",
+    "name": "UnitCostLab — Deep China Factory Customs, 1688 & Sanctions Penetration Pack",
+    "description": "Use before wiring deposits to a China factory (中国验厂/1688海关) to verify customs exports, 1688 pricing and UFLPA/OFAC. Requires supplier_name and product_keyword_cn (optional uscc, alibaba_1688_url). Fuses Tendata exports, 1688 wholesale medians, LinkedIn staff, USCC checksum and UFLPA/OFAC lists into a factory verdict. $0.85/call ($0 on errors). Not for general Western B2B due diligence or US retail MAP violation audits.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/china-factory-export-truth-deep`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/china-factory-export-truth-deep`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/china-factory-export-truth-deep\n- **Pricing**: 85 credits ($0.85 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "China Factory Truth Pack (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "china-factory-export-truth-deep-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"supplier_name\": \"Shenzhen Anker Innovations Co., Ltd.\",\n  \"product_keyword_cn\": \"氮化镓充电器\",\n  \"uscc\": \"914403005879045692\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/china-factory-export-truth-deep",
+        "description": "Primary example payload for Deep China Factory Customs, 1688 & Sanctions Penetration Pack."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/china-factory-export-truth-deep",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

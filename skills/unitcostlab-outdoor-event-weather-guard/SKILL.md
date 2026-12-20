@@ -1,6 +1,6 @@
 ---
 name: unitcostlab-outdoor-event-weather-guard
-description: "Venue weather alert overlap — Use before opening gates or delaying a US outdoor concert, festival, or sports event to match NWS alert polygons and UGC county codes against admission, showtime, and curfew hours. Send US venue coordinates, country, ISO starts/ends, time_zone and live_nws=true or an alert snapshot. Returns alert overlaps per event phase and candidate delay windows within venue curfew. $0.04/call ($0 on errors). Active alerts only. Never use as safety clearance."
+description: "Venue weather alert overlap — Use before opening gates or delaying a US outdoor event to match NWS alert polygons and UGC county codes against showtime and curfew hours. Send US venue coordinates, country, ISO starts/ends, time_zone and live_nws=true or an alert snapshot. Returns alert overlaps per event phase and candidate delay windows within venue curfew. $0.04/call ($0 on errors). Active alerts only. Never use as safety clearance."
 homepage: https://api.unitcostlab.com/tools/outdoor-event-weather-guard
 metadata:
   author: UnitCostLab
@@ -13,7 +13,7 @@ metadata:
 
 # Venue weather alert overlap
 
-Use before opening gates or delaying a US outdoor concert, festival, or sports event to match NWS alert polygons and UGC county codes against admission, showtime, and curfew hours. Send US venue coordinates, country, ISO starts/ends, time_zone and live_nws=true or an alert snapshot. Returns alert overlaps per event phase and candidate delay windows within venue curfew. $0.04/call ($0 on errors). Active alerts only. Never use as safety clearance.
+Use before opening gates or delaying a US outdoor event to match NWS alert polygons and UGC county codes against showtime and curfew hours. Send US venue coordinates, country, ISO starts/ends, time_zone and live_nws=true or an alert snapshot. Returns alert overlaps per event phase and candidate delay windows within venue curfew. $0.04/call ($0 on errors). Active alerts only. Never use as safety clearance.
 
 - **Audience**: US event operators and venue coordinators
 - **Domain**: Outdoor event planning
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-outdoor-event-weather-guard": {
       "url": "https://api.unitcostlab.com/mcp/outdoor-event-weather-guard",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/outdoor-event-weather-guard" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"venue":[-97.75,30.25],"time_zone":"America/Chicago","country":"US","starts":"2026-06-01T18:00:00-05:00","ends":"2026-06-01T20:00:00-05:00","observed_at":"2026-06-01T17:40:00-05:00","nws_alerts":[{"id":"demo","event":"Severe Thunderstorm Warning","severity":"Severe","onset":"2026-06-01T23:30:00Z","expires":"2026-06-02T00:30:00Z","geometry":{"type":"Polygon","coordinates":[[[-98,30],[-97,30],[-97,31],[-98,31],[-98,30]]]}}]}'

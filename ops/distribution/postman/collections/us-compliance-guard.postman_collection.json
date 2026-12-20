@@ -1,0 +1,184 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-us-compliance-guard-v1",
+    "name": "UnitCostLab — US Product Compliance, CPSC eFiling & Listing Copy Linter",
+    "description": "Use before launching US consumer goods on Amazon, Shopify, or TikTok Shop to screen CPSC eFiling 2026, CPC/GCC, EPA/FDA/FTC/Prop 65 claims, and recalls. Supply product_description (plus optional brand, model, UPC, or listing copy). Returns release actions, certificate triggers, risky claims and optional CPSC recall matches. $0.12/call ($0 on errors). Screening only; not legal clearance or certificate authentication.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/us-compliance-guard`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/us-compliance-guard`\n- **Tool Landing Page**: https://api.unitcostlab.com/tools/us-compliance-guard\n- **Pricing**: 12 credits ($0.12 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "#3 Compliance Guard (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "us-compliance-guard-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_description\": \"14+ collectible trading card booster box with acrylic deck holder and magnetic clasp\",\n  \"hts_code\": \"9504.40.0000\",\n  \"upc\": \"019621412345\",\n  \"target_audience\": \"adult_collectible_14plus\",\n  \"material_flags\": [\n    \"magnets\"\n  ],\n  \"sales_channel\": \"amazon_us\",\n  \"include_cpsc_recalls\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/us-compliance-guard",
+        "description": "Primary example payload for US Product Compliance, CPSC eFiling & Listing Copy Linter."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/us-compliance-guard",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    },
+    {
+      "name": "Scenario: 2026 CPSC eFiling & ACE PGA Field Readiness Audit",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "us-compliance-guard-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_description\": \"Electric ride on toy for young children\",\n  \"target_audience\": \"children_under_12\",\n  \"entry_date\": \"2027-01-08\",\n  \"entry_route\": \"ftz_withdrawal\",\n  \"pga_mode\": \"reference\",\n  \"pga_fields\": [\n    \"certifier_id\",\n    \"product_id\",\n    \"version_id\"\n  ],\n  \"material_change\": \"manufacturer\",\n  \"include_cpsc_recalls\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/us-compliance-guard",
+        "description": "Check entry date, route and missing fields. A new manufacturer can require a new CPC and registry version even when all three IDs are present."
+      }
+    },
+    {
+      "name": "Scenario: Amazon Listing Copy Linter (EPA FIFRA, FDA, FTC & CA Prop 65)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "us-compliance-guard-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_description\": \"Antibacterial yoga mat with PVC grip sleeve\",\n  \"listing_title\": \"FDA Approved Antibacterial Yoga Mat — Kills 99.9% Germs — Made in USA\",\n  \"bom_materials\": [\n    \"PVC sleeve\"\n  ],\n  \"origin_country\": \"CN\",\n  \"target_states\": [\n    \"CA\"\n  ],\n  \"include_cpsc_recalls\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/us-compliance-guard",
+        "description": "Pre-publish deterministic lint catching pesticide, disease, UL, Made-in-USA, and Prop 65 copy traps."
+      }
+    },
+    {
+      "name": "Scenario: Screen active listings against a recalled model and lot",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "us-compliance-guard-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_description\": \"Example bedside safety rail\",\n  \"brand\": \"ExampleCo\",\n  \"model\": \"RB-30\",\n  \"lot_code\": \"A23\",\n  \"include_cpsc_recalls\": false,\n  \"recall_watch\": {\n    \"notice_ref\": \"demo-001\",\n    \"listings\": [\n      {\n        \"listing_id\": \"A\",\n        \"brand\": \"ExampleCo\",\n        \"model\": \"RB-30\",\n        \"lot\": \"A23\",\n        \"active\": true\n      },\n      {\n        \"listing_id\": \"B\",\n        \"brand\": \"ExampleCo\",\n        \"model\": \"RB-30\",\n        \"lot\": \"B23\",\n        \"active\": true\n      }\n    ]\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/us-compliance-guard",
+        "description": "Separate a matching lot from a replacement lot and unidentified listings. Verify the original notice before acting."
+      }
+    }
+  ]
+}

@@ -1,0 +1,219 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-job-board-verify-v1",
+    "name": "UnitCostLab — Job Listing Official ATS & Remote Geo-Limit Verifier",
+    "description": "Use when verifying a job listing on official Greenhouse, Lever, Ashby, SmartRecruiters, or JSON-LD feeds and remote geo limits. Supply official ATS board/company details, claimed title/ID, and optional applicant location. Returns decision.action (active/stale/mismatch), geo/timezone fit, and direct apply link. $0.06/call ($0 on errors). Partial sources cannot prove absence; verify board ownership separately.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/job-board-verify`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/job-board-verify`\n- **Tool Landing Page**: https://api.unitcostlab.com/tools/job-board-verify\n- **Pricing**: 6 credits ($0.06 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "#14 Job ATS Verify (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "job-board-verify-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"as_of_date\": \"2026-12-19\",\n  \"company_name\": \"Northstar Data Systems\",\n  \"claimed_title\": \"Senior Backend Engineer\",\n  \"claimed_job_id\": \"gh-78412\",\n  \"applicant_us_state\": \"CO\",\n  \"claimed_location\": \"Remote (Worldwide)\",\n  \"claimed_remote_scope\": \"remote_worldwide\",\n  \"official_board_complete\": true,\n  \"official_jobs_snapshot\": [\n    {\n      \"job_id\": \"gh-78412\",\n      \"title\": \"Senior Backend Engineer\",\n      \"location\": \"Remote - US Only (CA, WA, NY)\",\n      \"apply_url\": \"https://boards.greenhouse.io/northstardata/jobs/78412\",\n      \"description_text\": \"This role is remote within the United States only (eligible states: CA, WA, NY; excluding CO). Candidates must hold active US work authorization and overlap EST/PST core hours.\",\n      \"updated_at\": \"2026-12-15\"\n    },\n    {\n      \"job_id\": \"gh-78490\",\n      \"title\": \"Product Designer\",\n      \"location\": \"Hybrid - Austin, TX (3 days/week)\",\n      \"apply_url\": \"https://boards.greenhouse.io/northstardata/jobs/78490\",\n      \"updated_at\": \"2026-12-12\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/job-board-verify",
+        "description": "Primary example payload for Job Listing Official ATS & Remote Geo-Limit Verifier."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/job-board-verify",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    },
+    {
+      "name": "Scenario: Verify Third-Party Job Listing & Hidden Remote State Limits ($0.06)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "job-board-verify-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"as_of_date\": \"2026-12-19\",\n  \"company_name\": \"Northstar Data Systems\",\n  \"claimed_title\": \"Senior Backend Engineer\",\n  \"claimed_job_id\": \"gh-78412\",\n  \"applicant_us_state\": \"CO\",\n  \"claimed_location\": \"Remote (Worldwide)\",\n  \"claimed_remote_scope\": \"remote_worldwide\",\n  \"official_board_complete\": true,\n  \"official_jobs_snapshot\": [\n    {\n      \"job_id\": \"gh-78412\",\n      \"title\": \"Senior Backend Engineer\",\n      \"location\": \"Remote - US Only (CA, WA, NY)\",\n      \"apply_url\": \"https://boards.greenhouse.io/northstardata/jobs/78412\",\n      \"description_text\": \"This role is remote within the United States only (eligible states: CA, WA, NY; excluding CO). Candidates must hold active US work authorization and overlap EST/PST core hours.\",\n      \"updated_at\": \"2026-12-15\"\n    },\n    {\n      \"job_id\": \"gh-78490\",\n      \"title\": \"Product Designer\",\n      \"location\": \"Hybrid - Austin, TX (3 days/week)\",\n      \"apply_url\": \"https://boards.greenhouse.io/northstardata/jobs/78490\",\n      \"updated_at\": \"2026-12-12\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/job-board-verify",
+        "description": "Cross-check a Worldwide Remote board claim against official ATS posting data restricting to CA/WA/NY with US work authorization."
+      }
+    },
+    {
+      "name": "Scenario: Ghost-Job Official Board Absence Check Against Complete Snapshot",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "job-board-verify-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"company_name\": \"Northstar Data Systems\",\n  \"as_of_date\": \"2026-12-19\",\n  \"claimed_title\": \"Staff Data Platform Architect\",\n  \"claimed_location\": \"Remote - US\",\n  \"claimed_remote_scope\": \"remote_country\",\n  \"official_board_complete\": true,\n  \"official_jobs_snapshot\": [\n    {\n      \"job_id\": \"gh-78412\",\n      \"title\": \"Senior Backend Engineer\",\n      \"location\": \"Remote - US Only\",\n      \"apply_url\": \"https://boards.greenhouse.io/northstardata/jobs/78412\"\n    },\n    {\n      \"job_id\": \"gh-78490\",\n      \"title\": \"Product Designer\",\n      \"location\": \"Hybrid - Austin, TX (3 days/week)\",\n      \"apply_url\": \"https://boards.greenhouse.io/northstardata/jobs/78490\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/job-board-verify",
+        "description": "Detect a stale or unconfirmed listing missing from a complete official open-roles board and surface closest open roles."
+      }
+    },
+    {
+      "name": "Scenario: Match an official vacancy among identically named roles",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "job-board-verify-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"company_name\": \"Flyover\",\n  \"claimed_title\": \"Support Engineer\",\n  \"include_live_lookup\": false,\n  \"claimed_job_id\": \"R2\",\n  \"official_jobs_snapshot\": [\n    {\n      \"job_id\": \"R1\",\n      \"title\": \"Support Engineer\",\n      \"location\": \"Boston\"\n    },\n    {\n      \"job_id\": \"R2\",\n      \"title\": \"Support Engineer\",\n      \"location\": \"Seattle\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/job-board-verify",
+        "description": "Use the exact requisition ID when two offices advertise the same role."
+      }
+    },
+    {
+      "name": "Scenario: Check remote job state and time zone limits",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "job-board-verify-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"company_name\": \"Flyover\",\n  \"claimed_title\": \"Support Engineer\",\n  \"include_live_lookup\": false,\n  \"claimed_remote_scope\": \"remote_worldwide\",\n  \"applicant_us_state\": \"NY\",\n  \"official_jobs_snapshot\": [\n    {\n      \"title\": \"Support Engineer\",\n      \"location\": \"Remote, United States\",\n      \"description_text\": \"Remote only in California or Oregon. Must work Pacific Time hours.\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/job-board-verify",
+        "description": "Compare a worldwide remote claim against the official US work states and required overlap."
+      }
+    }
+  ]
+}
