@@ -87,4 +87,4 @@ curl --fail-with-body https://api.unitcostlab.com/mcp/monitors \
 
 成功结果可从 `result.structuredContent` 或 `result.content[0].text` 读取。执行失败先检查 HTTP 状态、JSON-RPC 错误和 `result.isError`，对应 REST 错误含 `http_status`。遇到交付未确认、网络超时或身份错误时，勿自动生成新的扣费标识。报告可先核对领取状态再重领。
 
-[详细限制与任务生命周期](./combo-lab/MONITORS.md)
+[任务接口与限制](https://api.unitcostlab.com/openapi/monitors.json) · [定时工作流与领取说明](./monitor-workflows/README.md) · [11 个免费样例与 33 份模板](../ops/monitor-distribution/README.md)
