@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-us-compliance-guard": {
       "url": "https://api.unitcostlab.com/mcp/us-compliance-guard",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/us-compliance-guard" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"product_description":"14+ collectible trading card booster box with acrylic deck holder and magnetic clasp","hts_code":"9504.40.0000","upc":"019621412345","target_audience":"adult_collectible_14plus","material_flags":["magnets"],"sales_channel":"amazon_us","include_cpsc_recalls":true}'

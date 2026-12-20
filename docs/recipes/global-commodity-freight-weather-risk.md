@@ -2,7 +2,7 @@
 
 [Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
-> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/global-commodity-freight-weather-risk` · MCP `assess_freight_hub_weather_tariff_risk` · **50 credits (`$0.50`)** · Upstream Cost Cap `$0.1000` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
+> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/global-commodity-freight-weather-risk` · MCP `assess_freight_hub_weather_tariff_risk` · **50 credits (`$0.50`)** · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
 ## Overview
 
@@ -26,18 +26,19 @@ Use when monitoring a port or freight hub for severe weather delays, US diesel s
 | `commodity_keyword` | string | no | Optional commodity or port name for GDELT live disruption news lookup (e.g. "container port strike"). |
 | `forecast_days` | integer | no | Number of forecast days for Open-Meteo precipitation and wind-gust outlook (1–10, default 5). |
 
-## Monid Ingredients
+## Data Sources & Composition
 
-Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
+Delivery requires independent external evidence across multiple live sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source provenance, coverage and limitations before acting.
 
-| Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
-|---|---|---|---:|---|---|
-| `open_meteo_forecast` | `crawl4ai:/open-meteo/forecast` | Required | `$0.00095` | `default` | Open-Meteo multi-day wind, precipitation and severe weather forecast for freight hubs |
-| `accuweather_get_weather` | `accuweather:/get_weather` | Required | `$0.05` | `default` | AccuWeather city current conditions and severe weather alerts for logistics hub cross-check |
-| `aaa_state_gas_prices` | `aaa-gas-prices:/get_state_gas_prices` | Required | `$0.01` | `default` | AAA all-states fuel and diesel averages for regional US freight lane cost benchmarking |
+### Live Market Data Sources
 
-## Free Official Feeds & Local Engines
+- Open-Meteo Weather Forecast
+- AccuWeather Local Conditions
+- AAA State Fuel Price Averages
 
+### Official, Public & Analytical Sources
+
+- Open-Meteo Direct Geocoding & Forecast API
 - US NWS Active Weather Alerts API
 - GDELT Port/Freight News API
 - USITC HTSUS Tariff Store
@@ -63,6 +64,72 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/global-commodity-freight
 }
 ```
 
+## Sanitized Sample Output (Illustrative · `$0.00`)
+
+> Illustrative sanitized response schema example (also readable free via MCP resource `unitcostlab://recipes/global-commodity-freight-weather-risk/sample`). Run a live call for real-time market values.
+
+```json
+{
+  "verdict": "HIGH_DISRUPTION_REROUTE_ALERT",
+  "hub_city": "Savannah",
+  "disruption_risk_0_to_100": 12,
+  "summary": "Illustrative sanitized R50 (Freight Weather & Tariff Radar) sample report. Call /v1/recipes/global-commodity-freight-weather-risk for live data.",
+  "weather_and_alerts": {
+    "open_meteo_max_wind_kmh": 15,
+    "open_meteo_precip_sum_mm": 15,
+    "accuweather_condition": "sample_accuweather_condition",
+    "accuweather_temp_c": 15,
+    "nws_active_alerts_count": 12,
+    "top_nws_alert": "sample_top_nws_alert"
+  },
+  "fuel_tariff_and_news": {
+    "aaa_state_diesel_usd_gal": 49.99,
+    "aaa_national_or_state_regular_usd_gal": 49.99,
+    "hts_matched_code": "sample_hts_matched_code",
+    "hts_general_rate": "sample_hts_general_rate",
+    "gdelt_disruption_articles": 12,
+    "top_disruption_headlines": [
+      "sample_top_disruption_headlines"
+    ]
+  },
+  "limitations": [
+    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+  ],
+  "sources": [
+    {
+      "source": "Open-Meteo Weather Forecast",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "AccuWeather Local Conditions",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "Open-Meteo Direct Geocoding & Forecast API",
+      "kind": "official_live",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "recipe_id": "R50",
+    "schema_version": "1.0",
+    "generated_at": "2026-12-20T12:00:00.000Z",
+    "latency_ms": 2180,
+    "cache_hits": 0,
+    "sources_succeeded": 4,
+    "sources_total": 4,
+    "distinct_providers_succeeded": 2,
+    "evidence_grade": "MULTI_SOURCE_FULL",
+    "report_id": "R50-sample-001"
+  }
+}
+```
+
 ## Remote MCP Invocation
 
 ```json
@@ -85,5 +152,5 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/global-commodity-freight
 ## Billing & Fail-Closed Contract
 
 - Valid HTTP 200 results debit **50 credits** (`$0.50` list) or settle via x402 Base Mainnet USDC.
-- Upstream Monid spend is hard-capped at **`$0.1000`** per request (<= 25% of list price) with server-locked routes and TTL caching.
+- Multi-source verification fails closed with cached/live provenance stamps on every delivered report.
 - Validation failures (`400`), auth failures (`401`/`402`), duplicate `Idempotency-Key` (`409`), rate limits (`429`), and unconfigured/unavailable upstream feeds (`503`) always charge **`$0.00`**.

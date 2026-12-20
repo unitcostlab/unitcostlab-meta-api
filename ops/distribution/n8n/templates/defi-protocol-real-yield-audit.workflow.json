@@ -26,6 +26,10 @@
               "value": "application/json"
             },
             {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
               "name": "Idempotency-Key",
               "value": "={{ \"defi-protocol-real-yield-audit-\" + $execution.id }}"
             }
@@ -49,7 +53,7 @@
     },
     {
       "parameters": {
-        "content": "## DeFi Protocol Real Yield vs Token Emission & Mindshare Audit\n\nUse before allocating to a DeFi protocol or governance token to audit real protocol revenue vs FDV unlock dilution and social mindshare. Requires protocol slug/name (optional token_symbol, x_handle, chain). Fuses Surf TVL/revenue/tokenomics, DefiLlama emissions and TwitterData mindshare into real-yield %, FDV overhang and a dilution verdict. $0.45/call ($0 on errors). Not for wallet custody, DEX swap routing, or smart-contract bytecode verification.\n\n- **Pricing**: $0.45 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/defi-protocol-real-yield-audit",
+        "content": "## DeFi Protocol Real Yield vs Token Emission & Mindshare Audit\n\nUse before allocating to a DeFi protocol or governance token to audit real protocol revenue vs FDV unlock dilution and social mindshare. Requires protocol slug/name (optional token_symbol, x_handle, chain). Fuses Surf TVL/revenue/tokenomics, DefiLlama emissions and X mindshare into real-yield %, FDV overhang and a dilution verdict. $0.45/call ($0 on errors). Not for wallet custody, DEX swap routing, or smart-contract bytecode verification.\n\n- **Pricing**: $0.45 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/defi-protocol-real-yield-audit",
         "height": 260,
         "width": 440
       },

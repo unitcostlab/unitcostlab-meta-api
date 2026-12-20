@@ -1,8 +1,8 @@
 # UnitCostLab — Enterprise External Tech-Stack CVE & Supply-Chain Exposure Audit (Remote MCP Server)
 
-Use when auditing third-party vendor external tech stacks, TLS certificate expiry, DNS SPF/DMARC and OSV.dev CVEs. Requires enterprise domain (optional up to 3 npm_packages). Fuses DataForSEO tech stack, Strale SSL/DNS checks and OSV.dev advisories into a 0-100 exposure score. $0.55/call ($0 on errors). Not for active penetration testing, port scanning, or private-repo SBOM audits.
+Use when auditing third-party vendor external tech stacks, TLS certificate expiry, DNS SPF/DMARC and OSV.dev CVEs. Requires enterprise domain (optional up to 3 npm_packages). Fuses live tech-stack detection, TLS/DNS security checks and OSV.dev advisories into a 0-100 exposure score. $0.55/call ($0 on errors). Not for active penetration testing, port scanning, or private-repo SBOM audits.
 
-DataForSEO tech × Strale SSL/DNS × OSV.dev enterprise cyber exposure audit — $0.55/call.
+Tech stack × TLS/DNS security × OSV.dev enterprise cyber exposure audit — $0.55/call.
 
 - **MCP Tool Name**: `audit_enterprise_techstack_cve_exposure`
 - **Remote Streamable HTTP MCP Endpoint**: `https://api.unitcostlab.com/mcp/recipes/enterprise-cyber-supplychain-exposure`
@@ -45,7 +45,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 curl -X POST https://api.unitcostlab.com/v1/recipes/enterprise-cyber-supplychain-exposure \
   -H "Authorization: Bearer YOUR_UNITCOSTLAB_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"domain":"cloudflare.com","npm_packages":["react"]}'
+  -d '{"domain":"cloudflare.com","npm_packages":["react@18.3.1"]}'
 ```
 
 ## Links

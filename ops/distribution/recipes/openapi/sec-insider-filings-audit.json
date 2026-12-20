@@ -38,15 +38,16 @@
           "insider-trading",
           "filings",
           "reddit",
-          "monid-recipe"
+          "live-recipe"
         ],
         "x-unitcostlab-recipe-id": "R08",
         "x-unitcostlab-credits": 25,
         "x-unitcostlab-price-usd": 0.25,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.02,
-        "x-unitcostlab-monid-ingredients": [
-          "sec_insider_trading",
-          "reddit_search"
+        "x-unitcostlab-data-sources": [
+          "SEC Form 4 Insider Filings",
+          "Reddit Discussions",
+          "SEC EDGAR company tickers",
+          "SEC EDGAR submissions"
         ],
         "security": [
           {
@@ -86,7 +87,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -112,8 +113,7 @@
                         "cik",
                         "ticker",
                         "name"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "summary": {
                       "type": "string"
@@ -135,8 +135,7 @@
                         "from",
                         "through",
                         "trades_fetched_at"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "insider_activity": {
                       "type": "object",
@@ -206,8 +205,7 @@
                               "side",
                               "insiders",
                               "total_usd"
-                            ],
-                            "additionalProperties": false
+                            ]
                           },
                           "maxItems": 3
                         },
@@ -245,8 +243,7 @@
                               "insider",
                               "total_usd",
                               "accession"
-                            ],
-                            "additionalProperties": false
+                            ]
                           },
                           "maxItems": 4
                         }
@@ -262,8 +259,7 @@
                         "unlinked_net_usd",
                         "clusters",
                         "largest_trades"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "filings": {
                       "type": "array",
@@ -288,45 +284,39 @@
                           "filed",
                           "accession",
                           "url"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "maxItems": 6
                     },
                     "sentiment": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "matched_posts": {
-                              "type": "number"
-                            },
-                            "bullish": {
-                              "type": "number"
-                            },
-                            "bearish": {
-                              "type": "number"
-                            },
-                            "divergence": {
-                              "type": "string",
-                              "enum": [
-                                "OPPOSED",
-                                "ALIGNED",
-                                "INSUFFICIENT_EVIDENCE"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "matched_posts",
-                            "bullish",
-                            "bearish",
-                            "divergence"
-                          ],
-                          "additionalProperties": false
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "matched_posts": {
+                          "type": "number"
                         },
-                        {
-                          "type": "null"
+                        "bullish": {
+                          "type": "number"
+                        },
+                        "bearish": {
+                          "type": "number"
+                        },
+                        "divergence": {
+                          "type": "string",
+                          "enum": [
+                            "OPPOSED",
+                            "ALIGNED",
+                            "INSUFFICIENT_EVIDENCE"
+                          ]
                         }
+                      },
+                      "required": [
+                        "matched_posts",
+                        "bullish",
+                        "bearish",
+                        "divergence"
                       ]
                     },
                     "limitations": {
@@ -346,7 +336,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -361,13 +351,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -377,10 +361,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       }
                     },
                     "meta": {
@@ -399,14 +381,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -434,6 +408,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -441,13 +448,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -460,8 +464,99 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "issuer": {
+                    "cik": "sample_cik",
+                    "ticker": "AAPL",
+                    "name": "sample_name"
+                  },
+                  "summary": "Illustrative sanitized R08 (R08 SEC Insider Filings) sample report. Call /v1/recipes/sec-insider-filings-audit for live data.",
+                  "data_freshness": {
+                    "from": "sample_from",
+                    "through": "sample_through",
+                    "trades_fetched_at": "2026-12-20T12:00:00.000Z"
+                  },
+                  "insider_activity": {
+                    "purchases": 15,
+                    "sales": 15,
+                    "purchased_usd": 49.99,
+                    "sold_usd": 49.99,
+                    "net_usd": 49.99,
+                    "amendments_excluded": 15,
+                    "edgar_matches": 15,
+                    "verified_net_usd": 49.99,
+                    "unlinked_net_usd": 49.99,
+                    "unlinked_trades_count": 12,
+                    "excluded_post_cutoff": 12,
+                    "clusters": [
+                      {
+                        "day": "sample_day",
+                        "side": "Purchase",
+                        "insiders": 15,
+                        "total_usd": 49.99
+                      }
+                    ],
+                    "largest_trades": [
+                      {
+                        "day": "sample_day",
+                        "side": "Purchase",
+                        "insider": "sample_insider",
+                        "total_usd": 49.99,
+                        "accession": "sample_accession"
+                      }
+                    ]
+                  },
+                  "filings": [
+                    {
+                      "form": "sample_form",
+                      "filed": "sample_filed",
+                      "accession": "sample_accession",
+                      "url": "https://example.com/public-evidence"
+                    }
                   ],
-                  "additionalProperties": false
+                  "sentiment": {
+                    "matched_posts": 15,
+                    "bullish": 15,
+                    "bearish": 15,
+                    "divergence": "OPPOSED"
+                  },
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "SEC Form 4 Insider Filings",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Reddit Discussions",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "SEC EDGAR company tickers",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R08",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R08-sample-001"
+                  }
                 }
               }
             }
@@ -482,7 +577,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

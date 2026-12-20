@@ -3,7 +3,7 @@
   "info": {
     "title": "Deep China Factory Customs, 1688 & Sanctions Penetration Pack | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use before wiring large deposits to a China factory to verify customs exports, middleman risk, 1688 pricing and UFLPA/OFAC sanctions. Requires supplier_name and product_keyword_cn (optional uscc, alibaba_1688_url). Fuses Tendata exports, 1688 wholesale medians, LinkedIn staff, USCC checksum and UFLPA/OFAC lists into a factory verdict. $0.85/call ($0 on errors). Not for general Western B2B due diligence or US retail MAP violation audits.",
+    "description": "Use before wiring deposits to a China factory (中国验厂/1688海关) to verify customs exports, 1688 pricing and UFLPA/OFAC. Requires supplier_name and product_keyword_cn (optional uscc, alibaba_1688_url). Fuses Tendata exports, 1688 wholesale medians, LinkedIn staff, USCC checksum and UFLPA/OFAC lists into a factory verdict. $0.85/call ($0 on errors). Not for general Western B2B due diligence or US retail MAP violation audits.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "audit_china_factory_export_truth_deep",
         "summary": "Deep China Factory Customs, 1688 & Sanctions Penetration Pack",
-        "description": "Use before wiring large deposits to a China factory to verify customs exports, middleman risk, 1688 pricing and UFLPA/OFAC sanctions. Requires supplier_name and product_keyword_cn (optional uscc, alibaba_1688_url). Fuses Tendata exports, 1688 wholesale medians, LinkedIn staff, USCC checksum and UFLPA/OFAC lists into a factory verdict. $0.85/call ($0 on errors). Not for general Western B2B due diligence or US retail MAP violation audits.",
+        "description": "Use before wiring deposits to a China factory (中国验厂/1688海关) to verify customs exports, 1688 pricing and UFLPA/OFAC. Requires supplier_name and product_keyword_cn (optional uscc, alibaba_1688_url). Fuses Tendata exports, 1688 wholesale medians, LinkedIn staff, USCC checksum and UFLPA/OFAC lists into a factory verdict. $0.85/call ($0 on errors). Not for general Western B2B due diligence or US retail MAP violation audits.",
         "tags": [
           "recipes",
           "executive",
@@ -44,13 +44,14 @@
         "x-unitcostlab-recipe-id": "R38",
         "x-unitcostlab-credits": 85,
         "x-unitcostlab-price-usd": 0.85,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.18,
-        "x-unitcostlab-monid-ingredients": [
-          "tendata_company_list",
-          "tendata_row_count",
-          "alibaba1688_search",
-          "linkedin_company",
-          "alibaba1688_detail"
+        "x-unitcostlab-data-sources": [
+          "Tendata Global Trade Directory",
+          "Tendata Customs Shipment Records",
+          "1688 Wholesale Search",
+          "LinkedIn Company Profiles",
+          "1688 Wholesale Product Catalog",
+          "DHS UFLPA/OFAC/BIS CSL Sanctions Store",
+          "GB 32100-2015 USCC Checksum & Industrial-Belt Verifier"
         ],
         "security": [
           {
@@ -121,7 +122,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -150,13 +151,9 @@
                           "type": "integer"
                         },
                         "customs_export_rows_12m": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "uscc_valid_checksum": {
@@ -180,13 +177,9 @@
                           ]
                         },
                         "linkedin_employees": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         }
                       },
@@ -197,8 +190,7 @@
                         "uscc_province_belt",
                         "entity_type_signal",
                         "linkedin_employees"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "factory_1688_footprint": {
                       "type": "object",
@@ -213,13 +205,9 @@
                           ]
                         },
                         "detail_moq": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         }
                       },
@@ -227,8 +215,7 @@
                         "offers_1688_found",
                         "median_1688_price_cny",
                         "detail_moq"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "compliance_screening": {
                       "type": "object",
@@ -251,8 +238,7 @@
                         "sanctions_hit",
                         "matched_lists",
                         "uflpa_region_flag"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "counterparty_roles": {
                       "type": "object",
@@ -300,8 +286,7 @@
                         "declared_manufacturer",
                         "unresolved_links",
                         "conflict_veto"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "risk_flags": {
                       "type": "array",
@@ -328,7 +313,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -343,13 +328,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -359,10 +338,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -382,14 +359,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -417,6 +386,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -424,13 +426,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -444,8 +443,81 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "VERIFIED_EXPORT_FACTORY",
+                  "supplier_name": "Shenzhen Sample Electronics Manufacturing Co., Ltd.",
+                  "summary": "Sanitized illustrative sample: Valid Guangdong USCC checksum, 182 live customs bills in 12 months, direct 1688 factory footprint (¥34.50 median, MOQ 100) and zero UFLPA/OFAC hits.",
+                  "customs_and_identity": {
+                    "tendata_entity_matches": 3,
+                    "customs_export_rows_12m": 182,
+                    "uscc_valid_checksum": true,
+                    "uscc_province_belt": "Guangdong (44) — Pearl River Delta electronics belt",
+                    "entity_type_signal": "factory_indicator",
+                    "linkedin_employees": 420
+                  },
+                  "factory_1688_footprint": {
+                    "offers_1688_found": 14,
+                    "median_1688_price_cny": 34.5,
+                    "detail_moq": 100
+                  },
+                  "compliance_screening": {
+                    "sanctions_hit": false,
+                    "matched_lists": [],
+                    "uflpa_region_flag": false
+                  },
+                  "counterparty_roles": {
+                    "contracting_entity": "Shenzhen Sample Electronics Manufacturing Co., Ltd.",
+                    "declared_payee": "Shenzhen Sample Electronics Manufacturing Co., Ltd.",
+                    "payee_matches_supplier": true,
+                    "exporter_entity_matched": true,
+                    "declared_manufacturer": "Shenzhen Sample Electronics Manufacturing Co., Ltd.",
+                    "unresolved_links": [],
+                    "conflict_veto": false
+                  },
+                  "risk_flags": [],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Run a live call before wiring supplier deposits."
                   ],
-                  "additionalProperties": false
+                  "sources": [
+                    {
+                      "source": "Tendata Global Trade Directory",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Tendata Customs Shipment Records",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "1688 Wholesale Search",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "DHS UFLPA/OFAC/BIS CSL Sanctions Store",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R38",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 3,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R38-sample-001"
+                  }
                 }
               }
             }
@@ -466,7 +538,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

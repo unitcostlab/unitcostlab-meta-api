@@ -1,17 +1,17 @@
 ---
 name: unitcostlab-company-live-due-diligence
-description: "Company & Supplier Live Multi-Source Due Diligence Recipe — Use when vetting a B2B supplier, vendor or counterparty for KYB before wiring a deposit: LinkedIn headcount/hiring, web traffic, domain age, DNS SPF/DMARC, customs and OFAC/UFLPA sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses LinkedIn, Similarweb, Tendata customs, RDAP & OFAC/UFLPA into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Not wire approval; $0 HTTP 503 if feeds fail."
+description: "Company & Supplier Live Multi-Source Due Diligence Dossier — Use when vetting a B2B supplier, vendor or counterparty for KYB before wiring a deposit: LinkedIn headcount/hiring, web traffic, domain age, DNS SPF/DMARC, customs and OFAC/UFLPA sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses LinkedIn, Similarweb, Tendata customs, RDAP & OFAC/UFLPA into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Not wire approval; $0 HTTP 503 if feeds fail."
 homepage: https://api.unitcostlab.com/recipes/company-live-due-diligence
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: trade-sourcing
+  category: b2b-revops
   pricing_usd: "0.25"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/company-live-due-diligence
   openapi_url: https://api.unitcostlab.com/openapi/recipes/company-live-due-diligence.json
 ---
 
-# Company & Supplier Live Multi-Source Due Diligence Recipe
+# Company & Supplier Live Multi-Source Due Diligence Dossier
 
 Use when vetting a B2B supplier, vendor or counterparty for KYB before wiring a deposit: LinkedIn headcount/hiring, web traffic, domain age, DNS SPF/DMARC, customs and OFAC/UFLPA sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses LinkedIn, Similarweb, Tendata customs, RDAP & OFAC/UFLPA into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Not wire approval; $0 HTTP 503 if feeds fail.
 
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-company-live-due-diligence": {
       "url": "https://api.unitcostlab.com/mcp/recipes/company-live-due-diligence",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/company-live-due-diligence" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"domain":"cloudflare.com","company_name":"Cloudflare","country":"US","include_trade_signals":true}'

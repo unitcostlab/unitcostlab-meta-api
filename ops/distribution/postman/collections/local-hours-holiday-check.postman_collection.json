@@ -1,0 +1,219 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-local-hours-holiday-check-v1",
+    "name": "UnitCostLab — Local Business Hours vs. Map Conflict & Holiday Risk Checker",
+    "description": "Use before a visit or delivery to reconcile LocalBusiness JSON-LD hours, map conflicts, split shifts, DST, and CN/UK/US holidays. Send business_name, target_date and official_url or a schedule. Add target_time for a visit. Returns decision.action, remaining open minutes, next valid window, and source conflict flags. $0.03/call ($0 on errors). Check published exceptions before traveling. Entry is never guaranteed.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/local-hours-holiday-check`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/local-hours-holiday-check`\n- **Tool Landing Page**: https://api.unitcostlab.com/tools/local-hours-holiday-check\n- **Pricing**: 3 credits ($0.03 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "#18 Store Hours (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "local-hours-holiday-check-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"business_name\": \"Harbor Hardware & Supply\",\n  \"country_code\": \"US\",\n  \"target_date\": \"2026-12-25\",\n  \"target_time\": \"17:45\",\n  \"visit_minutes\": 30,\n  \"time_zone\": \"America/New_York\",\n  \"official_hours\": {\n    \"mon\": \"08:00-18:00\",\n    \"tue\": \"08:00-18:00\",\n    \"wed\": \"08:00-18:00\",\n    \"thu\": \"08:00-18:00\",\n    \"fri\": \"08:00-18:00\",\n    \"sat\": \"09:00-16:00\",\n    \"sun\": \"closed\"\n  },\n  \"map_hours\": {\n    \"mon\": \"08:00-18:00\",\n    \"tue\": \"08:00-18:00\",\n    \"wed\": \"08:00-18:00\",\n    \"thu\": \"08:00-18:00\",\n    \"fri\": \"08:00-21:00\",\n    \"sat\": \"09:00-16:00\",\n    \"sun\": \"10:00-14:00\"\n  },\n  \"use_live_holiday_api\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/local-hours-holiday-check",
+        "description": "Primary example payload for Local Business Hours vs. Map Conflict & Holiday Risk Checker."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/local-hours-holiday-check",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    },
+    {
+      "name": "Scenario: Official Store Hours vs. Map Listing & US Holiday Risk Check ($0.03)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "local-hours-holiday-check-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"business_name\": \"Harbor Hardware & Supply\",\n  \"country_code\": \"US\",\n  \"target_date\": \"2026-12-25\",\n  \"target_time\": \"17:45\",\n  \"visit_minutes\": 30,\n  \"time_zone\": \"America/New_York\",\n  \"official_hours\": {\n    \"mon\": \"08:00-18:00\",\n    \"tue\": \"08:00-18:00\",\n    \"wed\": \"08:00-18:00\",\n    \"thu\": \"08:00-18:00\",\n    \"fri\": \"08:00-18:00\",\n    \"sat\": \"09:00-16:00\",\n    \"sun\": \"closed\"\n  },\n  \"map_hours\": {\n    \"mon\": \"08:00-18:00\",\n    \"tue\": \"08:00-18:00\",\n    \"wed\": \"08:00-18:00\",\n    \"thu\": \"08:00-18:00\",\n    \"fri\": \"08:00-21:00\",\n    \"sat\": \"09:00-16:00\",\n    \"sun\": \"10:00-14:00\"\n  },\n  \"use_live_holiday_api\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/local-hours-holiday-check",
+        "description": "Catch Friday/Sunday hours conflicts between official website and map listing, plus unconfirmed Christmas Day holiday risk."
+      }
+    },
+    {
+      "name": "Scenario: Extract LocalBusiness JSON-LD Hours & Check Regular Weekday",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "local-hours-holiday-check-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"business_name\": \"Cedar Street Bakery\",\n  \"country_code\": \"US\",\n  \"target_date\": \"2026-10-14\",\n  \"official_page_html\": \"<html><head><script type=\\\"application/ld+json\\\">{\\\"@context\\\":\\\"https://schema.org\\\",\\\"@type\\\":\\\"Bakery\\\",\\\"name\\\":\\\"Cedar Street Bakery\\\",\\\"openingHoursSpecification\\\":[{\\\"@type\\\":\\\"OpeningHoursSpecification\\\",\\\"dayOfWeek\\\":[\\\"Monday\\\",\\\"Tuesday\\\",\\\"Wednesday\\\",\\\"Thursday\\\",\\\"Friday\\\"],\\\"opens\\\":\\\"07:00\\\",\\\"closes\\\":\\\"17:00\\\"}]}</script></head><body></body></html>\",\n  \"map_hours\": {\n    \"mon\": \"07:00-17:00\",\n    \"tue\": \"07:00-17:00\",\n    \"wed\": \"07:00-17:00\",\n    \"thu\": \"07:00-17:00\",\n    \"fri\": \"07:00-17:00\"\n  },\n  \"use_live_holiday_api\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/local-hours-holiday-check",
+        "description": "Parse OpeningHoursSpecification JSON-LD directly from official HTML and verify consistency against map hours."
+      }
+    },
+    {
+      "name": "Scenario: Generate branch-level map hours review tickets",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "local-hours-holiday-check-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"business_name\": \"Maple Harbor\",\n  \"target_date\": \"2026-12-18\",\n  \"official_hours\": {\n    \"fri\": \"09:00-17:00\"\n  },\n  \"map_hours\": {\n    \"fri\": \"09:00-17:00\"\n  },\n  \"branches\": [\n    {\n      \"branch_id\": \"west\",\n      \"official_hours\": {\n        \"fri\": \"09:00-17:00\"\n      },\n      \"map_hours\": {\n        \"fri\": \"closed\"\n      }\n    },\n    {\n      \"branch_id\": \"east\",\n      \"official_hours\": {\n        \"thu\": \"22:00-02:00\",\n        \"fri\": \"closed\"\n      },\n      \"map_hours\": {\n        \"fri\": \"00:00-02:00\"\n      }\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/local-hours-holiday-check",
+        "description": "Compare storefront and directory windows per location, keeping an overnight venue separate from a closed shop."
+      }
+    },
+    {
+      "name": "Scenario: Check two branch announcements for a public holiday",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "local-hours-holiday-check-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"business_name\": \"Maple Harbor\",\n  \"target_date\": \"2026-12-25\",\n  \"official_hours\": {\n    \"fri\": \"09:00-17:00\"\n  },\n  \"map_hours\": {\n    \"fri\": \"09:00-17:00\"\n  },\n  \"holiday_override_status\": \"confirmed_closed\",\n  \"branches\": [\n    {\n      \"branch_id\": \"NY\",\n      \"official_hours\": {\n        \"fri\": \"09:00-17:00\"\n      },\n      \"map_hours\": {\n        \"fri\": \"09:00-17:00\"\n      },\n      \"notices\": [\n        {\n          \"date\": \"2026-12-25\",\n          \"hours\": \"closed\"\n        }\n      ]\n    },\n    {\n      \"branch_id\": \"CA\",\n      \"official_hours\": {\n        \"fri\": \"09:00-17:00\"\n      },\n      \"map_hours\": {\n        \"fri\": \"09:00-17:00\"\n      },\n      \"notices\": [\n        {\n          \"date\": \"2026-12-25\",\n          \"hours\": \"09:00-17:00\"\n        }\n      ]\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/local-hours-holiday-check",
+        "description": "Compare a dated closure and a confirmed opening against the map. A holiday alone cannot establish closure."
+      }
+    }
+  ]
+}

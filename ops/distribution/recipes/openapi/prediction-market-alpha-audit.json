@@ -3,7 +3,7 @@
   "info": {
     "title": "Prediction Market Cross-Venue Arbitrage & Rule Risk Audit | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use before placing Polymarket or Kalshi prediction market trades to check cross-venue arbitrage spread, smart-wallet positioning and UMA rule traps. Requires market_slug, polymarket_condition_id, kalshi_market_ticker, category, or query. Fuses Surf pair spreads, smart money wallets, BlockRun UMA disputes, Gamma rule text and X chatter into an edge and risk verdict. $0.50/call ($0 on errors). Not for crypto spot token prices, sports betting lines, or trade execution.",
+    "description": "Use before Polymarket or Kalshi trades to check cross-venue spread, smart-wallet flow and UMA rule traps. Requires market_slug, polymarket_condition_id, kalshi_market_ticker, category, or query. Fuses Surf pair spreads, smart money wallets, UMA oracle disputes, Gamma rule text and X chatter into an edge and risk verdict. $0.50/call ($0 on errors). Not for crypto spot token prices, sports betting lines, or trade execution.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "audit_prediction_market_alpha",
         "summary": "Prediction Market Cross-Venue Arbitrage & Rule Risk Audit",
-        "description": "Use before placing Polymarket or Kalshi prediction market trades to check cross-venue arbitrage spread, smart-wallet positioning and UMA rule traps. Requires market_slug, polymarket_condition_id, kalshi_market_ticker, category, or query. Fuses Surf pair spreads, smart money wallets, BlockRun UMA disputes, Gamma rule text and X chatter into an edge and risk verdict. $0.50/call ($0 on errors). Not for crypto spot token prices, sports betting lines, or trade execution.",
+        "description": "Use before Polymarket or Kalshi trades to check cross-venue spread, smart-wallet flow and UMA rule traps. Requires market_slug, polymarket_condition_id, kalshi_market_ticker, category, or query. Fuses Surf pair spreads, smart money wallets, UMA oracle disputes, Gamma rule text and X chatter into an edge and risk verdict. $0.50/call ($0 on errors). Not for crypto spot token prices, sports betting lines, or trade execution.",
         "tags": [
           "recipes",
           "pro",
@@ -41,13 +41,14 @@
         "x-unitcostlab-recipe-id": "R15",
         "x-unitcostlab-credits": 50,
         "x-unitcostlab-price-usd": 0.5,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.1,
-        "x-unitcostlab-monid-ingredients": [
-          "surf_pm_pairs",
-          "blockrun_uma_markets",
-          "surf_polymarket_smart_money",
-          "surf_polymarket_markets",
-          "x_search_posts"
+        "x-unitcostlab-data-sources": [
+          "Polymarket–Kalshi Market Pairs",
+          "UMA Oracle Resolution Markets",
+          "Polymarket On-Chain Wallet Activity",
+          "Polymarket Orderbook & Markets",
+          "X (Twitter) Public Posts",
+          "Polymarket Gamma public API (resolution criteria text)",
+          "Deterministic resolution-trap rule linter"
         ],
         "security": [
           {
@@ -110,7 +111,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -176,8 +177,7 @@
                         "top_pair_title",
                         "polymarket_price",
                         "kalshi_price"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "smart_money": {
                       "type": "object",
@@ -192,13 +192,9 @@
                           ]
                         },
                         "smart_wallets_involved": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "smart_buy_usd": {
@@ -220,8 +216,7 @@
                         "smart_wallets_involved",
                         "smart_buy_usd",
                         "smart_sell_usd"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "resolution_audit": {
                       "type": "object",
@@ -244,8 +239,7 @@
                         "uma_disputes_matched",
                         "rule_risk_flags",
                         "x_posts_sampled"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "limitations": {
                       "type": "array",
@@ -265,7 +259,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -280,13 +274,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -296,10 +284,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -319,14 +305,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -354,6 +332,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -361,13 +372,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -380,8 +388,67 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "ARBITRAGE_AND_SMART_ALIGNED",
+                  "subject": "Fed Rate Cut Next FOMC Meeting",
+                  "summary": "Sanitized illustrative sample: Polymarket ($0.58) vs Kalshi ($0.64) shows 6.0% gross / 4.0% net spread after 2% fees with smart-money net buying and zero active UMA disputes.",
+                  "cross_venue_arbitrage": {
+                    "matched_pairs_count": 3,
+                    "best_spread_pct": 6,
+                    "net_spread_after_2pct_fee_pct": 4,
+                    "top_pair_title": "Federal Reserve cuts rates by 25 bps at next FOMC meeting",
+                    "polymarket_price": 0.58,
+                    "kalshi_price": 0.64
+                  },
+                  "smart_money": {
+                    "markets_tracked": 5,
+                    "net_direction": "BULLISH_YES",
+                    "smart_wallets_involved": 18,
+                    "smart_buy_usd": 284500,
+                    "smart_sell_usd": 61200
+                  },
+                  "resolution_audit": {
+                    "uma_disputes_matched": 0,
+                    "rule_risk_flags": [],
+                    "x_posts_sampled": 24
+                  },
+                  "limitations": [
+                    "Illustrative sanitized sample output. Run a live call for real-time order-book spreads."
                   ],
-                  "additionalProperties": false
+                  "sources": [
+                    {
+                      "source": "Polymarket–Kalshi Market Pairs",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "UMA Oracle Resolution Markets",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Polymarket Gamma public API (resolution criteria text)",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R15",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 3,
+                    "sources_total": 3,
+                    "distinct_providers_succeeded": 3,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R15-sample-001"
+                  }
                 }
               }
             }
@@ -402,7 +469,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

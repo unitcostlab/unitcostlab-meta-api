@@ -1,0 +1,184 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-outdoor-event-weather-guard-v1",
+    "name": "UnitCostLab — Venue weather alert overlap",
+    "description": "Use before opening gates or delaying a US outdoor event to match NWS alert polygons and UGC county codes against showtime and curfew hours. Send US venue coordinates, country, ISO starts/ends, time_zone and live_nws=true or an alert snapshot. Returns alert overlaps per event phase and candidate delay windows within venue curfew. $0.04/call ($0 on errors). Active alerts only. Never use as safety clearance.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/outdoor-event-weather-guard`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/outdoor-event-weather-guard`\n- **Tool Landing Page**: https://api.unitcostlab.com/tools/outdoor-event-weather-guard\n- **Pricing**: 4 credits ($0.04 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "#38 Event Weather (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "outdoor-event-weather-guard-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"venue\": [\n    -97.75,\n    30.25\n  ],\n  \"time_zone\": \"America/Chicago\",\n  \"country\": \"US\",\n  \"starts\": \"2026-06-01T18:00:00-05:00\",\n  \"ends\": \"2026-06-01T20:00:00-05:00\",\n  \"observed_at\": \"2026-06-01T17:40:00-05:00\",\n  \"nws_alerts\": [\n    {\n      \"id\": \"demo\",\n      \"event\": \"Severe Thunderstorm Warning\",\n      \"severity\": \"Severe\",\n      \"onset\": \"2026-06-01T23:30:00Z\",\n      \"expires\": \"2026-06-02T00:30:00Z\",\n      \"geometry\": {\n        \"type\": \"Polygon\",\n        \"coordinates\": [\n          [\n            [\n              -98,\n              30\n            ],\n            [\n              -97,\n              30\n            ],\n            [\n              -97,\n              31\n            ],\n            [\n              -98,\n              31\n            ],\n            [\n              -98,\n              30\n            ]\n          ]\n        ]\n      }\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/outdoor-event-weather-guard",
+        "description": "Primary example payload for Venue weather alert overlap."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/outdoor-event-weather-guard",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    },
+    {
+      "name": "Scenario: Review severe weather near a venue",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "outdoor-event-weather-guard-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"venue\": [\n    -97.75,\n    30.25\n  ],\n  \"time_zone\": \"America/Chicago\",\n  \"country\": \"US\",\n  \"starts\": \"2026-06-01T18:00:00-05:00\",\n  \"ends\": \"2026-06-01T20:00:00-05:00\",\n  \"observed_at\": \"2026-06-01T17:40:00-05:00\",\n  \"nws_alerts\": [\n    {\n      \"id\": \"demo\",\n      \"event\": \"Severe Thunderstorm Warning\",\n      \"severity\": \"Severe\",\n      \"onset\": \"2026-06-01T23:30:00Z\",\n      \"expires\": \"2026-06-02T00:30:00Z\",\n      \"geometry\": {\n        \"type\": \"Polygon\",\n        \"coordinates\": [\n          [\n            [\n              -98,\n              30\n            ],\n            [\n              -97,\n              30\n            ],\n            [\n              -97,\n              31\n            ],\n            [\n              -98,\n              31\n            ],\n            [\n              -98,\n              30\n            ]\n          ]\n        ]\n      }\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/outdoor-event-weather-guard",
+        "description": "Check actual location and event period across UTC midnight."
+      }
+    },
+    {
+      "name": "Scenario: Review a heat advisory using the venue zone code",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "outdoor-event-weather-guard-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"country\": \"US\",\n  \"venue\": [\n    -97.74,\n    30.27\n  ],\n  \"time_zone\": \"America/Chicago\",\n  \"ugc\": [\n    \"TXZ192\"\n  ],\n  \"starts\": \"2026-07-11T10:00:00-05:00\",\n  \"ends\": \"2026-07-11T15:00:00-05:00\",\n  \"observed_at\": \"2026-07-11T09:50:00-05:00\",\n  \"nws_alerts\": [\n    {\n      \"id\": \"heat\",\n      \"event\": \"Heat Advisory\",\n      \"severity\": \"Moderate\",\n      \"ugc\": [\n        \"TXZ192\",\n        \"TXZ173\"\n      ],\n      \"geometry\": null,\n      \"onset\": \"2026-07-11T16:00:00Z\",\n      \"expires\": \"2026-07-11T23:00:00Z\"\n    },\n    {\n      \"id\": \"wind\",\n      \"event\": \"High Wind Warning\",\n      \"severity\": \"Severe\",\n      \"ugc\": [\n        \"TXZ192\"\n      ],\n      \"geometry\": null,\n      \"onset\": \"2026-07-11T12:00:00Z\",\n      \"expires\": \"2026-07-11T15:00:00Z\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/outdoor-event-weather-guard",
+        "description": "Route the active zone advisory to the market organizer. Exclude a severe warning that expires exactly as the market opens."
+      }
+    },
+    {
+      "name": "Scenario: Resolve missing venue coverage before starting a race",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "outdoor-event-weather-guard-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"country\": \"US\",\n  \"venue\": [\n    -104.99,\n    39.74\n  ],\n  \"time_zone\": \"America/Denver\",\n  \"ugc\": [],\n  \"starts\": \"2026-05-16T08:00:00-06:00\",\n  \"ends\": \"2026-05-16T11:00:00-06:00\",\n  \"observed_at\": \"2026-05-16T07:45:00-06:00\",\n  \"nws_alerts\": [\n    {\n      \"id\": \"storm\",\n      \"event\": \"Severe Thunderstorm Warning\",\n      \"severity\": \"Severe\",\n      \"ugc\": [\n        \"COC031\"\n      ],\n      \"geometry\": null,\n      \"onset\": \"2026-05-16T13:40:00Z\",\n      \"expires\": \"2026-05-16T14:30:00Z\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/outdoor-event-weather-guard",
+        "description": "Obtain the zone for the start line when a storm warning overlaps the race time but has no polygon for a point check."
+      }
+    }
+  ]
+}

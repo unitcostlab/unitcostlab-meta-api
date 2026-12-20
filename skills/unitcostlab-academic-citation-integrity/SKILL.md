@@ -1,6 +1,6 @@
 ---
 name: unitcostlab-academic-citation-integrity
-description: "Academic DOI Retraction & Study Lineage Audit — Use before journal submission or press handoff to audit academic DOIs or JATS proofs against Crossref/OpenAlex/Europe PMC for retractions, errata, and preprint/trial overlap. Send works with up to 10 DOIs and live=true, or a JATS proof with registry evidence. Returns press_gate holds and per-DOI retraction/lineage alerts to prevent citing retracted papers. $0.05/call ($0 on errors). Live lookup accepts up to 10 DOIs; citation audit only, not peer review."
+description: "Academic DOI Retraction & Study Lineage Audit — Use before journal or press handoff to audit academic DOIs/JATS proofs via Crossref/OpenAlex/Europe PMC for retractions, errata, and trials. Send works with up to 10 DOIs and live=true, or a JATS proof with registry evidence. Returns press_gate holds and per-DOI retraction/lineage alerts to prevent citing retracted papers. $0.05/call ($0 on errors). Live lookup accepts up to 10 DOIs; citation audit only, not peer review."
 homepage: https://api.unitcostlab.com/tools/academic-citation-integrity
 metadata:
   author: UnitCostLab
@@ -13,7 +13,7 @@ metadata:
 
 # Academic DOI Retraction & Study Lineage Audit
 
-Use before journal submission or press handoff to audit academic DOIs or JATS proofs against Crossref/OpenAlex/Europe PMC for retractions, errata, and preprint/trial overlap. Send works with up to 10 DOIs and live=true, or a JATS proof with registry evidence. Returns press_gate holds and per-DOI retraction/lineage alerts to prevent citing retracted papers. $0.05/call ($0 on errors). Live lookup accepts up to 10 DOIs; citation audit only, not peer review.
+Use before journal or press handoff to audit academic DOIs/JATS proofs via Crossref/OpenAlex/Europe PMC for retractions, errata, and trials. Send works with up to 10 DOIs and live=true, or a JATS proof with registry evidence. Returns press_gate holds and per-DOI retraction/lineage alerts to prevent citing retracted papers. $0.05/call ($0 on errors). Live lookup accepts up to 10 DOIs; citation audit only, not peer review.
 
 - **Audience**: Review authors, editors and reference managers
 - **Domain**: Research integrity
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-academic-citation-integrity": {
       "url": "https://api.unitcostlab.com/mcp/academic-citation-integrity",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/academic-citation-integrity" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"works":[{"doi":"10.1234/preprint","version_of":"10.1234/article"},{"doi":"10.1234/article","trial_id":"NCT00000001","endpoint":"primary"},{"doi":"10.1234/followup","trial_id":"NCT00000001","endpoint":"follow-up"}],"registry_records":[{"doi":"10.1234/article","source":"crossref","signal":"NO_FLAG"}]}'

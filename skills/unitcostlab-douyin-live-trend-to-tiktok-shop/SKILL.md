@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-douyin-live-trend-to-tiktok-shop
-description: "Douyin Live Breakout to TikTok Shop Arbitrage Scanner — Use when spotting China Douyin live-stream breakout products to launch on TikTok Shop with 1688 costs and US search velocity. Requires cn_keyword and en_keyword (optional target_us_retail_usd, target_country, tiktok_creator_handle). Fuses live Douyin live SKUs, 1688 factory medians, Google Trends slope and creator reach into an arbitrage verdict. $0.55/call ($0 on errors). Not for Amazon ASIN FBA fee calculation or Xiaohongshu seeding audits."
+description: "Douyin Live Breakout to TikTok Shop Arbitrage Scanner — Use when spotting China Douyin live-stream breakouts (抖音直播/1688选品) for TikTok Shop with 1688 FOB and US velocity. Requires cn_keyword and en_keyword (optional target_us_retail_usd, target_country, tiktok_creator_handle). Fuses live Douyin live SKUs, 1688 factory medians, Google Trends slope and creator reach into an arbitrage verdict. $0.55/call ($0 on errors). Not for Amazon ASIN FBA fee calculation or Xiaohongshu seeding audits."
 homepage: https://api.unitcostlab.com/recipes/douyin-live-trend-to-tiktok-shop
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: trade-sourcing
+  category: ecommerce-sourcing
   pricing_usd: "0.55"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/douyin-live-trend-to-tiktok-shop
   openapi_url: https://api.unitcostlab.com/openapi/recipes/douyin-live-trend-to-tiktok-shop.json
@@ -13,7 +13,7 @@ metadata:
 
 # Douyin Live Breakout to TikTok Shop Arbitrage Scanner
 
-Use when spotting China Douyin live-stream breakout products to launch on TikTok Shop with 1688 costs and US search velocity. Requires cn_keyword and en_keyword (optional target_us_retail_usd, target_country, tiktok_creator_handle). Fuses live Douyin live SKUs, 1688 factory medians, Google Trends slope and creator reach into an arbitrage verdict. $0.55/call ($0 on errors). Not for Amazon ASIN FBA fee calculation or Xiaohongshu seeding audits.
+Use when spotting China Douyin live-stream breakouts (抖音直播/1688选品) for TikTok Shop with 1688 FOB and US velocity. Requires cn_keyword and en_keyword (optional target_us_retail_usd, target_country, tiktok_creator_handle). Fuses live Douyin live SKUs, 1688 factory medians, Google Trends slope and creator reach into an arbitrage verdict. $0.55/call ($0 on errors). Not for Amazon ASIN FBA fee calculation or Xiaohongshu seeding audits.
 
 - **Audience**: TikTok Shop sellers, cross-border DTC buyers, and MCN sourcing leads
 - **Domain**: Social Commerce & Cross-Border Sourcing
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-douyin-live-trend-to-tiktok-shop": {
       "url": "https://api.unitcostlab.com/mcp/recipes/douyin-live-trend-to-tiktok-shop",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/douyin-live-trend-to-tiktok-shop" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"cn_keyword":"磁吸充电宝","en_keyword":"magnetic power bank","target_us_retail_usd":34.99,"target_country":"us"}'

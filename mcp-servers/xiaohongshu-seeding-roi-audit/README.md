@@ -1,6 +1,6 @@
 # UnitCostLab — Xiaohongshu Seeding Authenticity & Taobao Price-Band Audit (Remote MCP Server)
 
-Use when auditing China Xiaohongshu seeding authenticity, store buyer reviews and Taobao/Tmall price-band leakage for a consumer product. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Reports seeding, reviews and price gaps. Organic conversion requires attributed orders and impressions. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling.
+Use when auditing Xiaohongshu seeding ROI (小红书种草/淘宝比价), store buyer reviews and Taobao/Tmall price-band leakage. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Returns seeding ratio, store review pain points, Taobao/Tmall price-band leakage and ROI verdict. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling.
 
 Xiaohongshu notes × store SKU & reviews × Taobao price-band ROI audit — $0.45/call.
 

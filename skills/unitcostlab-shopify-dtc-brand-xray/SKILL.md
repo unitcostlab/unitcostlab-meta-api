@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-shopify-dtc-brand-xray
-description: "Shopify DTC Brand Full X-Ray (Traffic × Ads × Stack × Catalog × Trust) — Use when running a full competitive X-ray on a Shopify or DTC ecommerce brand across traffic, ads, tech stack, catalog and Trustpilot. Requires domain (optional brand_name, country). Fuses SimilarWeb, Meta/Google/TikTok ads, DataForSEO tech stack, Trustpilot and /products.json into a growth & risk X-ray. $0.60/call ($0 on errors). Not for B2B SaaS account attack briefs or Amazon ASIN FBA fee modeling."
+description: "Shopify DTC Brand Full X-Ray (Traffic × Ads × Stack × Catalog × Trust) — Use when running a full competitive X-ray on a Shopify or DTC ecommerce brand across traffic, ads, tech stack, catalog and Trustpilot. Requires domain (optional brand_name, country). Fuses SimilarWeb, Meta/Google/TikTok ads, domain tech-stack detection, Trustpilot and /products.json into a growth & risk X-ray. $0.60/call ($0 on errors). Not for B2B SaaS account attack briefs or Amazon ASIN FBA fee modeling."
 homepage: https://api.unitcostlab.com/recipes/shopify-dtc-brand-xray
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: ecommerce-intel
+  category: ecommerce-sourcing
   pricing_usd: "0.60"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/shopify-dtc-brand-xray
   openapi_url: https://api.unitcostlab.com/openapi/recipes/shopify-dtc-brand-xray.json
@@ -13,7 +13,7 @@ metadata:
 
 # Shopify DTC Brand Full X-Ray (Traffic × Ads × Stack × Catalog × Trust)
 
-Use when running a full competitive X-ray on a Shopify or DTC ecommerce brand across traffic, ads, tech stack, catalog and Trustpilot. Requires domain (optional brand_name, country). Fuses SimilarWeb, Meta/Google/TikTok ads, DataForSEO tech stack, Trustpilot and /products.json into a growth & risk X-ray. $0.60/call ($0 on errors). Not for B2B SaaS account attack briefs or Amazon ASIN FBA fee modeling.
+Use when running a full competitive X-ray on a Shopify or DTC ecommerce brand across traffic, ads, tech stack, catalog and Trustpilot. Requires domain (optional brand_name, country). Fuses SimilarWeb, Meta/Google/TikTok ads, domain tech-stack detection, Trustpilot and /products.json into a growth & risk X-ray. $0.60/call ($0 on errors). Not for B2B SaaS account attack briefs or Amazon ASIN FBA fee modeling.
 
 - **Audience**: DTC founders, ecommerce investors, ad agencies, and competitive intel analysts
 - **Domain**: DTC Ecommerce Intelligence
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-shopify-dtc-brand-xray": {
       "url": "https://api.unitcostlab.com/mcp/recipes/shopify-dtc-brand-xray",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/shopify-dtc-brand-xray" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"domain":"allbirds.com","brand_name":"Allbirds","country":"US"}'

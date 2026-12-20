@@ -5,7 +5,7 @@ homepage: https://api.unitcostlab.com/recipes/us-neighborhood-relocation-cost-in
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: ecommerce-intel
+  category: realestate-local
   pricing_usd: "0.50"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/us-neighborhood-relocation-cost-index
   openapi_url: https://api.unitcostlab.com/openapi/recipes/us-neighborhood-relocation-cost-index.json
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-us-neighborhood-relocation-cost-index": {
       "url": "https://api.unitcostlab.com/mcp/recipes/us-neighborhood-relocation-cost-index",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/us-neighborhood-relocation-cost-index" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"city_state":"Raleigh, NC","state_code":"NC","household_income_usd":135000,"property_type":"houses"}'

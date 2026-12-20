@@ -1,0 +1,219 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-eu-global-entity-kyb-graph-v1",
+    "name": "UnitCostLab — LEI, EU VAT & Corporate Lineage Screening",
+    "description": "Use before paying an EU/UK invoice (or UBL XML) to verify GLEIF LEI, parent lineage, EU VIES VAT, UK Companies House, RDAP, and sanctions. Send payee_name, LEI or EU VAT ID and live=true for lookup. UK records need a snapshot. Returns payment_review holds, entity-graph conflicts, and missing KYB evidence. $0.08/call ($0 on errors). Stale sanctions stop checks; never authorizes payment.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/eu-global-entity-kyb-graph`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/eu-global-entity-kyb-graph`\n- **Tool Landing Page**: https://api.unitcostlab.com/tools/eu-global-entity-kyb-graph\n- **Pricing**: 8 credits ($0.08 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "#25 Entity KYB (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "eu-global-entity-kyb-graph-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"payee_name\": \"Harbor Paper GmbH\",\n  \"lei\": \"5493001KJTIIGC8Y1R12\",\n  \"gleif_records\": [\n    {\n      \"lei\": \"5493001KJTIIGC8Y1R12\",\n      \"legal_name\": \"Harbor Paper GmbH\",\n      \"status\": \"ACTIVE\",\n      \"registration_status\": \"ISSUED\",\n      \"former_names\": [\n        \"Harbor Stationery GmbH\"\n      ],\n      \"parent\": {\n        \"lei\": \"549300PARENT00000001\",\n        \"legal_name\": \"Harbor Office Group AG\"\n      }\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/eu-global-entity-kyb-graph",
+        "description": "Primary example payload for LEI, EU VAT & Corporate Lineage Screening."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/eu-global-entity-kyb-graph",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    },
+    {
+      "name": "Scenario: Screen former names and a direct parent",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "eu-global-entity-kyb-graph-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"payee_name\": \"Harbor Paper GmbH\",\n  \"lei\": \"5493001KJTIIGC8Y1R12\",\n  \"gleif_records\": [\n    {\n      \"lei\": \"5493001KJTIIGC8Y1R12\",\n      \"legal_name\": \"Harbor Paper GmbH\",\n      \"status\": \"ACTIVE\",\n      \"registration_status\": \"ISSUED\",\n      \"former_names\": [\n        \"Harbor Stationery GmbH\"\n      ],\n      \"parent\": {\n        \"lei\": \"549300PARENT00000001\",\n        \"legal_name\": \"Harbor Office Group AG\"\n      }\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/eu-global-entity-kyb-graph",
+        "description": "Trace names linked to an exact LEI through the local DHS and OFAC lists."
+      }
+    },
+    {
+      "name": "Scenario: Screen a European vendor",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "eu-global-entity-kyb-graph-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"payee_name\": \"Harbor Paper GmbH\",\n  \"lei\": \"5493001KJTIIGC8Y1R12\",\n  \"gleif_records\": [\n    {\n      \"lei\": \"5493001KJTIIGC8Y1R12\",\n      \"legal_name\": \"Harbor Paper GmbH\",\n      \"status\": \"ACTIVE\",\n      \"registration_status\": \"ISSUED\",\n      \"former_names\": [\n        \"Harbor Stationery GmbH\"\n      ],\n      \"parent\": {\n        \"lei\": \"549300PARENT00000001\",\n        \"legal_name\": \"Harbor Office Group AG\"\n      }\n    }\n  ],\n  \"vat_id\": \"DE000000001\",\n  \"vies_record\": {\n    \"vat_id\": \"DE000000001\",\n    \"valid\": true,\n    \"name\": \"Harbor Paper GmbH\"\n  },\n  \"website_domain\": \"example.org\",\n  \"contact_email\": \"accounts@example.org\",\n  \"rdap_record\": {\n    \"domain\": \"example.org\",\n    \"registration_date\": \"2010-01-01\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/eu-global-entity-kyb-graph",
+        "description": "Compare LEI, VAT, sender domain and supplied RDAP evidence in one packet."
+      }
+    },
+    {
+      "name": "Scenario: Check an EU invoice with a hidden trader name",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "eu-global-entity-kyb-graph-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"payee_name\": \"Harbor Paper GmbH\",\n  \"vat_id\": \"DE000000001\",\n  \"vies_record\": {\n    \"vat_id\": \"DE000000001\",\n    \"valid\": true,\n    \"name\": null\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/eu-global-entity-kyb-graph",
+        "description": "Separate tax number validity from a missing public company name."
+      }
+    },
+    {
+      "name": "Scenario: Verify a UK company rename",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "eu-global-entity-kyb-graph-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"payee_name\": \"Harbor Stationery Ltd\",\n  \"uk_company_number\": \"00000001\",\n  \"companies_house_record\": {\n    \"company_number\": \"00000001\",\n    \"current_name\": \"Harbor Paper Ltd\",\n    \"previous_names\": [\n      {\n        \"name\": \"Harbor Stationery Ltd\",\n        \"changed_on\": \"2026-04-01\"\n      }\n    ]\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/eu-global-entity-kyb-graph",
+        "description": "Trace an old invoice name through dated filings under the same registration number."
+      }
+    }
+  ]
+}

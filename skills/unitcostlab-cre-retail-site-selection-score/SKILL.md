@@ -5,7 +5,7 @@ homepage: https://api.unitcostlab.com/recipes/cre-retail-site-selection-score
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: ecommerce-intel
+  category: realestate-local
   pricing_usd: "0.85"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/cre-retail-site-selection-score
   openapi_url: https://api.unitcostlab.com/openapi/recipes/cre-retail-site-selection-score.json
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-cre-retail-site-selection-score": {
       "url": "https://api.unitcostlab.com/mcp/recipes/cre-retail-site-selection-score",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/cre-retail-site-selection-score" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"city_state":"Austin, TX","state_code":"TX","retail_category":"specialty coffee","annual_rent_usd":96000,"sqft":1800}'

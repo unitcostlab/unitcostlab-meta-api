@@ -3,7 +3,7 @@
   "info": {
     "title": "DeFi Protocol Real Yield vs Token Emission & Mindshare Audit | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use before allocating to a DeFi protocol or governance token to audit real protocol revenue vs FDV unlock dilution and social mindshare. Requires protocol slug/name (optional token_symbol, x_handle, chain). Fuses Surf TVL/revenue/tokenomics, DefiLlama emissions and TwitterData mindshare into real-yield %, FDV overhang and a dilution verdict. $0.45/call ($0 on errors). Not for wallet custody, DEX swap routing, or smart-contract bytecode verification.",
+    "description": "Use before allocating to a DeFi protocol or governance token to audit real protocol revenue vs FDV unlock dilution and social mindshare. Requires protocol slug/name (optional token_symbol, x_handle, chain). Fuses Surf TVL/revenue/tokenomics, DefiLlama emissions and X mindshare into real-yield %, FDV overhang and a dilution verdict. $0.45/call ($0 on errors). Not for wallet custody, DEX swap routing, or smart-contract bytecode verification.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "audit_defi_protocol_real_yield",
         "summary": "DeFi Protocol Real Yield vs Token Emission & Mindshare Audit",
-        "description": "Use before allocating to a DeFi protocol or governance token to audit real protocol revenue vs FDV unlock dilution and social mindshare. Requires protocol slug/name (optional token_symbol, x_handle, chain). Fuses Surf TVL/revenue/tokenomics, DefiLlama emissions and TwitterData mindshare into real-yield %, FDV overhang and a dilution verdict. $0.45/call ($0 on errors). Not for wallet custody, DEX swap routing, or smart-contract bytecode verification.",
+        "description": "Use before allocating to a DeFi protocol or governance token to audit real protocol revenue vs FDV unlock dilution and social mindshare. Requires protocol slug/name (optional token_symbol, x_handle, chain). Fuses Surf TVL/revenue/tokenomics, DefiLlama emissions and X mindshare into real-yield %, FDV overhang and a dilution verdict. $0.45/call ($0 on errors). Not for wallet custody, DEX swap routing, or smart-contract bytecode verification.",
         "tags": [
           "recipes",
           "pro",
@@ -43,13 +43,14 @@
         "x-unitcostlab-recipe-id": "R25",
         "x-unitcostlab-credits": 45,
         "x-unitcostlab-price-usd": 0.45,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.08,
-        "x-unitcostlab-monid-ingredients": [
-          "surf_project_detail",
-          "surf_defi_metrics",
-          "defillama_emissions",
-          "surf_tokenomics",
-          "twitter_mindshare"
+        "x-unitcostlab-data-sources": [
+          "Web3 Protocol Overview",
+          "DeFi Protocol Revenue & TVL Metrics",
+          "DefiLlama Token Unlock & Emissions",
+          "Token Supply & Distribution Metrics",
+          "X (Twitter) Topic Mindshare",
+          "DefiLlama public TVL & protocol fees API",
+          "Deterministic real-yield vs FDV overhang engine"
         ],
         "security": [
           {
@@ -79,7 +80,7 @@
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 40,
-                    "description": "Optional protocol X (Twitter) handle without @ for TwitterData 30-day crypto mindshare lookup."
+                    "description": "Optional protocol X (Twitter) handle without @ for 30-day crypto mindshare lookup."
                   },
                   "chain": {
                     "type": "string",
@@ -112,7 +113,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -188,8 +189,7 @@
                         "fdv_to_mcap_ratio",
                         "real_yield_revenue_to_mcap_pct",
                         "revenue_to_tvl_pct"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "tokenomics_and_mindshare": {
                       "type": "object",
@@ -221,8 +221,7 @@
                         "emissions_tracked",
                         "mindshare_latest_pct",
                         "mindshare_30d_change_pct"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "risk_flags": {
                       "type": "array",
@@ -249,7 +248,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -264,13 +263,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -280,10 +273,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -303,14 +294,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -338,6 +321,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -345,13 +361,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -364,8 +377,65 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "SUSTAINABLE_REAL_YIELD",
+                  "protocol": "aave",
+                  "summary": "Illustrative sanitized R25 (DeFi Real Yield Audit) sample report. Call /v1/recipes/defi-protocol-real-yield-audit for live data.",
+                  "fundamentals": {
+                    "tvl_usd": 49.99,
+                    "annualized_revenue_usd": 49.99,
+                    "market_cap_usd": 49.99,
+                    "fdv_usd": 49.99,
+                    "fdv_to_mcap_ratio": 15,
+                    "real_yield_revenue_to_mcap_pct": 24.5,
+                    "revenue_to_tvl_pct": 24.5
+                  },
+                  "tokenomics_and_mindshare": {
+                    "unlocked_supply_pct": 24.5,
+                    "emissions_tracked": false,
+                    "mindshare_latest_pct": 24.5,
+                    "mindshare_30d_change_pct": 24.5
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Web3 Protocol Overview",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "DeFi Protocol Revenue & TVL Metrics",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "DefiLlama public TVL & protocol fees API",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R25",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R25-sample-001"
+                  }
                 }
               }
             }
@@ -386,7 +456,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

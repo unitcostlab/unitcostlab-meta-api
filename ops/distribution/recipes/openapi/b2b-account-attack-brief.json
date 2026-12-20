@@ -3,7 +3,7 @@
   "info": {
     "title": "B2B Enterprise Account Attack Brief (Tech Stack × Funding × Hiring × G2) | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use before outbound enterprise sales or ABM pitches to map a target company tech stack, funding runway, hiring focus and buyer pain. Requires company domain (optional company_name and product_pitch_category). Fuses DataForSEO tech stack, Fundable funding, LinkedIn headcount/jobs, G2 reviews and Ahrefs DR into a targeted attack brief. $0.60/call ($0 on errors). Not for KYB supplier sanctions screening or personal lead emails.",
+    "description": "Use before outbound enterprise sales or ABM pitches to map a target company tech stack, funding runway, hiring focus and buyer pain. Requires company domain (optional company_name and product_pitch_category). Fuses domain tech-stack detection, Fundable funding, LinkedIn headcount/jobs, G2 reviews and Ahrefs DR into a targeted attack brief. $0.60/call ($0 on errors). Not for KYB supplier sanctions screening or personal lead emails.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "build_b2b_account_attack_brief",
         "summary": "B2B Enterprise Account Attack Brief (Tech Stack × Funding × Hiring × G2)",
-        "description": "Use before outbound enterprise sales or ABM pitches to map a target company tech stack, funding runway, hiring focus and buyer pain. Requires company domain (optional company_name and product_pitch_category). Fuses DataForSEO tech stack, Fundable funding, LinkedIn headcount/jobs, G2 reviews and Ahrefs DR into a targeted attack brief. $0.60/call ($0 on errors). Not for KYB supplier sanctions screening or personal lead emails.",
+        "description": "Use before outbound enterprise sales or ABM pitches to map a target company tech stack, funding runway, hiring focus and buyer pain. Requires company domain (optional company_name and product_pitch_category). Fuses domain tech-stack detection, Fundable funding, LinkedIn headcount/jobs, G2 reviews and Ahrefs DR into a targeted attack brief. $0.60/call ($0 on errors). Not for KYB supplier sanctions screening or personal lead emails.",
         "tags": [
           "recipes",
           "pro",
@@ -42,15 +42,15 @@
         "x-unitcostlab-recipe-id": "R18",
         "x-unitcostlab-credits": 60,
         "x-unitcostlab-price-usd": 0.6,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.12,
-        "x-unitcostlab-monid-ingredients": [
-          "dataforseo_domain_tech",
-          "linkedin_company",
-          "similarweb_overview",
-          "g2_profile",
-          "fundable_company",
-          "ahrefs_domain_rating",
-          "linkedin_jobs"
+        "x-unitcostlab-data-sources": [
+          "Web Technology Stack Detection",
+          "LinkedIn Company Profiles",
+          "Similarweb Web Traffic",
+          "G2 Software Profile",
+          "Fundable Startup Profiles",
+          "Ahrefs Domain Authority Metrics",
+          "LinkedIn Job Postings",
+          "Deterministic enterprise buying-window & outbound displacement hook engine"
         ],
         "security": [
           {
@@ -104,7 +104,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -132,23 +132,15 @@
                       "type": "object",
                       "properties": {
                         "employee_count": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "open_jobs_count": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "hiring_departments": {
@@ -183,13 +175,9 @@
                           ]
                         },
                         "monthly_web_visits": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "g2_rating": {
@@ -199,13 +187,9 @@
                           ]
                         },
                         "g2_reviews": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         }
                       },
@@ -220,8 +204,7 @@
                         "monthly_web_visits",
                         "g2_rating",
                         "g2_reviews"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "tech_stack": {
                       "type": "object",
@@ -248,8 +231,7 @@
                         "detected_count",
                         "technologies",
                         "categories"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "outbound_hooks": {
                       "type": "array",
@@ -276,7 +258,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -291,13 +273,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -307,10 +283,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -330,14 +304,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -365,6 +331,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -372,13 +371,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -392,8 +388,91 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "HIGH_PRIORITY_BUYING_WINDOW",
+                  "domain": "cloudflare.com",
+                  "company_name": "Cloudflare",
+                  "summary": "Sanitized illustrative sample: 3,950+ staff, 84 open engineering/security roles, DR 93 and active enterprise stack signals indicate an open procurement window.",
+                  "account_intelligence": {
+                    "employee_count": 3950,
+                    "open_jobs_count": 84,
+                    "hiring_departments": [
+                      "Engineering",
+                      "Security",
+                      "Enterprise Sales"
+                    ],
+                    "total_funding_usd": 332000000,
+                    "latest_round": "Post-IPO",
+                    "latest_valuation_usd": 32000000000,
+                    "domain_rating": 93,
+                    "monthly_web_visits": 41200000,
+                    "g2_rating": 4.7,
+                    "g2_reviews": 3120
+                  },
+                  "tech_stack": {
+                    "detected_count": 28,
+                    "technologies": [
+                      "Cloudflare Workers",
+                      "Salesforce",
+                      "Marketo",
+                      "Snowflake",
+                      "Okta"
+                    ],
+                    "categories": [
+                      "CDN & Edge",
+                      "CRM",
+                      "Marketing Automation",
+                      "Data Warehouse",
+                      "IAM"
+                    ]
+                  },
+                  "outbound_hooks": [
+                    "Active hiring in Security & Enterprise Sales signals Q1/Q2 tooling budget expansion.",
+                    "G2 reviewer notes cite multi-account policy management complexity—lead with automated governance."
                   ],
-                  "additionalProperties": false
+                  "limitations": [
+                    "Illustrative sanitized sample output. Run a live call for current hiring and tech-stack signals."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Web Technology Stack Detection",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "LinkedIn Company Profiles",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Similarweb Traffic Estimates",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "G2 Product & Reviews",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R18",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 3,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R18-sample-001"
+                  }
                 }
               }
             }
@@ -414,7 +493,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-b2b-account-attack-brief
-description: "B2B Enterprise Account Attack Brief (Tech Stack × Funding × Hiring × G2) — Use before outbound enterprise sales or ABM pitches to map a target company tech stack, funding runway, hiring focus and buyer pain. Requires company domain (optional company_name and product_pitch_category). Fuses DataForSEO tech stack, Fundable funding, LinkedIn headcount/jobs, G2 reviews and Ahrefs DR into a targeted attack brief. $0.60/call ($0 on errors). Not for KYB supplier sanctions screening or personal lead emails."
+description: "B2B Enterprise Account Attack Brief (Tech Stack × Funding × Hiring × G2) — Use before outbound enterprise sales or ABM pitches to map a target company tech stack, funding runway, hiring focus and buyer pain. Requires company domain (optional company_name and product_pitch_category). Fuses domain tech-stack detection, Fundable funding, LinkedIn headcount/jobs, G2 reviews and Ahrefs DR into a targeted attack brief. $0.60/call ($0 on errors). Not for KYB supplier sanctions screening or personal lead emails."
 homepage: https://api.unitcostlab.com/recipes/b2b-account-attack-brief
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: trade-sourcing
+  category: b2b-revops
   pricing_usd: "0.60"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/b2b-account-attack-brief
   openapi_url: https://api.unitcostlab.com/openapi/recipes/b2b-account-attack-brief.json
@@ -13,7 +13,7 @@ metadata:
 
 # B2B Enterprise Account Attack Brief (Tech Stack × Funding × Hiring × G2)
 
-Use before outbound enterprise sales or ABM pitches to map a target company tech stack, funding runway, hiring focus and buyer pain. Requires company domain (optional company_name and product_pitch_category). Fuses DataForSEO tech stack, Fundable funding, LinkedIn headcount/jobs, G2 reviews and Ahrefs DR into a targeted attack brief. $0.60/call ($0 on errors). Not for KYB supplier sanctions screening or personal lead emails.
+Use before outbound enterprise sales or ABM pitches to map a target company tech stack, funding runway, hiring focus and buyer pain. Requires company domain (optional company_name and product_pitch_category). Fuses domain tech-stack detection, Fundable funding, LinkedIn headcount/jobs, G2 reviews and Ahrefs DR into a targeted attack brief. $0.60/call ($0 on errors). Not for KYB supplier sanctions screening or personal lead emails.
 
 - **Audience**: Enterprise AEs, RevOps teams, B2B growth marketers, and autonomous outbound sales agents
 - **Domain**: B2B Revenue Intelligence & ABM Research
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-b2b-account-attack-brief": {
       "url": "https://api.unitcostlab.com/mcp/recipes/b2b-account-attack-brief",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/b2b-account-attack-brief" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"domain":"cloudflare.com","company_name":"Cloudflare","product_pitch_category":"observability"}'

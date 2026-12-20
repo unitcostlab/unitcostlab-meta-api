@@ -42,12 +42,12 @@
         "x-unitcostlab-recipe-id": "R17",
         "x-unitcostlab-credits": 40,
         "x-unitcostlab-price-usd": 0.4,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.08,
-        "x-unitcostlab-monid-ingredients": [
-          "scrapecreators_tiktok_videos",
-          "tiktok_profile",
-          "scrapecreators_social_profiles",
-          "tiktok_shop_creator"
+        "x-unitcostlab-data-sources": [
+          "TikTok Creator Video Metrics",
+          "TikTok Creator Profile",
+          "Cross-Platform Creator Profiles",
+          "TikTok Shop Creator Sales",
+          "Deterministic median-view dispersion, engagement-skew and fair-CPM valuation engine"
         ],
         "security": [
           {
@@ -103,7 +103,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -128,23 +128,15 @@
                       "type": "object",
                       "properties": {
                         "followers": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "total_likes": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "verified": {
@@ -157,23 +149,15 @@
                           "type": "integer"
                         },
                         "median_views": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "mean_views": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "viral_skew_ratio": {
@@ -220,8 +204,7 @@
                         "median_engagement_rate_pct",
                         "comment_to_like_ratio_pct",
                         "cross_platform_profiles"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "commerce_and_pricing": {
                       "type": "object",
@@ -233,23 +216,15 @@
                           ]
                         },
                         "tiktok_shop_units_sold": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "tiktok_shop_products": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "fair_fee_low_usd": {
@@ -299,8 +274,7 @@
                         "quoted_fee_usd",
                         "quoted_effective_cpm_usd",
                         "quoted_vs_fair_mid_pct"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "decision_boundaries": {
                       "type": "object",
@@ -312,23 +286,15 @@
                           ]
                         },
                         "breakeven_orders_needed": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "min_median_views_for_quote": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         }
                       },
@@ -336,8 +302,7 @@
                         "max_fair_sponsorship_fee_usd",
                         "breakeven_orders_needed",
                         "min_median_views_for_quote"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "stress_scenarios": {
                       "type": "array",
@@ -354,13 +319,9 @@
                             ]
                           },
                           "breakeven_orders": {
-                            "anyOf": [
-                              {
-                                "type": "integer"
-                              },
-                              {
-                                "type": "null"
-                              }
+                            "type": [
+                              "integer",
+                              "null"
                             ]
                           },
                           "roi_viable": {
@@ -372,8 +333,7 @@
                           "effective_cpm_usd",
                           "breakeven_orders",
                           "roi_viable"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "maxItems": 3
                     },
@@ -402,7 +362,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -417,13 +377,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -433,10 +387,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 6
                     },
@@ -456,14 +408,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -491,6 +435,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -498,13 +475,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -517,8 +491,89 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "FAIR_PRICE_HIGH_AUTHENTICITY",
+                  "handle": "mkbhd",
+                  "summary": "Illustrative sanitized R17 (Creator Sponsorship ROI) sample report. Call /v1/recipes/creator-sponsorship-roi-audit for live data.",
+                  "audience_and_reach": {
+                    "followers": 12,
+                    "total_likes": 12,
+                    "verified": false,
+                    "sampled_videos": 12,
+                    "median_views": 12,
+                    "mean_views": 12,
+                    "viral_skew_ratio": 15,
+                    "views_to_followers_pct": 24.5,
+                    "median_engagement_rate_pct": 24.5,
+                    "comment_to_like_ratio_pct": 24.5,
+                    "cross_platform_profiles": [
+                      "sample_cross_platform_profiles_"
+                    ]
+                  },
+                  "commerce_and_pricing": {
+                    "tiktok_shop_active": false,
+                    "tiktok_shop_units_sold": 12,
+                    "tiktok_shop_products": 12,
+                    "fair_fee_low_usd": 49.99,
+                    "fair_fee_mid_usd": 49.99,
+                    "fair_fee_high_usd": 49.99,
+                    "quoted_fee_usd": 49.99,
+                    "quoted_effective_cpm_usd": 49.99,
+                    "quoted_vs_fair_mid_pct": 24.5
+                  },
+                  "decision_boundaries": {
+                    "max_fair_sponsorship_fee_usd": 49.99,
+                    "breakeven_orders_needed": 12,
+                    "min_median_views_for_quote": 12
+                  },
+                  "stress_scenarios": [
+                    {
+                      "scenario": "sample_scenario",
+                      "effective_cpm_usd": 49.99,
+                      "breakeven_orders": 12,
+                      "roi_viable": false
+                    }
                   ],
-                  "additionalProperties": false
+                  "authenticity_flags": [
+                    "sample_authenticity_flags_0"
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "TikTok Creator Video Metrics",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "TikTok Creator Profile",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Deterministic median-view dispersion, engagement-skew and fair-CPM valuation engine",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R17",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R17-sample-001"
+                  }
                 }
               }
             }
@@ -539,7 +594,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

@@ -2,7 +2,7 @@
 
 [Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
-> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/patent-prior-art-landscape` · MCP `patent_prior_art_landscape` · **20 credits (`$0.20`)** · Upstream Cost Cap `$0.0100` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
+> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/patent-prior-art-landscape` · MCP `patent_prior_art_landscape` · **20 credits (`$0.20`)** · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
 ## Overview
 
@@ -24,16 +24,15 @@ Use when scouting patent prior art, invention claims or competing assignees befo
 | `country` | string | no | Optional two-letter patent office code, e.g. US, EP or WO. Filters patent hits only. |
 | `cutoff_date` | string | no | Optional prior-art cutoff date (YYYY-MM-DD). Excludes patents and academic papers published after this date. |
 
-## Monid Ingredients
+## Data Sources & Composition
 
-Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
+Delivery requires independent external evidence across multiple live sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source provenance, coverage and limitations before acting.
 
-| Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
-|---|---|---|---:|---|---|
-| `google_patents` | `litescrape:/google/patents` | Required | `$0.00015` | `default` | Google Patents publication search |
-| `google_patents_serper` | `anyapi:/google.patents` | Optional | `$0.00099` | `serper` | Patent metadata cross-check using the locked Serper route |
+### Live Market Data Sources
 
-## Free Official Feeds & Local Engines
+- Google Patents
+
+### Official, Public & Analytical Sources
 
 - Google Patents publication pages
 - Crossref
@@ -58,6 +57,110 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/patent-prior-art-landsca
 }
 ```
 
+## Sanitized Sample Output (Illustrative · `$0.00`)
+
+> Illustrative sanitized response schema example (also readable free via MCP resource `unitcostlab://recipes/patent-prior-art-landscape/sample`). Run a live call for real-time market values.
+
+```json
+{
+  "summary": "Illustrative sanitized R11 (R11 Patent Prior Art) sample report. Call /v1/recipes/patent-prior-art-landscape for live data.",
+  "query": "wireless charging",
+  "country": "us",
+  "data_freshness": {
+    "patent_search_at": "sample_patent_search_at",
+    "cross_check_at": "sample_cross_check_at"
+  },
+  "publications_found": 15,
+  "cross_checked": 15,
+  "conflicts": [
+    "sample_conflicts_0"
+  ],
+  "earliest_priority": "sample_earliest_priority",
+  "publications": [
+    {
+      "publication_number": "sample_publication_number",
+      "title": "sample_title",
+      "url": "https://example.com/public-evidence",
+      "priority_date": "2026-12-20",
+      "published_on": "sample_published_on",
+      "assignee": "sample_assignee",
+      "cross_checked": false,
+      "cpc": [
+        "sample_cpc_0"
+      ],
+      "best_claim": {
+        "number": 15,
+        "terms": [
+          "sample_terms_0"
+        ]
+      }
+    }
+  ],
+  "clusters": {
+    "priority_year": [
+      {
+        "key": "sample_key",
+        "count": 15
+      }
+    ],
+    "cpc": [
+      {
+        "key": "sample_key",
+        "count": 15
+      }
+    ],
+    "assignee": [
+      {
+        "key": "sample_key",
+        "count": 15
+      }
+    ]
+  },
+  "academic_overlap": [
+    {
+      "doi": "sample_doi",
+      "title": "sample_title",
+      "sources": [
+        "sample_sources_0"
+      ],
+      "shared_terms": [
+        "sample_shared_terms_0"
+      ],
+      "publication_number": "sample_publication_number"
+    }
+  ],
+  "limitations": [
+    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+  ],
+  "sources": [
+    {
+      "source": "Google Patents",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "Google Patents publication pages",
+      "kind": "official_live",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "recipe_id": "R11",
+    "schema_version": "1.0",
+    "generated_at": "2026-12-20T12:00:00.000Z",
+    "latency_ms": 2180,
+    "cache_hits": 0,
+    "sources_succeeded": 4,
+    "sources_total": 4,
+    "distinct_providers_succeeded": 2,
+    "evidence_grade": "MULTI_SOURCE_FULL",
+    "report_id": "R11-sample-001"
+  }
+}
+```
+
 ## Remote MCP Invocation
 
 ```json
@@ -77,5 +180,5 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/patent-prior-art-landsca
 ## Billing & Fail-Closed Contract
 
 - Valid HTTP 200 results debit **20 credits** (`$0.20` list) or settle via x402 Base Mainnet USDC.
-- Upstream Monid spend is hard-capped at **`$0.0100`** per request (<= 25% of list price) with server-locked routes and TTL caching.
+- Multi-source verification fails closed with cached/live provenance stamps on every delivered report.
 - Validation failures (`400`), auth failures (`401`/`402`), duplicate `Idempotency-Key` (`409`), rate limits (`429`), and unconfigured/unavailable upstream feeds (`503`) always charge **`$0.00`**.

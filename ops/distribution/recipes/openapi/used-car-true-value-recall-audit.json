@@ -42,13 +42,14 @@
         "x-unitcostlab-recipe-id": "R20",
         "x-unitcostlab-credits": 40,
         "x-unitcostlab-price-usd": 0.4,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.08,
-        "x-unitcostlab-monid-ingredients": [
-          "carfax_value",
-          "carfax_history",
-          "edmunds_vehicle",
-          "carfax_listing",
-          "edmunds_inventory"
+        "x-unitcostlab-data-sources": [
+          "CARFAX Vehicle Valuation",
+          "CARFAX Vehicle History Summary",
+          "Edmunds Vehicle Market Pricing",
+          "CARFAX Active Vehicle Listings",
+          "Edmunds Comparable Vehicle Inventory",
+          "NHTSA vPIC official VIN decoder API",
+          "NHTSA official federal safety recalls API"
         ],
         "security": [
           {
@@ -112,7 +113,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -135,13 +136,9 @@
                       "type": "object",
                       "properties": {
                         "year": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "make": {
@@ -163,13 +160,9 @@
                           ]
                         },
                         "mileage": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         }
                       },
@@ -179,8 +172,7 @@
                         "model",
                         "trim",
                         "mileage"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "summary": {
                       "type": "string"
@@ -250,8 +242,7 @@
                         "estimated_fair_value_usd",
                         "dealer_markup_pct",
                         "suggested_offer_usd"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "history_and_recalls": {
                       "type": "object",
@@ -263,23 +254,15 @@
                           ]
                         },
                         "owner_count": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "service_records_count": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "commercial_or_fleet_use": {
@@ -289,13 +272,9 @@
                           ]
                         },
                         "nhtsa_recalls_count": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "top_recalls": {
@@ -313,8 +292,7 @@
                         "commercial_or_fleet_use",
                         "nhtsa_recalls_count",
                         "top_recalls"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "risk_flags": {
                       "type": "array",
@@ -341,7 +319,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -356,13 +334,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -372,10 +344,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -395,14 +365,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -430,6 +392,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -437,13 +432,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -457,8 +449,78 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "BUY_GOOD_DEAL",
+                  "vin": "5YJ3E1EA5PF512345",
+                  "vehicle": {
+                    "year": 12,
+                    "make": "sample_make",
+                    "model": "sample_model",
+                    "trim": "sample_trim",
+                    "mileage": 12
+                  },
+                  "summary": "Illustrative sanitized R20 (Used Car Value & Recalls) sample report. Call /v1/recipes/used-car-true-value-recall-audit for live data.",
+                  "valuation": {
+                    "asking_price_usd": 49.99,
+                    "carfax_one_price_usd": 49.99,
+                    "carfax_badge": "sample_carfax_badge",
+                    "edmunds_price_usd": 49.99,
+                    "local_comp_median_usd": 49.99,
+                    "local_comps_sampled": 12,
+                    "estimated_fair_value_usd": 49.99,
+                    "dealer_markup_pct": 24.5,
+                    "suggested_offer_usd": 49.99
+                  },
+                  "history_and_recalls": {
+                    "accidents_reported": false,
+                    "owner_count": 12,
+                    "service_records_count": 12,
+                    "commercial_or_fleet_use": false,
+                    "nhtsa_recalls_count": 12,
+                    "top_recalls": [
+                      "sample_top_recalls_0"
+                    ]
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "CARFAX Vehicle Valuation",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "CARFAX Vehicle History Summary",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "NHTSA vPIC official VIN decoder API",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R20",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R20-sample-001"
+                  }
                 }
               }
             }
@@ -479,7 +541,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

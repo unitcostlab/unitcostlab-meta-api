@@ -2,7 +2,7 @@
 
 [Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
-> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/auto-fleet-lease-vs-buy-tco` · MCP `underwrite_auto_lease_vs_buy_tco` · **40 credits (`$0.40`)** · Upstream Cost Cap `$0.1000` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
+> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/auto-fleet-lease-vs-buy-tco` · MCP `underwrite_auto_lease_vs_buy_tco` · **40 credits (`$0.40`)** · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
 ## Overview
 
@@ -30,20 +30,20 @@ Use when comparing 36-month US auto lease vs buy TCO including state gas or EV c
 | `monthly_lease_quote_usd` | number | no | Optional dealer monthly lease quote in USD (excluding down payment) to benchmark against buy-and-resell TCO. |
 | `lease_due_at_signing_usd` | number | no | Upfront cash due at lease signing in USD (default 3000). |
 
-## Monid Ingredients
+## Data Sources & Composition
 
-Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
+Delivery requires independent external evidence across multiple live sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source provenance, coverage and limitations before acting.
 
-| Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
-|---|---|---|---:|---|---|
-| `carfax_estimated_payment` | `carfax:/get_estimated_payment` | Required | `$0.01` | `default` | CARFAX VIN-level estimated monthly finance/loan payment and term breakdown |
-| `carfax_value` | `carfax:/get_carfax_value` | Required | `$0.01` | `default` | CARFAX Value onePrice estimate, listing price, value badge (GREAT/GOOD/FAIR/HIGH) and payment quote by VIN |
-| `edmunds_vehicle` | `edmunds:/get_vehicle_details` | Required | `$0.01` | `default` | Edmunds vehicle listing details, market pricing, specs, history and dealer info by 17-char VIN |
-| `aaa_state_price_details` | `aaa-gas-prices:/get_state_price_details` | Required | `$0.01` | `default` | AAA detailed state regular/mid/premium/diesel fuel prices by two-letter state_code |
-| `cars_search_listings` | `cars.com:/search_listings` | Optional | `$0.03` | `default` | Cars.com US dealership inventory listings by make/model/ZIP for lease-vs-buy depreciation comps |
-| `aaa_ev_charging_prices` | `aaa-gas-prices:/get_ev_charging_prices` | Optional | `$0.01` | `default` | AAA state-by-state public EV charging per-kWh rates across the United States |
+### Live Market Data Sources
 
-## Free Official Feeds & Local Engines
+- CARFAX Financing Estimates
+- CARFAX Vehicle Valuation
+- Edmunds Vehicle Market Pricing
+- AAA State Fuel Price Details
+- Cars.com Active Vehicle Listings
+- AAA Public EV Charging Rates
+
+### Official, Public & Analytical Sources
 
 - NHTSA vPIC VIN Decoder & Federal Safety Recalls API
 - Deterministic 36-month depreciation & TCO engine
@@ -72,6 +72,88 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/auto-fleet-lease-vs-buy-
 }
 ```
 
+## Sanitized Sample Output (Illustrative · `$0.00`)
+
+> Illustrative sanitized response schema example (also readable free via MCP resource `unitcostlab://recipes/auto-fleet-lease-vs-buy-tco/sample`). Run a live call for real-time market values.
+
+```json
+{
+  "verdict": "BUY_FINANCE_WINS_36M",
+  "vin": "5YJ3E1EA5PF512345",
+  "state_code": "CA",
+  "powertrain": "gas",
+  "summary": "Illustrative sanitized R46 (Auto Lease vs Buy TCO) sample report. Call /v1/recipes/auto-fleet-lease-vs-buy-tco for live data.",
+  "pricing_and_energy": {
+    "estimated_vehicle_price_usd": 49.99,
+    "carfax_est_monthly_loan_usd": 49.99,
+    "cars_com_comp_median_usd": 49.99,
+    "cars_com_comps_sampled": 12,
+    "state_regular_gas_usd_gal": 49.99,
+    "state_ev_kwh_usd": 49.99,
+    "nhtsa_recalls_count": 12
+  },
+  "tco_36m_comparison": {
+    "buy_36m_net_cost_usd": 49.99,
+    "lease_36m_net_cost_usd": 49.99,
+    "energy_36m_cost_usd": 49.99,
+    "buy_minus_lease_delta_usd": 49.99,
+    "assumed_residual_36m_pct": 24.5
+  },
+  "decision_boundaries": {
+    "breakeven_monthly_lease_usd": 49.99,
+    "breakeven_36m_residual_pct": 24.5,
+    "monthly_lease_sensitivity_usd": {
+      "low": 15,
+      "high": 15
+    }
+  },
+  "stress_scenarios": [
+    {
+      "scenario": "residual_minus_10pp",
+      "buy_36m_net_cost_usd": 49.99,
+      "lease_36m_net_cost_usd": 49.99,
+      "buy_minus_lease_delta_usd": 49.99,
+      "winner": "BUY"
+    }
+  ],
+  "limitations": [
+    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+  ],
+  "sources": [
+    {
+      "source": "CARFAX Financing Estimates",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "CARFAX Vehicle Valuation",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "NHTSA vPIC VIN Decoder & Federal Safety Recalls API",
+      "kind": "official_live",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "recipe_id": "R46",
+    "schema_version": "1.0",
+    "generated_at": "2026-12-20T12:00:00.000Z",
+    "latency_ms": 2180,
+    "cache_hits": 0,
+    "sources_succeeded": 4,
+    "sources_total": 4,
+    "distinct_providers_succeeded": 2,
+    "evidence_grade": "MULTI_SOURCE_FULL",
+    "report_id": "R46-sample-001"
+  }
+}
+```
+
 ## Remote MCP Invocation
 
 ```json
@@ -97,5 +179,5 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/auto-fleet-lease-vs-buy-
 ## Billing & Fail-Closed Contract
 
 - Valid HTTP 200 results debit **40 credits** (`$0.40` list) or settle via x402 Base Mainnet USDC.
-- Upstream Monid spend is hard-capped at **`$0.1000`** per request (<= 25% of list price) with server-locked routes and TTL caching.
+- Multi-source verification fails closed with cached/live provenance stamps on every delivered report.
 - Validation failures (`400`), auth failures (`401`/`402`), duplicate `Idempotency-Key` (`409`), rate limits (`429`), and unconfigured/unavailable upstream feeds (`503`) always charge **`$0.00`**.

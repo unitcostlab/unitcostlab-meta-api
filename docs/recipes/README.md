@@ -6,19 +6,19 @@ Each request uses one identifier and optional filters. A valid result costs the 
 
 | ID | Recipe | Minimum input | Price |
 |---|---|---|---:|
-| R01 | [Amazon ASIN Live Profit, FBA Cliff, Tariff & Compliance Recipe](./amazon-asin-profit-compliance.md) | Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). | $0.20 |
-| R02 | [Company & Supplier Live Multi-Source Due Diligence Recipe](./company-live-due-diligence.md) | Supply domain and/or company_name (optional country, include_trade_signals). | $0.25 |
-| R03 | [Competitor Live Ad Library & Landing-Page Offer Drift Recipe](./competitor-ad-and-landing-intel.md) | Supply brand_or_domain (optional country, platforms, verify_landing_pages). | $0.20 |
-| R04 | [Live Google SERP, AI Overview & ChatGPT Brand Citation Recipe](./geo-ai-search-visibility.md) | Supply brand_domain and 1–3 queries (optional brand_aliases, country, check_site_crawler_access). | $0.25 |
-| R05 | [Collectible Live eBay Accepted-Offer Comps & Max Safe Bid Recipe](./collectible-live-market-bid.md) | Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). | $0.15 |
-| R06 | [Mobile App Release, Crash & Review Triage](./app-release-review-triage.md) | Supply numeric Apple app_id and optionally google_play_id for Android. | $0.15 |
+| R01 | [Amazon ASIN Live Profit, FBA Cliff, Tariff & Compliance Audit](./amazon-asin-profit-compliance.md) | Supply a 10-char Amazon asin or product URL (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). | $0.20 |
+| R02 | [Company & Supplier Live Multi-Source Due Diligence Dossier](./company-live-due-diligence.md) | Supply domain and/or company_name (optional country, include_trade_signals). | $0.25 |
+| R03 | [Competitor Live Ad Library & Landing-Page Offer Drift Audit](./competitor-ad-and-landing-intel.md) | Supply brand_or_domain (optional country, platforms, verify_landing_pages). | $0.20 |
+| R04 | [Live Google SERP, AI Overview & ChatGPT GEO Visibility](./geo-ai-search-visibility.md) | Supply brand_domain and 1–3 queries (optional brand_aliases, country, check_site_crawler_access). | $0.25 |
+| R05 | [Collectible Live eBay Accepted-Offer Comps & Max Safe Bid](./collectible-live-market-bid.md) | Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). | $0.15 |
+| R06 | [Mobile App Release, Crash & Review Triage](./app-release-review-triage.md) | Supply numeric Apple app_id or app_name, and optionally google_play_id for Android. | $0.15 |
 | R07 | [SaaS Renewal Leverage and Churn Risk Signals](./saas-renewal-churn-intel.md) | Supply the vendor domain. | $0.25 |
 | R08 | [SEC Insider Trading, Filings & Sentiment Audit](./sec-insider-filings-audit.md) | Supply one ticker or SEC CIK. | $0.25 |
-| R09 | [US Retail Channel Arbitrage & Sourcing Benchmark](./retail-channel-arbitrage.md) | Supply one UPC or exact model number. | $0.20 |
-| R10 | [Local Storefront Reputation, Hours & Review Inflection](./local-storefront-reputation.md) | Supply Google Maps place_id and either yelp_place_id or official_url, business_name and target_date for the same branch. | $0.15 |
+| R09 | [US Retail Channel Arbitrage & Sourcing Benchmark](./retail-channel-arbitrage.md) | Supply one UPC/GTIN, exact model number, or Amazon product URL. | $0.20 |
+| R10 | [Local Storefront Reputation, Hours & Review Inflection](./local-storefront-reputation.md) | Supply Google Maps place_id (or store_name + city) and optionally yelp_place_id or official_url + business_name + target_date. | $0.15 |
 | R11 | [Patent Prior Art, Claims & Academic Overlap](./patent-prior-art-landscape.md) | Supply invention keywords or a publication number, optionally a patent office. | $0.20 |
 | R12 | [Hiring Velocity and SEC Form D Funding Signals](./hiring-funding-velocity.md) | Supply the company domain. | $0.20 |
-| R13 | [US Property STR vs LTR Cash-Flow Underwriting](./us-str-vs-ltr-property-underwrite.md) | Requires numeric Zillow zpid and location (city/state or ZIP). | $0.75 |
+| R13 | [US Property STR vs LTR Cash-Flow Underwriting](./us-str-vs-ltr-property-underwrite.md) | Requires Zillow zpid (or Zillow listing URL) and location (city/state or ZIP). | $0.75 |
 | R14 | [US Equity Wall Street vs Alt-Data Divergence Radar](./us-equity-altdata-divergence.md) | Requires US stock ticker (plus optional domain, company_name and exchange). | $0.99 |
 | R15 | [Prediction Market Cross-Venue Arbitrage & Rule Risk Audit](./prediction-market-alpha-audit.md) | Requires market_slug, polymarket_condition_id, kalshi_market_ticker, category, or query. | $0.50 |
 | R16 | [China Viral Trend to Global Retail Arbitrage Radar](./cn-to-global-product-arbitrage.md) | Requires cn_keyword (Chinese term) and en_keyword (English term). | $0.50 |
@@ -47,8 +47,8 @@ Each request uses one identifier and optional filters. A valid result costs the 
 | R39 | [Hotel & STR Cross-OTA Pricing Parity & Hidden Complaint Audit](./travel-hotel-pricing-parity-audit.md) | Requires destination_or_hotel, check_in and check_out (optional adults, google_maps_place_id). | $0.35 |
 | R40 | [AI-Resistant High-Value SEO Keyword Gap Blueprint](./seo-content-moat-keyword-gap.md) | Requires domain and 1–3 keywords (optional country). | $0.55 |
 | R41 | [B2B Org Mail-Pattern, Activity & Funding Reachability Pack](./b2b-decision-maker-verify-pack.md) | Requires root domain (optional company_name, department, linkedin_profile_url). | $0.65 |
-| R42 | [US Federal/State Statute & Live Recall Compliance Brief](./us-statute-industry-compliance-brief.md) | Requires 1–4 Bluebook citations and product_or_topic (optional state, agency_focus). | $0.55 |
-| R43 | [US Merchant Physical Address & Shell-Company Fraud Shield](./us-address-business-fraud-shield.md) | Requires business_name, US primary_line/city/state/zip_code and domain. | $0.40 |
+| R42 | [US Federal/State Statute & Live Recall Compliance Brief](./us-statute-industry-compliance-brief.md) | Requires product_or_topic (citations auto-inferred if omitted; optional citations, state, agency_focus). | $0.55 |
+| R43 | [US Merchant Physical Address & Shell-Company Fraud Shield](./us-address-business-fraud-shield.md) | Requires business_name, domain, and single-line US address (or primary_line/city/state/zip_code). | $0.40 |
 | R44 | [Web3 & AI Engineering Compensation & Hiring Health Radar](./web3-talent-compensation-radar.md) | Requires company_slug and role_query (optional github_org, location). | $0.45 |
 | R45 | [VC Fund Dry Powder, Recent Deals & Thesis Fit Radar](./vc-fund-dry-powder-thesis-radar.md) | Requires investor_name (optional stage, industry, country, closed_since). | $0.75 |
 | R46 | [US Auto Lease vs Buy 36-Month Total Cost Underwriter](./auto-fleet-lease-vs-buy-tco.md) | Requires 17-char vin, US state_code and 5-digit zip (optional make, model, powertrain). | $0.40 |

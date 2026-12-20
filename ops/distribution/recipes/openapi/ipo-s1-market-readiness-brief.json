@@ -43,14 +43,15 @@
         "x-unitcostlab-recipe-id": "R29",
         "x-unitcostlab-credits": 85,
         "x-unitcostlab-price-usd": 0.85,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.18,
-        "x-unitcostlab-monid-ingredients": [
-          "stockanalysis_ipo_calendar",
-          "similarweb_overview",
-          "indeed_company_reviews",
-          "g2_profile",
-          "app_store_reviews",
-          "glassdoor_profile"
+        "x-unitcostlab-data-sources": [
+          "StockAnalysis IPO Calendar",
+          "Similarweb Web Traffic",
+          "Indeed Employee Reviews",
+          "G2 Software Profile",
+          "Apple App Store Reviews",
+          "Glassdoor Employer Profiles",
+          "SEC EDGAR official S-1 submissions API",
+          "IPO narrative vs ground-truth divergence checker"
         ],
         "security": [
           {
@@ -117,7 +118,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -194,8 +195,7 @@
                         "est_market_cap_usd",
                         "edgar_s1_filings_count",
                         "latest_s1_date"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "live_reality_check": {
                       "type": "object",
@@ -241,8 +241,7 @@
                         "indeed_morale_rating",
                         "indeed_reviews_sampled",
                         "glassdoor_size_band"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "risk_flags": {
                       "type": "array",
@@ -269,7 +268,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -284,13 +283,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -300,10 +293,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -323,14 +314,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -358,6 +341,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -365,13 +381,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -384,8 +397,68 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "STRONG_MARKET_READINESS",
+                  "company": "sample_company",
+                  "summary": "Illustrative sanitized R29 (IPO S-1 Reality Audit) sample report. Call /v1/recipes/ipo-s1-market-readiness-brief for live data.",
+                  "ipo_filing_status": {
+                    "calendar_matched": false,
+                    "proposed_ticker": "sample_proposed_ticker",
+                    "ipo_date": "2026-12-20",
+                    "exchange": "sample_exchange",
+                    "price_range": "sample_price_range",
+                    "est_market_cap_usd": 49.99,
+                    "edgar_s1_filings_count": 12,
+                    "latest_s1_date": "2026-12-20"
+                  },
+                  "live_reality_check": {
+                    "similarweb_monthly_visits": 15,
+                    "g2_rating": 4.4,
+                    "app_store_avg_rating": 4.4,
+                    "indeed_morale_rating": 4.4,
+                    "indeed_reviews_sampled": 12,
+                    "glassdoor_size_band": "sample_glassdoor_size_band"
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "StockAnalysis IPO Calendar",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Similarweb Web Traffic",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "SEC EDGAR official S-1 submissions API",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R29",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R29-sample-001"
+                  }
                 }
               }
             }
@@ -406,7 +479,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

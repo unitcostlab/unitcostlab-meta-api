@@ -43,14 +43,14 @@
         "x-unitcostlab-recipe-id": "R22",
         "x-unitcostlab-credits": 45,
         "x-unitcostlab-price-usd": 0.45,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.1,
-        "x-unitcostlab-monid-ingredients": [
-          "levels_company",
-          "levels_salary_data",
-          "indeed_company_reviews",
-          "levels_h1b_salaries",
-          "glassdoor_profile",
-          "linkedin_jobs"
+        "x-unitcostlab-data-sources": [
+          "Levels.fyi Employer Profiles",
+          "Levels.fyi Compensation Benchmarks",
+          "Indeed Employee Reviews",
+          "Levels.fyi H-1B LCA Wage Filings",
+          "Glassdoor Employer Profiles",
+          "LinkedIn Job Postings",
+          "Deterministic offer-percentile & paper-equity morale risk scorer"
         ],
         "security": [
           {
@@ -132,7 +132,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -208,8 +208,7 @@
                         "h1b_median_base_usd",
                         "offer_vs_median_pct",
                         "negotiation_target_tc_usd"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "morale_and_hiring": {
                       "type": "object",
@@ -259,8 +258,7 @@
                         "indeed_comp_rating",
                         "active_linkedin_openings",
                         "glassdoor_size_band"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "risk_flags": {
                       "type": "array",
@@ -287,7 +285,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -302,13 +300,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -318,10 +310,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -341,14 +331,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -376,6 +358,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -383,13 +398,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -403,8 +415,69 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "STRONG_COMPETITIVE_OFFER",
+                  "company": "sample_company",
+                  "job_family": "sample_job_family",
+                  "summary": "Illustrative sanitized R22 (Employer Offer Truth) sample report. Call /v1/recipes/employer-offer-truth-audit for live data.",
+                  "compensation_benchmark": {
+                    "levels_median_total_comp_usd": 49.99,
+                    "levels_median_base_usd": 49.99,
+                    "vesting_schedule": "sample_vesting_schedule",
+                    "h1b_matched_filings": 12,
+                    "h1b_median_base_usd": 49.99,
+                    "offer_vs_median_pct": 24.5,
+                    "negotiation_target_tc_usd": 49.99
+                  },
+                  "morale_and_hiring": {
+                    "indeed_reviews_sampled": 12,
+                    "indeed_avg_rating": 4.4,
+                    "indeed_job_security_rating": 4.4,
+                    "indeed_wlb_rating": 4.4,
+                    "indeed_comp_rating": 4.4,
+                    "active_linkedin_openings": 12,
+                    "glassdoor_size_band": "sample_glassdoor_size_band"
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Levels.fyi Employer Profiles",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Levels.fyi Compensation Benchmarks",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Deterministic offer-percentile & paper-equity morale risk scorer",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R22",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R22-sample-001"
+                  }
                 }
               }
             }
@@ -425,7 +498,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

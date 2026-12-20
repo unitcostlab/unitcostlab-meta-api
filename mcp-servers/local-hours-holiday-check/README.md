@@ -1,6 +1,6 @@
 # UnitCostLab — Local Business Hours vs. Map Conflict & Holiday Risk Checker (Remote MCP Server)
 
-Use before dispatching a visit or delivery to reconcile official LocalBusiness JSON-LD hours, map conflicts, split shifts, DST, and CN/UK/US public holidays or makeup workdays. Send business_name, target_date and official_url or a schedule. Add target_time for a visit. Returns decision.action, remaining open minutes, next valid window, and source conflict flags. $0.03/call ($0 on errors). Check published exceptions before traveling. Entry is never guaranteed.
+Use before a visit or delivery to reconcile LocalBusiness JSON-LD hours, map conflicts, split shifts, DST, and CN/UK/US holidays. Send business_name, target_date and official_url or a schedule. Add target_time for a visit. Returns decision.action, remaining open minutes, next valid window, and source conflict flags. $0.03/call ($0 on errors). Check published exceptions before traveling. Entry is never guaranteed.
 
 Check store opening hours, split shifts, DST & CN/UK/US public holiday closures ($0.03/call).
 

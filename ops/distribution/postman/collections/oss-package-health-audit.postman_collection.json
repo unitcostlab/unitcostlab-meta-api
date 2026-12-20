@@ -1,0 +1,219 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-oss-package-health-audit-v1",
+    "name": "UnitCostLab — npm & PyPI Package Security (OSV), License & Health Gate",
+    "description": "Use before installing 1–10 direct npm or PyPI packages to screen OSV CVEs, SPDX copyleft licenses, deprecation/slopsquatting, and OpenSSF Scorecard via deps.dev. Supply packages array (ecosystem npm/pypi, name, exact version or candidate upgrades). Returns next_action, CVE/license blocks, and nearest approved stable upgrade. $0.04/call ($0 on errors). Direct packages only; excludes transitive dependency trees.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/oss-package-health-audit`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/oss-package-health-audit`\n- **Tool Landing Page**: https://api.unitcostlab.com/tools/oss-package-health-audit\n- **Pricing**: 4 credits ($0.04 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "#11 OSS Health (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "oss-package-health-audit-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"allow_copyleft\": false,\n  \"max_stale_days\": 730,\n  \"include_live_lookup\": false,\n  \"packages\": [\n    {\n      \"ecosystem\": \"npm\",\n      \"name\": \"synthetic-schema-demo\",\n      \"version\": \"3.24.2\",\n      \"provided_metadata\": {\n        \"latest_version\": \"3.24.2\",\n        \"license\": \"MIT\",\n        \"last_published_date\": \"2026-02-10\",\n        \"deprecated\": false,\n        \"maintainer_count\": 4,\n        \"openssf_score\": 7.4,\n        \"known_vulns\": []\n      }\n    },\n    {\n      \"ecosystem\": \"npm\",\n      \"name\": \"synthetic-legacy-pdf-demo\",\n      \"version\": \"1.0.2\",\n      \"provided_metadata\": {\n        \"latest_version\": \"1.0.2\",\n        \"license\": \"AGPL-3.0-only\",\n        \"last_published_date\": \"2022-04-15\",\n        \"deprecated\": true,\n        \"maintainer_count\": 1,\n        \"openssf_score\": 3.1,\n        \"known_vulns\": [\n          {\n            \"id\": \"GHSA-demo-9912\",\n            \"severity\": \"HIGH\",\n            \"fixed_version\": \"2.0.0\"\n          }\n        ]\n      }\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/oss-package-health-audit",
+        "description": "Primary example payload for npm & PyPI Package Security (OSV), License & Health Gate."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/oss-package-health-audit",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    },
+    {
+      "name": "Scenario: npm Install Decision from Offline Evidence ($0.04)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "oss-package-health-audit-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"allow_copyleft\": false,\n  \"max_stale_days\": 730,\n  \"include_live_lookup\": false,\n  \"packages\": [\n    {\n      \"ecosystem\": \"npm\",\n      \"name\": \"synthetic-schema-demo\",\n      \"version\": \"3.24.2\",\n      \"provided_metadata\": {\n        \"latest_version\": \"3.24.2\",\n        \"license\": \"MIT\",\n        \"last_published_date\": \"2026-02-10\",\n        \"deprecated\": false,\n        \"maintainer_count\": 4,\n        \"openssf_score\": 7.4,\n        \"known_vulns\": []\n      }\n    },\n    {\n      \"ecosystem\": \"npm\",\n      \"name\": \"synthetic-legacy-pdf-demo\",\n      \"version\": \"1.0.2\",\n      \"provided_metadata\": {\n        \"latest_version\": \"1.0.2\",\n        \"license\": \"AGPL-3.0-only\",\n        \"last_published_date\": \"2022-04-15\",\n        \"deprecated\": true,\n        \"maintainer_count\": 1,\n        \"openssf_score\": 3.1,\n        \"known_vulns\": [\n          {\n            \"id\": \"GHSA-demo-9912\",\n            \"severity\": \"HIGH\",\n            \"fixed_version\": \"2.0.0\"\n          }\n        ]\n      }\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/oss-package-health-audit",
+        "description": "Compare two synthetic package snapshots against the license policy, reported advisories and maintenance evidence."
+      }
+    },
+    {
+      "name": "Scenario: PyPI Dependency OSV Vulnerability & Copyleft CI Audit",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "oss-package-health-audit-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"allow_copyleft\": false,\n  \"max_stale_days\": 730,\n  \"include_live_lookup\": true,\n  \"packages\": [\n    {\n      \"ecosystem\": \"pypi\",\n      \"name\": \"pydantic\"\n    },\n    {\n      \"ecosystem\": \"pypi\",\n      \"name\": \"requests\",\n      \"version\": \"2.32.0\"\n    },\n    {\n      \"ecosystem\": \"pypi\",\n      \"name\": \"requests\",\n      \"version\": \"2.33.0\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/oss-package-health-audit",
+        "description": "Audit installed and candidate releases together. Look for the nearest stable version that passed this check."
+      }
+    },
+    {
+      "name": "Scenario: Review a runtime after standard support ends",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "oss-package-health-audit-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"include_live_lookup\": false,\n  \"packages\": [\n    {\n      \"ecosystem\": \"npm\",\n      \"name\": \"demo-client\",\n      \"version\": \"2.3.0\",\n      \"provided_metadata\": {\n        \"latest_version\": \"2.3.0\",\n        \"license\": \"MIT\",\n        \"last_published_date\": \"2026-08-03\",\n        \"maintainer_count\": 4,\n        \"deprecated\": false,\n        \"openssf_score\": 7,\n        \"known_vulns\": []\n      }\n    }\n  ],\n  \"release_checks\": {\n    \"as_of\": \"2026-05-10\",\n    \"runtimes\": [\n      {\n        \"name\": \"Example Runtime 4\",\n        \"eol\": \"2026-04-30\"\n      },\n      {\n        \"name\": \"Example Runtime 4 LTS\",\n        \"eol\": \"2026-04-30\",\n        \"extended_through\": \"2027-04-30\"\n      }\n    ]\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/oss-package-health-audit",
+        "description": "Separate community support from confirmed extended coverage before rebuilding a release image."
+      }
+    },
+    {
+      "name": "Scenario: Screen a mixed npm and PyPI SBOM before release",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "oss-package-health-audit-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"include_live_lookup\": false,\n  \"packages\": [\n    {\n      \"ecosystem\": \"npm\",\n      \"name\": \"demo-client\",\n      \"version\": \"2.3.0\",\n      \"provided_metadata\": {\n        \"latest_version\": \"2.3.0\",\n        \"license\": \"MIT\",\n        \"last_published_date\": \"2026-08-03\",\n        \"maintainer_count\": 4,\n        \"deprecated\": false,\n        \"openssf_score\": 7,\n        \"known_vulns\": []\n      }\n    },\n    {\n      \"ecosystem\": \"pypi\",\n      \"name\": \"demo-parser\",\n      \"version\": \"1.2.0\",\n      \"provided_metadata\": {\n        \"checked_version\": \"1.2.0\",\n        \"license\": \"AGPL-3.0-only\"\n      }\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/oss-package-health-audit",
+        "description": "Route incomplete metadata to review and flag restricted licenses against a commercial build policy."
+      }
+    }
+  ]
+}

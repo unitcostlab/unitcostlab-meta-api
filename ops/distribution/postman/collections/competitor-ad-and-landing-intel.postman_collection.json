@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-competitor-ad-and-landing-intel-v1",
+    "name": "UnitCostLab — Competitor Live Ad Library & Landing-Page Offer Drift Audit",
+    "description": "Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking long-running creatives, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Returns the current ad inventory, creative age, common hooks and verified landing-page mismatches. $0.20/call ($0 on errors). One snapshot cannot prove spend growth. HTTP 503 costs $0.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/competitor-ad-and-landing-intel`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/competitor-ad-and-landing-intel`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/competitor-ad-and-landing-intel\n- **Pricing**: 20 credits ($0.20 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "R03 Competitor Ads & Landing Audit (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "competitor-ad-and-landing-intel-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"brand_or_domain\": \"ridge.com\",\n  \"country\": \"US\",\n  \"platforms\": [\n    \"meta\",\n    \"google\"\n  ],\n  \"verify_landing_pages\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/competitor-ad-and-landing-intel",
+        "description": "Primary example payload for Competitor Live Ad Library & Landing-Page Offer Drift Audit."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/competitor-ad-and-landing-intel",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

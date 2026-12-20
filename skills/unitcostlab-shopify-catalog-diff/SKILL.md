@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-shopify-catalog-diff": {
       "url": "https://api.unitcostlab.com/mcp/shopify-catalog-diff",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/shopify-catalog-diff" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"price_change_threshold_pct":1,"baseline_context":{"currency":"USD","market":"US","complete":true},"current_context":{"currency":"USD","market":"US","complete":true},"baseline_products":[{"id":"p-1","handle":"merino-runner-black","title":"Merino Runner — Obsidian Black","vendor":"StrideLab","variants":[{"id":"v-9","title":"US 9","price":"110.00","compare_at_price":null,"available":true},{"id":"v-10","title":"US 10","price":"110.00","compare_at_price":null,"available":true}]},{"id":"p-2","handle":"canvas-slip-sand","title":"Canvas Slip-On — Sand","vendor":"StrideLab","variants":[{"id":"v-s9","title":"US 9","price":"88.00","compare_at_price":null,"available":false}]}],"current_products":[{"id":"p-1","handle":"merino-runner-black","title":"Merino Runner — Obsidian Black","vendor":"StrideLab","variants":[{"id":"v-9","title":"US 9","price":"95.00","compare_at_price":"110.00","available":true},{"id":"v-10","title":"US 10","price":"110.00","compare_at_price":null,"available":false}]},{"id":"p-2","handle":"canvas-slip-sand","title":"Canvas Slip-On — Sand","vendor":"StrideLab","variants":[{"id":"v-s9","title":"US 9","price":"92.00","compare_at_price":null,"available":true}]},{"id":"p-3","handle":"trail-knit-olive","title":"Trail Knit Waterproof — Olive","vendor":"StrideLab","variants":[{"id":"v-t10","title":"US 10","price":"138.00","compare_at_price":null,"available":true}]}]}'

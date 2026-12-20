@@ -3,7 +3,7 @@
   "info": {
     "title": "Enterprise External Tech-Stack CVE & Supply-Chain Exposure Audit | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when auditing third-party vendor external tech stacks, TLS certificate expiry, DNS SPF/DMARC and OSV.dev CVEs. Requires enterprise domain (optional up to 3 npm_packages). Fuses DataForSEO tech stack, Strale SSL/DNS checks and OSV.dev advisories into a 0-100 exposure score. $0.55/call ($0 on errors). Not for active penetration testing, port scanning, or private-repo SBOM audits.",
+    "description": "Use when auditing third-party vendor external tech stacks, TLS certificate expiry, DNS SPF/DMARC and OSV.dev CVEs. Requires enterprise domain (optional up to 3 npm_packages). Fuses live tech-stack detection, TLS/DNS security checks and OSV.dev advisories into a 0-100 exposure score. $0.55/call ($0 on errors). Not for active penetration testing, port scanning, or private-repo SBOM audits.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "audit_enterprise_techstack_cve_exposure",
         "summary": "Enterprise External Tech-Stack CVE & Supply-Chain Exposure Audit",
-        "description": "Use when auditing third-party vendor external tech stacks, TLS certificate expiry, DNS SPF/DMARC and OSV.dev CVEs. Requires enterprise domain (optional up to 3 npm_packages). Fuses DataForSEO tech stack, Strale SSL/DNS checks and OSV.dev advisories into a 0-100 exposure score. $0.55/call ($0 on errors). Not for active penetration testing, port scanning, or private-repo SBOM audits.",
+        "description": "Use when auditing third-party vendor external tech stacks, TLS certificate expiry, DNS SPF/DMARC and OSV.dev CVEs. Requires enterprise domain (optional up to 3 npm_packages). Fuses live tech-stack detection, TLS/DNS security checks and OSV.dev advisories into a 0-100 exposure score. $0.55/call ($0 on errors). Not for active penetration testing, port scanning, or private-repo SBOM audits.",
         "tags": [
           "recipes",
           "pro",
@@ -40,16 +40,18 @@
           "dns",
           "cve",
           "osv",
-          "dataforseo"
+          "technographics"
         ],
         "x-unitcostlab-recipe-id": "R48",
         "x-unitcostlab-credits": 55,
         "x-unitcostlab-price-usd": 0.55,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.11,
-        "x-unitcostlab-monid-ingredients": [
-          "dataforseo_domain_tech",
-          "strale_ssl_check",
-          "strale_dns_lookup"
+        "x-unitcostlab-data-sources": [
+          "Web Technology Stack Detection",
+          "Live TLS/SSL Certificate Probe",
+          "Live DNS & Email Auth Probe",
+          "Native Node TLS Handshake Probe",
+          "Native DNS MX/SPF/_dmarc/NS/CAA Security Probe",
+          "Google OSV.dev / deps.dev Open Source Vulnerability API"
         ],
         "security": [
           {
@@ -87,7 +89,7 @@
               "example": {
                 "domain": "cloudflare.com",
                 "npm_packages": [
-                  "react"
+                  "react@18.3.1"
                 ]
               }
             }
@@ -95,7 +97,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -142,13 +144,9 @@
                           ]
                         },
                         "ssl_days_remaining": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "ssl_issuer": {
@@ -182,8 +180,7 @@
                         "dns_has_spf",
                         "dns_has_dmarc",
                         "dns_nameserver_count"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "supply_chain_advisories": {
                       "type": "object",
@@ -210,13 +207,9 @@
                           "maxItems": 3
                         },
                         "osv_advisories_found": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "sample_advisory_ids": {
@@ -233,8 +226,7 @@
                         "packages_unavailable",
                         "osv_advisories_found",
                         "sample_advisory_ids"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "risk_flags": {
                       "type": "array",
@@ -261,7 +253,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -276,13 +268,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -292,10 +278,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -315,14 +299,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -350,6 +326,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -357,13 +366,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -377,8 +383,78 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "LOW_EXTERNAL_EXPOSURE",
+                  "domain": "cloudflare.com",
+                  "exposure_score_0_to_100": 72,
+                  "summary": "Illustrative sanitized R48 (Cyber & CVE Exposure) sample report. Call /v1/recipes/enterprise-cyber-supplychain-exposure for live data.",
+                  "external_posture": {
+                    "technologies_detected": 12,
+                    "key_stack_sample": [
+                      "sample_key_stack_sample_0"
+                    ],
+                    "ssl_valid": false,
+                    "ssl_days_remaining": 12,
+                    "ssl_issuer": "sample_ssl_issuer",
+                    "dns_has_spf": false,
+                    "dns_has_dmarc": false,
+                    "dns_nameserver_count": 12
+                  },
+                  "supply_chain_advisories": {
+                    "packages_requested": [
+                      "sample_packages_requested_0"
+                    ],
+                    "packages_checked": [
+                      "sample_packages_checked_0"
+                    ],
+                    "packages_unavailable": [
+                      "sample_packages_unavailable_0"
+                    ],
+                    "osv_advisories_found": 12,
+                    "sample_advisory_ids": [
+                      "sample_sample_advisory_ids_0"
+                    ]
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Web Technology Stack Detection",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Live TLS/SSL Certificate Probe",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Native Node TLS Handshake Probe",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R48",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R48-sample-001"
+                  }
                 }
               }
             }
@@ -399,7 +475,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

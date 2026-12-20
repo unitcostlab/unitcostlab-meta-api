@@ -5,7 +5,7 @@ homepage: https://api.unitcostlab.com/recipes/auto-fleet-lease-vs-buy-tco
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: ecommerce-intel
+  category: realestate-local
   pricing_usd: "0.40"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/auto-fleet-lease-vs-buy-tco
   openapi_url: https://api.unitcostlab.com/openapi/recipes/auto-fleet-lease-vs-buy-tco.json
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-auto-fleet-lease-vs-buy-tco": {
       "url": "https://api.unitcostlab.com/mcp/recipes/auto-fleet-lease-vs-buy-tco",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/auto-fleet-lease-vs-buy-tco" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"vin":"5YJ3E1EA5PF512345","state_code":"CA","zip":"94107","make":"tesla","model":"model-3","powertrain":"ev","monthly_lease_quote_usd":449}'

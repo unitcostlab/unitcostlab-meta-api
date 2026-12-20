@@ -2,7 +2,7 @@
 
 [Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
-> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/hedge-fund-activist-13d-radar` · MCP `scan_activist_13d_and_congress_flow` · **75 credits (`$0.75`)** · Upstream Cost Cap `$0.1500` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
+> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/hedge-fund-activist-13d-radar` · MCP `scan_activist_13d_and_congress_flow` · **75 credits (`$0.75`)** · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
 ## Overview
 
@@ -27,19 +27,19 @@ Use when detecting activist 13D stakes, US Congressional STOCK Act trades and Fo
 | `date_range` | string | no | Optional transaction window in YYYY-MM-DD..YYYY-MM-DD format for Congressional disclosures. |
 | `as_of_date` | string | no | Optional YYYY-MM-DD point-in-time cutoff; excludes 13D, Congress and Form 4 disclosures published after this date. |
 
-## Monid Ingredients
+## Data Sources & Composition
 
-Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
+Delivery requires independent external evidence across multiple live sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source provenance, coverage and limitations before acting.
 
-| Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
-|---|---|---|---:|---|---|
-| `sec_13d_filings` | `secform4:/get_13d_filings` | Required | `$0.01` | `default` | Recent SEC Schedule 13D activist investor filings (>5% stakes) with filer, issuer and stake details |
-| `sec_insider_trading` | `secform4:/get_company_insider_trading` | Required | `$0.01` | `default` | Company insider purchases and sales by SEC CIK |
-| `congress_trades` | `api.kadec0.xyz:/v1/congress-trades` | Required | `$0.05` | `default` | US Congressional STOCK Act trades (House & Senate) filtered by ticker, chamber, politician or date range |
-| `sec_hedge_fund_portfolio` | `secform4:/get_hedge_fund_portfolio` | Optional | `$0.01` | `default` | Institutional / hedge-fund 13F portfolio holdings, quarterly money flow and S&P 500 comparison by CIK |
-| `marketbeat_analyst_ratings` | `marketbeat:/get_analyst_ratings` | Optional | `$0.02` | `default` | MarketBeat Wall Street analyst buy/hold/sell consensus counts and 3-year trend |
+### Live Market Data Sources
 
-## Free Official Feeds & Local Engines
+- SEC Schedule 13D/13G Activist Filings
+- SEC Form 4 Insider Filings
+- U.S. Congressional Stock Trade Disclosures
+- SEC Form 13F Institutional Holdings
+- MarketBeat Analyst Consensus
+
+### Official, Public & Analytical Sources
 
 - SEC EDGAR official company_tickers.json CIK resolver
 - Deterministic smart-money convergence vs distribution divergence engine
@@ -63,6 +63,83 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/hedge-fund-activist-13d-
 }
 ```
 
+## Sanitized Sample Output (Illustrative · `$0.00`)
+
+> Illustrative sanitized response schema example (also readable free via MCP resource `unitcostlab://recipes/hedge-fund-activist-13d-radar/sample`). Run a live call for real-time market values.
+
+```json
+{
+  "verdict": "TRIPLE_SMART_MONEY_CONVERGENCE",
+  "ticker": "NVDA",
+  "summary": "Illustrative sanitized R24 (13D & Congress Flow) sample report. Call /v1/recipes/hedge-fund-activist-13d-radar for live data.",
+  "activist_13d": {
+    "matched_filings": 12,
+    "recent_filers": [
+      "sample_recent_filers_0"
+    ],
+    "latest_filing_date": "2026-12-20",
+    "latest_event_date": "2026-12-20"
+  },
+  "congress_flow": {
+    "trades_sampled": 12,
+    "purchases": 12,
+    "sales": 12,
+    "notable_politicians": [
+      "sample_notable_politicians_0"
+    ]
+  },
+  "insider_and_institution": {
+    "insider_buys": 12,
+    "insider_sells": 12,
+    "net_insider_usd": 49.99,
+    "hedge_fund_holds_ticker": false,
+    "wall_street_consensus": "sample_wall_street_consensus"
+  },
+  "convergence_signals": [
+    "sample_convergence_signals_0"
+  ],
+  "point_in_time": {
+    "as_of_date": "2026-12-20",
+    "excluded_post_cutoff_count": 12
+  },
+  "limitations": [
+    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+  ],
+  "sources": [
+    {
+      "source": "SEC Schedule 13D/13G Activist Filings",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "SEC Form 4 Insider Filings",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "SEC EDGAR official company_tickers.json CIK resolver",
+      "kind": "official_live",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "recipe_id": "R24",
+    "schema_version": "1.0",
+    "generated_at": "2026-12-20T12:00:00.000Z",
+    "latency_ms": 2180,
+    "cache_hits": 0,
+    "sources_succeeded": 4,
+    "sources_total": 4,
+    "distinct_providers_succeeded": 2,
+    "evidence_grade": "MULTI_SOURCE_FULL",
+    "report_id": "R24-sample-001"
+  }
+}
+```
+
 ## Remote MCP Invocation
 
 ```json
@@ -83,5 +160,5 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/hedge-fund-activist-13d-
 ## Billing & Fail-Closed Contract
 
 - Valid HTTP 200 results debit **75 credits** (`$0.75` list) or settle via x402 Base Mainnet USDC.
-- Upstream Monid spend is hard-capped at **`$0.1500`** per request (<= 25% of list price) with server-locked routes and TTL caching.
+- Multi-source verification fails closed with cached/live provenance stamps on every delivered report.
 - Validation failures (`400`), auth failures (`401`/`402`), duplicate `Idempotency-Key` (`409`), rate limits (`429`), and unconfigured/unavailable upstream feeds (`503`) always charge **`$0.00`**.

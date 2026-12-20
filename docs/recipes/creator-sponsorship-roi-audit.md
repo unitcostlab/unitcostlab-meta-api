@@ -2,7 +2,7 @@
 
 [Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
-> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/creator-sponsorship-roi-audit` · MCP `audit_creator_sponsorship_roi` · **40 credits (`$0.40`)** · Upstream Cost Cap `$0.0800` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
+> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/creator-sponsorship-roi-audit` · MCP `audit_creator_sponsorship_roi` · **40 credits (`$0.40`)** · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
 ## Overview
 
@@ -25,18 +25,18 @@ Use when vetting a TikTok creator before a paid brand sponsorship or affiliate d
 | `country` | string | no | Two-letter ISO country code for TikTok Shop creator commerce lookup (default "US"). |
 | `benchmark_cpm_usd` | number | no | Target fair CPM benchmark in USD per 1,000 median views used to anchor fair sponsorship fee (default 22). |
 
-## Monid Ingredients
+## Data Sources & Composition
 
-Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
+Delivery requires independent external evidence across multiple live sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source provenance, coverage and limitations before acting.
 
-| Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
-|---|---|---|---:|---|---|
-| `scrapecreators_tiktok_videos` | `scrapecreators:/tiktok/profile-videos` | Required | `$0.00188` | `default` | TikTok creator video feed with play, like, comment, share and save dispersion metrics |
-| `tiktok_profile` | `crawl4ai:/tiktok/profile` | Required | `$0.00025` | `default` | TikTok profile followers, total likes, video count, verified status and bio |
-| `scrapecreators_social_profiles` | `scrapecreators:/creators/social-profiles` | Optional | `$0.0188` | `default` | Cross-platform creator identity resolution across TikTok, Instagram, YouTube, X and Facebook |
-| `tiktok_shop_creator` | `everyinfra:/tiktok/shop_creator` | Optional | `$0.000556` | `default` | TikTok Shop creator commerce profile: promoted products, units sold, average views & categories |
+### Live Market Data Sources
 
-## Free Official Feeds & Local Engines
+- TikTok Creator Video Metrics
+- TikTok Creator Profile
+- Cross-Platform Creator Profiles
+- TikTok Shop Creator Sales
+
+### Official, Public & Analytical Sources
 
 - Deterministic median-view dispersion, engagement-skew and fair-CPM valuation engine
 
@@ -58,6 +58,95 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/creator-sponsorship-roi-
   "quoted_fee_usd": 8500,
   "country": "US",
   "benchmark_cpm_usd": 22
+}
+```
+
+## Sanitized Sample Output (Illustrative · `$0.00`)
+
+> Illustrative sanitized response schema example (also readable free via MCP resource `unitcostlab://recipes/creator-sponsorship-roi-audit/sample`). Run a live call for real-time market values.
+
+```json
+{
+  "verdict": "FAIR_PRICE_HIGH_AUTHENTICITY",
+  "handle": "mkbhd",
+  "summary": "Illustrative sanitized R17 (Creator Sponsorship ROI) sample report. Call /v1/recipes/creator-sponsorship-roi-audit for live data.",
+  "audience_and_reach": {
+    "followers": 12,
+    "total_likes": 12,
+    "verified": false,
+    "sampled_videos": 12,
+    "median_views": 12,
+    "mean_views": 12,
+    "viral_skew_ratio": 15,
+    "views_to_followers_pct": 24.5,
+    "median_engagement_rate_pct": 24.5,
+    "comment_to_like_ratio_pct": 24.5,
+    "cross_platform_profiles": [
+      "sample_cross_platform_profiles_"
+    ]
+  },
+  "commerce_and_pricing": {
+    "tiktok_shop_active": false,
+    "tiktok_shop_units_sold": 12,
+    "tiktok_shop_products": 12,
+    "fair_fee_low_usd": 49.99,
+    "fair_fee_mid_usd": 49.99,
+    "fair_fee_high_usd": 49.99,
+    "quoted_fee_usd": 49.99,
+    "quoted_effective_cpm_usd": 49.99,
+    "quoted_vs_fair_mid_pct": 24.5
+  },
+  "decision_boundaries": {
+    "max_fair_sponsorship_fee_usd": 49.99,
+    "breakeven_orders_needed": 12,
+    "min_median_views_for_quote": 12
+  },
+  "stress_scenarios": [
+    {
+      "scenario": "sample_scenario",
+      "effective_cpm_usd": 49.99,
+      "breakeven_orders": 12,
+      "roi_viable": false
+    }
+  ],
+  "authenticity_flags": [
+    "sample_authenticity_flags_0"
+  ],
+  "limitations": [
+    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+  ],
+  "sources": [
+    {
+      "source": "TikTok Creator Video Metrics",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "TikTok Creator Profile",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "Deterministic median-view dispersion, engagement-skew and fair-CPM valuation engine",
+      "kind": "official_live",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "recipe_id": "R17",
+    "schema_version": "1.0",
+    "generated_at": "2026-12-20T12:00:00.000Z",
+    "latency_ms": 2180,
+    "cache_hits": 0,
+    "sources_succeeded": 4,
+    "sources_total": 4,
+    "distinct_providers_succeeded": 2,
+    "evidence_grade": "MULTI_SOURCE_FULL",
+    "report_id": "R17-sample-001"
+  }
 }
 ```
 
@@ -83,5 +172,5 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/creator-sponsorship-roi-
 ## Billing & Fail-Closed Contract
 
 - Valid HTTP 200 results debit **40 credits** (`$0.40` list) or settle via x402 Base Mainnet USDC.
-- Upstream Monid spend is hard-capped at **`$0.0800`** per request (<= 25% of list price) with server-locked routes and TTL caching.
+- Multi-source verification fails closed with cached/live provenance stamps on every delivered report.
 - Validation failures (`400`), auth failures (`401`/`402`), duplicate `Idempotency-Key` (`409`), rate limits (`429`), and unconfigured/unavailable upstream feeds (`503`) always charge **`$0.00`**.

@@ -3,7 +3,7 @@
   "info": {
     "title": "Early-Stage Startup Breakout & VC Diligence Pack | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when screening early-stage startups for VC diligence to fuse Vela Breakout growth signals, YC/Wellfound and traffic. Requires domain and company_name (optional yc_slug, wellfound_slug). Joins Vela Breakout percentiles, YC/Wellfound metadata, Fundable funding and SimilarWeb traffic into a 0-100 score. $0.75/call ($0 on errors). Not for public-equity SEC filings, cap-table audits, or background checks.",
+    "description": "Use when screening early-stage startups for VC diligence to fuse breakout growth signals, YC/Wellfound and traffic. Requires domain and company_name (optional yc_slug, wellfound_slug). Joins startup breakout percentiles, YC/Wellfound metadata, Fundable funding and SimilarWeb traffic into a 0-100 score. $0.75/call ($0 on errors). Not for public-equity SEC filings, cap-table audits, or background checks.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,12 +30,12 @@
       "post": {
         "operationId": "audit_startup_breakout_diligence",
         "summary": "Early-Stage Startup Breakout & VC Diligence Pack",
-        "description": "Use when screening early-stage startups for VC diligence to fuse Vela Breakout growth signals, YC/Wellfound and traffic. Requires domain and company_name (optional yc_slug, wellfound_slug). Joins Vela Breakout percentiles, YC/Wellfound metadata, Fundable funding and SimilarWeb traffic into a 0-100 score. $0.75/call ($0 on errors). Not for public-equity SEC filings, cap-table audits, or background checks.",
+        "description": "Use when screening early-stage startups for VC diligence to fuse breakout growth signals, YC/Wellfound and traffic. Requires domain and company_name (optional yc_slug, wellfound_slug). Joins startup breakout percentiles, YC/Wellfound metadata, Fundable funding and SimilarWeb traffic into a 0-100 score. $0.75/call ($0 on errors). Not for public-equity SEC filings, cap-table audits, or background checks.",
         "tags": [
           "recipes",
           "executive",
           "venture-capital",
-          "velabreakout",
+          "breakout-signals",
           "ycombinator",
           "wellfound",
           "fundable"
@@ -43,14 +43,14 @@
         "x-unitcostlab-recipe-id": "R28",
         "x-unitcostlab-credits": 75,
         "x-unitcostlab-price-usd": 0.75,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.15,
-        "x-unitcostlab-monid-ingredients": [
-          "velabreakout_company",
-          "similarweb_overview",
-          "linkedin_jobs",
-          "yc_company",
-          "wellfound_company",
-          "fundable_company"
+        "x-unitcostlab-data-sources": [
+          "Startup Growth & Traction Signals",
+          "Similarweb Web Traffic",
+          "LinkedIn Job Postings",
+          "Y Combinator Company Directory",
+          "Wellfound Startup Profiles",
+          "Fundable Startup Profiles",
+          "Deterministic product-led breakout vs capital-efficiency scorer"
         ],
         "security": [
           {
@@ -67,7 +67,7 @@
                   "domain": {
                     "type": "string",
                     "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$",
-                    "description": "Startup primary web domain for Vela Breakout, SimilarWeb and Fundable lookup (e.g. \"supabase.com\")."
+                    "description": "Startup primary web domain for breakout growth signals, SimilarWeb and Fundable lookup (e.g. \"supabase.com\")."
                   },
                   "company_name": {
                     "type": "string",
@@ -109,7 +109,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -170,8 +170,7 @@
                         "vela_rising_signals",
                         "similarweb_monthly_visits",
                         "linkedin_open_roles"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "venture_profile": {
                       "type": "object",
@@ -183,13 +182,9 @@
                           ]
                         },
                         "yc_team_size": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "wellfound_size": {
@@ -217,8 +212,7 @@
                         "wellfound_size",
                         "total_funding_usd",
                         "latest_stage"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "highlights": {
                       "type": "array",
@@ -245,7 +239,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -260,13 +254,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -276,10 +264,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -299,14 +285,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -334,6 +312,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -341,13 +352,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -362,8 +370,66 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "CONFIRMED_BREAKOUT_MOMENTUM",
+                  "company": "sample_company",
+                  "domain": "supabase.com",
+                  "breakout_score_0_to_100": 72,
+                  "summary": "Illustrative sanitized R28 (Startup Breakout VC Pack) sample report. Call /v1/recipes/startup-breakout-vc-diligence for live data.",
+                  "traction_and_growth": {
+                    "vela_summary": "sample_vela_summary",
+                    "vela_signals_count": 12,
+                    "vela_rising_signals": 12,
+                    "similarweb_monthly_visits": 15,
+                    "linkedin_open_roles": 12
+                  },
+                  "venture_profile": {
+                    "yc_batch": "sample_yc_batch",
+                    "yc_team_size": 12,
+                    "wellfound_size": "sample_wellfound_size",
+                    "total_funding_usd": 49.99,
+                    "latest_stage": "sample_latest_stage"
+                  },
+                  "highlights": [
+                    "sample_highlights_0"
                   ],
-                  "additionalProperties": false
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Startup Growth & Traction Signals",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Similarweb Web Traffic",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Deterministic product-led breakout vs capital-efficiency scorer",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R28",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R28-sample-001"
+                  }
                 }
               }
             }
@@ -384,7 +450,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

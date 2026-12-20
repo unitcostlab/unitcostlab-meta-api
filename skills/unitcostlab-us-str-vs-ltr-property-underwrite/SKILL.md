@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-us-str-vs-ltr-property-underwrite
-description: "US Property STR vs LTR Cash-Flow Underwriting — Use when underwriting a US property purchase for Airbnb short-term rental versus long-term lease cash flow. Requires numeric Zillow zpid and location (city/state or ZIP). Fuses Zillow price, Zestimate, rent index, mortgage rates, Airbnb comps and Booking hotels into PITI, cash-on-cash yield and break-even occupancy. $0.75/call ($0 on errors). Not for non-US properties, HOA bylaws legal review, or generic mortgage theory."
+description: "US Property STR vs LTR Cash-Flow Underwriting — Use when underwriting a US property purchase for Airbnb short-term rental versus long-term lease cash flow. Requires Zillow zpid (or Zillow listing URL) and location (city/state or ZIP). Fuses Zillow price, Zestimate, rent index, mortgage rates, Airbnb comps and Booking hotels into PITI, cash-on-cash yield and break-even occupancy. $0.75/call ($0 on errors). Not for non-US properties, HOA bylaws legal review, or generic mortgage theory."
 homepage: https://api.unitcostlab.com/recipes/us-str-vs-ltr-property-underwrite
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: ecommerce-intel
+  category: realestate-local
   pricing_usd: "0.75"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/us-str-vs-ltr-property-underwrite
   openapi_url: https://api.unitcostlab.com/openapi/recipes/us-str-vs-ltr-property-underwrite.json
@@ -13,7 +13,7 @@ metadata:
 
 # US Property STR vs LTR Cash-Flow Underwriting
 
-Use when underwriting a US property purchase for Airbnb short-term rental versus long-term lease cash flow. Requires numeric Zillow zpid and location (city/state or ZIP). Fuses Zillow price, Zestimate, rent index, mortgage rates, Airbnb comps and Booking hotels into PITI, cash-on-cash yield and break-even occupancy. $0.75/call ($0 on errors). Not for non-US properties, HOA bylaws legal review, or generic mortgage theory.
+Use when underwriting a US property purchase for Airbnb short-term rental versus long-term lease cash flow. Requires Zillow zpid (or Zillow listing URL) and location (city/state or ZIP). Fuses Zillow price, Zestimate, rent index, mortgage rates, Airbnb comps and Booking hotels into PITI, cash-on-cash yield and break-even occupancy. $0.75/call ($0 on errors). Not for non-US properties, HOA bylaws legal review, or generic mortgage theory.
 
 - **Audience**: Real estate investors, STR operators, acquisition analysts, and underwriting agents
 - **Domain**: US Real Estate & Short-Term Rental Investment
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-us-str-vs-ltr-property-underwrite": {
       "url": "https://api.unitcostlab.com/mcp/recipes/us-str-vs-ltr-property-underwrite",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/us-str-vs-ltr-property-underwrite" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"zpid":"29505949","location":"Austin, TX","down_payment_pct":20,"bedrooms":3}'

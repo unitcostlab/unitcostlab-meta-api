@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-local-storefront-reputation-v1",
+    "name": "UnitCostLab — Local Storefront Reputation, Hours & Review Inflection",
+    "description": "Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id (or store_name + city) and optionally yelp_place_id or official_url + business_name + target_date. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/local-storefront-reputation`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/local-storefront-reputation`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/local-storefront-reputation\n- **Pricing**: 15 credits ($0.15 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "R10 Local Storefront Reputation (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "local-storefront-reputation-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"place_id\": \"ChIJaXQRs6lZwokRY6EFpJnhNNE\",\n  \"business_name\": \"Empire State Building\",\n  \"official_url\": \"https://www.esbnyc.com/visit\",\n  \"target_date\": \"2027-01-01\",\n  \"country_code\": \"US\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/local-storefront-reputation",
+        "description": "Primary example payload for Local Storefront Reputation, Hours & Review Inflection."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/local-storefront-reputation",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

@@ -1,17 +1,17 @@
 ---
 name: unitcostlab-collectible-live-market-bid
-description: "Collectible Live eBay Accepted-Offer Comps & Max Safe Bid Recipe — Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Bids require matching sales and current listings."
+description: "Collectible Live eBay Accepted-Offer Comps & Max Safe Bid — Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Bids require matching sales and current listings."
 homepage: https://api.unitcostlab.com/recipes/collectible-live-market-bid
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: ecommerce-intel
+  category: equities-defi
   pricing_usd: "0.15"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/collectible-live-market-bid
   openapi_url: https://api.unitcostlab.com/openapi/recipes/collectible-live-market-bid.json
 ---
 
-# Collectible Live eBay Accepted-Offer Comps & Max Safe Bid Recipe
+# Collectible Live eBay Accepted-Offer Comps & Max Safe Bid
 
 Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Bids require matching sales and current listings.
 
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-collectible-live-market-bid": {
       "url": "https://api.unitcostlab.com/mcp/recipes/collectible-live-market-bid",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/collectible-live-market-bid" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"item_query":"1999 Pokemon Base Set Charizard Holo","grade":"PSA 8","asking_price_usd":540,"platform_fee_pct":13.25,"shipping_usd":12,"safety_margin_pct":15}'

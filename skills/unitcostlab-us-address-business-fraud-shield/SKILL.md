@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-us-address-business-fraud-shield
-description: "US Merchant Physical Address & Shell-Company Fraud Shield — Use before onboarding a US merchant or extending B2B credit to detect virtual mailboxes (CMRA), vacant addresses, young domains and shell-company risk. Requires business_name, US primary_line/city/state/zip_code and domain. Fuses Lob USPS CMRA/DPV verification, SimilarWeb visits, Maps reviews, GLEIF LEI, RDAP age and OFAC screening into a 0-100 fraud score. $0.40/call ($0 on errors). Not for non-US postal addresses, consumer credit bureau scores, or personal identity KYC."
+description: "US Merchant Physical Address & Shell-Company Fraud Shield — Use before onboarding a US merchant to detect virtual mailboxes (CMRA), vacant addresses, young domains and shell-company risk. Requires business_name, domain, and single-line US address (or primary_line/city/state/zip_code). Fuses Lob USPS CMRA, SimilarWeb, Maps, GLEIF LEI, RDAP age and OFAC screening into a 0-100 fraud score. $0.40/call ($0 on errors). Not for non-US postal addresses, consumer credit bureau scores, or personal identity KYC."
 homepage: https://api.unitcostlab.com/recipes/us-address-business-fraud-shield
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: compliance-legal
+  category: b2b-revops
   pricing_usd: "0.40"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/us-address-business-fraud-shield
   openapi_url: https://api.unitcostlab.com/openapi/recipes/us-address-business-fraud-shield.json
@@ -13,7 +13,7 @@ metadata:
 
 # US Merchant Physical Address & Shell-Company Fraud Shield
 
-Use before onboarding a US merchant or extending B2B credit to detect virtual mailboxes (CMRA), vacant addresses, young domains and shell-company risk. Requires business_name, US primary_line/city/state/zip_code and domain. Fuses Lob USPS CMRA/DPV verification, SimilarWeb visits, Maps reviews, GLEIF LEI, RDAP age and OFAC screening into a 0-100 fraud score. $0.40/call ($0 on errors). Not for non-US postal addresses, consumer credit bureau scores, or personal identity KYC.
+Use before onboarding a US merchant to detect virtual mailboxes (CMRA), vacant addresses, young domains and shell-company risk. Requires business_name, domain, and single-line US address (or primary_line/city/state/zip_code). Fuses Lob USPS CMRA, SimilarWeb, Maps, GLEIF LEI, RDAP age and OFAC screening into a 0-100 fraud score. $0.40/call ($0 on errors). Not for non-US postal addresses, consumer credit bureau scores, or personal identity KYC.
 
 - **Audience**: Payments risk teams, fintech KYB underwriters, and B2B trade-credit analysts
 - **Domain**: KYB Onboarding & Merchant Fraud Prevention
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-us-address-business-fraud-shield": {
       "url": "https://api.unitcostlab.com/mcp/recipes/us-address-business-fraud-shield",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/us-address-business-fraud-shield" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"business_name":"Cloudflare Inc","primary_line":"101 Townsend St","city":"San Francisco","state":"CA","zip_code":"94107","domain":"cloudflare.com"}'

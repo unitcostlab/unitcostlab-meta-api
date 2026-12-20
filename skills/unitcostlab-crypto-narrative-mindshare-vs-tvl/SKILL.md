@@ -5,7 +5,7 @@ homepage: https://api.unitcostlab.com/recipes/crypto-narrative-mindshare-vs-tvl
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: ecommerce-intel
+  category: equities-defi
   pricing_usd: "0.50"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/crypto-narrative-mindshare-vs-tvl
   openapi_url: https://api.unitcostlab.com/openapi/recipes/crypto-narrative-mindshare-vs-tvl.json
@@ -18,7 +18,7 @@ Use when testing whether a crypto token surge is backed by real on-chain TVL and
 - **Audience**: Crypto hedge funds, token analysts, and digital-asset risk desks
 - **Domain**: Crypto Market Structure & Sentiment Divergence
 - **Pricing**: 50 credits (`$0.50` per successful HTTP 200 delivery; strictly `$0` on 400/401/402/409/429/503)
-- **Latency Target**: 3–12s live TwitterData Mindshare/Sentiment × DefiLlama × Surf
+- **Latency Target**: 3–12s live X Mindshare/Sentiment × DefiLlama × Surf
 - **Live Tool Page**: https://api.unitcostlab.com/recipes/crypto-narrative-mindshare-vs-tvl
 - **OpenAPI 3.1**: https://api.unitcostlab.com/openapi/recipes/crypto-narrative-mindshare-vs-tvl.json
 
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-crypto-narrative-mindshare-vs-tvl": {
       "url": "https://api.unitcostlab.com/mcp/recipes/crypto-narrative-mindshare-vs-tvl",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/crypto-narrative-mindshare-vs-tvl" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"protocol":"aave","x_handle":"aave","category":"Lending"}'

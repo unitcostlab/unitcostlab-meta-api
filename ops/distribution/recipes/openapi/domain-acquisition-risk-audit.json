@@ -42,15 +42,16 @@
         "x-unitcostlab-recipe-id": "R19",
         "x-unitcostlab-credits": 50,
         "x-unitcostlab-price-usd": 0.5,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.1,
-        "x-unitcostlab-monid-ingredients": [
-          "ahrefs_domain_rating",
-          "ahrefs_backlinks_stats",
-          "similarweb_overview",
-          "google_search",
-          "ahrefs_anchors",
-          "dataforseo_domain_tech",
-          "google_ai_overview"
+        "x-unitcostlab-data-sources": [
+          "Ahrefs Domain Authority Metrics",
+          "Ahrefs Backlink Profile",
+          "Similarweb Web Traffic",
+          "Google Search Results",
+          "Ahrefs Anchor Text Profile",
+          "Web Technology Stack Detection",
+          "Google AI Overview",
+          "Wayback Machine CDX archive history API",
+          "Deterministic PBN / link-decay / de-indexation risk model"
         ],
         "security": [
           {
@@ -97,7 +98,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -128,53 +129,33 @@
                           ]
                         },
                         "ahrefs_rank": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "live_backlinks": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "all_time_backlinks": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "live_refdomains": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "all_time_refdomains": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "refdomain_survival_pct": {
@@ -204,20 +185,15 @@
                         "refdomain_survival_pct",
                         "top_anchors",
                         "spam_anchor_hits"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "indexation_and_history": {
                       "type": "object",
                       "properties": {
                         "google_indexed_sample_count": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "google_ai_overview_present": {
@@ -227,53 +203,33 @@
                           ]
                         },
                         "monthly_web_visits": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "detected_tech_count": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "wayback_snapshots": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "wayback_first_year": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "wayback_last_year": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "wayback_redirect_or_error_pct": {
@@ -299,8 +255,7 @@
                         "wayback_last_year",
                         "wayback_redirect_or_error_pct",
                         "asking_price_per_live_refdomain_usd"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "risk_flags": {
                       "type": "array",
@@ -327,7 +282,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -342,13 +297,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -358,10 +307,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -381,14 +328,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -416,6 +355,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -423,13 +395,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -442,8 +411,74 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "CLEAN_ACQUISITION_CANDIDATE",
+                  "domain": "cloudflare.com",
+                  "summary": "Illustrative sanitized R19 (Domain Acquisition Risk) sample report. Call /v1/recipes/domain-acquisition-risk-audit for live data.",
+                  "authority_and_links": {
+                    "domain_rating": 4.4,
+                    "ahrefs_rank": 12,
+                    "live_backlinks": 12,
+                    "all_time_backlinks": 12,
+                    "live_refdomains": 12,
+                    "all_time_refdomains": 12,
+                    "refdomain_survival_pct": 24.5,
+                    "top_anchors": [
+                      "sample_top_anchors_0"
+                    ],
+                    "spam_anchor_hits": 12
+                  },
+                  "indexation_and_history": {
+                    "google_indexed_sample_count": 12,
+                    "google_ai_overview_present": false,
+                    "monthly_web_visits": 12,
+                    "detected_tech_count": 12,
+                    "wayback_snapshots": 12,
+                    "wayback_first_year": 12,
+                    "wayback_last_year": 12,
+                    "wayback_redirect_or_error_pct": 24.5,
+                    "asking_price_per_live_refdomain_usd": 49.99
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Ahrefs Domain Authority Metrics",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Ahrefs Backlink Profile",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Wayback Machine CDX archive history API",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R19",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R19-sample-001"
+                  }
                 }
               }
             }
@@ -464,7 +499,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

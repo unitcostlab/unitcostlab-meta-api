@@ -32,7 +32,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 ## Input Parameters
 
 - `protocol` *(required)* — Crypto/DeFi protocol slug or name (e.g. "aave", "hyperliquid", "pendle", "ethena").
-- `x_handle` *(required)* — Protocol or founder X (Twitter) handle for TwitterData mindshare and sentiment telemetry (e.g. "aave", "pendle_fi").
+- `x_handle` *(required)* — Protocol or founder X (Twitter) handle for live mindshare and sentiment telemetry (e.g. "aave", "pendle_fi").
 - `category` — Optional DeFi sector name (e.g. "Lending", "Derivatives", "Yield", "Liquid Staking") for DefiLlama category share.
 
 ## Get an API Key
