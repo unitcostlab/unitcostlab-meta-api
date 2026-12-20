@@ -1,9 +1,10 @@
 # #23 Academic DOI Retraction & Study Lineage Audit
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/academic-citation-integrity) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/academic-citation-integrity) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/academic-citation-integrity.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Facademic-citation-integrity/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/academic-citation-integrity`  
-> **MCP Tool:** `academic_citation_integrity` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/academic-citation-integrity` (`academic_citation_integrity`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/academic-citation-integrity` (`v1.6.0`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** DevSecOps, Mobile & RAG · **Domain:** Research integrity  
 > **Target Audience:** Review authors, editors and reference managers  
@@ -11,7 +12,7 @@
 
 ## Overview
 
-Prioritize retraction, update and duplicate-study checks. Keep each DOI and trial endpoint separate. Use snapshots or check up to ten distinct DOIs in one live batch. Read decision.action and citation_index first.
+Audit DOI withdrawals, notices and study overlap. Submit works as DOI rows or JATS proof files. Read press_gate for the exact print handoff deadline and publication for individual holds. Live checks accept up to ten DOIs.
 
 **Tags:** `doi` `retraction` `NCT` `preprint` `citation`
 
@@ -26,7 +27,7 @@ Prioritize retraction, update and duplicate-study checks. Keep each DOI and tria
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `works` | array<object ({ doi, version_of, trial_id, endpoint })> | **Yes** | minItems: `1`, maxItems: `100` | List of items containing: `doi`, `version_of`, `trial_id`, `endpoint`. |
+| `works` | array<object ({ doi, version_of, trial_id, endpoint })> \| object ({ jats_xml, proof_at, lock_at, previous_jats_xml, previous_proof_at }) | **Yes** | — | — |
 | `registry_records` | array<object ({ doi, source, signal, observed_on })> | No | default: `[]`, maxItems: `400` | List of items containing: `doi`, `source`, `signal`, `observed_on`. |
 | `registry_snapshot` | object ({ observed_on, crossref, openalex, europepmc }) | No | — | Replay registry response bodies captured on one UTC day. Seven-day editorial recheck window. |
 | `live` | boolean | No | default: `false` | Send up to ten distinct DOIs to Crossref and Europe PMC. A single DOI also checks OpenAlex and up to two linked Crossref records. |
@@ -66,9 +67,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/academic-citation-integrity" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/academic-citation-integrity` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `academic_citation_integrity`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/academic-citation-integrity` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `academic_citation_integrity`:
 
 ```json
 {

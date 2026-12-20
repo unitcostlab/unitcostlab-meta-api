@@ -1,9 +1,10 @@
 # #31 Bill of lading search scope and cost preview
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/customs-bol-budget-probe) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/customs-bol-budget-probe) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/customs-bol-budget-probe.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fcustoms-bol-budget-probe/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/customs-bol-budget-probe`  
-> **MCP Tool:** `customs_bol_budget_probe` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/customs-bol-budget-probe` (`customs_bol_budget_probe`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/customs-bol-budget-probe` (`v1.6.0`, `status: active`)  
 > **Price:** `4 credits` (`$0.04` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Trade, Tariffs & Sourcing · **Domain:** Trade data procurement  
 > **Target Audience:** Import researchers purchasing shipment data  
@@ -11,7 +12,7 @@
 
 ## Overview
 
-Use local HTS candidates, result counts and flat or source-tier quotes to size a shipment search, including worst-case record costs. No purchase is made.
+Check saved Tendata count requests against the local HTS candidate, compare subset settlement with peak page holds, and size a fixed-page plan. Manual totals are estimates only. Never buys trade rows.
 
 **Tags:** `hts` `usitc` `bill-of-lading`
 
@@ -26,11 +27,12 @@ Use local HTS candidates, result counts and flat or source-tier quotes to size a
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
 | `description` | string | **Yes** | minLen: `1`, maxLen: `500` | — |
-| `broad_total` | integer | **Yes** | min: `0`, max: `100000000` | — |
-| `narrow_total` | integer | **Yes** | min: `0`, max: `100000000` | — |
-| `budget_usd` | number | **Yes** | min: `0`, max: `10000000` | — |
+| `broad_total` | integer | No | min: `0`, max: `100000000` | — |
+| `narrow_total` | integer | No | min: `0`, max: `100000000` | — |
+| `budget_usd` | number | **Yes** | min: `0`, max: `10000000` | Available downstream funds, excluding this API call. |
 | `fee` | object ({ unit_usd, rows_per_unit }) | No | — | Object with fields: `unit_usd`, `rows_per_unit`. |
-| `tendata` | object ({ as_of, tier_a_usd, tier_b_usd, standard_usd, broad, ... }) | No | — | Tendata per-source quote. Units are by source dataset, not origin or destination. Omit unknown splits to use the highest rate. |
+| `tendata` | object ({ as_of, valid_through, tier_a_usd, tier_b_usd, standard_usd, ... }) | No | — | Tendata per-source quote. Units are by source dataset, not origin or destination. Omit unknown splits to use the highest rate. |
+| `probes` | object ({ as_of, runs, quote, max_requests }) | No | — | Two saved zero-cost row-count runs in either order. Same completed window and HS6, captured within 15 minutes of each other and within 24 hours of as_of. Supply a dated detail tariff. No network requests. |
 
 ## Usage Examples
 
@@ -52,9 +54,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/customs-bol-budget-probe" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/customs-bol-budget-probe` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `customs_bol_budget_probe`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/customs-bol-budget-probe` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `customs_bol_budget_probe`:
 
 ```json
 {

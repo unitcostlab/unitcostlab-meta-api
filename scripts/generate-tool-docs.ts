@@ -230,13 +230,19 @@ function renderSyncToolPage(
     .map((s) => `- [#${s.index} ${s.title}](./${s.slug}.md) (\`${s.creditsPerCall} cr\` / \`${formatPrice(s.priceUsd)}\`)`)
     .join('\n');
 
+  const registryName = `com.unitcostlab.api/${tool.slug}`;
+  const registryUrl = `https://registry.modelcontextprotocol.io/v0.1/servers/${encodeURIComponent(registryName)}/versions/latest`;
+  const singleMcpUrl = `https://api.unitcostlab.com/mcp/${tool.slug}`;
+  const singleOpenApiUrl = `https://api.unitcostlab.com/openapi/${tool.slug}.json`;
+
   const lines = [
     `# #${tool.index} ${tool.title}`,
     '',
-    `[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/${tool.slug}) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)`,
+    `[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/${tool.slug}) · [Single-Tool OpenAPI 3.1](${singleOpenApiUrl}) · [Official MCP Registry](${registryUrl})`,
     '',
     `> **REST:** \`POST https://api.unitcostlab.com${tool.routePath}\`  `,
-    `> **MCP Tool:** \`${tool.mcpName}\` (Streamable HTTP \`https://api.unitcostlab.com/mcp\`)  `,
+    `> **Dedicated Single-Tool MCP:** \`${singleMcpUrl}\` (\`${tool.mcpName}\`) · **Full 38-Tool Studio MCP:** \`https://api.unitcostlab.com/mcp\`  `,
+    `> **Official MCP Registry:** \`${registryName}\` (\`v1.6.0\`, \`status: active\`)  `,
     `> **Price:** \`${tool.creditsPerCall} credits\` (\`${formatPrice(tool.priceUsd)}\` per valid result; \`$0.00\` on \`400/401/402/413/429/503\` errors)  `,
     `> **Vertical:** ${groupLabel} · **Domain:** ${tool.domain}  `,
     `> **Target Audience:** ${tool.audience}  `,
@@ -266,11 +272,9 @@ function renderSyncToolPage(
     `  -d '${escapeBashSingleQuote(exampleJson)}'`,
     '```',
     '',
-    '### 2. Streamable HTTP MCP (`POST /mcp`)',
+    `### 2. Streamable HTTP MCP (Dedicated Single-Tool \`/mcp/${tool.slug}\` or Full \`/mcp\`)`,
     '',
-    'Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `' +
-      tool.mcpName +
-      '`:',
+    `Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server \`${singleMcpUrl}\` (or the full 38-tool gateway \`https://api.unitcostlab.com/mcp\`) and invoke \`${tool.mcpName}\`:`,
     '',
     '```json',
     mcpCallJson,
@@ -437,13 +441,13 @@ function renderIndexPage(
   const sections: string[] = [
     '# UnitCostLab Tool Catalog — All 44 Standalone Tool Pages (v1.6.0)',
     '',
-    '[← Back to Main README](../../README.md) · [Live Interactive Portal](https://api.unitcostlab.com/tools) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json) · [Glama MCP](https://glama.ai/mcp/connectors/com.unitcostlab.api/cn-us-landed-cost) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fcn-us-landed-cost/versions/latest)',
+    '[← Back to Main README](../../README.md) · [Live Interactive Portal](https://api.unitcostlab.com/tools) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json) · [Glama MCP](https://glama.ai/mcp/connectors?query=namespace%3Acom.unitcostlab.api) · [Official MCP Registry (38 Servers)](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.unitcostlab.api)',
     '',
-    'Every UnitCostLab Meta-API has a dedicated documentation page below with full OpenAPI / JSON Schema parameters, scenarios, REST `curl` examples, Streamable HTTP MCP payloads, x402 Base Mainnet USDC pricing, and direct Apify Public Task links.',
+    'Every UnitCostLab Meta-API has a dedicated documentation page below with full OpenAPI / JSON Schema parameters, dedicated single-tool `/mcp/:slug` and `/openapi/:slug.json` URLs, Official MCP Registry listings, scenarios, REST `curl` examples, x402 Base Mainnet USDC pricing, and direct Apify Public Task links.',
     '',
-    '- **38 Synchronous REST & MCP APIs** (`160` scenarios, `$0.03–$0.24` per valid result, `$0.00` on errors)',
-    '- **6 Asynchronous Scheduled Monitors** (`11` scenarios, `$0.06–$0.12` per preview or first report claim, prepaid Bearer key only)',
-    '- **Total:** **44 products · 171 scenarios** · **5 Apify Store Actors · 50 live Apify Public Tasks**',
+    '- **38 Synchronous REST & MCP APIs** (`160` scenarios, `$0.03–$0.24` per valid result, `$0.00` on errors; **38/38** isolated `/mcp/:slug` endpoints, **38/38** Official MCP Registry servers, **38/38** Apify Public Task landing pages)',
+    '- **6 Asynchronous Monitors** (`11` scenarios, `$0.06–$0.12` per preview or first report claim, prepaid Bearer key only)',
+    '- **Total:** **44 products · 171 scenarios** · **38 Official MCP Registry Servers** · **5 Apify Store Actors · 50 live Apify Public Tasks (100% sync tool coverage)**',
     '',
   ];
 

@@ -24,7 +24,10 @@ Unlike synchronous single-shot endpoints (`#1–#38`), asynchronous monitors eva
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
 | `products` | tuple<string, string> | **Yes** | minItems: `2`, maxItems: `2` | — |
-| `samples` | array<object ({ observed_at, reports, reviews })> | **Yes** | minItems: `1`, maxItems: `64` | List of items containing: `observed_at`, `reports`, `reviews`. |
+| `pilot` | object ({ from, trigger, min_excess_cases, currency, spend_minor, ... }) | No | — | Optional buyer threshold. Matched cancellations minus opposing unflagged reports in this sample only. |
+| `lookback_days` | integer | No | min: `1`, max: `90` | Ledger event window, default 30 days. |
+| `join_days` | integer | No | min: `0`, max: `30` | Maximum ticket-to-termination distance, default 7 days. |
+| `samples` | array<object ({ observed_at, reports, reviews, ledger, complete })> | **Yes** | minItems: `1`, maxItems: `64` | List of items containing: `observed_at`, `reports`, `reviews`, `ledger`, `complete`. |
 
 ## Workflow & Usage Examples
 

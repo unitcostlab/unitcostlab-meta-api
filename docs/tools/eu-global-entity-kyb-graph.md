@@ -1,9 +1,10 @@
 # #25 LEI, EU VAT & Corporate Lineage Screening
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/eu-global-entity-kyb-graph) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/eu-global-entity-kyb-graph) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/eu-global-entity-kyb-graph.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Feu-global-entity-kyb-graph/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/eu-global-entity-kyb-graph`  
-> **MCP Tool:** `eu_global_entity_kyb_graph` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/eu-global-entity-kyb-graph` (`eu_global_entity_kyb_graph`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/eu-global-entity-kyb-graph` (`v1.6.0`, `status: active`)  
 > **Price:** `8 credits` (`$0.08` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Compliance, HR & Ad QA · **Domain:** Business identity and compliance  
 > **Target Audience:** Supplier onboarding and accounts payable teams  
@@ -11,7 +12,7 @@
 
 ## Overview
 
-Check a payee and claimed direct parent against LEIs, VAT holder, UK history, domain and local sanctions data. Read decision.action for the next verification. A name alone cannot confirm identity. Stale or incomplete sanctions data stops the check.
+Screen a payee or redacted UBL invoice against LEIs, direct parent, VAT holder, UK history, domain and local sanctions. Read payment_review for holds and required evidence. Stale sanctions stop the check. Never authorizes payment.
 
 **Tags:** `kyb` `gleif` `vies` `vat` `sanctions` `invoice`
 
@@ -28,18 +29,21 @@ Check a payee and claimed direct parent against LEIs, VAT holder, UK history, do
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `payee_name` | string | **Yes** | minLen: `2`, maxLen: `200` | — |
+| `invoice_xml` | string | No | minLen: `1`, maxLen: `65536` | Redacted UBL 2 Invoice header only. Remove account numbers, people, contacts and attachments. Use schemeID 0199 for LEI. |
+| `registry_packet` | string | No | minLen: `2`, maxLen: `98304` | JSON text {observed_on: YYYY-MM-DD, gleif?, direct_parent?, vies?}. Use raw LEI, /direct-parent and VIES bodies. Bind the parent via GLEIF direct-parent data.id. |
+| `payee_name` | string | No | minLen: `2`, maxLen: `200` | — |
 | `lei` | string | No | — | — |
 | `vat_id` | string | No | — | — |
 | `uk_company_number` | string | No | — | — |
 | `expected_parent_lei` | string | No | — | Independent direct-parent LEI from the supplier file. Requires the claimed subsidiary LEI. |
 | `website_domain` | string | No | minLen: `3`, maxLen: `253` | — |
 | `contact_email` | string | No | maxLen: `160`, format: `email` | — |
-| `gleif_records` | array<object ({ lei, legal_name, status, registration_status, former_names, ... })> | No | default: `[]`, maxItems: `15` | List of items containing: `lei`, `legal_name`, `status`, `registration_status`, `former_names`, `other_names`, `parent`. |
-| `vies_record` | object ({ vat_id, valid, name }) | No | — | Object with fields: `vat_id`, `valid`, `name`. |
-| `companies_house_record` | object ({ company_number, current_name, previous_names }) | No | — | Object with fields: `company_number`, `current_name`, `previous_names`. |
-| `rdap_record` | object ({ domain, registration_date }) | No | — | Object with fields: `domain`, `registration_date`. |
+| `gleif_records` | array<object ({ lei, legal_name, status, registration_status, former_names, ... })> | No | default: `[]`, maxItems: `15` | List of items containing: `lei`, `legal_name`, `status`, `registration_status`, `former_names`, `other_names`, `as_of`, `next_renewal`. |
+| `vies_record` | object ({ as_of, vat_id, valid, name }) | No | — | Object with fields: `as_of`, `vat_id`, `valid`, `name`. |
+| `companies_house_record` | object ({ company_number, current_name, as_of, previous_names }) | No | — | Object with fields: `company_number`, `current_name`, `as_of`, `previous_names`. |
+| `rdap_record` | object ({ domain, registration_date, as_of }) | No | — | Object with fields: `domain`, `registration_date`, `as_of`. |
 | `live` | boolean | No | default: `false` | Query supplied LEI and/or EU VAT number and optionally RDAP. No live UK registry lookup. |
+| `companies_house_profile` | object ({ observed_on, profile }) | No | — | Companies House company profile response with the UTC observation day. |
 
 ## Usage Examples
 
@@ -70,9 +74,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/eu-global-entity-kyb-graph" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/eu-global-entity-kyb-graph` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `eu_global_entity_kyb_graph`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/eu-global-entity-kyb-graph` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `eu_global_entity_kyb_graph`:
 
 ```json
 {

@@ -1,9 +1,10 @@
 # #6 US Pay Transparency & ATS-to-Job-Board Salary Compliance Gate
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/us-job-posting-compliance) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/us-job-posting-compliance) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/us-job-posting-compliance.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fus-job-posting-compliance/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/us-job-posting-compliance`  
-> **MCP Tool:** `check_us_job_posting_compliance` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/us-job-posting-compliance` (`check_us_job_posting_compliance`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/us-job-posting-compliance` (`v1.6.0`, `status: active`)  
 > **Price:** `12 credits` (`$0.12` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Compliance, HR & Ad QA · **Domain:** HR & Recruiting Compliance  
 > **Target Audience:** ATS workflows, HR ops teams & multi-state job-board syndication agents  
@@ -57,7 +58,7 @@ Audit US job postings against 18 state/local pay-transparency laws (CA, CO, NY, 
 | `external_posting_date` | string | No | format: `date` | IL: first external publication date, YYYY-MM-DD. Used for the 14-calendar-day clock. |
 | `internal_notice_date` | string | No | format: `date` | IL: date the opportunity was communicated to employees. |
 | `include_source_links` | boolean | No | default: `false` | Expand each tracked jurisdiction with an official source URL. |
-| `source_job` | object ({ job_id, revision, observed_on, posting_text, pay_min, ... }) | **Yes** | — | Object with fields: `job_id`, `revision`, `observed_on`, `posting_text`, `pay_min`, `pay_max`, `is_fixed_pay`, `pay_period`, `currency`, `pay_basis`, `pay_text`, `pay_input_ranges`, `ashby_components`, `commission_disclosed`, `is_space_limited_ad`, `has_pay_link`, `links_verified_for_role`, `has_benefits_summary`, `has_benefits_link`, `has_application_deadline`, `has_job_description`, `canonical_url`. |
+| `source_job` | object ({ job_id, revision, observed_on, posting_text, pay_min, ... }) \| object ({ as_of_at, greenhouse_json, orders_json, receipts_json }) | **Yes** | — | — |
 | `expected_channels` | array<string> | No | minItems: `1`, maxItems: `20` | Destination list from one ATS publish job. Match one authorized copy per channel, job_id, revision and observed_on. |
 | `published_variants` | array<object ({ job_id, revision, observed_on, posting_text, pay_min, ... })> | No | maxItems: `20` | Omit for a source-only screen. [] means no channel copies received and needs review. |
 
@@ -130,9 +131,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/us-job-posting-compliance" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/us-job-posting-compliance` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `check_us_job_posting_compliance`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/us-job-posting-compliance` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `check_us_job_posting_compliance`:
 
 ```json
 {

@@ -1,9 +1,10 @@
 # #14 Job Listing Official ATS & Remote Geo-Limit Verifier
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/job-board-verify) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/job-board-verify) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/job-board-verify.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fjob-board-verify/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/job-board-verify`  
-> **MCP Tool:** `verify_job_board_listing` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/job-board-verify` (`verify_job_board_listing`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/job-board-verify` (`v1.6.0`, `status: active`)  
 > **Price:** `6 credits` (`$0.06` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Compliance, HR & Ad QA · **Domain:** Recruiting Verification & Remote Eligibility  
 > **Target Audience:** Job aggregators, career agents, recruiting ops & market researchers  
@@ -27,6 +28,8 @@ Check a job against Greenhouse, Lever, Ashby, SmartRecruiters, JobPosting JSON-L
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
+| `greenhouse` | object ({ board_json, detail_json, captured_at, as_of_at }) | No | — | Greenhouse jobs and optional detail. Deadline from exposed metadata, valid_through, application_deadline or same-capture official_page_html JobPosting. |
+| `placement` | object ({ starts_at, ends_at, regions }) | No | — | Paid remote listing interval [start,end) and work regions. Requires Greenhouse evidence. |
 | `company_name` | string | **Yes** | minLen: `1`, maxLen: `160` | Target hiring company name. |
 | `claimed_title` | string | **Yes** | minLen: `1`, maxLen: `200` | Job title shown on third-party board or recruiter listing. |
 | `claimed_location` | string | No | maxLen: `200` | Location text shown on the third-party listing. |
@@ -83,9 +86,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/job-board-verify" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/job-board-verify` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `verify_job_board_listing`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/job-board-verify` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `verify_job_board_listing`:
 
 ```json
 {

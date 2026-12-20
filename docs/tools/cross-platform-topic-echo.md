@@ -1,9 +1,10 @@
 # #20 Cross-Platform Topic Echo & Independent Signal Check
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/cross-platform-topic-echo) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/cross-platform-topic-echo) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/cross-platform-topic-echo.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fcross-platform-topic-echo/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/cross-platform-topic-echo`  
-> **MCP Tool:** `analyze_cross_platform_topics` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/cross-platform-topic-echo` (`analyze_cross_platform_topics`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/cross-platform-topic-echo` (`v1.6.0`, `status: active`)  
 > **Price:** `4 credits` (`$0.04` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** Content Research & Social Listening  
 > **Target Audience:** Creator workflows, product research teams, social listening & editorial agents  
@@ -27,15 +28,16 @@ Prioritize topics for research across platforms. Excludes reposts and confirmed 
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
+| `research_plan` | object ({ as_of, country_code, currency, budget_minor, samples_per_platform, ... }) | No | — | Offline allocation for a next research batch. Requires an authorized 2–31 day UTC window, opaque author and source identifiers. Rates and budget in the same currency minor units. |
 | `response_detail` | enum (`auto`, `full`) | No | default: `"auto"` | Auto keeps large batches under 12 KiB using sample indexes and, if needed, compact_topics. Full retains the expanded topics array. |
 | `anchor_terms` | array<string> | No | maxItems: `10` | Optional product/category anchor terms; when provided, only items mentioning at least one anchor count. |
 | `topics` | array<object ({ topic_id, label, aliases })> | No | minItems: `1`, maxItems: `20` | Candidate topics with alias/synonym arrays. If omitted, recurring multi-platform keywords are auto-discovered. |
 | `min_platforms_for_echo` | integer | No | default: `2`, min: `2`, max: `5` | — |
 | `min_items_per_platform` | integer | No | default: `1`, min: `1`, max: `20` | Required independent matches on each qualifying platform. Set to 2 or more to require repetition. |
 | `require_known_authors` | boolean | No | — | Count only records with an author key after deduplication. Use anonymous keys, never personal details. |
-| `min_distinct_days_per_platform` | integer | No | min: `2`, max: `20` | Require independent matches on this many different UTC dates per platform. Missing dates are excluded. Each known author counts on their first matching date only. |
+| `min_distinct_days_per_platform` | integer | No | min: `2`, max: `20` | Distinct UTC dates per platform. One vote per author. Research plans match authors to shared days. Other checks use first matching dates. |
 | `window` | object ({ from, to }) | No | — | Inclusive UTC publication dates. Missing or ambiguous timestamps are excluded and counted separately. |
-| `items` | array<object ({ platform, id, author_key, origin_id, title, ... })> | No | minItems: `1`, maxItems: `120` | Multi-platform post/video/thread batch for deterministic offline deduplication and echo scoring. |
+| `items` | array<object ({ country_code, media_sha256, original_url, platform, id, ... })> \| string | No | — | Post array or an authorized de-identified CSV/TSV export. Supports Network, Post ID, Author ID (opaque), Date or created_utc, Country, Title or Text, Original ID or Media SHA256. Indexes start at the first data record. |
 | `live_social_query` | string | No | minLen: `2`, maxLen: `120` | Opt in to the configured sample, e.g. Monid SFT Reddit, YouTube and TikTok or up to three host-authorized sources. Only this query is sent. Up to 10 posts per source. |
 | `live_reddit_query` | string | No | minLen: `2`, maxLen: `120` | Reddit-only search. Requires host-authorized access. No automatic fallback to other sources. |
 
@@ -132,9 +134,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/cross-platform-topic-echo" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/cross-platform-topic-echo` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `analyze_cross_platform_topics`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/cross-platform-topic-echo` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `analyze_cross_platform_topics`:
 
 ```json
 {

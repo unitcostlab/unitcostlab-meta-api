@@ -1,9 +1,10 @@
 # #11 npm & PyPI Package Security (OSV), License & Health Gate
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/oss-package-health-audit) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/oss-package-health-audit) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/oss-package-health-audit.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Foss-package-health-audit/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/oss-package-health-audit`  
-> **MCP Tool:** `audit_oss_package_health` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/oss-package-health-audit` (`audit_oss_package_health`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/oss-package-health-audit` (`v1.6.0`, `status: active`)  
 > **Price:** `4 credits` (`$0.04` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** DevSecOps, Mobile & RAG · **Domain:** Software Supply Chain & Dependency Due Diligence  
 > **Target Audience:** Coding agents, DevSecOps CI gates, engineering leads & legal reviewers  
@@ -31,7 +32,10 @@ Audit 1–10 direct npm or PyPI releases before installation. Check exact versio
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
 | `release_checks` | object ({ as_of, runtimes, cargo_locks, repositories, sdk_feature, ... }) | No | — | Supplement the package gate with caller-provided release evidence. Package indexes are zero-based. |
-| `packages` | array<object ({ ecosystem, name, version, provided_metadata })> | **Yes** | minItems: `1`, maxItems: `10` | List of items containing: `ecosystem`, `name`, `version`, `provided_metadata`. |
+| `packages` | array<object ({ ecosystem, name, version, provided_metadata })> | No | minItems: `1`, maxItems: `10` | Up to ten exact releases. Omit only for an explicit live check of the direct npm lock entries. |
+| `npm_lock` | object | No | — | Raw package-lock.json v2 or v3, up to 128 paths. Supply node_version and explicitly opt in or out of live lookup. Public npm only, omit all secrets. Test one direct replacement at a time. |
+| `node_version` | string | No | maxLen: `64` | — |
+| `python_version` | string | No | maxLen: `64` | — |
 | `allow_copyleft` | boolean | No | default: `false` | — |
 | `max_stale_days` | integer | No | default: `730`, min: `30`, max: `3650` | — |
 | `min_openssf_score` | number | No | default: `4.5`, min: `0`, max: `10` | — |
@@ -91,9 +95,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/oss-package-health-audit" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/oss-package-health-audit` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `audit_oss_package_health`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/oss-package-health-audit` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `audit_oss_package_health`:
 
 ```json
 {
@@ -158,7 +162,6 @@ Send the same `POST https://api.unitcostlab.com/v1/oss-package-health-audit` req
 
 **Ready-to-Run Apify Public Tasks:**
 
-- [PyPI Dependency OSV Vulnerability & Copyleft CI Audit](https://apify.com/unitcostlab/unitcostlab-meta-api/examples/pypi-dependency-osv-vulnerability-copyleft-ci-audit) (`unitcostlab-meta-api`)
 - [npm Install Decision from Offline Evidence ($0.04)](https://apify.com/unitcostlab/unitcostlab-devops-software-mcp/examples/npm-install-decision-from-offline-evidence-0-04) (`unitcostlab-devops-software-mcp`)
 - [End-of-Life Runtime Support & OSV Security Risk Audit](https://apify.com/unitcostlab/unitcostlab-devops-software-mcp/examples/end-of-life-runtime-support-osv-security-risk-audit) (`unitcostlab-devops-software-mcp`)
 - [Screen a mixed npm and PyPI SBOM before release](https://apify.com/unitcostlab/unitcostlab-devops-software-mcp/examples/screen-a-mixed-npm-and-pypi-sbom-before-release) (`unitcostlab-devops-software-mcp`)

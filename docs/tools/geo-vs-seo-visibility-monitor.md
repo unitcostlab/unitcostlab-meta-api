@@ -27,7 +27,7 @@ Unlike synchronous single-shot endpoints (`#1–#38`), asynchronous monitors eva
 | `site_domain` | string | **Yes** | maxLen: `253` | Tracked domain including its subdomains. |
 | `low_backlink_max` | integer | No | — | Inclusive threshold for highlighting citations, set by the caller. |
 | `edit` | object ({ page, query_id, model, market, source_id, ... }) | No | — | Check one proposed edit or a deployed canary before expanding it. |
-| `samples` | array<object ({ observed_at, query_id, model, market, capture_id, ... }) \| object ({ observed_at, query_id, model, market, coverage_complete, ... }) \| object ({ observed_at, query_id, market, coverage_complete, ranking, ... })> | **Yes** | minItems: `1`, maxItems: `64` | — |
+| `samples` | array<object ({ observed_at, query_id, model, market, available_at, ... }) \| object ({ observed_at, query_id, model, market, coverage_complete, ... }) \| object ({ observed_at, query_id, market, coverage_complete, ranking, ... })> | **Yes** | minItems: `1`, maxItems: `64` | — |
 
 ## Workflow & Usage Examples
 

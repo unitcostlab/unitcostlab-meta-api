@@ -1,9 +1,10 @@
 # #19 SERP Intent Overlap & Keyword Merge vs. Split Clustering API
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/serp-intent-overlap) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/serp-intent-overlap) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/serp-intent-overlap.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fserp-intent-overlap/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/serp-intent-overlap`  
-> **MCP Tool:** `analyze_serp_intent_overlap` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/serp-intent-overlap` (`analyze_serp_intent_overlap`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/serp-intent-overlap` (`v1.6.0`, `status: active`)  
 > **Price:** `4 credits` (`$0.04` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** SEO Architecture & Content Operations  
 > **Target Audience:** SEO platforms, programmatic content pipelines & growth marketing agents  
@@ -25,10 +26,12 @@ Plan pages for 2–15 SEO queries. Compare exact URL and host overlap, top resul
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
+| `as_of` | string | No | format: `date-time` | Evaluation instant for exports, defaults to now. |
+| `migration` | object ({ retire_pages, max_exposed_clicks, search_console }) | No | — | Screen redirects using Search Console web rows keyed by query, page, country, device. Cap historical clicks exposed, not predicted traffic loss. |
 | `response_detail` | enum (`auto`, `full`) | No | default: `"auto"` | Auto returns all pair scores in compact_pairs for large batches. Full keeps the expanded pairwise_matrix and URL samples. |
 | `web_check` | object ({ country_code, language_code }) | No | — | Optional live second sample via TinyFish web search, 2–4 keywords. Sends only the keywords and locale through Monid. Requires a configured host. Does not replace the primary engine ranking. |
 | `site_domain` | string | No | maxLen: `253` | Optional domain you control. Identify which existing page ranks for most terms in each cluster, including subdomains. No request is made. |
-| `queries` | array<object ({ keyword, urls, comparison_urls, search_performance })> | **Yes** | minItems: `2`, maxItems: `15` | 2–15 keyword SERP result sets to cross-compare and cluster. |
+| `queries` | array<object ({ keyword, urls, comparison_urls, search_performance })> \| array<object ({ search_parameters, search_metadata, organic_results })> | **Yes** | — | 2–15 ranked queries, or an unordered batch of SerpApi JSON exports for those queries. Use one or two captures per keyword. |
 | `merge_threshold` | number | No | default: `0.35`, min: `0.1`, max: `0.95` | Exact-URL Jaccard threshold at or above which two keywords share one target page. |
 | `split_threshold` | number | No | default: `0.1`, min: `0`, max: `0.5` | Exact-URL Jaccard threshold at or below which two keywords require separate pages. |
 | `min_urls_per_query` | integer | No | default: `5`, min: `2`, max: `10` | Minimum unique valid URLs per query required before recommending merge/split (otherwise abstains). |
@@ -83,9 +86,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/serp-intent-overlap" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/serp-intent-overlap` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `analyze_serp_intent_overlap`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/serp-intent-overlap` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `analyze_serp_intent_overlap`:
 
 ```json
 {

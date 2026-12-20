@@ -1,9 +1,10 @@
 # #22 Return Ticket, Listing Copy & Batch Inspection Triage
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/return-vs-rewrite-triage) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/return-vs-rewrite-triage) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/return-vs-rewrite-triage.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Freturn-vs-rewrite-triage/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/return-vs-rewrite-triage`  
-> **MCP Tool:** `return_vs_rewrite_triage` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/return-vs-rewrite-triage` (`return_vs_rewrite_triage`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/return-vs-rewrite-triage` (`v1.6.0`, `status: active`)  
 > **Price:** `6 credits` (`$0.06` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** Retail operations  
 > **Target Audience:** After-sales managers and quality teams  
@@ -28,8 +29,9 @@ Route de-identified returns to inspection, listing edits or review. Match the ve
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `listings` | array<object ({ sku, version, claims })> | **Yes** | maxItems: `50` | List of items containing: `sku`, `version`, `claims`. |
-| `reports` | array<object ({ id, source, original_id, order_ref, sku, ... })> | **Yes** | minItems: `1`, maxItems: `200` | List of items containing: `id`, `source`, `original_id`, `order_ref`, `sku`, `batch`, `listing_version`, `issue`. |
+| `listings` | array<object ({ sku, version, claims })> | No | maxItems: `50` | List of items containing: `sku`, `version`, `claims`. |
+| `reports` | array<object ({ id, source, original_id, order_ref, sku, ... })> | No | minItems: `1`, maxItems: `200` | List of items containing: `id`, `source`, `original_id`, `order_ref`, `sku`, `batch`, `listing_version`, `issue`. |
+| `case_files` | object ({ as_of, return_lines, fulfillments_csv, catalog_csv, release_csv, ... }) | No | — | Use authorized opaque order/fulfillment IDs only. Supply in place of annotated listings and reports. |
 
 ## Usage Examples
 
@@ -86,9 +88,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/return-vs-rewrite-triage" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/return-vs-rewrite-triage` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `return_vs_rewrite_triage`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/return-vs-rewrite-triage` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `return_vs_rewrite_triage`:
 
 ```json
 {

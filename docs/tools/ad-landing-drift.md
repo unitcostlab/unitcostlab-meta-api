@@ -1,9 +1,10 @@
 # #15 Paid Ad Copy vs. Landing Page Price, Stock & Promo Auditor
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/ad-landing-drift) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/ad-landing-drift) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/ad-landing-drift.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fad-landing-drift/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/ad-landing-drift`  
-> **MCP Tool:** `check_ad_landing_drift` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/ad-landing-drift` (`check_ad_landing_drift`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/ad-landing-drift` (`v1.6.0`, `status: active`)  
 > **Price:** `6 credits` (`$0.06` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Compliance, HR & Ad QA · **Domain:** Paid Media QA & Ad-Policy Compliance  
 > **Target Audience:** Performance marketing agencies, DTC growth teams & ad-monitoring agents  
@@ -26,6 +27,7 @@ Decide whether to pause a paid ad, fix a claim, or verify missing evidence. Comp
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
+| `checkout` | object ({ as_of_at, landing_captured_at, variant_id, cart_json, discount_json }) | No | — | Shopify data with shop.id beside cart and codeDiscountNode.codeDiscount. Bind the same shop and variant in landing_snapshot. One public percentage code, no buyer identifiers. |
 | `target_market` | string | No | — | Advertised market, e.g. US or US-CA. Supply landing_market from the same capture to compare a local offer. |
 | `landing_market` | string | No | — | Market observed at the final URL. Never inferred from currency. |
 | `spoken_promos` | object ({ mentions, campaigns }) | No | — | Timestamped transcript codes and the authoritative campaign windows for this market and SKU. Dates are inclusive. |
@@ -38,7 +40,7 @@ Decide whether to pause a paid ad, fix a claim, or verify missing evidence. Comp
 | `landing_url` | string | No | maxLen: `600`, format: `uri` | Public landing page URL (SSRF-guarded live fetch when landing_html/landing_text/landing_snapshot omitted). |
 | `landing_html` | string | No | minLen: `10`, maxLen: `120000` | Optional offline landing page HTML (extracts Product/Offer JSON-LD + visible text). |
 | `landing_text` | string | No | minLen: `10`, maxLen: `60000` | Optional offline landing page visible text. |
-| `landing_snapshot` | object ({ sku, actual_price, price_qualifier, currency, availability, ... }) | No | — | Optional pre-parsed landing page snapshot. |
+| `landing_snapshot` | object ({ sku, variant_id, shop_id, shop_host, market, ... }) \| string | No | — | — |
 
 ## Usage Examples
 
@@ -57,9 +59,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/ad-landing-drift" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/ad-landing-drift` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `check_ad_landing_drift`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/ad-landing-drift` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `check_ad_landing_drift`:
 
 ```json
 {

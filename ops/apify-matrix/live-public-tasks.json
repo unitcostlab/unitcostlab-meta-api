@@ -85,9 +85,9 @@
     {
       "group": "all",
       "actor_slug": "unitcostlab-meta-api",
-      "tool": "check_us_product_compliance",
-      "title": "2026 CPSC eFiling & ACE PGA Field Readiness Audit",
-      "url": "https://apify.com/unitcostlab/unitcostlab-meta-api/examples/2026-cpsc-efiling-ace-pga-field-readiness-audit"
+      "tool": "place_dedupe_increment",
+      "title": "Place Deduplication & Enrichment Budget Audit ($0.04)",
+      "url": "https://apify.com/unitcostlab/unitcostlab-meta-api/examples/place-deduplication-enrichment-budget-audit"
     },
     {
       "group": "all",
@@ -106,9 +106,9 @@
     {
       "group": "all",
       "actor_slug": "unitcostlab-meta-api",
-      "tool": "audit_oss_package_health",
-      "title": "PyPI Dependency OSV Vulnerability & Copyleft CI Audit",
-      "url": "https://apify.com/unitcostlab/unitcostlab-meta-api/examples/pypi-dependency-osv-vulnerability-copyleft-ci-audit"
+      "tool": "music_catalog_split_audit",
+      "title": "Music Recording ISRC & Artist Split Audit ($0.05)",
+      "url": "https://apify.com/unitcostlab/unitcostlab-meta-api/examples/music-recording-isrc-artist-split-audit"
     },
     {
       "group": "ecommerce-intel",

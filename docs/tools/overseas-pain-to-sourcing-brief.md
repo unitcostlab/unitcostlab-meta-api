@@ -1,9 +1,10 @@
 # #34 Overseas buyer feedback to sample requirement
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/overseas-pain-to-sourcing-brief) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/overseas-pain-to-sourcing-brief) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/overseas-pain-to-sourcing-brief.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Foverseas-pain-to-sourcing-brief/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/overseas-pain-to-sourcing-brief`  
-> **MCP Tool:** `overseas_pain_to_sourcing_brief` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/overseas-pain-to-sourcing-brief` (`overseas_pain_to_sourcing_brief`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/overseas-pain-to-sourcing-brief` (`v1.6.0`, `status: active`)  
 > **Price:** `6 credits` (`$0.06` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Trade, Tariffs & Sourcing · **Domain:** Product sourcing  
 > **Target Audience:** Sourcing agents, product designers and licensed merchandise teams  
@@ -11,7 +12,7 @@
 
 ## Overview
 
-Check measurable sample tolerances against independent local requests. Flag conflicting feedback, licensing restrictions and scheduled restocks before commissioning a run.
+Turn local requests into sample checks. Match sleeve widths to pocket measurements and paid orders to the supplier quote. Check rights, objections and restocks before paying for a sample.
 
 **Tags:** `sourcing` `sampling` `localization`
 
@@ -33,12 +34,13 @@ Check measurable sample tolerances against independent local requests. Flag conf
 | `target_market` | string | **Yes** | minLen: `1`, maxLen: `128` | — |
 | `requirement` | string | **Yes** | minLen: `1`, maxLen: `128` | — |
 | `aliases` | array<string> | No | default: `[]`, maxItems: `12` | — |
-| `evidence` | array<object ({ id, author, source, market, quote, ... })> | **Yes** | maxItems: `300` | List of items containing: `id`, `author`, `source`, `market`, `quote`, `giveaway`, `kind`. |
+| `evidence` | array<object ({ id, author, source, market, quote, ... })> \| string | **Yes** | — | De-identified rows or CSV/TSV id,author,source,market,quote. For fit include sku,date. Only explicit requests count. |
 | `title` | string | **Yes** | minLen: `1`, maxLen: `500` | — |
 | `detail` | string | **Yes** | maxLen: `4000` | — |
+| `fit` | object ({ as_of, sku, sample_id, clearance_mm, maximum_mm, ... }) | No | — | Sleeve-to-pocket test. Match SKU with feedback up to 90 days old and readings and paid orders up to 30 days old on as_of. Sample spend only, never production. |
 | `sample_check` | object ({ metric, unit, minimum, maximum, observed, ... }) | No | — | Object with fields: `metric`, `unit`, `minimum`, `maximum`, `observed`, `procedure`. |
-| `artwork` | object ({ accession, rights_url, work_status, image_rights_verified, matched_sku_ids, ... }) | No | — | Object with fields: `accession`, `rights_url`, `work_status`, `image_rights_verified`, `matched_sku_ids`, `examined_skus`. |
-| `release` | object ({ as_of, airing, official_launch, licensed_market, stock, ... }) | No | — | Object with fields: `as_of`, `airing`, `official_launch`, `licensed_market`, `stock`, `restock`. |
+| `artwork` | object ({ accession, rights_url, work_status, market, sku, ... }) | No | — | Object with fields: `accession`, `rights_url`, `work_status`, `market`, `sku`, `valid_until`, `image_rights_verified`, `matched_sku_ids`, `examined_skus`. |
+| `release` | object ({ as_of, airing, official_launch, licensed_market, stock, ... }) | No | — | Object with fields: `as_of`, `airing`, `official_launch`, `licensed_market`, `stock`, `restock`, `market`, `sku`. |
 
 ## Usage Examples
 
@@ -83,9 +85,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/overseas-pain-to-sourcing-brief
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/overseas-pain-to-sourcing-brief` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `overseas_pain_to_sourcing_brief`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/overseas-pain-to-sourcing-brief` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `overseas_pain_to_sourcing_brief`:
 
 ```json
 {

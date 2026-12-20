@@ -28,7 +28,8 @@ Unlike synchronous single-shot endpoints (`#1–#38`), asynchronous monitors eva
 | `ciks` | array<string> | **Yes** | minItems: `1`, maxItems: `32` | Issuer or peer group to monitor. |
 | `time_zone` | string | **Yes** | maxLen: `64` | — |
 | `freshness_hours` | integer | No | default: `24`, min: `1`, max: `168` | — |
-| `samples` | array<object ({ observed_at, coverage_complete, news, filings, calendar })> | **Yes** | minItems: `1`, maxItems: `64` | List of items containing: `observed_at`, `coverage_complete`, `news`, `filings`, `calendar`. |
+| `decision_at` | string | No | maxLen: `40`, format: `date-time` | Editorial decision time. Omit for a historical evaluation as of the latest observation. |
+| `samples` | array<object ({ observed_at, coverage_complete, news, filings, calendar, ... })> | **Yes** | minItems: `1`, maxItems: `64` | List of items containing: `observed_at`, `coverage_complete`, `news`, `filings`, `calendar`, `edgar`, `articles`, `issuer_releases`. |
 
 ## Workflow & Usage Examples
 

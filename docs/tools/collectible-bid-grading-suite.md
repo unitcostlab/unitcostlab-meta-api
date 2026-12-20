@@ -1,9 +1,10 @@
 # #33 Collectible net bids, grading hurdles and box recovery
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/collectible-bid-grading-suite) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/collectible-bid-grading-suite) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/collectible-bid-grading-suite.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fcollectible-bid-grading-suite/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/collectible-bid-grading-suite`  
-> **MCP Tool:** `collectible_bid_grading_suite` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/collectible-bid-grading-suite` (`collectible_bid_grading_suite`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/collectible-bid-grading-suite` (`v1.6.0`, `status: active`)  
 > **Price:** `8 credits` (`$0.08` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Trade, Tariffs & Sourcing · **Domain:** Collectibles and resale  
 > **Target Audience:** Card dealers, blind-box retailers and used merchandise buyers  
@@ -11,7 +12,7 @@
 
 ## Overview
 
-Use matched realized sales to cap a dealer offer after fees, returns and shipping. Model grading hurdles, sell-through, reissue exposure and verified alternative printings.
+Cap a dealer offer from matched sales and active listings after fees, returns and shipping. Check the lowest listing, grading outcomes, box recovery, alternate printings and reissues.
 
 **Tags:** `trading-cards` `grading` `blind-box` `resale`
 
@@ -101,9 +102,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/collectible-bid-grading-suite" 
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/collectible-bid-grading-suite` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `collectible_bid_grading_suite`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/collectible-bid-grading-suite` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `collectible_bid_grading_suite`:
 
 ```json
 {

@@ -1,9 +1,10 @@
 # #3 US Product Compliance, CPSC eFiling & Listing Copy Linter
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/us-compliance-guard) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/us-compliance-guard) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/us-compliance-guard.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fus-compliance-guard/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/us-compliance-guard`  
-> **MCP Tool:** `check_us_product_compliance` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/us-compliance-guard` (`check_us_product_compliance`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/us-compliance-guard` (`v1.6.0`, `status: active`)  
 > **Price:** `12 credits` (`$0.12` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Compliance, HR & Ad QA · **Domain:** Product Safety & Marketplace Compliance  
 > **Target Audience:** Catalog QA pipelines, compliance teams & listing agents  
@@ -25,6 +26,8 @@ Screen US consumer product imports and Amazon/DTC listing copy for CPSC, EPA FIF
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
+| `change_documents` | object ({ previous_cpc, order, report, cpc, registry }) | No | — | Compare a children’s product factory change using one redacted Label: value per line. Dates YYYY-MM-DD, clauses separated by semicolons. Include Product ID and Certifier ID on the new CPC for reference filing. No personal data. |
+| `recall_watch` | object ({ notice_ref, listings }) | No | — | Compare seller listings to the caller-provided recall brand, model and lot_code on this request. Does not verify the notice. |
 | `product_description` | string | **Yes** | minLen: `5`, maxLen: `400` | — |
 | `hts_code` | string | No | — | Optional 6/8/10-digit USITC HTSUS code. |
 | `upc` | string | No | — | 8-14 digit GTIN/UPC string preserving leading zeros. |
@@ -33,15 +36,14 @@ Screen US consumer product imports and Amazon/DTC listing copy for CPSC, EPA FIF
 | `lot_code` | string | No | minLen: `2`, maxLen: `60` | Product lot or batch. Compared locally only. Never supply customer or contact data. |
 | `material_change` | enum (`component_only`, `component_scope_unknown`, `product_design`, `production_process`, `manufacturer`) | No | — | Change after certification that may affect compliance. component_only requires evidence that the effect is isolated. |
 | `change_evidence` | array<enum (`scope_review`, `prior_reports`, `accepted_lab_retest`, `replacement_cpc`, `current_registry_version`)> | No | default: `[]`, maxItems: `5` | Names of evidence held for the current revision. No files or personal details. |
-| `recall_watch` | object ({ notice_ref, listings }) | No | — | Compare seller listings to the caller-provided recall brand, model and lot_code on this request. Does not verify the notice. |
 | `target_audience` | enum (`general`, `children_under_12`, `adult_collectible_14plus`) | No | default: `"general"` | — |
 | `material_flags` | array<enum (`steel`, `aluminum`, `lithium_battery`, `button_battery`, `wireless_rf`, `food_contact`, ...)> | No | default: `[]`, maxItems: `9` | — |
 | `sales_channel` | enum (`amazon_us`, `shopify_us`, `tiktok_shop_us`, `general_import`) | No | default: `"amazon_us"` | — |
+| `include_cpsc_recalls` | boolean | No | default: `true` | — |
 | `entry_date` | string | No | format: `date` | US consumption entry or withdrawal date. Defaults to current UTC date. |
 | `entry_route` | enum (`standard`, `ftz_withdrawal`, `international_mail`, `domestic`) | No | — | — |
 | `pga_mode` | enum (`full`, `reference`) | No | default: `"full"` | — |
 | `pga_fields` | array<enum (`product_id`, `citation_codes`, `manufacture_date`, `manufacture_place`, `test_date`, `testing_lab`, ...)> | No | default: `[]`, maxItems: `7` | Field names already prepared. Do not submit actual contact information. |
-| `include_cpsc_recalls` | boolean | No | default: `true` | — |
 | `listing_title` | string | No | minLen: `1`, maxLen: `300` | Optional Amazon/TikTok/Shopify listing title to lint for EPA FIFRA, FDA disease/approved, UL/FCC/Made-in-USA claim violations. |
 | `bullet_points` | array<string> | No | maxItems: `10` | Optional listing bullet points to scan for prohibited claims & adult-collectible toy-keyword leaks. |
 | `a_plus_text` | string | No | minLen: `1`, maxLen: `3000` | Optional A+ / PDP description text for deterministic copy-compliance linting. |
@@ -70,9 +72,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/us-compliance-guard" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/us-compliance-guard` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `check_us_product_compliance`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/us-compliance-guard` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `check_us_product_compliance`:
 
 ```json
 {
@@ -107,7 +109,6 @@ Send the same `POST https://api.unitcostlab.com/v1/us-compliance-guard` request 
 
 **Ready-to-Run Apify Public Tasks:**
 
-- [2026 CPSC eFiling & ACE PGA Field Readiness Audit](https://apify.com/unitcostlab/unitcostlab-meta-api/examples/2026-cpsc-efiling-ace-pga-field-readiness-audit) (`unitcostlab-meta-api`)
 - [Amazon Listing Copy Linter (EPA FIFRA, FDA, FTC & CA Prop 65)](https://apify.com/unitcostlab/unitcostlab-compliance-legal-mcp/examples/amazon-listing-copy-linter-epa-fifra-fda-ftc-ca-prop-65) (`unitcostlab-compliance-legal-mcp`)
 - [Screen active listings against a recalled model and lot](https://apify.com/unitcostlab/unitcostlab-compliance-legal-mcp/examples/screen-active-listings-against-a-recalled-model-and-lot) (`unitcostlab-compliance-legal-mcp`)
 

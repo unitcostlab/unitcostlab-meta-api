@@ -7,12 +7,12 @@ UnitCostLab is the umbrella brand for all our Meta-APIs across industries. Each 
 [![Live API](https://img.shields.io/badge/API-api.unitcostlab.com-f2a33f?style=flat-square)](https://api.unitcostlab.com/healthz)
 [![Tool Docs](https://img.shields.io/badge/Tool%20Docs-44%20Standalone%20Pages-0969da?style=flat-square)](docs/tools/README.md)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI-3.1.0-2ea44f?style=flat-square)](https://api.unitcostlab.com/openapi.json)
-[![MCP v1.6.0](https://img.shields.io/badge/MCP%20v1.6.0-38%20tools-6f42c1?style=flat-square)](https://api.unitcostlab.com/mcp)
+[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-38%20Active%20Servers-6f42c1?style=flat-square)](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.unitcostlab.api)
 [![x402](https://img.shields.io/badge/x402-Base%20USDC-0052ff?style=flat-square)](https://api.unitcostlab.com/)
-[![Apify Store](https://img.shields.io/badge/Apify%20Store-5%20Actors%20%C2%B7%2050%20Tasks-00c853?style=flat-square)](https://apify.com/unitcostlab)
-[![Glama MCP](https://img.shields.io/badge/Glama%20MCP-100%25%20Profile-8957e5?style=flat-square)](https://glama.ai/mcp/connectors/com.unitcostlab.api/cn-us-landed-cost)
+[![Apify Store](https://img.shields.io/badge/Apify%20Store-5%20Actors%20%C2%B7%2050%20Tasks%20(38%2F38)-00c853?style=flat-square)](https://apify.com/unitcostlab)
+[![Glama MCP](https://img.shields.io/badge/Glama%20MCP-100%25%20Profile-8957e5?style=flat-square)](https://glama.ai/mcp/connectors?query=namespace%3Acom.unitcostlab.api)
 
-> **Browse all 44 standalone tool documentation pages:** [**`docs/tools/README.md`**](docs/tools/README.md) — every synchronous API (`#1–#38`) and asynchronous monitor (`M1–M6`) has its own GitHub page with full OpenAPI / JSON Schema parameters, built-in scenarios, copy-paste REST `curl`, Streamable HTTP MCP payloads, x402 Base USDC pricing, and live Apify Public Task links.
+> **Browse all 44 standalone tool documentation pages:** [**`docs/tools/README.md`**](docs/tools/README.md) — every synchronous API (`#1–#38`) and asynchronous monitor (`M1–M6`) has its own GitHub page with full OpenAPI / JSON Schema parameters, dedicated single-tool `/mcp/:slug` and `/openapi/:slug.json` endpoints, Official MCP Registry listings, scenarios, copy-paste REST `curl`, x402 Base USDC pricing, and live Apify Public Task links (**38/38** sync tools covered).
 
 The `v1.6.0` production gateway exposes **38 synchronous REST & Streamable HTTP MCP APIs** (`160` automation presets; `3–24 credits = $0.03–$0.24`) and **6 asynchronous monitors** (`11` presets; `6–12 credits = $0.06–$0.12` via prepaid key at `GET /v1/monitors`) — **44 products and 171 scenarios** in total.
 
@@ -76,18 +76,20 @@ Mounted under `GET /v1/monitors`, `POST /v1/monitors/preview`, `POST /v1/monitor
 - [**`saas-churn-trigger-digest`**](docs/tools/saas-churn-trigger-digest.md) (`8 cr` / `$0.08`) — SaaS switch & churn trigger digest (`1` scenario)
 - [**`patent-prior-art-timeline`**](docs/tools/patent-prior-art-timeline.md) (`12 cr` / `$0.12`) — Patent public disclosure timeline (`1` scenario)
 
-### Distribution Channels & Apify 5-Actor Store Matrix (`50` Public Tasks)
+### Distribution Channels & Multi-Platform Matrix (`38` MCP Servers · `50` Apify Tasks)
 
-- **Apify Store (Pay-Per-Event, 5 Actors · 50 Ready-to-Run Public Tasks):**
+- **Official MCP Registry (`38` Active Live Servers, `v1.6.0`):** [Browse all 38 `com.unitcostlab.api/*` servers](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.unitcostlab.api) — `com.unitcostlab.api/cn-us-landed-cost` exposes the full 38-tool studio (`/mcp`), while `#2–#38` each have their own dedicated single-tool MCP server (`https://api.unitcostlab.com/mcp/<slug>`) and single-tool OpenAPI 3.1 spec (`https://api.unitcostlab.com/openapi/<slug>.json`).
+- **Apify Store (Pay-Per-Event, 5 Actors · 50 Ready-to-Run Public Tasks covering `38/38` sync tools):**
   - [Full Studio — All 38 MCP APIs](https://apify.com/unitcostlab/unitcostlab-meta-api) (`10` Public Tasks)
   - [Trade, Tariffs & Sourcing — 10 MCP APIs](https://apify.com/unitcostlab/unitcostlab-trade-sourcing-mcp) (`10` Public Tasks)
   - [Compliance, HR & Ad QA — 9 MCP APIs](https://apify.com/unitcostlab/unitcostlab-compliance-legal-mcp) (`10` Public Tasks)
   - [DevSecOps, Mobile & RAG — 7 MCP APIs](https://apify.com/unitcostlab/unitcostlab-devops-software-mcp) (`10` Public Tasks)
   - [Market, Pricing & Intel — 12 MCP APIs](https://apify.com/unitcostlab/unitcostlab-ecommerce-intel-mcp) (`10` Public Tasks)
-- **MCP Directories:** [Official MCP Registry (`v1.6.0`)](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fcn-us-landed-cost/versions/latest) · [Glama MCP Connector (`100%` Profile)](https://glama.ai/mcp/connectors/com.unitcostlab.api/cn-us-landed-cost)
+- **Glama MCP Directory:** [All `com.unitcostlab.api` Connectors](https://glama.ai/mcp/connectors?query=namespace%3Acom.unitcostlab.api) (primary 38-tool studio connector verified at `100%` profile score; new Official MCP Registry endpoints import automatically on Glama's hourly sync)
+- **Standalone Agent Packs in This Repo:** [`docs/tools/`](docs/tools/README.md) (`44` full API & monitor guides) · [`mcp-servers/`](mcp-servers/) (`38` isolated single-tool MCP server configs) · [`skills/`](skills/) (`38` installable Agent `SKILL.md` packs)
 - **Interactive Studio Portal & Machine Discovery:**
   - Portal: [`https://api.unitcostlab.com`](https://api.unitcostlab.com) · [`/tools`](https://api.unitcostlab.com/tools) · [`/docs`](https://api.unitcostlab.com/docs) · [`/pricing`](https://api.unitcostlab.com/pricing)
-  - Machine Discovery: [`/openapi.json`](https://api.unitcostlab.com/openapi.json) · [`/monid-connector.json`](https://api.unitcostlab.com/monid-connector.json) · [`/.well-known/webmcp.json`](https://api.unitcostlab.com/.well-known/webmcp.json) · [`/llms.txt`](https://api.unitcostlab.com/llms.txt) · [`/sitemap.xml`](https://api.unitcostlab.com/sitemap.xml) · [`/healthz`](https://api.unitcostlab.com/healthz) · [`/v1/monitors`](https://api.unitcostlab.com/v1/monitors) · [`/v1/account/balance`](https://api.unitcostlab.com/v1/account/balance)
+  - Machine Discovery: [`/openapi.json`](https://api.unitcostlab.com/openapi.json) · `/openapi/:slug.json` (`38` single-tool specs) · `/mcp/:slug` (`38` isolated MCP servers) · [`/monid-connector.json`](https://api.unitcostlab.com/monid-connector.json) · [`/.well-known/webmcp.json`](https://api.unitcostlab.com/.well-known/webmcp.json) · [`/llms.txt`](https://api.unitcostlab.com/llms.txt) · [`/sitemap.xml`](https://api.unitcostlab.com/sitemap.xml) · [`/healthz`](https://api.unitcostlab.com/healthz) · [`/v1/monitors`](https://api.unitcostlab.com/v1/monitors) · [`/v1/account/balance`](https://api.unitcostlab.com/v1/account/balance)
 
 ---
 

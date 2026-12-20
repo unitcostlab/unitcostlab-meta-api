@@ -1,9 +1,10 @@
 # #27 Challenge tutorial, FAQ and spare part gaps
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/tutorial-faq-gap-falsifier) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/tutorial-faq-gap-falsifier) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/tutorial-faq-gap-falsifier.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Ftutorial-faq-gap-falsifier/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/tutorial-faq-gap-falsifier`  
-> **MCP Tool:** `tutorial_faq_gap_falsifier` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/tutorial-faq-gap-falsifier` (`tutorial_faq_gap_falsifier`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/tutorial-faq-gap-falsifier` (`v1.6.0`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** Content and catalog research  
 > **Target Audience:** Support editors and product teams  
@@ -11,7 +12,7 @@
 
 ## Overview
 
-Choose whether to reuse, update, translate or investigate a tutorial, FAQ or replacement part. Check language, aliases, model and version. Optional Monid web discovery finds leads for manual verification.
+Choose whether to reuse, repair, translate or commission a guide. Compare tickets and help center HTML to an independent procedure, or review FAQ and part candidates. Web discovery only finds leads.
 
 **Tags:** `faq` `support` `parts`
 
@@ -30,13 +31,14 @@ Choose whether to reuse, update, translate or investigate a tutorial, FAQ or rep
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
 | `request` | string | **Yes** | minLen: `1`, maxLen: `128` | — |
-| `aliases` | array<string> | **Yes** | maxItems: `20` | — |
+| `aliases` | array<string> | No | maxItems: `20` | — |
 | `language` | string | **Yes** | minLen: `1`, maxLen: `128` | — |
 | `version` | string | No | minLen: `1`, maxLen: `128` | — |
 | `model` | string | No | minLen: `1`, maxLen: `128` | — |
-| `author_ids` | array<string> | **Yes** | minItems: `1`, maxItems: `300` | — |
-| `first_pass` | array<object ({ id, title, version, language, compatible_with, ... })> | **Yes** | maxItems: `100` | List of items containing: `id`, `title`, `version`, `language`, `compatible_with`, `covers_request`, `original_id`. |
+| `author_ids` | array<string> | No | default: `[]`, maxItems: `300` | — |
+| `first_pass` | array<object ({ id, title, version, language, compatible_with, ... })> | No | maxItems: `100` | List of items containing: `id`, `title`, `version`, `language`, `compatible_with`, `covers_request`, `original_id`. |
 | `second_pass` | array<object ({ id, title, version, language, compatible_with, ... })> | No | maxItems: `100` | List of items containing: `id`, `title`, `version`, `language`, `compatible_with`, `covers_request`, `original_id`. |
+| `helpdesk` | object ({ captured_at, reference, tickets, catalog, min_requesters, ... }) | No | — | Alternative to pre-reviewed results. Uses the supplied private corpus only, with exports up to seven days old. |
 | `web_check` | object ({ country_code }) | No | — | Only for unresolved requests. Send public request, first alias, model, version and locale to the configured TinyFish search. Never include private data. |
 
 ## Usage Examples
@@ -72,9 +74,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/tutorial-faq-gap-falsifier" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/tutorial-faq-gap-falsifier` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `tutorial_faq_gap_falsifier`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/tutorial-faq-gap-falsifier` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `tutorial_faq_gap_falsifier`:
 
 ```json
 {

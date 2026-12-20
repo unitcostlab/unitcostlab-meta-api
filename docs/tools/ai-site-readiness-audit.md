@@ -1,9 +1,10 @@
 # #32 AI crawler and structured data readiness
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/ai-site-readiness-audit) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/ai-site-readiness-audit) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/ai-site-readiness-audit.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fai-site-readiness-audit/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/ai-site-readiness-audit`  
-> **MCP Tool:** `ai_site_readiness_audit` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/ai-site-readiness-audit` (`ai_site_readiness_audit`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/ai-site-readiness-audit` (`v1.6.0`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** DevSecOps, Mobile & RAG · **Domain:** Public website publishing  
 > **Target Audience:** Web publishers and SEO teams  
@@ -64,9 +65,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/ai-site-readiness-audit" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/ai-site-readiness-audit` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `ai_site_readiness_audit`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/ai-site-readiness-audit` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `ai_site_readiness_audit`:
 
 ```json
 {

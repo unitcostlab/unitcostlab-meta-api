@@ -1,9 +1,10 @@
 # #9 Reverse Max FOB Ceiling & Supplier MOQ Counteroffer Solver
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/max-fob-reverse-calc) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/max-fob-reverse-calc) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/max-fob-reverse-calc.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fmax-fob-reverse-calc/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/max-fob-reverse-calc`  
-> **MCP Tool:** `calculate_max_fob_reverse` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/max-fob-reverse-calc` (`calculate_max_fob_reverse`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/max-fob-reverse-calc` (`v1.6.0`, `status: active`)  
 > **Price:** `3 credits` (`$0.03` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Trade, Tariffs & Sourcing · **Domain:** Cross-Border Pricing & Sourcing Economics  
 > **Target Audience:** Amazon/Shopify sellers, sourcing agents & ERP margin calculators  
@@ -30,6 +31,7 @@ Find the highest whole-cent China/HK FOB bid that meets a US retail margin after
 | `duty_rate_pct` | number | No | min: `0`, max: `200` | Total ad valorem rate for a manual scenario. Omit with HTS. |
 | `chapter99_applies` | boolean | No | — | Chapter 99 entry threshold for a manual duty rate. Defaults to true for a positive rate. |
 | `origin_country` | enum (`CN`, `HK`) | No | default: `"CN"` | — |
+| `entry_date` | string | No | — | Expected CBP entry date YYYY-MM-DD. Rates remain on the stated snapshot. |
 | `material_flags` | array<enum (`steel`, `aluminum`, `lithium_battery`, `button_battery`, `wireless_rf`, `food_contact`, ...)> | No | default: `[]`, maxItems: `8` | — |
 | `metal_weight_pct` | number | No | min: `0`, max: `100` | Aggregate applicable metal weight % per article for US note 16(c). |
 | `informational_material` | boolean | No | — | Chapter 49 only. Confirm eligibility for 9903.05.92 (publications, photographs or other informational materials). Defaults to true for 4901–4905 only. |
@@ -51,7 +53,7 @@ Find the highest whole-cent China/HK FOB bid that meets a US retail margin after
 | `target_acos_pct` | number | No | default: `15`, min: `0`, max: `70` | Ad spend as a percentage of total revenue. |
 | `returns_allowance_pct` | number | No | default: `3`, min: `0`, max: `30` | — |
 | `other_variable_cost_usd` | number | No | default: `0`, min: `0`, max: `5000` | Other cost per sellable unit. |
-| `supplier_quotes` | array<object ({ label, moq, quoted_fob_usd, freight_usd, sellable_units })> | No | default: `[]`, maxItems: `6` | List of items containing: `label`, `moq`, `quoted_fob_usd`, `freight_usd`, `sellable_units`. |
+| `supplier_quotes` | array<object ({ label, moq, quoted_fob_usd, freight_usd, sellable_units })> \| object ({ sku, lane, as_of, quotes_csv, enter_by, ... }) | No | default: `[]` | — |
 
 ## Usage Examples
 
@@ -98,9 +100,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/max-fob-reverse-calc" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/max-fob-reverse-calc` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `calculate_max_fob_reverse`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/max-fob-reverse-calc` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `calculate_max_fob_reverse`:
 
 ```json
 {

@@ -1,9 +1,10 @@
 # #12 Shopify Store Catalog Price, Promo & Stockout Diff API
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/shopify-catalog-diff) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/shopify-catalog-diff) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/shopify-catalog-diff.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fshopify-catalog-diff/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/shopify-catalog-diff`  
-> **MCP Tool:** `diff_shopify_catalog` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/shopify-catalog-diff` (`diff_shopify_catalog`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/shopify-catalog-diff` (`v1.6.0`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** E-Commerce Competitive Intelligence & Catalog Monitoring  
 > **Target Audience:** DTC brands, pricing agents, merchandising analysts & automated store trackers  
@@ -24,11 +25,13 @@ Diff authorized Shopify snapshots by product and variant ID within one market an
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
+| `verify_missing` | const (`true`) | No | — | Authorize one direct GET for the first missing numeric variant in two supplied snapshots. Supply store_domain, market, currency and captured_at on both. Never establishes permanent removal. |
+| `merchant_check` | object | No | — | Own store only. {captured_at,market,fee_bps,minimum_margin_bps,fixed_cost_minor,data:{shop:{primaryDomain:{host},currencyCode},nodes:[{id,price,inventoryQuantity,inventoryItem:{unitCost:{amount,currencyCode}},product:{id,status,publishedOnPublication}}]}}. Up to six Admin ProductVariants from the same publication, within one hour of the latest capture (24h maximum age). |
 | `store_domain` | string | No | minLen: `3`, maxLen: `253` | For a store you may check. Fetch one public /products.json page only when current_products is omitted. |
-| `baseline_products` | array<object ({ id, handle, title, vendor, product_type, ... })> \| object ({ __typename, pageInfo, nodes, edges }) | No | — | Product array or authorized Storefront API data.products. Use nodes or edges, MoneyV2 and pageInfo on both connections. |
-| `baseline_context` | object ({ store_domain, market, currency, captured_at, complete }) | No | — | Copy current_context together with the previous compact_current_snapshot. |
-| `current_products` | array<object ({ id, handle, title, vendor, product_type, ... })> \| object ({ __typename, pageInfo, nodes, edges }) | No | — | Product array or authorized Storefront API data.products. Use nodes or edges, MoneyV2 and pageInfo on both connections. |
-| `current_context` | object ({ store_domain, market, currency, captured_at, complete }) | No | — | Caller-declared scope. For live reads, capture time and coverage are determined by the service. |
+| `baseline_products` | array<object ({ id, handle, title, vendor, product_type, ... })> \| object ({ __typename, pageInfo, nodes, edges }) \| object ({ pages }) | No | — | Array, Storefront data.products, or {pages:[{captured_at,after,data:{shop:{primaryDomain:{host}},localization:{country:{isoCode}},products}}]}. Use the same query, pass the actual after cursor, and request pageInfo on both levels. |
+| `baseline_context` | object ({ store_domain, market, currency, captured_at, complete, ... }) | No | — | Copy current_context together with the previous compact_current_snapshot. |
+| `current_products` | array<object ({ id, handle, title, vendor, product_type, ... })> \| object ({ __typename, pageInfo, nodes, edges }) \| object ({ pages }) | No | — | Array, Storefront data.products, or {pages:[{captured_at,after,data:{shop:{primaryDomain:{host}},localization:{country:{isoCode}},products}}]}. Use the same query, pass the actual after cursor, and request pageInfo on both levels. |
+| `current_context` | object ({ store_domain, market, currency, captured_at, complete, ... }) | No | — | Caller-declared scope. For live reads, capture time and coverage are determined by the service. |
 | `limit` | integer | No | default: `50`, min: `1`, max: `100` | Live product limit, a single bounded page. |
 | `price_change_threshold_pct` | number | No | default: `0.5`, min: `0`, max: `100` | — |
 | `include_compact_snapshot` | boolean | No | default: `false` | Return whole products with their coverage context. Use true for the first caller-provided capture. |
@@ -149,9 +152,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/shopify-catalog-diff" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/shopify-catalog-diff` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `diff_shopify_catalog`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/shopify-catalog-diff` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `diff_shopify_catalog`:
 
 ```json
 {

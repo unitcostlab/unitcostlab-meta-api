@@ -1,9 +1,10 @@
 # #36 Food listing allergens and recall lot QA
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/food-allergen-recall-qa) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/food-allergen-recall-qa) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/food-allergen-recall-qa.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Ffood-allergen-recall-qa/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/food-allergen-recall-qa`  
-> **MCP Tool:** `food_allergen_recall_qa` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/food-allergen-recall-qa` (`food_allergen_recall_qa`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/food-allergen-recall-qa` (`v1.6.0`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Compliance, HR & Ad QA · **Domain:** Food catalog quality  
 > **Target Audience:** Grocery catalog and store QA teams  
@@ -11,7 +12,7 @@
 
 ## Overview
 
-Separate allergen declarations, trace warnings and contradictory claims. Check the GTIN and lot against supplied openFDA notices before reviewing the package.
+Compare package declarations, listing claims and recall reasons. Check GTIN and lot scope from supplied openFDA records, separate affected stock from rows needing verification.
 
 **Tags:** `gtin` `allergens` `openfda`
 
@@ -25,12 +26,16 @@ Separate allergen declarations, trace warnings and contradictory claims. Check t
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `barcode` | string | **Yes** | — | — |
+| `barcode` | string | No | — | — |
 | `lot` | string | No | minLen: `1`, maxLen: `128` | — |
-| `label_revision` | string | **Yes** | minLen: `1`, maxLen: `128` | — |
-| `allergens` | array<string> | **Yes** | maxItems: `40` | — |
+| `label_revision` | string | No | minLen: `1`, maxLen: `128` | — |
+| `allergens` | array<string> | No | maxItems: `40` | — |
 | `listing` | string | **Yes** | maxLen: `4000` | — |
-| `openfda` | array<object ({ recall_number, barcodes, lots, status })> \| null | **Yes** | — | — |
+| `package_label` | string | No | minLen: `1`, maxLen: `8000` | Current pack text. Separate lines for UPC, Lot, Revision and Contains. Compare any listing UPC and revision with this package. |
+| `as_of` | string | No | format: `date` | Decision date. Raw openFDA coverage requires last_updated within the preceding seven days. |
+| `openfda` | array<object ({ recall_number, barcodes, lots, status, reason_for_recall })> \| null | No | — | — |
+| `openfda_response` | object ({ error, meta, results }) | No | — | Original food enforcement JSON for this product. Supply instead of openfda. |
+| `inventory` | array<object ({ stock_id, barcode, lot, label_revision, units })> | No | maxItems: `64` | Stock export. One stable stock_id per counted row. Indices refer to original rows. |
 
 ## Usage Examples
 
@@ -65,9 +70,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/food-allergen-recall-qa" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/food-allergen-recall-qa` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `food_allergen_recall_qa`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/food-allergen-recall-qa` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `food_allergen_recall_qa`:
 
 ```json
 {

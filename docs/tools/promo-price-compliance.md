@@ -1,9 +1,10 @@
 # #7 EU Omnibus Art. 6a, UK DMCC & US FTC Promo Price Auditor
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/promo-price-compliance) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/promo-price-compliance) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/promo-price-compliance.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fpromo-price-compliance/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/promo-price-compliance`  
-> **MCP Tool:** `check_promo_price_compliance` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/promo-price-compliance` (`check_promo_price_compliance`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/promo-price-compliance` (`v1.6.0`, `status: active`)  
 > **Price:** `12 credits` (`$0.12` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Compliance, HR & Ad QA · **Domain:** E-Commerce Pricing & Consumer Law  
 > **Target Audience:** DTC storefronts, Shopify/ERP campaign schedulers & EU/UK/US merchandising agents  
@@ -25,6 +26,7 @@ Check strikethrough discounts, reference prices and progressive markdowns for on
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
 | `jurisdiction` | enum (`EU_GENERIC`, `EU_DE`, `EU_FR`, `EU_NL`, `EU_IT`, `EU_ES`, ...) | No | default: `"EU_GENERIC"` | — |
+| `offer_id` | string | No | minLen: `1`, maxLen: `80` | Request a joint check. Bind ad and landing_snapshot to this revision, seller, channel, SKU, start day and observation date. |
 | `seller_id` | string | No | minLen: `1`, maxLen: `80` | Exact trader to screen. Required when the feed includes seller identifiers. |
 | `channel_id` | string | No | default: `"default_webshop"`, minLen: `1`, maxLen: `80` | One seller and one point of sale. |
 | `sku` | string | No | minLen: `1`, maxLen: `80` | Exact variant to screen. Required for a feed with SKU labels. |
@@ -37,9 +39,12 @@ Check strikethrough discounts, reference prices and progressive markdowns for on
 | `claimed_reference_price` | number \| string | No | — | Former price presented as the discount base. |
 | `claimed_discount_pct` | number | No | min: `0`, max: `100` | Percentage points, up to two decimal places. |
 | `claimed_discount_amount` | number \| string | No | — | Claimed savings, in the same currency as promo_price. |
-| `landing_snapshot` | object ({ actual_price, currency, displayed_reference_price, displayed_discount_pct, displayed_discount_amount }) | No | — | Check the linked page for this exact offer in the same call. Supply its actual visible prices and savings independently of the ad. |
+| `landing_snapshot` | object ({ seller_id, channel_id, sku, observed_on, promo_start_date, ... }) | No | — | Check the linked page for this exact offer in the same call. Supply its actual visible prices and savings independently of the ad. |
 | `history_mode` | enum (`observations`, `daily_lows`, `complete_changes`) | No | default: `"observations"` | Observations can flag errors only. Supply every daily public low, or an opening price and every effective price change through yesterday without interruptions. |
-| `price_history` | array<object ({ date, price, seller_id, channel_id, sku, ... })> | No | default: `[]`, maxItems: `200` | Local calendar dates. Unlabelled dimensions inherit only in single-scope feeds. Use daily_lows for multiple prices on the same day. |
+| `price_history` | array<object ({ date, jurisdiction, price, seller_id, channel_id, ... })> | No | default: `[]`, maxItems: `200` | Local calendar dates. Unlabelled dimensions inherit only in single-scope feeds. Use daily_lows for multiple prices on the same day. |
+| `price_log_csv` | string | No | minLen: `1`, maxLen: `24000` | ERP price changes instead of price_history. Headers sequence,effective_at,seller_id,channel_id,sku,currency,price. Local YYYY-MM-DDTHH:mm:ss. Optional public_price after public codes, jurisdiction, is_promo. Up to 200 rows. |
+| `log_range` | object ({ first_sequence, last_sequence, through_date }) | No | — | Target-specific export control totals from the seller system. Include opening price and every change through this closed day. |
+| `public_checkout_csv` | string | No | minLen: `1`, maxLen: `24000` | Independent public unit quotes only. Headers date,seller_id,channel_id,sku,currency,price. No private offers or customer data. Can refute a floor, never fill gaps. |
 | `product_launch_date` | string | No | format: `date` | First public offer by this seller, excluding relaunches. |
 | `is_progressive_reduction` | boolean | No | default: `false` | — |
 | `progressive_campaign_start_date` | string | No | format: `date` | First reduction in this single uninterrupted campaign. |
@@ -98,9 +103,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/promo-price-compliance" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/promo-price-compliance` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `check_promo_price_compliance`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/promo-price-compliance` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `check_promo_price_compliance`:
 
 ```json
 {

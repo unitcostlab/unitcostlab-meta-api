@@ -1,9 +1,10 @@
 # #28 Brand vs channel checkout price and availability
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/brand-channel-price-gap) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/brand-channel-price-gap) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/brand-channel-price-gap.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fbrand-channel-price-gap/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/brand-channel-price-gap`  
-> **MCP Tool:** `brand_channel_price_gap` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/brand-channel-price-gap` (`brand_channel_price_gap`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/brand-channel-price-gap` (`v1.6.0`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** Channel pricing  
 > **Target Audience:** Brand managers and fulfillment operators  
@@ -78,9 +79,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/brand-channel-price-gap" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/brand-channel-price-gap` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `brand_channel_price_gap`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/brand-channel-price-gap` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `brand_channel_price_gap`:
 
 ```json
 {

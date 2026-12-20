@@ -1,9 +1,10 @@
 # #5 UL, FCC, FDA 510(k)/UDI & CPSC Lab Certificate Verifier
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/cert-lab-verify) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/cert-lab-verify) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/cert-lab-verify.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fcert-lab-verify/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/cert-lab-verify`  
-> **MCP Tool:** `verify_product_cert_and_lab` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/cert-lab-verify` (`verify_product_cert_and_lab`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/cert-lab-verify` (`v1.6.0`, `status: active`)  
 > **Price:** `24 credits` (`$0.24` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Trade, Tariffs & Sourcing · **Domain:** Quality Assurance & Lab Forensics  
 > **Target Audience:** Marketplace gatekeepers, hardware importers & QA auditors  
@@ -25,14 +26,14 @@ Verify supplier safety certificates and test lab credentials before purchasing e
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `product_model` | string | No | minLen: `2`, maxLen: `80` | Exact model on the label. Compared locally with FDA UDI version or model, preserving leading zeroes. |
+| `mark_documents` | object ({ label, certificate, product_iq, authorization, fcc_grant, ... }) | No | — | Compare US finished-product marks using authorized redacted text excerpts, one Label: value per line, dates YYYY-MM-DD. Directory copies are not live portal authentication. |
+| `device_record` | object ({ number, product_code, models, status }) | No | — | Caller-supplied 510(k) comparison record. A matching model is not independent FDA verification. |
+| `product_type` | string | **Yes** | minLen: `2`, maxLen: `200` | Product description/category (e.g. 10000mAh portable lithium power bank with Bluetooth tracker). |
+| `product_model` | string | No | minLen: `2`, maxLen: `80` | Exact label model for UL, FCC or FDA. Preserve leading zeroes and suffixes. |
 | `fda_udi_di` | string | No | — | Primary GS1 UDI-DI from the base package. Exclude serial, lot, date and barcode application identifiers. |
 | `fda_lot` | string | No | — | Lot on this device. Compared locally with explicit lots in an open FDA recall notice. |
 | `include_udi_lookup` | boolean | No | — | Check public UDI and open recall records when given a model or primary DI. Defaults on with live FDA lookup. |
-| `device_record` | object ({ number, product_code, models, status }) | No | — | Caller-supplied 510(k) comparison record. A matching model is not independent FDA verification. |
 | `fda_product_code` | string | No | — | — |
-| `cpsc_scopes` | array<string> | No | minItems: `1`, maxItems: `8` | Exact rules or test clauses for cpsc_lab_id, such as 16 CFR 1501. Returns zero-based indices. |
-| `product_type` | string | **Yes** | minLen: `2`, maxLen: `200` | Product description/category (e.g. 10000mAh portable lithium power bank with Bluetooth tracker). |
 | `product_scope` | enum (`end_product`, `battery_cell_only`, `power_adapter_only`, `component_subassembly`) | No | default: `"end_product"` | — |
 | `has_wireless_rf` | boolean | No | default: `false` | — |
 | `claim_type` | enum (`test_report_only`, `certification_mark_listing`, `unknown`) | No | default: `"unknown"` | — |
@@ -43,6 +44,7 @@ Verify supplier safety certificates and test lab credentials before purchasing e
 | `fda_registration_number` | string | No | — | 7-12 digit FDA Establishment Registration or FEI number (queried live against official openFDA API). |
 | `fda_510k_number` | string | No | — | 510(k), De Novo or original PMA number. BK requires manual CBER review. |
 | `cpsc_lab_id` | string | No | — | 4-5 digit official CPSC Accepted Testing Lab ID. |
+| `cpsc_scopes` | array<string> | No | minItems: `1`, maxItems: `8` | Exact rules or test clauses for cpsc_lab_id, such as 16 CFR 1501. Returns zero-based indices. |
 | `lab_name` | string | No | minLen: `2`, maxLen: `160` | — |
 | `lab_country` | string | No | — | — |
 | `lab_accreditations` | array<string> | No | default: `[]`, maxItems: `8` | — |
@@ -78,9 +80,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/cert-lab-verify" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/cert-lab-verify` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `verify_product_cert_and_lab`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/cert-lab-verify` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `verify_product_cert_and_lab`:
 
 ```json
 {

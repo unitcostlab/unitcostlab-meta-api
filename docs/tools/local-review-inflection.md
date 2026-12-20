@@ -1,9 +1,10 @@
 # #24 Branch Review Drop & Menu Price Check
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/local-review-inflection) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/local-review-inflection) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/local-review-inflection.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Flocal-review-inflection/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/local-review-inflection`  
-> **MCP Tool:** `local_review_inflection` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/local-review-inflection` (`local_review_inflection`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/local-review-inflection` (`v1.6.0`, `status: active`)  
 > **Price:** `4 credits` (`$0.04` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** Local operations  
 > **Target Audience:** Franchise operators and review managers  
@@ -29,11 +30,12 @@ Prioritize branch visits and chain issues using time-stamped reviews against lif
 | :--- | :--- | :---: | :--- | :--- |
 | `brand` | string | **Yes** | minLen: `1`, maxLen: `80` | — |
 | `format` | string | **Yes** | minLen: `1`, maxLen: `80` | One comparable operating format per batch. |
-| `as_of` | string | **Yes** | format: `date-time` | — |
+| `as_of` | string | **Yes** | maxLen: `36`, format: `date-time` | — |
 | `window_days` | integer | No | default: `30`, min: `1`, max: `365` | — |
 | `min_reviews` | integer | No | default: `8`, min: `5`, max: `50` | — |
 | `drop_threshold` | number | No | default: `0.7`, min: `0.3`, max: `3` | — |
-| `branches` | array<object ({ place_id, source_place_id, lifetime_rating, lifetime_review_count, reviews, ... })> | **Yes** | minItems: `1`, maxItems: `12` | List of items containing: `place_id`, `source_place_id`, `lifetime_rating`, `lifetime_review_count`, `reviews`, `menu`. |
+| `branches` | array<object ({ place_id, source_place_id, lifetime_rating, lifetime_review_count, reviews, ... })> | No | minItems: `1`, maxItems: `12` | List of items containing: `place_id`, `source_place_id`, `lifetime_rating`, `lifetime_review_count`, `reviews`, `menu`. |
+| `audit_files` | object ({ locations, currency, budget_minor, source, stars_csv, ... }) | No | — | Authorized de-identified exports for two equal complete windows [from,until), ending at as_of. Per-location unfiltered star histograms and review text. All fulfilled kitchen tickets and separate POS counts are required for field spending. Currency in minor units. |
 
 ## Usage Examples
 
@@ -105,9 +107,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/local-review-inflection" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/local-review-inflection` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `local_review_inflection`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/local-review-inflection` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `local_review_inflection`:
 
 ```json
 {

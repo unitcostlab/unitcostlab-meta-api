@@ -1,9 +1,10 @@
 # #8 iOS & Android App SDK Privacy Manifest & Store Label Diff
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/app-sdk-privacy-diff) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/app-sdk-privacy-diff) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/app-sdk-privacy-diff.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fapp-sdk-privacy-diff/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/app-sdk-privacy-diff`  
-> **MCP Tool:** `check_app_sdk_privacy_diff` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/app-sdk-privacy-diff` (`check_app_sdk_privacy_diff`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/app-sdk-privacy-diff` (`v1.6.0`, `status: active`)  
 > **Price:** `12 credits` (`$0.12` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** DevSecOps, Mobile & RAG · **Domain:** Mobile Release & App Store Privacy Compliance  
 > **Target Audience:** iOS/Android/Flutter/React Native CI pipelines & release managers  
@@ -33,12 +34,13 @@ Gate mobile app releases in CI/CD by diffing Podfile.lock, Package.resolved, Gra
 | `old_lockfile_text` | string | No | maxLen: `48000` | Previous complete release lockfile. Up to 500 distinct release identities per side. |
 | `new_lockfile_text` | string | No | maxLen: `48000` | Release lockfile, literal Gradle coordinates or package.json. Exclude secrets and private URLs. |
 | `ios_submission` | enum (`new_app`, `update`) | No | — | Apple submission scope. An update needs an old inventory to identify additions. |
-| `ios_sdk_evidence` | array<object ({ name, distribution, manifest_present, manifest_text, old_manifest_text, ... })> | No | maxItems: `80` | Bundle-specific facts. Never use the app manifest to satisfy a dependency’s obligations. |
+| `ios_archive` | object ({ observed_on, info_plist, entitlements, user_defaults_source }) | No | — | Plutil JSON for the current archive. Bind runtime bundle_id and build, and each SDK version and build, to the same archive. |
+| `ios_sdk_evidence` | array<object ({ name, version, old_version, build, signature_log, ... })> | No | maxItems: `80` | Bundle-specific facts. Never use the app manifest to satisfy a dependency’s obligations. |
 | `ios_privacy_manifest` | object ({ declared_required_reason_apis, declared_tracking, declared_collected_data_types }) | No | — | App-only summary. Do not combine with ios_privacy_manifest_text. |
 | `ios_privacy_manifest_text` | string | No | minLen: `1`, maxLen: `16000` | App-only PrivacyInfo.xcprivacy, Apple XML plist or plutil -convert json output. |
 | `old_ios_privacy_manifest_text` | string | No | minLen: `1`, maxLen: `16000` | Previous app plist to detect changes to purposes, linking, tracking and API reasons. |
 | `ios_required_reason_apis_used` | array<string> | No | maxItems: `40` | Observed NSPrivacyAccessedAPICategory… values from the app executable, excluding SDKs. [] means checked, none found. |
-| `ios_tracking` | object ({ tracks_users, accesses_idfa, att_gated, purpose_string_present }) | No | — | Release behavior on iOS 14.5+. SDK presence alone is never evidence of tracking. |
+| `ios_tracking` | object ({ bundle_id, build, har_text, att_authorized_at, tracks_users, ... }) | No | — | Release behavior on iOS 14.5+. SDK presence alone is never evidence of tracking. |
 | `current_apple_app_privacy` | array<string> | No | maxItems: `80` | Current App Store Connect labels. [] means reviewed and none declared. |
 | `current_google_play_data_safety` | array<string> | No | maxItems: `80` | Current Play labels. [] means reviewed and none declared. |
 | `verified_apple_data_types` | array<string> | No | maxItems: `80` | Reviewed reportable Apple data labels including third parties, after exceptions. [] means verified none. |
@@ -80,9 +82,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/app-sdk-privacy-diff" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/app-sdk-privacy-diff` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `check_app_sdk_privacy_diff`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/app-sdk-privacy-diff` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `check_app_sdk_privacy_diff`:
 
 ```json
 {

@@ -1,9 +1,10 @@
 # #10 B2B Vendor Payee, Email Domain, RDAP Age & Sanctions Check
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/entity-domain-consistency) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/entity-domain-consistency) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/entity-domain-consistency.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fentity-domain-consistency/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/entity-domain-consistency`  
-> **MCP Tool:** `check_entity_domain_consistency` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/entity-domain-consistency` (`check_entity_domain_consistency`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/entity-domain-consistency` (`v1.6.0`, `status: active`)  
 > **Price:** `8 credits` (`$0.08` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** Counterparty & Vendor Risk Verification  
 > **Target Audience:** B2B buyers, marketplace trust & safety teams, procurement & compliance agents  
@@ -66,9 +67,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/entity-domain-consistency" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/entity-domain-consistency` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `check_entity_domain_consistency`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/entity-domain-consistency` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `check_entity_domain_consistency`:
 
 ```json
 {

@@ -1,9 +1,10 @@
 # #38 Venue weather alert overlap
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/outdoor-event-weather-guard) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/outdoor-event-weather-guard) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/outdoor-event-weather-guard.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Foutdoor-event-weather-guard/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/outdoor-event-weather-guard`  
-> **MCP Tool:** `outdoor_event_weather_guard` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/outdoor-event-weather-guard` (`outdoor_event_weather_guard`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/outdoor-event-weather-guard` (`v1.6.0`, `status: active`)  
 > **Price:** `4 credits` (`$0.04` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Compliance, HR & Ad QA · **Domain:** Outdoor event planning  
 > **Target Audience:** US event operators and venue coordinators  
@@ -11,7 +12,7 @@
 
 ## Overview
 
-Find the highest-priority overlap between an event and NWS alerts. Use a supplied snapshot or opt in to an official US point lookup. Missing coverage stays unknown.
+Check current US NWS notices against admission, clearance, event and departure times. Find a delay within venue hours for review only. No safety clearance.
 
 **Tags:** `weather` `nws` `events`
 
@@ -32,7 +33,8 @@ Find the highest-priority overlap between an event and NWS alerts. Use a supplie
 | `ends` | string | **Yes** | format: `date-time` | — |
 | `observed_at` | string | No | format: `date-time` | — |
 | `time_zone` | string | **Yes** | minLen: `1`, maxLen: `128` | — |
-| `nws_alerts` | array<object ({ id, event, severity, onset, expires, ... })> \| null | No | — | — |
+| `operations` | object ({ ingress_minutes, clearance_minutes, egress_minutes, post_alert_minutes, site_closes }) | No | — | Venue plan. Public start minus ingress through end plus egress must avoid every alert including clearance lead and post-alert hold. site_closes is the last departure deadline. |
+| `nws_alerts` | array<object ({ id, event, severity, onset, expires, ... })> \| object ({ request_url, response }) \| null | No | — | — |
 | `live_nws` | boolean | No | default: `false` | Send the public US venue point to NWS once. Omit observed_at and nws_alerts. Only current alerts, not a forecast. |
 
 ## Usage Examples
@@ -92,9 +94,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/outdoor-event-weather-guard" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/outdoor-event-weather-guard` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `outdoor_event_weather_guard`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/outdoor-event-weather-guard` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `outdoor_event_weather_guard`:
 
 ```json
 {

@@ -1,9 +1,10 @@
 # #35 Vehicle campaigns, complaint timing and EV payback
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/vehicle-recall-complaint-roi) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/vehicle-recall-complaint-roi) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/vehicle-recall-complaint-roi.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fvehicle-recall-complaint-roi/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/vehicle-recall-complaint-roi`  
-> **MCP Tool:** `vehicle_recall_complaint_roi` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/vehicle-recall-complaint-roi` (`vehicle_recall_complaint_roi`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/vehicle-recall-complaint-roi` (`v1.6.0`, `status: active`)  
 > **Price:** `6 credits` (`$0.06` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Compliance, HR & Ad QA · **Domain:** Fleet and used vehicle decisions  
 > **Target Audience:** Fleet safety managers and used car buyers  
@@ -11,7 +12,7 @@
 
 ## Overview
 
-Prioritize model-year recalls for VIN checks, time pre-campaign complaints, compare source medians and find the charging mix that recovers an EV premium within ownership_years.
+Check model-year recalls and complaint timing. Reconcile supplied VIN and repair documents before estimating a conditional bid from independent quotes and ownership energy savings.
 
 **Tags:** `nhtsa` `recalls` `ev` `payback`
 
@@ -29,11 +30,15 @@ Prioritize model-year recalls for VIN checks, time pre-campaign complaints, comp
 | :--- | :--- | :---: | :--- | :--- |
 | `vehicle` | object ({ make, model, year }) | **Yes** | — | Object with fields: `make`, `model`, `year`. |
 | `as_of` | string | **Yes** | format: `date` | — |
-| `nhtsa_campaigns` | array<object ({ vehicle, campaign_id, component, date, park_it, ... })> \| null | **Yes** | — | — |
+| `nhtsa_campaigns` | array<object ({ vehicle, campaign_id, component, date, park_it, ... })> \| null | No | — | — |
+| `campaigns_as_of` | string | No | format: `date` | Model snapshot date. Same-day evidence required for individual review. |
+| `nhtsa_response` | object ({ request_url, retrieved_on, response }) | No | — | Original recallsByVehicle response, request_url and retrieved_on. Use instead of nhtsa_campaigns. |
+| `vin_evidence` | object ({ vin, manufacturer_report, repair_orders }) | No | — | Object with fields: `vin`, `manufacturer_report`, `repair_orders`. |
 | `complaints` | array<object ({ id, vehicle, component, date })> | No | default: `[]`, maxItems: `500` | List of items containing: `id`, `vehicle`, `component`, `date`. |
 | `energy` | array<object ({ city, annual_miles, premium_usd, gas_usd_per_gallon, baseline_mpg, ... })> | No | default: `[]`, maxItems: `25` | List of items containing: `city`, `annual_miles`, `premium_usd`, `gas_usd_per_gallon`, `baseline_mpg`, `kwh_per_mile`, `home_usd_kwh`, `fast_usd_kwh`. |
-| `offer` | object ({ source, vehicle, trim, condition, miles, ... }) | No | — | Object with fields: `source`, `vehicle`, `trim`, `condition`, `miles`, `price_usd`. |
-| `comparables` | array<object ({ source, vehicle, trim, condition, miles, ... })> | No | default: `[]`, maxItems: `100` | List of items containing: `source`, `vehicle`, `trim`, `condition`, `miles`, `price_usd`. |
+| `offer` | object ({ source, vehicle, trim, condition, miles, ... }) | No | — | Object with fields: `source`, `vehicle`, `trim`, `condition`, `miles`, `price_usd`, `vin`, `quoted_on`, `valid_through`. |
+| `comparables` | array<object ({ source, vehicle, trim, condition, miles, ... })> | No | default: `[]`, maxItems: `100` | List of items containing: `source`, `vehicle`, `trim`, `condition`, `miles`, `price_usd`, `vin`, `quoted_on`. |
+| `gas_alternative` | object ({ price_usd, quoted_on, valid_through, ev_setup_usd }) | No | — | With offer, derive the premium directly and intersect all ownership scenarios with the independent EV market ceiling. |
 
 ## Usage Examples
 
@@ -80,9 +85,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/vehicle-recall-complaint-roi" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/vehicle-recall-complaint-roi` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `vehicle_recall_complaint_roi`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/vehicle-recall-complaint-roi` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `vehicle_recall_complaint_roi`:
 
 ```json
 {

@@ -1,9 +1,10 @@
 # #2 Amazon FBA, UPS & FedEx Packaging Fee-Cliff Optimizer
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/packaging-fee-cliff) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/packaging-fee-cliff) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/packaging-fee-cliff.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fpackaging-fee-cliff/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/packaging-fee-cliff`  
-> **MCP Tool:** `check_packaging_fee_cliff` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/packaging-fee-cliff` (`check_packaging_fee_cliff`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/packaging-fee-cliff` (`v1.6.0`, `status: active`)  
 > **Price:** `12 credits` (`$0.12` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Trade, Tariffs & Sourcing · **Domain:** Parcel Logistics & Fulfillment  
 > **Target Audience:** Amazon FBA sellers, 3PL optimizers & packaging engineers  
@@ -37,15 +38,15 @@ Optimize box dimensions to escape 2026 US Amazon FBA size-tier jumps and UPS/Fed
 | `zone` | enum (`2`, `3_4`, `5_6`, `7_8`) | No | default: `"5_6"` | — |
 | `ground_zone` | integer | No | min: `2`, max: `8` | Exact contiguous US Ground zone. Overrides zone. Otherwise compare the lower saving across the zone band. |
 | `ground_residential` | boolean | No | — | UPS residential or FedEx Home Delivery. Commercial by default. |
-| `merchant_quotes` | array<object ({ channel, current_fee_usd, target_fee_usd, target_outer_mm })> | No | minItems: `1`, maxItems: `3` | Matched all-in USD per unit on the same lane and terms. Target fee must cover packed size through tolerance_mm. Only quoted channels compete. |
-| `is_peak_season` | boolean | No | default: `false` | False models regular rates. True models Dec 19, 2026 peak rates for the full quantity. |
+| `merchant_quotes` | array<object ({ channel, current_fee_usd, target_fee_usd, target_outer_mm })> \| object ({ sku, as_of, designs_csv, rates_csv }) | No | — | All-in USD per unit. Supply one quote per channel, or paired design and rate exports to price a shared box across channel volumes. |
 | `annual_units` | integer | No | default: `10000`, min: `1`, max: `50000000` | — |
+| `tolerance_mm` | number | No | default: `2`, min: `0`, max: `25` | — |
+| `min_inner_mm` | object ({ length, width, height }) | No | — | Object with fields: `length`, `width`, `height`. |
 | `wall_thickness_mm` | number | No | min: `0`, max: `25` | Per side. Supply min_inner_mm in original axis order. |
 | `carton_change_usd_per_unit` | number | No | default: `0`, min: `0`, max: `50000` | — |
 | `tooling_cost_usd` | number | No | default: `0`, min: `0`, max: `100000000` | — |
-| `tolerance_mm` | number | No | default: `2`, min: `0`, max: `25` | — |
-| `min_inner_mm` | object ({ length, width, height }) | No | — | Object with fields: `length`, `width`, `height`. |
 | `include_fba_fuel_surcharge` | boolean | No | default: `true` | — |
+| `is_peak_season` | boolean | No | default: `false` | False models regular rates. True models Dec 19, 2026 peak rates for the full quantity. |
 
 ## Usage Examples
 
@@ -72,9 +73,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/packaging-fee-cliff" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/packaging-fee-cliff` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `check_packaging_fee_cliff`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/packaging-fee-cliff` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `check_packaging_fee_cliff`:
 
 ```json
 {

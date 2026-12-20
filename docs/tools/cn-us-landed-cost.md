@@ -1,9 +1,10 @@
 # #1 China to US Landed Cost, Tariff, Freight & Margin Calculator
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/cn-us-landed-cost) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/cn-us-landed-cost) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/cn-us-landed-cost.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fcn-us-landed-cost/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/cn-us-landed-cost`  
-> **MCP Tool:** `calculate_cn_us_landed_cost` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/cn-us-landed-cost` (`calculate_cn_us_landed_cost`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/cn-us-landed-cost` (`v1.6.0`, `status: active`)  
 > **Price:** `12 credits` (`$0.12` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Trade, Tariffs & Sourcing · **Domain:** Cross-Border Trade & Customs  
 > **Target Audience:** Sourcing agents, ERP pricing engines & US importers  
@@ -89,9 +90,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/cn-us-landed-cost" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/cn-us-landed-cost` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `calculate_cn_us_landed_cost`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/cn-us-landed-cost` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `calculate_cn_us_landed_cost`:
 
 ```json
 {

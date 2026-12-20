@@ -1,9 +1,10 @@
 # #16 Multi-Pack, Weight, Volume & FX Unit-Price Comparator
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/unit-price-normalize) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/unit-price-normalize) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/unit-price-normalize.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Funit-price-normalize/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/unit-price-normalize`  
-> **MCP Tool:** `normalize_unit_prices` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/unit-price-normalize` (`normalize_unit_prices`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/unit-price-normalize` (`v1.6.0`, `status: active`)  
 > **Price:** `3 credits` (`$0.03` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Trade, Tariffs & Sourcing · **Domain:** E-Commerce Comparison & Procurement Math  
 > **Target Audience:** Shopping agents, grocery/CPG price trackers & B2B procurement workflows  
@@ -83,9 +84,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/unit-price-normalize" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/unit-price-normalize` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `normalize_unit_prices`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/unit-price-normalize` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `normalize_unit_prices`:
 
 ```json
 {

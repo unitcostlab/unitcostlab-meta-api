@@ -1,9 +1,10 @@
 # #17 RAG & Web Citation Link-Rot, Quote & Number Drift Verifier
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/citation-freshness-check) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/citation-freshness-check) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/citation-freshness-check.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fcitation-freshness-check/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/citation-freshness-check`  
-> **MCP Tool:** `check_citation_freshness` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/citation-freshness-check` (`check_citation_freshness`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/citation-freshness-check` (`v1.6.0`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** DevSecOps, Mobile & RAG · **Domain:** RAG Knowledge Ops & Fact Verification  
 > **Target Audience:** AI research agents, RAG knowledge-base maintainers, editorial & compliance teams  
@@ -25,6 +26,7 @@ Prioritize repairs for 1–10 RAG, report or documentation citations. Check publ
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
+| `print_order` | object ({ draft_sha256, captured_at, lock_at, cancel_before, proof_lead_minutes, ... }) | No | — | Auto-release print order. Exact UTF-8 Markdown SHA-256, inclusive proof completion at lock, exclusive cancellation deadline. Flat setup plus units, one currency. No action is sent. |
 | `draft_markdown` | string | No | minLen: `1`, maxLen: `24000` | Excerpt with one literal [quoted claim](https://source#section) per supplied URL. Only URLs listed in citations are checked. |
 | `as_of` | string | No | format: `date-time` | Editorial cutoff. Undated, future and expired snapshots are held. |
 | `max_age_hours` | integer | No | min: `1`, max: `720` | Maximum page age at cutoff. Defaults to 24 hours. |
@@ -82,9 +84,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/citation-freshness-check" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/citation-freshness-check` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `check_citation_freshness`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/citation-freshness-check` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `check_citation_freshness`:
 
 ```json
 {

@@ -1,9 +1,10 @@
 # #30 Incremental place enrichment and duplicate review
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/place-dedupe-increment) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/place-dedupe-increment) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/place-dedupe-increment.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fplace-dedupe-increment/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/place-dedupe-increment`  
-> **MCP Tool:** `place_dedupe_increment` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/place-dedupe-increment` (`place_dedupe_increment`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/place-dedupe-increment` (`v1.6.0`, `status: active`)  
 > **Price:** `4 credits` (`$0.04` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** Local business data  
 > **Target Audience:** Map data teams and lead researchers  
@@ -11,7 +12,7 @@
 
 ## Overview
 
-Compare up to 2,000 places by source and ID, isolate conflicting branches and calculate how many skips recover the lookup cost. Large results pack two statuses per character.
+Check up to 2,000 places by source and ID. Gross estimates assume every row would incur a detail fee. Use procurement for up to 1,000 incoming rows to compare actual field coverage, existing skips, free quota and cash before buying.
 
 **Tags:** `places` `dedupe` `enrichment`
 
@@ -25,10 +26,12 @@ Compare up to 2,000 places by source and ID, isolate conflicting branches and ca
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `baseline` | array<object ({ source, place_id, title, address, verified_on, ... })> | **Yes** | maxItems: `2000` | List of items containing: `source`, `place_id`, `title`, `address`, `verified_on`, `phone`, `lat`, `lon`. |
-| `incoming` | array<object ({ source, place_id, title, address, verified_on, ... })> | **Yes** | minItems: `1`, maxItems: `2000` | List of items containing: `source`, `place_id`, `title`, `address`, `verified_on`, `phone`, `lat`, `lon`. |
+| `baseline` | array<object ({ source, place_id, title, address, verified_on, ... })> \| object ({ captured_on, places, nextPageToken }) | **Yes** | — | — |
+| `incoming` | array<object ({ source, place_id, title, address, verified_on, ... })> \| object ({ captured_on, places, nextPageToken }) | **Yes** | — | — |
 | `detail_cost_usd` | number | **Yes** | min: `0`, max: `100` | — |
-| `refresh_before` | string | No | format: `date` | With this cutoff, older or undated baseline IDs require review before skipping details. |
+| `refresh_before` | string | No | format: `date` | — |
+| `existing_dedupe` | enum (`none`, `source_id`) | No | — | — |
+| `procurement` | object ({ as_of, source, quote_as_of, valid_through, fields, ... }) | No | — | One source and one per-request USD rate for the requested fields. Supply remaining free detail calls. Budget includes this API check. |
 
 ## Usage Examples
 
@@ -69,9 +72,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/place-dedupe-increment" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/place-dedupe-increment` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `place_dedupe_increment`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/place-dedupe-increment` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `place_dedupe_increment`:
 
 ```json
 {
@@ -124,7 +127,7 @@ Send the same `POST https://api.unitcostlab.com/v1/place-dedupe-increment` reque
 
 **Ready-to-Run Apify Public Tasks:**
 
-- Run directly via [UnitCostLab Market, Pricing & Intel — 12 MCP APIs](https://apify.com/unitcostlab/unitcostlab-ecommerce-intel-mcp) with `"tool": "place_dedupe_increment"`.
+- [Place Deduplication & Enrichment Budget Audit ($0.04)](https://apify.com/unitcostlab/unitcostlab-meta-api/examples/place-deduplication-enrichment-budget-audit) (`unitcostlab-meta-api`)
 
 ## Pricing & Zero-Charge Contract
 

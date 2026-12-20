@@ -1,9 +1,10 @@
 # #21 1688 MOQ, Purchase Ceiling & Break-Even Sell-Through
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/wholesale-1688-moq-margin-room) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/wholesale-1688-moq-margin-room) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/wholesale-1688-moq-margin-room.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fwholesale-1688-moq-margin-room/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/wholesale-1688-moq-margin-room`  
-> **MCP Tool:** `wholesale_1688_moq_margin_room` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/wholesale-1688-moq-margin-room` (`wholesale_1688_moq_margin_room`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/wholesale-1688-moq-margin-room` (`v1.6.0`, `status: active`)  
 > **Price:** `8 credits` (`$0.08` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Trade, Tariffs & Sourcing · **Domain:** Cross-border sourcing  
 > **Target Audience:** Wholesale buyers and marketplace operators  
@@ -112,9 +113,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/wholesale-1688-moq-margin-room"
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/wholesale-1688-moq-margin-room` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `wholesale_1688_moq_margin_room`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/wholesale-1688-moq-margin-room` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `wholesale_1688_moq_margin_room`:
 
 ```json
 {

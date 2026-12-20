@@ -1,9 +1,10 @@
 # #26 App release review triage by region and platform
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/app-market-review-triage) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/app-market-review-triage) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/app-market-review-triage.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fapp-market-review-triage/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/app-market-review-triage`  
-> **MCP Tool:** `app_market_review_triage` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/app-market-review-triage` (`app_market_review_triage`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/app-market-review-triage` (`v1.6.0`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** DevSecOps, Mobile & RAG · **Domain:** Mobile releases  
 > **Target Audience:** Mobile QA and app store teams  
@@ -31,7 +32,7 @@ Triage release-specific reviews, optionally verify iOS versions with Apple, or c
 | `app_id` | string | **Yes** | minLen: `1`, maxLen: `128` | — |
 | `stores` | array<object ({ platform, country, version, release_id, features, ... })> | No | default: `[]`, maxItems: `2` | List of items containing: `platform`, `country`, `version`, `release_id`, `features`, `reviews`. |
 | `min_reviews` | integer | No | default: `15`, min: `5`, max: `250` | — |
-| `rollout` | object ({ captured_at, territories, max_excess_bps, versions, reviews, ... }) | No | — | Instead of stores, check two territories on one iOS release. Use exports and window end within 24h. |
+| `rollout` | object ({ captured_at, territories, max_excess_bps, advance, versions, ... }) | No | — | Instead of stores, check two territories on one iOS release. Use exports and window end within 24h. |
 | `keywords` | array<string> | No | default: `[]`, maxItems: `25` | — |
 | `verify_ios_versions` | boolean | No | default: `false` | Send only numeric Apple app ID and country to Apple Lookup for each iOS storefront. |
 
@@ -135,9 +136,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/app-market-review-triage" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/app-market-review-triage` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `app_market_review_triage`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/app-market-review-triage` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `app_market_review_triage`:
 
 ```json
 {

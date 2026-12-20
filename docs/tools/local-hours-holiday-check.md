@@ -1,9 +1,10 @@
 # #18 Local Business Hours vs. Map Conflict & Holiday Risk Checker
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/local-hours-holiday-check) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/local-hours-holiday-check) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/local-hours-holiday-check.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Flocal-hours-holiday-check/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/local-hours-holiday-check`  
-> **MCP Tool:** `check_local_hours_holiday` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/local-hours-holiday-check` (`check_local_hours_holiday`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/local-hours-holiday-check` (`v1.6.0`, `status: active`)  
 > **Price:** `3 credits` (`$0.03` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** Local Business Operations & Travel Verification  
 > **Target Audience:** Local directory QA teams, field logistics dispatchers & travel/concierge agents  
@@ -29,6 +30,8 @@ Plan a visit or dispatch using official hours, LocalBusiness JSON-LD, supplied m
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
+| `branch_id` | string | No | minLen: `1`, maxLen: `120` | Exact branchCode, identifier or @id in the official JSON-LD. |
+| `appointment` | object ({ confirmation, service_id, as_of, official_captured_at, travel_minutes, ... }) | No | — | Check fixed service slots against branch-specific dated JSON-LD. At as_of, page age ≤24h and availability age ≤15min. No booking is made. |
 | `branches` | array<object ({ branch_id, official_hours, map_hours, notices })> | No | minItems: `1`, maxItems: `8` | Additional branch records for the same local target date. Include only branch-specific official exceptions. |
 | `dispatch` | object ({ ready_at, cutoff_local, carrier_status, nws_alerts }) | No | — | Carrier contract and weather observations for this warehouse and dispatch date. Requires time_zone. |
 | `business_name` | string | **Yes** | minLen: `1`, maxLen: `160` | Store, clinic, or venue name. |
@@ -84,9 +87,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/local-hours-holiday-check" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/local-hours-holiday-check` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `check_local_hours_holiday`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/local-hours-holiday-check` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `check_local_hours_holiday`:
 
 ```json
 {

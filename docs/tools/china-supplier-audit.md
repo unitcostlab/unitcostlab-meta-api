@@ -1,9 +1,10 @@
 # #4 China & HK Supplier Due Diligence, USCC, UFLPA & OFAC Screener
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/china-supplier-audit) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/china-supplier-audit) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/china-supplier-audit.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fchina-supplier-audit/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/china-supplier-audit`  
-> **MCP Tool:** `audit_china_supplier` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/china-supplier-audit` (`audit_china_supplier`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/china-supplier-audit` (`v1.6.0`, `status: active`)  
 > **Price:** `24 credits` (`$0.24` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Trade, Tariffs & Sourcing · **Domain:** Supply-Chain Due Diligence  
 > **Target Audience:** Procurement agents, risk officers & B2B sourcing platforms  
@@ -25,14 +26,15 @@ Screen China and Hong Kong factories or trading companies before paying a deposi
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
 | `supplier_name` | string | **Yes** | minLen: `2`, maxLen: `200` | — |
+| `payment_documents` | object ({ invoice, registration, bank, wire, mandate }) | No | — | Compare a proposed mainland corporate deposit locally. One redacted Label: value per line in English or Chinese. Use YYYY-MM-DD, USD/EUR/CNY/HKD and opaque beneficiary refs only. No account numbers, people or contact details. |
 | `supplier_name_en` | string | No | minLen: `2`, maxLen: `200` | — |
 | `beneficiary_name` | string | No | minLen: `2`, maxLen: `200` | Corporate payee only. No bank numbers. |
 | `exporter_name` | string | No | minLen: `2`, maxLen: `200` | — |
 | `manufacturer_name` | string | No | minLen: `2`, maxLen: `200` | — |
-| `verify_registration` | boolean | No | default: `false` | Send only the seller USCC to GLEIF. Compare current LEI legal names. Limited coverage, not GSXT. |
 | `beneficiary_uscc` | string | No | — | — |
 | `exporter_uscc` | string | No | — | — |
 | `manufacturer_uscc` | string | No | — | — |
+| `verify_registration` | boolean | No | default: `false` | Send only the seller USCC to GLEIF. Compare current LEI legal names. Limited coverage, not GSXT. |
 | `owners` | array<object ({ name, uscc, share_pct })> | No | minItems: `1`, maxItems: `8` | Direct corporate owners of the supplier, one row per owner. No individuals or indirect shares. Local screening only. |
 | `include_trade_signals` | boolean | No | default: `false` | Opt in to send only the supplier name to Monid/Tendata for candidate and prior-year import-line counts. Requires configured gateway. |
 | `uscc` | string | No | — | 18-character China Unified Social Credit Code (GB 32100-2015). |
@@ -67,9 +69,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/china-supplier-audit" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/china-supplier-audit` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `audit_china_supplier`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/china-supplier-audit` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `audit_china_supplier`:
 
 ```json
 {

@@ -1,9 +1,10 @@
 # #37 Music recording identity and artist page audit
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/music-catalog-split-audit) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/music-catalog-split-audit) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/music-catalog-split-audit.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fmusic-catalog-split-audit/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/music-catalog-split-audit`  
-> **MCP Tool:** `music_catalog_split_audit` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/music-catalog-split-audit` (`music_catalog_split_audit`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/music-catalog-split-audit` (`v1.6.0`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** Music distribution  
 > **Target Audience:** Record labels and digital distributors  
@@ -11,7 +12,7 @@
 
 ## Overview
 
-Check release delivery by ISRC, track version and platform artist ID. Separate a possible second recording code from a remix, title-only candidate or duplicate delivery.
+Reconcile one master, distributor receipts, Spotify JSON or platform listings before artist remapping or redelivery. No audio or live platform verification.
 
 **Tags:** `isrc` `artist` `metadata`
 
@@ -25,8 +26,9 @@ Check release delivery by ISRC, track version and platform artist ID. Separate a
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
-| `release` | object ({ isrc, title, version, artists }) | **Yes** | — | Object with fields: `isrc`, `title`, `version`, `artists`. |
-| `listings` | array<object ({ platform, track_id, title, version, artist_id, ... })> | **Yes** | minItems: `1`, maxItems: `400` | List of items containing: `platform`, `track_id`, `title`, `version`, `artist_id`, `isrc`. |
+| `release` | object ({ isrc, title, version, master_sha256, duration_ms, ... }) \| string | **Yes** | — | — |
+| `listings` | array<object ({ platform, track_id, title, version, artist_id, ... })> \| object ({ observed_at, spotify }) \| string | **Yes** | — | — |
+| `delivery` | object ({ exported_at, receipts_csv }) | No | — | Object with fields: `exported_at`, `receipts_csv`. |
 
 ## Usage Examples
 
@@ -80,9 +82,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/music-catalog-split-audit" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/music-catalog-split-audit` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `music_catalog_split_audit`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/music-catalog-split-audit` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `music_catalog_split_audit`:
 
 ```json
 {
@@ -148,7 +150,7 @@ Send the same `POST https://api.unitcostlab.com/v1/music-catalog-split-audit` re
 
 **Ready-to-Run Apify Public Tasks:**
 
-- Run directly via [UnitCostLab Market, Pricing & Intel — 12 MCP APIs](https://apify.com/unitcostlab/unitcostlab-ecommerce-intel-mcp) with `"tool": "music_catalog_split_audit"`.
+- [Music Recording ISRC & Artist Split Audit ($0.05)](https://apify.com/unitcostlab/unitcostlab-meta-api/examples/music-recording-isrc-artist-split-audit) (`unitcostlab-meta-api`)
 
 ## Pricing & Zero-Charge Contract
 

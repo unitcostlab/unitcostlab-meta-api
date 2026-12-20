@@ -1,9 +1,10 @@
 # #13 SaaS Pricing Hike, Per-Seat Shift & Shrinkflation Detector
 
-[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/saas-pricing-diff) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/saas-pricing-diff) · [Single-Tool OpenAPI 3.1](https://api.unitcostlab.com/openapi/saas-pricing-diff.json) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/com.unitcostlab.api%2Fsaas-pricing-diff/versions/latest)
 
 > **REST:** `POST https://api.unitcostlab.com/v1/saas-pricing-diff`  
-> **MCP Tool:** `diff_saas_pricing` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Dedicated Single-Tool MCP:** `https://api.unitcostlab.com/mcp/saas-pricing-diff` (`diff_saas_pricing`) · **Full 38-Tool Studio MCP:** `https://api.unitcostlab.com/mcp`  
+> **Official MCP Registry:** `com.unitcostlab.api/saas-pricing-diff` (`v1.6.0`, `status: active`)  
 > **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
 > **Vertical:** Market, Pricing & Content Intel · **Domain:** SaaS FinOps & Competitive Pricing Intelligence  
 > **Target Audience:** FinOps monitors, B2B buyers, SaaS analysts & competitive tracking agents  
@@ -25,10 +26,11 @@ Check SaaS renewals at the same seats, cycle and monthly usage. Compare USD plan
 
 | Parameter | Type | Required | Constraints / Default | Description |
 | :--- | :--- | :---: | :--- | :--- |
+| `as_of_at` | string | No | format: `date-time` | Replay instant for invoice verification. |
 | `response_detail` | enum (`auto`, `full`) | No | default: `"auto"` | Auto keeps decisions and workload amounts within 12 KiB. For very large caller snapshots meta.snapshot_ref points back to current.plans. Full includes every field. |
 | `vendor_name` | string | No | minLen: `1`, maxLen: `120` | Optional SaaS vendor name for report clarity. |
-| `baseline` | object ({ captured_at, pricing_url, page_html, page_text, plans }) | No | — | Earlier pricing snapshot. Supply the last compact_current_snapshot as baseline.plans. Omit for an initial page extraction. |
-| `current` | object ({ captured_at, pricing_url, page_html, page_text, plans }) | **Yes** | — | Current pricing state: pass structured plans, page_text/page_html, or a public pricing_url for live SSRF-guarded extraction. |
+| `baseline` | object ({ captured_at, stripe_invoice_json, pricing_url, page_html, page_text, ... }) | No | — | Earlier pricing snapshot. Supply the last compact_current_snapshot as baseline.plans. Omit for an initial page extraction. |
+| `current` | object ({ captured_at, stripe_invoice_json, pricing_url, page_html, page_text, ... }) | **Yes** | — | Current pricing state: pass structured plans, page_text/page_html, or a public pricing_url for live SSRF-guarded extraction. |
 | `workload_benchmark` | object ({ seats, billing_cycle, target_plan_name, target_plan_id, monthly_usage, ... }) | No | — | Benchmark the same seats, billing cycle and optional monthly usage. Without usage, costs cover the base subscription only. |
 | `include_compact_snapshot` | boolean | No | default: `true` | Return normalized current plans array so stateless callers can store and diff next period. |
 
@@ -108,9 +110,9 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/saas-pricing-diff" \
 }'
 ```
 
-### 2. Streamable HTTP MCP (`POST /mcp`)
+### 2. Streamable HTTP MCP (Dedicated Single-Tool `/mcp/saas-pricing-diff` or Full `/mcp`)
 
-Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `diff_saas_pricing`:
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server `https://api.unitcostlab.com/mcp/saas-pricing-diff` (or the full 38-tool gateway `https://api.unitcostlab.com/mcp`) and invoke `diff_saas_pricing`:
 
 ```json
 {
