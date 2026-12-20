@@ -249,6 +249,21 @@ export function buildRecipesOpenApiSpec(config: AppConfig, singleSlug?: string):
   const paths: Record<string, unknown> = {};
 
   for (const recipe of selected) {
+    const input = recipeInputJsonSchema(recipe);
+    if (config.x402.enabled) {
+      // Discovery clients can build a valid minimal request from individual fields.
+      const properties = input.properties as Record<string, Record<string, unknown>>;
+      for (const [key, example] of Object.entries(recipe.inputExample)) {
+        if (properties[key]) properties[key] = { ...properties[key], example };
+      }
+      // The JSON Schema converter cannot infer these cross-field Zod refinements.
+      if (recipe.id === 'R02') input.anyOf = [{ required: ['domain'] }, { required: ['company_name'] }];
+      if (recipe.id === 'R08') input.oneOf = [{ required: ['ticker'] }, { required: ['cik'] }];
+      if (recipe.id === 'R15') {
+        input.anyOf = ['query', 'category', 'market_slug', 'polymarket_condition_id', 'kalshi_market_ticker']
+          .map(key => ({ required: [key] }));
+      }
+    }
     paths[recipe.routePath] = {
       post: {
         operationId: recipe.mcpName,
@@ -265,7 +280,7 @@ export function buildRecipesOpenApiSpec(config: AppConfig, singleSlug?: string):
           required: true,
           content: {
             'application/json': {
-              schema: recipeInputJsonSchema(recipe),
+              schema: input,
               example: recipe.inputExample,
             },
           },
