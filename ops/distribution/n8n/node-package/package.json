@@ -1,0 +1,46 @@
+{
+  "name": "n8n-nodes-unitcostlab",
+  "version": "1.7.1",
+  "description": "n8n community node for 38 UnitCostLab Meta-API Studio tools.",
+  "keywords": [
+    "n8n-community-node-package",
+    "unitcostlab",
+    "tariff",
+    "compliance",
+    "devops",
+    "ecommerce",
+    "mcp"
+  ],
+  "license": "MIT",
+  "homepage": "https://api.unitcostlab.com/docs",
+  "author": {
+    "name": "UnitCostLab",
+    "email": "support@unitcostlab.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/unitcostlab/unitcostlab-meta-api.git",
+    "directory": "ops/distribution/n8n/node-package"
+  },
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc",
+    "lint": "echo \"Run n8n-node lint before publish\""
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/UnitCostLabApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/UnitCostLab/UnitCostLab.node.js"
+    ]
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}
