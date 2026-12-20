@@ -21,6 +21,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8787
 ENV HOST=0.0.0.0
+ENV UNITCOSTLAB_MATRIX_GROUP=trade-sourcing
+ENV UNITCOSTLAB_ENABLED_TOOLS=calculate_cn_us_landed_cost,audit_china_supplier,verify_product_cert_and_lab
 
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
