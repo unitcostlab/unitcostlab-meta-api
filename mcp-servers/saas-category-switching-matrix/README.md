@@ -35,6 +35,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `g2_slug` — Optional exact G2 product slug (e.g. "hubspot-sales-hub") to skip catalog lookup.
 - `capterra_product_id` — Optional numeric Capterra product ID to pull verified buyer reviews directly.
 - `capterra_slug` — Optional Capterra URL slug matching capterra_product_id (e.g. "HubSpot-CRM").
+- `data_portability_blocked` — Optional flag indicating critical incumbent data cannot be exported/migrated; withdraws switching recommendation when true.
 
 ## Get an API Key
 

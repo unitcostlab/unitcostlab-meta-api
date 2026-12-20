@@ -182,7 +182,7 @@ export const r20 = defineRecipe({
     const mileageRaw = pickNumber(cfListObj, ['mileage', 'odometer']) ?? pickNumber(edmObj, ['mileage', 'odometer']);
     const mileage = mileageRaw !== null ? Math.round(mileageRaw) : null;
 
-    const [edmInv, recallsRaw] = await Promise.all([
+    const [edmInv, recallsResult] = await Promise.all([
       input.zip && decodedMake && decodedModel
         ? scope.callMonid('edmunds_inventory', {
             zip: input.zip,
@@ -199,17 +199,23 @@ export const r20 = defineRecipe({
             { timeoutMs: 5500, headers: { Accept: 'application/json' } },
           )
             .then((res) => {
-              if (!res.ok) return [] as Record<string, unknown>[];
+              if (!res.ok) {
+                scope.recordSource({ source: 'nhtsa:recalls_api', kind: 'official_live', status: 'UNAVAILABLE', cost_usd: 0 });
+                return { verified: false, rows: [] as Record<string, unknown>[] };
+              }
               const parsed = JSON.parse(res.bodyText) as Record<string, unknown>;
               scope.recordSource({ source: 'nhtsa:recalls_api', kind: 'official_live', status: 'OK', cost_usd: 0 });
-              return asArray(parsed.results).map(asRecord).filter((r): r is Record<string, unknown> => r !== null);
+              const rows = asArray(parsed.results).map(asRecord).filter((r): r is Record<string, unknown> => r !== null);
+              return { verified: true, rows };
             })
             .catch(() => {
               scope.recordSource({ source: 'nhtsa:recalls_api', kind: 'official_live', status: 'UNAVAILABLE', cost_usd: 0 });
-              return [] as Record<string, unknown>[];
+              return { verified: false, rows: [] as Record<string, unknown>[] };
             })
-        : Promise.resolve([] as Record<string, unknown>[]),
+        : Promise.resolve({ verified: false, rows: [] as Record<string, unknown>[] }),
     ]);
+    const recallsRaw = recallsResult.rows;
+    const recallsVerified = recallsResult.verified;
 
     const liveMonidOk = [cfVal, cfHist, cfList, edmVeh, edmInv].filter(Boolean).length;
     if (liveMonidOk === 0) {
@@ -241,6 +247,31 @@ export const r20 = defineRecipe({
     const serviceCount = serviceCountRaw !== null ? Math.round(serviceCountRaw) : null;
     const fleetUse = pickBool(cfHistObj, ['isFleet', 'commercialUse', 'rentalUse', 'fleetUse']);
 
+    // Check explicit VIN-level open/unremedied recall flags from CARFAX history or NHTSA rows
+    const cfOpenRecallsNum = pickNumber(cfHistObj, ['openRecalls', 'open_recalls', 'unremediedRecalls', 'openRecallCount']);
+    const cfOpenRecallsBool = pickBool(cfHistObj, ['hasOpenRecall', 'recallOpen', 'unremediedRecall']);
+    const cfRecallList = asArray(cfHistObj?.recalls).map(asRecord).filter((r): r is Record<string, unknown> => Boolean(r));
+    const cfOpenInList = cfRecallList.filter((r) => {
+      const remedied = pickBool(r, ['remedied', 'completed', 'fixed']);
+      const status = (pickString(r, ['status', 'remedyStatus']) ?? '').toLowerCase();
+      return remedied === false || /open|incomplete|unremedied|pending/.test(status);
+    }).length;
+    const nhtsaUnremedied = recallsRaw.filter((r) => {
+      const remedied = pickBool(r, ['remedied', 'completed']);
+      const status = (pickString(r, ['status', 'remedyStatus']) ?? '').toLowerCase();
+      if (remedied === true || status === 'remedied' || status === 'completed') return false;
+      return true;
+    }).length;
+    const unremediedRecallCount = Math.max(
+      cfOpenRecallsNum !== null ? Math.round(cfOpenRecallsNum) : 0,
+      cfOpenRecallsBool === true ? 1 : 0,
+      cfOpenInList,
+      nhtsaUnremedied,
+    );
+    const vinRepairStatusChecked = Boolean(cfHistObj && (
+      cfOpenRecallsNum !== null || cfOpenRecallsBool !== null || cfRecallList.length > 0 || cfHistObj.recalls !== undefined
+    ));
+
     const topRecalls = recallsRaw.slice(0, 4).map((r) => {
       const comp = pickString(r, ['Component', 'component']) ?? 'Safety component';
       const summary = pickString(r, ['Summary', 'Consequence']) ?? 'Open NHTSA safety recall';
@@ -248,34 +279,47 @@ export const r20 = defineRecipe({
     });
 
     const riskFlags: string[] = [];
+    if (!recallsVerified) {
+      riskFlags.push('NHTSA safety recall lookup did not complete for this vehicle — do NOT assume zero recalls.');
+    }
+    if (unremediedRecallCount > 0) {
+      riskFlags.push(`${unremediedRecallCount} open/unremedied safety recall(s) detected — pause purchase until dealer proves completion for this VIN.`);
+    }
     if (accidents === true) riskFlags.push('CARFAX reports prior accident or damage history — require frame inspection and 10–15% discount.');
     if (fleetUse === true) riskFlags.push('Vehicle history indicates commercial/rental/fleet usage with elevated wear risk.');
     if (ownerCount !== null && ownerCount >= 3) riskFlags.push(`High ownership turnover (${ownerCount} owners) increases undocumented maintenance risk.`);
-    if (recallsRaw.length >= 2) riskFlags.push(`${recallsRaw.length} federal NHTSA safety recalls exist for this model year — confirm dealer completion before purchase.`);
     if (markupPct !== null && markupPct >= 8) riskFlags.push(`Asking price sits +${markupPct}% above cross-source fair market benchmark.`);
 
     const historyDiscount = (accidents ? 0.1 : 0) + (fleetUse ? 0.05 : 0);
     const suggestedOffer = fairValue !== null ? Math.round(fairValue * (1 - historyDiscount - 0.03)) : null;
 
+    // High-consequence safety guard:
+    // 1. Any confirmed open/unremedied recall pauses buy recommendation (WALK_AWAY_HISTORY_OR_RECALL).
+    // 2. Missing vehicle decode or failed NHTSA recall check blocks BUY_GOOD_DEAL and never certifies recall-clear.
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'FAIR_MARKET';
     if (fairValue === null && accidents === null) {
       verdict = 'LIMITED_EVIDENCE';
-    } else if ((accidents === true && (markupPct ?? 0) > 0) || recallsRaw.length >= 3) {
+    } else if (unremediedRecallCount > 0 || (accidents === true && (markupPct ?? 0) > 0)) {
       verdict = 'WALK_AWAY_HISTORY_OR_RECALL';
+    } else if (!recallsVerified) {
+      verdict = markupPct !== null && markupPct >= 7 ? 'NEGOTIATE_OVERPRICED' : 'LIMITED_EVIDENCE';
     } else if (markupPct !== null && markupPct >= 7) {
       verdict = 'NEGOTIATE_OVERPRICED';
-    } else if ((markupPct !== null && markupPct <= -3 && accidents !== true) || carfaxBadge?.toUpperCase() === 'GREAT') {
+    } else if ((markupPct !== null && markupPct <= -3 && accidents !== true) || (carfaxBadge?.toUpperCase() === 'GREAT' && accidents !== true)) {
       verdict = 'BUY_GOOD_DEAL';
     }
 
     const limitations: string[] = [];
+    if (!recallsVerified) limitations.push('Vehicle decode or NHTSA recall feed unavailable; recall clearance is unverified (do not treat 0 as recall-free).');
+    if (!vinRepairStatusChecked) limitations.push('VIN-specific recall repair completion was not independently confirmed by dealer service logs.');
     if (!cfVal) limitations.push('CARFAX Value unavailable (VIN may not be an active CARFAX listing).');
     if (!edmVeh) limitations.push('Edmunds direct VIN lookup unavailable; rely on CARFAX & comps.');
     if (!input.zip) limitations.push('Pass 5-digit zip to include local Edmunds dealer inventory comparables.');
 
     const label = [decodedYear, decodedMake, decodedModel].filter(Boolean).join(' ') || input.vin;
+    const recallSummaryText = recallsVerified ? `${recallsRaw.length} NHTSA recalls` : 'NHTSA recalls UNVERIFIED';
     const summary = truncateStr(
-      `${label} (${input.vin}): ${verdict}. Fair value ~$${fairValue ?? 'n/a'} vs asking $${asking ?? 'n/a'}${markupPct !== null ? ` (${markupPct > 0 ? '+' : ''}${markupPct}%)` : ''}; ${recallsRaw.length} NHTSA recalls; accidents=${accidents ?? 'unknown'}.`,
+      `${label} (${input.vin}): ${verdict}. Fair value ~$${fairValue ?? 'n/a'} vs asking $${asking ?? 'n/a'}${markupPct !== null ? ` (${markupPct > 0 ? '+' : ''}${markupPct}%)` : ''}; ${recallSummaryText}; accidents=${accidents ?? 'unknown'}.`,
       360,
     );
 

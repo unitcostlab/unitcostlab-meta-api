@@ -226,10 +226,12 @@ export const r44 = defineRecipe({
 
     const companyRoles = w3Rows.length + wfRows.length;
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'HEALTHY_COMPETITIVE_BANDS';
-    if (allJobRows.length === 0 && !surfTracked) {
+    if (allJobRows.length === 0) {
       verdict = 'LIMITED_EVIDENCE';
     } else if (companyRoles === 0 && biRows.length > 0) {
       verdict = 'HIRING_FREEZE_SIGNAL';
+    } else if (salaries.length === 0) {
+      verdict = 'LIMITED_EVIDENCE';
     } else if (companyRoles >= 8 && ((medSal ?? 0) >= 165_000 || (surfRaise ?? 0) >= 20_000_000)) {
       verdict = 'AGGRESSIVE_FUNDED_HIRING';
     } else if (medSal !== null && medSal < 130_000) {
@@ -243,7 +245,11 @@ export const r44 = defineRecipe({
       .map((t) => truncateStr(t, 80));
 
     const limitations: string[] = [];
-    if (salaries.length === 0) limitations.push('Disclosed USD base salaries were sparse across sampled listings; equity/token grants excluded.');
+    if (allJobRows.length === 0) {
+      limitations.push('Zero job listings or salary samples returned across Web3.career, Wellfound and Built In; project tracking alone cannot certify competitive pay.');
+    } else if (salaries.length === 0) {
+      limitations.push('Zero disclosed USD salary samples found across sampled job listings; compensation competitiveness cannot be certified (equity/token grants excluded).');
+    }
     if (!ghInfo) limitations.push(`GitHub public org "${ghOrg}" returned no public profile; pass explicit github_org if different from slug.`);
 
     const summary = truncateStr(

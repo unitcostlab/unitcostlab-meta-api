@@ -25,6 +25,8 @@ const inputSchema = z.strictObject({
     .describe('Optional minimum output throughput in tokens/sec (e.g. 80) for real-time UX SLAs.'),
   max_ttft_sec: z.number().min(0.1).max(60).optional()
     .describe('Optional maximum Time-To-First-Token latency in seconds (e.g. 1.5).'),
+  min_quality_score: z.number().min(0).max(100).optional()
+    .describe('Optional minimum workload quality score floor (0–100) so low price never masks sub-threshold models.'),
   monthly_tokens_millions: z.number().min(1).max(100_000).default(100)
     .describe('Expected monthly token volume in millions (default 100M) for monthly spend & savings math.'),
   include_cost_per_task: z.boolean().default(false)
@@ -258,11 +260,26 @@ export const r23 = defineRecipe({
       const blended = price ?? (inputP !== null && outputP !== null ? (inputP * 3 + outputP) / 4 : null) ?? orBlended;
       if (blended === null || blended <= 0) continue;
 
-      const codingBench = pickNumber(scoresObj, ['terminalbench-4-1', 'frontiercode-2-0', 'terminalbench-hard']);
-      const quality =
-        pickNumber(modelObj, ['intelligenceIndex', 'intelligence_index', 'codingIndex', 'qualityIndex']) ??
-        pickNumber(r, ['intelligence_index', 'quality_index', 'coding_index', 'score', 'benchmark_score']) ??
-        (codingBench !== null ? round2(codingBench * 100) : null);
+      const codingBench = pickNumber(scoresObj, ['terminalbench-4-1', 'frontiercode-2-0', 'terminalbench-hard', 'livecodebench']);
+      const codingScore =
+        pickNumber(modelObj, ['codingIndex', 'coding_index']) ??
+        pickNumber(r, ['coding_index', 'codingIndex']) ??
+        (codingBench !== null ? round2(codingBench <= 1 ? codingBench * 100 : codingBench) : null);
+      const reasoningBench = pickNumber(scoresObj, ['gpqa', 'aime', 'math', 'hle']);
+      const reasoningScore =
+        pickNumber(modelObj, ['reasoningIndex', 'reasoning_index', 'mathIndex', 'math_index']) ??
+        pickNumber(r, ['reasoning_index', 'reasoningIndex', 'math_index', 'mathIndex']) ??
+        (reasoningBench !== null ? round2(reasoningBench <= 1 ? reasoningBench * 100 : reasoningBench) : null);
+      const agenticBench = pickNumber(scoresObj, ['tau2', 'toolbench', 'terminalbench-4-1']);
+      const agenticScore =
+        pickNumber(modelObj, ['agenticIndex', 'agentic_index', 'toolUseIndex']) ??
+        pickNumber(r, ['agentic_index', 'agenticIndex', 'tool_use_index']) ??
+        (agenticBench !== null ? round2(agenticBench <= 1 ? agenticBench * 100 : agenticBench) : null);
+      const generalQuality =
+        pickNumber(modelObj, ['intelligenceIndex', 'intelligence_index', 'qualityIndex']) ??
+        pickNumber(r, ['intelligence_index', 'quality_index', 'score', 'benchmark_score']) ??
+        codingScore ??
+        reasoningScore;
       const tps =
         pickNumber(perfObj, ['outputSpeed', 'tokens_per_second', 'median_output_tokens_per_second']) ??
         pickNumber(r, ['tokens_per_second', 'median_output_tokens_per_second', 'throughput', 'speed']);
@@ -270,23 +287,39 @@ export const r23 = defineRecipe({
         pickNumber(perfObj, ['timeToFirstToken', 'ttft', 'time_to_first_token']) ??
         pickNumber(r, ['ttft', 'time_to_first_token', 'median_time_to_first_token_seconds', 'latency']);
       const elo = arenaMap.get(normKey(model)) ?? null;
-      const baseQuality = quality ?? (elo !== null ? round2((elo - 900) / 5) : 50);
-      const weightedQuality = input.workload === 'coding' && elo !== null
-        ? round2(baseQuality * 0.65 + ((elo - 900) / 5) * 0.35)
-        : round2(baseQuality);
+      const eloScaled = elo !== null ? Math.max(0, Math.min(100, round2((elo - 900) / 5))) : null;
+      const baseQuality = generalQuality ?? eloScaled ?? 50;
+      let weightedQuality: number;
+      if (input.workload === 'coding') {
+        const primaryCoding = codingScore ?? baseQuality;
+        weightedQuality = eloScaled !== null ? round2(primaryCoding * 0.65 + eloScaled * 0.35) : round2(primaryCoding);
+      } else if (input.workload === 'reasoning') {
+        const primaryReasoning = reasoningScore ?? baseQuality;
+        weightedQuality = round2(primaryReasoning * 0.8 + baseQuality * 0.2);
+      } else if (input.workload === 'agentic_tool_use') {
+        const primaryAgentic = agenticScore ?? codingScore ?? baseQuality;
+        const speedBonus = tps !== null ? Math.min(10, tps / 25) : 0;
+        weightedQuality = round2(Math.min(100, primaryAgentic * 0.9 + speedBonus));
+      } else if (input.workload === 'high_throughput_extraction') {
+        const speedScore = tps !== null ? Math.min(100, round2(tps / 2.2)) : baseQuality;
+        weightedQuality = round2(baseQuality * 0.55 + speedScore * 0.45);
+      } else {
+        weightedQuality = eloScaled !== null ? round2(baseQuality * 0.7 + eloScaled * 0.3) : round2(baseQuality);
+      }
 
       candidates.push({ model, provider, quality: weightedQuality, price: round2(blended), tps: tps ? round2(tps) : null, ttft: ttft ? round2(ttft) : null, elo });
     }
 
     const eligible = candidates.filter((c) => {
       if (input.max_blended_usd_per_1m !== undefined && c.price > input.max_blended_usd_per_1m) return false;
-      if (input.min_tokens_per_sec !== undefined && c.tps !== null && c.tps < input.min_tokens_per_sec) return false;
-      if (input.max_ttft_sec !== undefined && c.ttft !== null && c.ttft > input.max_ttft_sec) return false;
+      if (input.min_tokens_per_sec !== undefined && (c.tps === null || c.tps < input.min_tokens_per_sec)) return false;
+      if (input.max_ttft_sec !== undefined && (c.ttft === null || c.ttft > input.max_ttft_sec)) return false;
+      if (input.min_quality_score !== undefined && c.quality < input.min_quality_score) return false;
       return true;
     });
 
-    const pool = eligible.length ? eligible : candidates;
-    const frontier = computePareto(pool).slice(0, 6);
+    // Never fall back to SLA-violating candidates when zero models satisfy hard constraints.
+    const frontier = eligible.length > 0 ? computePareto(eligible).slice(0, 6) : [];
     const toView = (c: Candidate) => ({
       model: c.model,
       provider: c.provider,
@@ -316,6 +349,11 @@ export const r23 = defineRecipe({
     }
 
     const limitations: string[] = [];
+    if (candidates.length > 0 && !eligible.length) {
+      limitations.push(
+        `All ${candidates.length} scanned live models violated hard SLA limits (budget/latency/quality); recommended_primary left null instead of returning a non-compliant model.`,
+      );
+    }
     if (!arenaRes) {
       limitations.push(
         openRouterPrices && openRouterPrices.size > 0

@@ -209,24 +209,37 @@ export const r35 = defineRecipe({
       ? round2(((xhsMedianPrice - tbMedian) / tbMedian) * 100)
       : null;
 
+    const hasObservedSales = soldCount !== null && soldCount > 0;
+    const hasNotesOrReviews = notes.length > 0 || reviews.length > 0;
+
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'ORGANIC_HIGH_CONVERSION';
-    if (notes.length === 0 && skus.length === 0 && tbRows.length === 0) {
+    if (!hasNotesOrReviews) {
       verdict = 'LIMITED_EVIDENCE';
-    } else if (negRatio >= 25 || (avgRating !== null && avgRating < 3.8)) {
+    } else if (reviews.length > 0 && (negRatio >= 25 || (avgRating !== null && avgRating < 3.8))) {
       verdict = 'NEGATIVE_REVIEW_BACKLASH';
-    } else if (sponsoredRatio >= 40) {
+    } else if (notes.length > 0 && sponsoredRatio >= 40) {
       verdict = 'PAID_SEEDING_HEAVY_VERIFY_ROI';
     } else if (premiumPct !== null && premiumPct >= 25) {
       verdict = 'PRICE_PREMIUM_VULNERABLE';
+    } else if (!hasObservedSales || notes.length === 0 || reviews.length === 0) {
+      verdict = 'LIMITED_EVIDENCE';
     }
 
     const limitations: string[] = [];
+    if (!hasNotesOrReviews) {
+      limitations.push('Zero Xiaohongshu notes and zero buyer reviews sampled; high conversion cannot be certified.');
+    }
+    if (!hasObservedSales) {
+      limitations.push('No verified store order/sales count or authorized attribution data; output reports observable sentiment only, not realized ROI.');
+    } else {
+      limitations.push('Observable public notes, reviews and listing sales only — no controlled holdout or brand-authorized order attribution.');
+    }
     if (!validId) limitations.push('No 24-char Xiaohongshu store product_id resolved; deep SKU detail and buyer reviews skipped.');
     if (!taobaoRes) limitations.push('Taobao/Tmall price-band benchmark unavailable.');
     limitations.push('Sponsored-note ratio detects disclosure/PR cues and may undercount undisclosed KOC seeding.');
 
     const summary = truncateStr(
-      `Xiaohongshu seeding audit ("${input.keyword}"): ${verdict}. Notes=${notes.length} (sponsored cue=${sponsoredRatio}%), XHS median=¥${xhsMedianPrice ?? '?'} vs Taobao=¥${tbMedian ?? '?'}${premiumPct !== null ? ` (${premiumPct > 0 ? '+' : ''}${premiumPct}%)` : ''}, reviews=${reviews.length} (neg=${negRatio}%).`,
+      `Xiaohongshu seeding audit ("${input.keyword}"): ${verdict}${!hasObservedSales ? ' (observable sentiment only; no order attribution)' : ''}. Notes=${notes.length} (sponsored cue=${sponsoredRatio}%), XHS median=¥${xhsMedianPrice ?? '?'} vs Taobao=¥${tbMedian ?? '?'}${premiumPct !== null ? ` (${premiumPct > 0 ? '+' : ''}${premiumPct}%)` : ''}, reviews=${reviews.length} (neg=${negRatio}%).`,
       360,
     );
 

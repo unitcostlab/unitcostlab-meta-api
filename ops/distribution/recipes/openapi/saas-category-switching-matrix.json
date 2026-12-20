@@ -87,6 +87,10 @@
                     "minLength": 2,
                     "maxLength": 100,
                     "description": "Optional Capterra URL slug matching capterra_product_id (e.g. \"HubSpot-CRM\")."
+                  },
+                  "data_portability_blocked": {
+                    "type": "boolean",
+                    "description": "Optional flag indicating critical incumbent data cannot be exported/migrated; withdraws switching recommendation when true."
                   }
                 },
                 "required": [

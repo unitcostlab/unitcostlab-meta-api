@@ -23,6 +23,7 @@ Use before outbound enterprise sales or ABM pitches to map a target company tech
 | `domain` | string | yes | Target B2B enterprise account website domain (e.g. "datadoghq.com" or "cloudflare.com"). |
 | `company_name` | string | no | Optional display or legal name of the target account (defaults to domain label). |
 | `product_pitch_category` | string | no | Optional solution category you are pitching (e.g. "observability", "CRM", "payments") to tailor displacement hooks. |
+| `active_rfp_notice` | string | no | Optional verified active RFP or public procurement notice for this account, which overrides low-priority momentum baselines. |
 
 ## Monid Ingredients
 

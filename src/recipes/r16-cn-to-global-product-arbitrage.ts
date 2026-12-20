@@ -77,22 +77,85 @@ function median(values: number[]): number | null {
   return sorted.length % 2 === 0 ? (sorted[mid - 1]! + sorted[mid]!) / 2 : sorted[mid]!;
 }
 
-function extractPricesAndRatings(raw: unknown): { count: number; prices: number[]; ratings: number[] } {
+function parsePackCount(rec: Record<string, unknown> | null): number {
+  if (!rec) return 1;
+  const direct = pickNumber(rec, ['pack_size', 'pack_count', 'unit_count', 'units_per_pack', 'qty_per_pack']);
+  if (direct !== null && direct >= 1 && direct <= 500) return Math.round(direct);
+  const title = `${typeof rec.title === 'string' ? rec.title : ''} ${typeof rec.name === 'string' ? rec.name : ''} ${typeof rec.subject === 'string' ? rec.subject : ''}`;
+  if (!title.trim()) return 1;
+  const enPatterns = [
+    /\b(\d{1,3})\s*[-]?\s*(?:pack|pk|pcs|pieces?|count|ct|units?|sets?)\b/i,
+    /\b(?:pack|set|lot|box|bundle)\s+of\s+(\d{1,3})\b/i,
+    /\b(\d{1,3})\s*x\b/i,
+  ];
+  for (const re of enPatterns) {
+    const m = title.match(re);
+    if (m?.[1]) {
+      const n = Number(m[1]);
+      if (Number.isInteger(n) && n >= 2 && n <= 500) return n;
+    }
+  }
+  const cnMatch = title.match(/(\d{1,3})\s*(?:个装|件装|支装|只装|片装|包装|条装|双装|颗装|瓶装|卷装|套装|只|件|个|支)(?:$|[\s,，/（）()【】])/);
+  if (cnMatch?.[1]) {
+    const n = Number(cnMatch[1]);
+    if (Number.isInteger(n) && n >= 2 && n <= 500) return n;
+  }
+  return 1;
+}
+
+function extractSpecSignature(rows: unknown[]): { materials: Set<string>; capacitiesMl: number[] } {
+  const materials = new Set<string>();
+  const capacitiesMl: number[] = [];
+  const matRules: Array<[RegExp, string]> = [
+    [/stainless\s*steel|304|316|不锈钢|titanium|钛|aluminum|铝合金/i, 'metal'],
+    [/plastic|\babs\b|\bpp\b|塑料|acrylic|亚克力/i, 'plastic'],
+    [/silicone|硅胶|rubber|橡胶/i, 'silicone'],
+    [/glass|玻璃|ceramic|陶瓷/i, 'glass_ceramic'],
+    [/wood|bamboo|木|竹/i, 'wood'],
+    [/leather|真皮|pu皮/i, 'leather'],
+  ];
+  for (const item of rows.slice(0, 20)) {
+    const r = asRecord(item);
+    if (!r) continue;
+    const text = `${typeof r.title === 'string' ? r.title : ''} ${typeof r.name === 'string' ? r.name : ''} ${typeof r.subject === 'string' ? r.subject : ''} ${typeof r.material === 'string' ? r.material : ''}`;
+    for (const [re, label] of matRules) {
+      if (re.test(text)) materials.add(label);
+    }
+    const ml = text.match(/(\d{2,5})\s*(?:ml|毫升)\b/i);
+    if (ml?.[1]) {
+      const v = Number(ml[1]);
+      if (Number.isFinite(v) && v >= 10 && v <= 50_000) capacitiesMl.push(v);
+    }
+    const oz = text.match(/(\d{1,3}(?:\.\d+)?)\s*(?:fl\s*)?oz\b/i);
+    if (oz?.[1]) {
+      const v = Number(oz[1]) * 29.5735;
+      if (Number.isFinite(v) && v >= 10 && v <= 50_000) capacitiesMl.push(v);
+    }
+  }
+  return { materials, capacitiesMl };
+}
+
+function extractPricesAndRatings(raw: unknown): { count: number; prices: number[]; ratings: number[]; packNormalizedCount: number; rows: unknown[] } {
   const root = asRecord(raw);
   const rows = asArray(
     root?.organic_results ?? root?.shopping_results ?? root?.products ?? root?.results ?? root?.items ?? root?.data ?? raw,
   );
   const prices: number[] = [];
   const ratings: number[] = [];
+  let packNormalizedCount = 0;
   for (const item of rows.slice(0, 30)) {
     const r = asRecord(item);
     if (!r) continue;
     const p = parsePrice(r.price ?? r.extracted_price ?? r.price_usd ?? asRecord(r.price)?.value);
-    if (p !== null && p >= 0.5 && p <= 5000) prices.push(p);
+    if (p !== null && p >= 0.5 && p <= 5000) {
+      const pack = parsePackCount(r);
+      if (pack > 1) packNormalizedCount += 1;
+      prices.push(p / pack);
+    }
     const rating = pickNumber(r, ['rating', 'stars', 'score']);
     if (rating !== null && rating >= 1 && rating <= 5) ratings.push(rating);
   }
-  return { count: rows.length, prices, ratings };
+  return { count: rows.length, prices, ratings, packNormalizedCount, rows };
 }
 
 export const r16 = defineRecipe({
@@ -207,23 +270,28 @@ export const r16 = defineRecipe({
       if (sales !== null && sales > 0) dyMonthlySales += Math.round(sales);
     }
 
-    // 1688 wholesale signals
+    // 1688 wholesale signals (unit-normalized when pack count is present)
     const aliRoot = asRecord(aliRes?.value);
     const aliRows = asArray(aliRoot?.data ?? aliRoot?.items ?? aliRoot?.offers ?? aliRes?.value);
     const aliPricesUsd: number[] = [];
     const aliMoqs: number[] = [];
+    let aliPackNormalized = 0;
     for (const item of aliRows.slice(0, 20)) {
       const r = asRecord(item);
       if (!r) continue;
       const cny = parsePrice(r.price_min ?? r.price ?? r.price_max);
-      if (cny !== null) aliPricesUsd.push(cny / input.fx_cny_per_usd);
+      if (cny !== null) {
+        const pack = parsePackCount(r);
+        if (pack > 1) aliPackNormalized += 1;
+        aliPricesUsd.push((cny / pack) / input.fx_cny_per_usd);
+      }
       const moq = pickNumber(r, ['min_order_quantity', 'moq']);
       if (moq !== null && moq >= 1) aliMoqs.push(Math.round(moq));
     }
     const factoryMedianUsd = median(aliPricesUsd);
     const minMoq = aliMoqs.length > 0 ? Math.min(...aliMoqs) : null;
 
-    // Global retail benchmarks
+    // Global retail benchmarks (unit-normalized for multi-packs)
     const amz = extractPricesAndRatings(amzRes?.value);
     const wmt = extractPricesAndRatings(wmtRes?.value);
     const gshop = extractPricesAndRatings(gshopRes?.value);
@@ -233,6 +301,19 @@ export const r16 = defineRecipe({
     const amzAvgRating = amz.ratings.length > 0
       ? round2(amz.ratings.reduce((a, b) => a + b, 0) / amz.ratings.length) : null;
 
+    // Spec parity check: detect material or capacity mismatch between 1688 and overseas listings
+    const cnSpec = extractSpecSignature(aliRows);
+    const globalSpec = extractSpecSignature([...amz.rows, ...wmt.rows, ...gshop.rows]);
+    const materialMismatch =
+      cnSpec.materials.size > 0 &&
+      globalSpec.materials.size > 0 &&
+      ![...cnSpec.materials].some((m) => globalSpec.materials.has(m));
+    const cnCap = median(cnSpec.capacitiesMl);
+    const globalCap = median(globalSpec.capacitiesMl);
+    const capacityMismatch =
+      cnCap !== null && globalCap !== null && Math.max(cnCap, globalCap) / Math.min(cnCap, globalCap) >= 1.8;
+    const specMismatch = materialMismatch || capacityMismatch;
+
     const retailAnchor = amzMedian ?? wmtMedian ?? gshopMedian;
     const costBasisUsd = factoryMedianUsd ?? (median(dyPricesCny) !== null ? (median(dyPricesCny)! / input.fx_cny_per_usd) * 0.55 : null);
     const multiple = retailAnchor !== null && costBasisUsd !== null && costBasisUsd > 0
@@ -241,8 +322,16 @@ export const r16 = defineRecipe({
       ? round2(((retailAnchor * 0.65 - costBasisUsd) / retailAnchor) * 100) : null;
 
     const actionNotes: string[] = [];
-    if (multiple !== null && multiple >= 4) {
-      actionNotes.push(`Strong ${multiple}x retail-to-factory price spread ($${round2(costBasisUsd!)} factory vs $${round2(retailAnchor!)} overseas median).`);
+    if (amz.packNormalizedCount + wmt.packNormalizedCount + gshop.packNormalizedCount + aliPackNormalized > 0) {
+      actionNotes.push('Multi-pack listings were unit-normalized before computing retail-to-factory spread.');
+    }
+    if (specMismatch) {
+      actionNotes.push(
+        `Spec mismatch detected (${materialMismatch ? 'material' : ''}${materialMismatch && capacityMismatch ? ' & ' : ''}${capacityMismatch ? 'capacity' : ''}) — re-match identical specs before sourcing.`,
+      );
+    }
+    if (!specMismatch && multiple !== null && multiple >= 4) {
+      actionNotes.push(`Strong ${multiple}x unit retail-to-factory spread ($${round2(costBasisUsd!)} factory vs $${round2(retailAnchor!)} overseas unit median).`);
     }
     if (amzAvgRating !== null && amzAvgRating < 4.2) {
       actionNotes.push(`Weak overseas incumbent quality (Amazon avg ${amzAvgRating}/5) signals product-improvement opening.`);
@@ -255,8 +344,10 @@ export const r16 = defineRecipe({
     }
 
     let verdict: z.output<typeof outputSchema>['verdict'] = 'LIMITED_EVIDENCE';
-    if (retailAnchor !== null && (xhsRows.length > 0 || dyRows.length > 0)) {
-      if ((multiple ?? 0) >= 3.5 && (estGrossMarginPct ?? 0) >= 30 && (xhsEngagement >= 1000 || dyMonthlySales >= 500)) {
+    if (retailAnchor !== null && costBasisUsd !== null && (xhsRows.length > 0 || dyRows.length > 0)) {
+      if (specMismatch) {
+        verdict = 'LIMITED_EVIDENCE';
+      } else if ((multiple ?? 0) >= 3.5 && (estGrossMarginPct ?? 0) >= 30 && (xhsEngagement >= 1000 || dyMonthlySales >= 500)) {
         verdict = 'HIGH_ARBITRAGE_OPPORTUNITY';
       } else if ((multiple ?? 0) >= 2.3 && (estGrossMarginPct ?? 0) >= 18) {
         verdict = 'MODERATE_ARBITRAGE';
@@ -265,10 +356,14 @@ export const r16 = defineRecipe({
       }
     }
 
-    const limitations = [
+    const limitations: string[] = [];
+    if (specMismatch) {
+      limitations.push('Detected material or capacity divergence between 1688 wholesale offers and overseas retail listings; re-match identical specs before quoting.');
+    }
+    limitations.push(
       'Cross-language keyword pairing can compare slightly different specs; verify exact dimensions, certifications (FCC/UL/CPSC) and design patents before ordering.',
       'Estimated gross margin deducts a 35% allowance for freight, tariffs and marketplace fees; run R01 for exact HTSUS/FBA landed cost.',
-    ];
+    );
 
     const summary = truncateStr(
       `Verdict ${verdict} for "${input.cn_keyword}" -> "${input.en_keyword}": XHS ${xhsRows.length} notes (${xhsEngagement} eng), `
