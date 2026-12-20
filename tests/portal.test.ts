@@ -198,6 +198,25 @@ describe('UnitCostLab Meta-API Studio Portal (v2.0.0 28-API SSR, /tools/:slug La
     assert.equal(showcase.matrix.shopifyDiff.output.summary.price_cuts_count, 1);
   });
 
+  it('serves the public HTML homepage to the x402scan metadata fetcher with wildcard Accept', async () => {
+    const app = createHttpApp(runtime);
+    const agent = 'Mozilla/5.0 (compatible; x402scan/1.0; +https://x402.org)';
+    const fetchRoot = (accept: string, path = '/', ua = agent) =>
+      app.request(path, { headers: { accept, 'user-agent': ua } });
+    const preview = await fetchRoot('*/*');
+    assert.match(preview.headers.get('content-type') ?? '', /^text\/html/);
+    assert.match(preview.headers.get('vary') ?? '', /user-agent/i);
+    const html = await preview.text();
+    assert.equal(html, await (await fetchRoot('text/html', '/', 'browser')).text());
+    assert.match(html, /<title>[^<]*Recipes[^<]*UnitCostLab<\/title>/);
+    for (const result of [await fetchRoot('application/json'), await fetchRoot('*/*', '/?format=json'),
+      await fetchRoot('*/*', '/', 'node')]) {
+      assert.match(result.headers.get('content-type') ?? '', /^application\/json/);
+      assert.match(result.headers.get('vary') ?? '', /user-agent/i);
+    }
+    assert.match((await fetchRoot('text/markdown')).headers.get('content-type') ?? '', /^text\/markdown/);
+  });
+
   it('GET / supports three-way content negotiation across all 28 APIs and 13 workbench presets', async () => {
     const app = createHttpApp(runtime);
 
