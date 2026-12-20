@@ -218,8 +218,11 @@ export const r02CompanyLiveDueDiligence = defineRecipe({
     const linkedinName = pickString(liComp, ['name', 'company_name', 'title']);
     const linkedinWebsiteRaw = pickString(liComp, ['website', 'website_url', 'websiteUrl', 'domain']);
     const linkedinWebsiteDomain = linkedinWebsiteRaw ? normalizeDomainToken(linkedinWebsiteRaw) : null;
-    const nameMatches = !!input.company_name && !!linkedinName && !!normalizeEntityName(linkedinName) &&
-      normalizeEntityName(input.company_name) === normalizeEntityName(linkedinName);
+    // Ignore presentation differences, but retain company suffixes and every legal-name token.
+    const legalName = (name: string) => name.normalize('NFKC').toLowerCase()
+      .replace(/[.。]/g, '').replace(/[\s,，]+/g, ' ').trim();
+    const nameMatches = !!input.company_name && !!linkedinName && !!legalName(linkedinName) &&
+      legalName(input.company_name) === legalName(linkedinName);
     const domainMatches = !!cleanDomain && linkedinWebsiteDomain === cleanDomain;
     if (!nameMatches && !domainMatches) {
       throw new RecipeUpstreamError('Cannot link the company profile to the requested name or domain.');
@@ -375,19 +378,14 @@ export const r02CompanyLiveDueDiligence = defineRecipe({
 
     // 4-role counterparty verification (contracting entity, payee, exporter, manufacturer)
     const contractingEntity = input.company_name ?? linkedinName ?? cleanDomain!;
-    const normTargets = [input.company_name, linkedinName]
-      .map((s) => (s ? normalizeEntityName(s) : ''))
-      .filter((s) => s.length >= 2);
-    const sameEntity = (candidate: string): boolean => {
-      const norm = normalizeEntityName(candidate);
-      if (!norm) return false;
-      return normTargets.some((t) => norm === t || (norm.length >= 4 && t.length >= 4 && (norm.includes(t) || t.includes(norm))));
-    };
+    const contractingName = legalName(input.company_name ?? linkedinName ?? '');
+    const sameEntity = (candidate: string) => !!contractingName && legalName(candidate) === contractingName;
     const payeeMatchesContracting = input.declared_payee_name ? sameEntity(input.declared_payee_name) : null;
     const manufacturerMatchesContracting = input.declared_manufacturer_name ? sameEntity(input.declared_manufacturer_name) : null;
     const unresolvedLinks: string[] = [];
     if (payeeMatchesContracting === false) {
       unresolvedLinks.push('payee_mismatch_with_contracting_entity');
+      coverageGaps.push('Hold payment until written collection authority and the beneficiary account have been independently verified.');
       conflicts.push(
         `Payee mismatch veto: declared payee "${truncateStr(input.declared_payee_name!, 60)}" differs from contracting entity "${truncateStr(contractingEntity, 60)}".`,
       );

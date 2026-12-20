@@ -22,13 +22,13 @@ Use when spotting China Douyin live-stream breakout products to launch on TikTok
 |---|---|---|---|
 | `cn_keyword` | string | yes | Chinese Douyin live-commerce and 1688 search phrase (e.g. "磁吸充电宝" or "筋膜枪"). |
 | `en_keyword` | string | yes | English overseas demand keyword for Google Trends velocity check (e.g. "magnetic power bank"). |
-| `target_us_retail_usd` | number | no | Target TikTok Shop US retail price in USD used for gross arbitrage margin calculation (default 29.99). |
+| `target_us_retail_usd` | number | no | Caller target in USD, used only for comparison with independently observed retail prices (default 29.99). |
 | `target_country` | string | no | Two-letter lowercase ISO country code for Google Trends demand probe (default "us"). |
 | `tiktok_creator_handle` | string | no | Optional TikTok Shop creator handle (without @) to benchmark live affiliate conversion capacity. |
 
 ## Monid Ingredients
 
-The recipe can use these sources when enabled. A missing required feed returns HTTP 503 at zero charge. Check the source receipts on each successful result.
+Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
 
 | Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
 |---|---|---|---:|---|---|

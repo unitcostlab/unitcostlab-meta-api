@@ -165,11 +165,28 @@ export const r30 = defineRecipe({
     const typicalHome = pickNumber(zObj, ['typicalHomeValue', 'medianHomeValue', 'zhvi']);
     const typicalRent = pickNumber(zObj, ['typicalRent', 'medianRent', 'zori']);
 
+    const cityFirst = input.city_state.split(',')[0]!.trim().toLowerCase();
     const homesObj = asRecord(homes?.value);
+    const today = Date.now();
+    const propertyType = (value: string) => value.toLowerCase().replace(/[-_ ]+/g, '').replace(/s$/, '')
+      .replace(/^(singlefamily|singlefamilyhome)$/, 'house').replace(/^condominium$/, 'condo');
     const hRows = asArray(homesObj?.listings ?? homesObj?.properties ?? homesObj?.results ?? homes?.value)
       .slice(0, 40)
       .map(asRecord)
-      .filter((r): r is Record<string, unknown> => r !== null);
+      .filter((r): r is Record<string, unknown> => {
+        if (!r) return false;
+        const addr = asRecord(r.address) ?? r;
+        if (pickString(addr, ['city'])?.toLowerCase() !== cityFirst ||
+            pickString(addr, ['state', 'state_code'])?.toUpperCase() !== input.state_code) return false;
+        const kind = pickString(r, ['property_type', 'home_type', 'type']);
+        if (!kind || (input.property_type && propertyType(kind) !== propertyType(input.property_type))) return false;
+        const stamp = pickString(r, ['updated_at', 'as_of', 'listed_at', 'listed_date', 'date']) ??
+          pickString(homesObj, ['as_of', 'updated_at']);
+        const time = stamp ? Date.parse(stamp) : NaN;
+        if (!Number.isFinite(time) || time > today || today - time > 30 * 86_400_000) return false;
+        const period = pickString(r, ['rent_period', 'price_period', 'frequency']);
+        return period ? /^(monthly|month|mo)$/i.test(period) : r.monthly_rent !== undefined;
+      });
     const rentValues = hRows
       .map((r) => pickNumber(r, ['price', 'rent', 'monthly_rent', 'price_usd']))
       .filter((v): v is number => v !== null && v >= 400 && v <= 25_000);
@@ -179,7 +196,6 @@ export const r30 = defineRecipe({
     const censusIncome = extractCensusIncome(census?.value);
     const refIncome = input.household_income_usd ?? censusIncome;
 
-    const cityFirst = input.city_state.split(',')[0]!.trim().toLowerCase();
     const escapedCity = cityFirst.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const cityBoundaryRx = new RegExp(`(?:^|[^a-z0-9])${escapedCity}(?:$|[^a-z0-9])`, 'i');
     const gasObj = asRecord(gas?.value);
@@ -239,6 +255,7 @@ export const r30 = defineRecipe({
     }
 
     const limitations: string[] = [];
+    if (!rentValues.length) limitations.push('No matching city, state and property-type monthly leases dated within 30 days. Any rent estimate uses the Zillow area baseline.');
     if (gas && !matchedMetro) {
       const rangeNote = otherMetroPrices.length > 0
         ? ` (other ${input.state_code} metros sampled: $${Math.min(...otherMetroPrices).toFixed(2)}–$${Math.max(...otherMetroPrices).toFixed(2)}/gal, not substituted)`
@@ -263,7 +280,7 @@ export const r30 = defineRecipe({
       housing_market: {
         zillow_typical_home_usd: typicalHome !== null ? round2(typicalHome) : null,
         zillow_typical_rent_usd: typicalRent !== null ? round2(typicalRent) : null,
-        homes_rental_listings_sampled: hRows.length,
+        homes_rental_listings_sampled: rentValues.length,
         homes_median_rent_usd: homesMedRent,
         home_price_to_income_multiple: priceToIncome,
         rent_to_income_burden_pct: rentBurdenPct,

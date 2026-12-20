@@ -107,12 +107,14 @@ function extractSpecSignature(rows: unknown[]): { materials: Set<string>; capaci
   const materials = new Set<string>();
   const capacitiesMl: number[] = [];
   const matRules: Array<[RegExp, string]> = [
-    [/stainless\s*steel|304|316|不锈钢|titanium|钛|aluminum|铝合金/i, 'metal'],
+    [/stainless\s*steel|304|316|不锈钢/i, 'stainless'],
+    [/titanium|钛/i, 'titanium'],
+    [/alumini?um|铝/i, 'aluminum'],
     [/plastic|\babs\b|\bpp\b|塑料|acrylic|亚克力/i, 'plastic'],
-    [/silicone|硅胶|rubber|橡胶/i, 'silicone'],
-    [/glass|玻璃|ceramic|陶瓷/i, 'glass_ceramic'],
-    [/wood|bamboo|木|竹/i, 'wood'],
-    [/leather|真皮|pu皮/i, 'leather'],
+    [/silicone|硅胶/i, 'silicone'], [/rubber|橡胶/i, 'rubber'],
+    [/glass|玻璃/i, 'glass'], [/ceramic|陶瓷/i, 'ceramic'],
+    [/wood|木/i, 'wood'], [/bamboo|竹/i, 'bamboo'],
+    [/leather|真皮/i, 'leather'], [/pu皮|faux leather/i, 'synthetic'],
   ];
   for (const item of rows.slice(0, 20)) {
     const r = asRecord(item);
@@ -121,7 +123,9 @@ function extractSpecSignature(rows: unknown[]): { materials: Set<string>; capaci
     for (const [re, label] of matRules) {
       if (re.test(text)) materials.add(label);
     }
-    const ml = text.match(/(\d{2,5})\s*(?:ml|毫升)\b/i);
+    const explicit = pickNumber(r, ['capacity_ml', 'volume_ml']);
+    if (explicit !== null && explicit > 0) capacitiesMl.push(explicit);
+    const ml = text.match(/(\d{2,5})\s*(?:ml\b|毫升)/i);
     if (ml?.[1]) {
       const v = Number(ml[1]);
       if (Number.isFinite(v) && v >= 10 && v <= 50_000) capacitiesMl.push(v);
@@ -301,25 +305,30 @@ export const r16 = defineRecipe({
     const amzAvgRating = amz.ratings.length > 0
       ? round2(amz.ratings.reduce((a, b) => a + b, 0) / amz.ratings.length) : null;
 
-    // Spec parity check: detect material or capacity mismatch between 1688 and overseas listings
-    const cnSpec = extractSpecSignature(aliRows);
-    const globalSpec = extractSpecSignature([...amz.rows, ...wmt.rows, ...gshop.rows]);
-    const materialMismatch =
-      cnSpec.materials.size > 0 &&
-      globalSpec.materials.size > 0 &&
-      ![...cnSpec.materials].some((m) => globalSpec.materials.has(m));
-    const cnCap = median(cnSpec.capacitiesMl);
-    const globalCap = median(globalSpec.capacitiesMl);
-    const capacityMismatch =
-      cnCap !== null && globalCap !== null && Math.max(cnCap, globalCap) / Math.min(cnCap, globalCap) >= 1.8;
-    const specMismatch = materialMismatch || capacityMismatch;
-
-    const retailAnchor = amzMedian ?? wmtMedian ?? gshopMedian;
-    const costBasisUsd = factoryMedianUsd ?? (median(dyPricesCny) !== null ? (median(dyPricesCny)! / input.fx_cny_per_usd) * 0.55 : null);
-    const multiple = retailAnchor !== null && costBasisUsd !== null && costBasisUsd > 0
-      ? round2(retailAnchor / costBasisUsd) : null;
-    const estGrossMarginPct = retailAnchor !== null && costBasisUsd !== null && retailAnchor > 0
-      ? round2(((retailAnchor * 0.65 - costBasisUsd) / retailAnchor) * 100) : null;
+    // Compare unit-normalized prices within each matched specification. A matching row must
+    // never unlock the use of unrelated prices from the same search results.
+    const matchRatios: number[] = [];
+    const retailRows = [...amz.rows.slice(0, 30), ...wmt.rows.slice(0, 30), ...gshop.rows.slice(0, 30)]
+      .map(raw => ({ spec: extractSpecSignature([raw]), price: extractPricesAndRatings([raw]).prices[0] }));
+    for (const raw of aliRows.slice(0, 20)) {
+      const factory = asRecord(raw);
+      if (!factory) continue;
+      const cny = parsePrice(factory.price_min ?? factory.price ?? factory.price_max);
+      const spec = extractSpecSignature([raw]);
+      if (cny === null || spec.materials.size !== 1) continue;
+      const unitCost = cny / parsePackCount(factory) / input.fx_cny_per_usd;
+      for (const { spec: retail, price } of retailRows) {
+        if (!price || retail.materials.size !== 1 || ![...spec.materials].every(m => retail.materials.has(m))) continue;
+        const capacity = [...spec.capacitiesMl, ...retail.capacitiesMl];
+        if (capacity.length && (!spec.capacitiesMl.length || !retail.capacitiesMl.length ||
+          Math.max(...capacity) / Math.min(...capacity) > 1.02)) continue;
+        matchRatios.push(price / unitCost);
+      }
+    }
+    const ratio = median(matchRatios);
+    const specMismatch = ratio === null;
+    const multiple = ratio === null ? null : round2(ratio);
+    const estGrossMarginPct = ratio === null ? null : round2((0.65 - 1 / ratio) * 100);
 
     const actionNotes: string[] = [];
     if (amz.packNormalizedCount + wmt.packNormalizedCount + gshop.packNormalizedCount + aliPackNormalized > 0) {
@@ -327,11 +336,11 @@ export const r16 = defineRecipe({
     }
     if (specMismatch) {
       actionNotes.push(
-        `Spec mismatch detected (${materialMismatch ? 'material' : ''}${materialMismatch && capacityMismatch ? ' & ' : ''}${capacityMismatch ? 'capacity' : ''}) — re-match identical specs before sourcing.`,
+        'No verified material and capacity match. Check the actual SKU and pack size before quoting.',
       );
     }
     if (!specMismatch && multiple !== null && multiple >= 4) {
-      actionNotes.push(`Strong ${multiple}x unit retail-to-factory spread ($${round2(costBasisUsd!)} factory vs $${round2(retailAnchor!)} overseas unit median).`);
+      actionNotes.push(`Matched offers have a median ${multiple}x unit retail-to-factory spread.`);
     }
     if (amzAvgRating !== null && amzAvgRating < 4.2) {
       actionNotes.push(`Weak overseas incumbent quality (Amazon avg ${amzAvgRating}/5) signals product-improvement opening.`);
@@ -344,7 +353,7 @@ export const r16 = defineRecipe({
     }
 
     let verdict: z.output<typeof outputSchema>['verdict'] = 'LIMITED_EVIDENCE';
-    if (retailAnchor !== null && costBasisUsd !== null && (xhsRows.length > 0 || dyRows.length > 0)) {
+    if (xhsRows.length > 0 || dyRows.length > 0) {
       if (specMismatch) {
         verdict = 'LIMITED_EVIDENCE';
       } else if ((multiple ?? 0) >= 3.5 && (estGrossMarginPct ?? 0) >= 30 && (xhsEngagement >= 1000 || dyMonthlySales >= 500)) {
@@ -358,7 +367,7 @@ export const r16 = defineRecipe({
 
     const limitations: string[] = [];
     if (specMismatch) {
-      limitations.push('Detected material or capacity divergence between 1688 wholesale offers and overseas retail listings; re-match identical specs before quoting.');
+      limitations.push('Comparable material and capacity were not verified across the two markets.');
     }
     limitations.push(
       'Cross-language keyword pairing can compare slightly different specs; verify exact dimensions, certifications (FCC/UL/CPSC) and design patents before ordering.',

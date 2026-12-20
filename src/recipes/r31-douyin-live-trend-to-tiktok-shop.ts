@@ -6,6 +6,7 @@ import {
   assertMultiSourceQuorum,
   defineRecipe,
   parseAnyNumber,
+  parseUsdNumber,
   pickString,
   RecipeMetaSchema,
   RecipeSourceReceiptSchema,
@@ -23,7 +24,7 @@ const inputSchema = z.strictObject({
   en_keyword: z.string().trim().min(2).max(80)
     .describe('English overseas demand keyword for Google Trends velocity check (e.g. "magnetic power bank").'),
   target_us_retail_usd: z.number().min(2).max(500).default(29.99)
-    .describe('Target TikTok Shop US retail price in USD used for gross arbitrage margin calculation (default 29.99).'),
+    .describe('Caller target in USD, used only for comparison with independently observed retail prices (default 29.99).'),
   target_country: z.string().trim().toLowerCase().regex(/^[a-z]{2}$/).default('us')
     .describe('Two-letter lowercase ISO country code for Google Trends demand probe (default "us").'),
   tiktok_creator_handle: z.string().trim().min(2).max(60).optional()
@@ -197,22 +198,22 @@ export const r31 = defineRecipe({
       .map((cny) => round2(cny * CNY_TO_USD));
     const medianFobUsd = median(factoryUsdPrices);
     const amzRows = extractRows(amazonRes?.value);
-    const amzPrices = amzRows
-      .map((r) => {
-        const po = asRecord(r.price);
-        return parseAnyNumber(r.extracted_price ?? r.price_usd ?? po?.value ?? po?.raw ?? r.price);
-      })
-      .filter((n): n is number => n !== null && n > 0.5 && n < 2000);
-    const amazonUsMedianUsd = median(amzPrices);
+    const terms = input.en_keyword.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+    const priced = amzRows.flatMap((row) => {
+      const usd = parseUsdNumber(row.extracted_price ?? row.price_usd ?? row.price, row.currency ?? asRecord(row.price)?.currency);
+      if (usd === null || usd <= 0.5 || usd >= 2000) return [];
+      const name = pickString(row, ['title', 'name', 'product_title'])?.toLowerCase();
+      const words = new Set(name?.match(/[\p{L}\p{N}]+/gu));
+      if (name && (!terms.every((t) => words.has(t)) || /\b(?:replacement|accessory|case only|compatible with)\b/.test(name))) return [];
+      return [{ usd, comparable: !!name && terms.length > 0 }];
+    });
+    const effectiveRetailUsd = median(priced.filter((p) => p.comparable).map((p) => p.usd));
+    const amazonUsMedianUsd = effectiveRetailUsd ?? median(priced.map((p) => p.usd));
     const targetConflictsWithMarket =
-      amazonUsMedianUsd !== null && input.target_us_retail_usd > amazonUsMedianUsd * 1.25;
-    // Anchor arbitrage math on live observed comparable US spot price when caller target price conflicts (>25% higher).
-    const effectiveRetailUsd = targetConflictsWithMarket && amazonUsMedianUsd !== null
-      ? amazonUsMedianUsd
-      : input.target_us_retail_usd;
+      effectiveRetailUsd !== null && input.target_us_retail_usd > effectiveRetailUsd * 1.25;
     const landedEstimateUsd = medianFobUsd !== null ? round2(medianFobUsd * 1.45 + 3.2) : null;
-    const grossMultiple = medianFobUsd && medianFobUsd > 0 ? round2(effectiveRetailUsd / medianFobUsd) : null;
-    const estMarginPct = landedEstimateUsd !== null && effectiveRetailUsd > 0
+    const grossMultiple = effectiveRetailUsd !== null && medianFobUsd && medianFobUsd > 0 ? round2(effectiveRetailUsd / medianFobUsd) : null;
+    const estMarginPct = landedEstimateUsd !== null && effectiveRetailUsd !== null && effectiveRetailUsd > 0
       ? round2(((effectiveRetailUsd * 0.82 - landedEstimateUsd) / effectiveRetailUsd) * 100)
       : null;
 
@@ -239,7 +240,7 @@ export const r31 = defineRecipe({
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'EARLY_BREAKOUT_TEST';
     const availableCount = [douyinLiveRes, factoryRes, trendsRes].filter(Boolean).length;
-    if (availableCount < 2 && douyinRows.length === 0 && factoryRows.length === 0) {
+    if (effectiveRetailUsd === null || medianFobUsd === null || availableCount < 2) {
       verdict = 'LIMITED_EVIDENCE';
     } else if (
       !targetConflictsWithMarket &&
@@ -257,6 +258,7 @@ export const r31 = defineRecipe({
     }
 
     const limitations: string[] = [];
+    if (effectiveRetailUsd === null) limitations.push('No matching Amazon US spot quote. Untitled prices are search benchmarks only. The target price is a scenario input.');
     if (!douyinLiveRes) limitations.push('Douyin live product search unavailable; domestic live validation omitted.');
     if (!factoryRes) limitations.push('1688 wholesale pricing unavailable; factory FOB margin could not be computed.');
     if (!trendsRes) limitations.push('Google Trends overseas velocity unavailable.');

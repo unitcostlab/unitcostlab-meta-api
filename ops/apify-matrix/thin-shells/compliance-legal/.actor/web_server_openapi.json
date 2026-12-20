@@ -139,16 +139,19 @@
                     "type": "string",
                     "minLength": 5,
                     "maxLength": 400,
-                    "description": "Product title, description, or US listing copy to screen for safety rules and restricted claims."
+                    "description": "Product title, description, or US listing copy to screen for safety rules and restricted claims.",
+                    "example": "14+ collectible trading card booster box with acrylic deck holder and magnetic clasp"
                   },
                   "hts_code": {
                     "type": "string",
-                    "description": "Optional 6/8/10-digit USITC HTSUS code."
+                    "description": "Optional 6/8/10-digit USITC HTSUS code.",
+                    "example": "9504.40.0000"
                   },
                   "upc": {
                     "type": "string",
                     "pattern": "^\\d{8,14}$",
-                    "description": "8-14 digit GTIN/UPC string preserving leading zeros."
+                    "description": "8-14 digit GTIN/UPC string preserving leading zeros.",
+                    "example": "019621412345"
                   },
                   "brand": {
                     "type": "string",
@@ -203,7 +206,8 @@
                       "adult_collectible_14plus"
                     ],
                     "default": "general",
-                    "description": "Intended buyer segment: general, children_under_12 (triggers CPSC CPC), or adult_collectible_14plus."
+                    "description": "Intended buyer segment: general, children_under_12 (triggers CPSC CPC), or adult_collectible_14plus.",
+                    "example": "adult_collectible_14plus"
                   },
                   "material_flags": {
                     "type": "array",
@@ -223,7 +227,10 @@
                     },
                     "maxItems": 9,
                     "default": [],
-                    "description": "Material/composition flags triggering extra duties, safety testing, or compliance rules (e.g., lithium_battery, textile, wood)."
+                    "description": "Material/composition flags triggering extra duties, safety testing, or compliance rules (e.g., lithium_battery, textile, wood).",
+                    "example": [
+                      "magnets"
+                    ]
                   },
                   "sales_channel": {
                     "type": "string",
@@ -234,12 +241,14 @@
                       "general_import"
                     ],
                     "default": "amazon_us",
-                    "description": "Target US channel: amazon_us, shopify_us, tiktok_shop_us, or general_import."
+                    "description": "Target US channel: amazon_us, shopify_us, tiktok_shop_us, or general_import.",
+                    "example": "amazon_us"
                   },
                   "include_cpsc_recalls": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Set true to query live CPSC SaferProducts recalls alongside deterministic rule screening."
+                    "description": "Set true to query live CPSC SaferProducts recalls alongside deterministic rule screening.",
+                    "example": true
                   },
                   "entry_date": {
                     "type": "string",
@@ -512,18 +521,21 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 160,
-                    "description": "Employer. May be omitted for live Greenhouse placement."
+                    "description": "Employer. May be omitted for live Greenhouse placement.",
+                    "example": "Northstar Data Systems"
                   },
                   "claimed_title": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200,
-                    "description": "Listing title. May be omitted for live Greenhouse placement."
+                    "description": "Listing title. May be omitted for live Greenhouse placement.",
+                    "example": "Senior Backend Engineer"
                   },
                   "claimed_location": {
                     "type": "string",
                     "maxLength": 200,
-                    "description": "Location text shown on the third-party listing."
+                    "description": "Location text shown on the third-party listing.",
+                    "example": "Remote (Worldwide)"
                   },
                   "claimed_remote_scope": {
                     "type": "string",
@@ -535,7 +547,8 @@
                       "remote_worldwide"
                     ],
                     "default": "unknown",
-                    "description": "Remote eligibility claimed by the listing/board."
+                    "description": "Remote eligibility claimed by the listing/board.",
+                    "example": "remote_worldwide"
                   },
                   "claimed_apply_url": {
                     "type": "string",
@@ -547,7 +560,8 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120,
-                    "description": "Official posting ID. A different ID cannot be rescued by a similar title."
+                    "description": "Official posting ID. A different ID cannot be rescued by a similar title.",
+                    "example": "gh-78412"
                   },
                   "applicant_country": {
                     "type": "string",
@@ -556,11 +570,13 @@
                   },
                   "applicant_us_state": {
                     "type": "string",
-                    "description": "Two-letter US work state. Implies US when applicant_country is absent."
+                    "description": "Two-letter US work state. Implies US when applicant_country is absent.",
+                    "example": "CO"
                   },
                   "as_of_date": {
                     "type": "string",
-                    "description": "UTC assessment date for offline evidence only. Same-day timestamp deadlines need an exact time."
+                    "description": "UTC assessment date for offline evidence only. Same-day timestamp deadlines need an exact time.",
+                    "example": "2026-12-19"
                   },
                   "listing_excerpt": {
                     "type": "string",
@@ -644,7 +660,24 @@
                       "additionalProperties": false
                     },
                     "maxItems": 100,
-                    "description": "Optional offline snapshot of official company open roles (runs deterministically with zero network I/O)."
+                    "description": "Optional offline snapshot of official company open roles (runs deterministically with zero network I/O).",
+                    "example": [
+                      {
+                        "job_id": "gh-78412",
+                        "title": "Senior Backend Engineer",
+                        "location": "Remote - US Only (CA, WA, NY)",
+                        "apply_url": "https://boards.greenhouse.io/northstardata/jobs/78412",
+                        "description_text": "This role is remote within the United States only (eligible states: CA, WA, NY; excluding CO). Candidates must hold active US work authorization and overlap EST/PST core hours.",
+                        "updated_at": "2026-12-15"
+                      },
+                      {
+                        "job_id": "gh-78490",
+                        "title": "Product Designer",
+                        "location": "Hybrid - Austin, TX (3 days/week)",
+                        "apply_url": "https://boards.greenhouse.io/northstardata/jobs/78490",
+                        "updated_at": "2026-12-12"
+                      }
+                    ]
                   },
                   "previous_board": {
                     "type": "object",
@@ -752,7 +785,8 @@
                   "official_board_complete": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Set true only for a complete official_jobs_snapshot, including a confirmed empty board. A single HTML page never proves absence."
+                    "description": "Set true only for a complete official_jobs_snapshot, including a confirmed empty board. A single HTML page never proves absence.",
+                    "example": true
                   },
                   "include_live_lookup": {
                     "type": "boolean",
@@ -760,7 +794,51 @@
                     "description": "Allow live public ATS / careers page fetch when ats_board_token or company_careers_url is supplied."
                   }
                 },
-                "additionalProperties": false
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "company_name",
+                      "claimed_title",
+                      "official_jobs_snapshot"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "company_name",
+                      "claimed_title",
+                      "official_page_html"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "company_name",
+                      "claimed_title",
+                      "listing_excerpt"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "company_name",
+                      "claimed_title",
+                      "ats_board_token"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "company_name",
+                      "claimed_title",
+                      "company_careers_url"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "placement",
+                      "ats_board_token",
+                      "claimed_job_id"
+                    ]
+                  }
+                ]
               },
               "example": {
                 "as_of_date": "2026-12-19",
@@ -1542,12 +1620,14 @@
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 200,
-                    "description": "Legal name of the corporate payee or invoice issuer."
+                    "description": "Legal name of the corporate payee or invoice issuer.",
+                    "example": "Harbor Paper GmbH"
                   },
                   "lei": {
                     "type": "string",
                     "pattern": "^[A-Z0-9]{18}[0-9]{2}$",
-                    "description": "20-character ISO 17442 Legal Entity Identifier (GLEIF LEI) for entity and parent lookup."
+                    "description": "20-character ISO 17442 Legal Entity Identifier (GLEIF LEI) for entity and parent lookup.",
+                    "example": "5493001KJTIIGC8Y1R12"
                   },
                   "vat_id": {
                     "type": "string",
@@ -1734,8 +1814,22 @@
                       "additionalProperties": false
                     },
                     "maxItems": 15,
-                    "default": [],
-                    "description": "Optional offline GLEIF LEI/parent relationship records for deterministic evaluation."
+                    "description": "Optional offline GLEIF LEI/parent relationship records for deterministic evaluation.",
+                    "example": [
+                      {
+                        "lei": "5493001KJTIIGC8Y1R12",
+                        "legal_name": "Harbor Paper GmbH",
+                        "status": "ACTIVE",
+                        "registration_status": "ISSUED",
+                        "former_names": [
+                          "Harbor Stationery GmbH"
+                        ],
+                        "parent": {
+                          "lei": "549300PARENT00000001",
+                          "legal_name": "Harbor Office Group AG"
+                        }
+                      }
+                    ]
                   },
                   "vies_record": {
                     "type": "object",
@@ -2150,6 +2244,80 @@
                         "website_domain"
                       ]
                     }
+                  }
+                ],
+                "anyOf": [
+                  {
+                    "required": [
+                      "payee_name",
+                      "gleif_records"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "invoice_xml",
+                      "gleif_records"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "payee_name",
+                      "registry_packet"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "invoice_xml",
+                      "registry_packet"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "payee_name",
+                      "companies_house_record"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "invoice_xml",
+                      "companies_house_record"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "payee_name",
+                      "companies_house_profile"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "invoice_xml",
+                      "companies_house_profile"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "payee_name",
+                      "vies_record"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "invoice_xml",
+                      "vies_record"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "payee_name",
+                      "live"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "invoice_xml",
+                      "live"
+                    ]
                   }
                 ]
               },
@@ -2788,12 +2956,17 @@
                         "minimum": -90,
                         "maximum": 90
                       }
+                    ],
+                    "example": [
+                      -97.75,
+                      30.25
                     ]
                   },
                   "country": {
                     "type": "string",
                     "pattern": "^[A-Z]{2}$",
-                    "description": "Two-letter ISO country code for jurisdictional rules or weather feeds (e.g., US)."
+                    "description": "Two-letter ISO country code for jurisdictional rules or weather feeds (e.g., US).",
+                    "example": "US"
                   },
                   "ugc": {
                     "type": "array",
@@ -2810,25 +2983,29 @@
                     "type": "string",
                     "maxLength": 48,
                     "format": "date-time",
-                    "description": "Event start timestamp in ISO-8601 format (with offset or evaluated under time_zone)."
+                    "description": "Event start timestamp in ISO-8601 format (with offset or evaluated under time_zone).",
+                    "example": "2026-06-01T18:00:00-05:00"
                   },
                   "ends": {
                     "type": "string",
                     "maxLength": 48,
                     "format": "date-time",
-                    "description": "Event end timestamp in ISO-8601 format."
+                    "description": "Event end timestamp in ISO-8601 format.",
+                    "example": "2026-06-01T20:00:00-05:00"
                   },
                   "observed_at": {
                     "type": "string",
                     "maxLength": 48,
                     "format": "date-time",
-                    "description": "ISO-8601 timestamp when the observation or alert snapshot was captured."
+                    "description": "ISO-8601 timestamp when the observation or alert snapshot was captured.",
+                    "example": "2026-06-01T17:40:00-05:00"
                   },
                   "time_zone": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 128,
-                    "description": "IANA time zone identifier for local schedule and DST evaluation (e.g., America/Chicago)."
+                    "description": "IANA time zone identifier for local schedule and DST evaluation (e.g., America/Chicago).",
+                    "example": "America/Chicago"
                   },
                   "operations": {
                     "type": "object",
@@ -3341,7 +3518,43 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Optional offline US NWS active alerts GeoJSON/array snapshot for deterministic evaluation."
+                    "description": "Optional offline US NWS active alerts GeoJSON/array snapshot for deterministic evaluation.",
+                    "example": [
+                      {
+                        "id": "demo",
+                        "event": "Severe Thunderstorm Warning",
+                        "severity": "Severe",
+                        "onset": "2026-06-01T23:30:00Z",
+                        "expires": "2026-06-02T00:30:00Z",
+                        "geometry": {
+                          "type": "Polygon",
+                          "coordinates": [
+                            [
+                              [
+                                -98,
+                                30
+                              ],
+                              [
+                                -97,
+                                30
+                              ],
+                              [
+                                -97,
+                                31
+                              ],
+                              [
+                                -98,
+                                31
+                              ],
+                              [
+                                -98,
+                                30
+                              ]
+                            ]
+                          ]
+                        }
+                      }
+                    ]
                   },
                   "live_nws": {
                     "type": "boolean",
@@ -3399,6 +3612,19 @@
                         "nws_alerts"
                       ]
                     }
+                  }
+                ],
+                "anyOf": [
+                  {
+                    "required": [
+                      "observed_at",
+                      "nws_alerts"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "live_nws"
+                    ]
                   }
                 ]
               },

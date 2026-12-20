@@ -42,6 +42,7 @@ const ParetoModelSchema = z.object({
   ttft_sec: z.number().nullable(),
   lmarena_elo: z.number().nullable(),
   est_monthly_spend_usd: z.number(),
+  cost_per_task_usd: z.number().nullable().optional(),
 });
 
 const outputSchema = z.object({
@@ -76,6 +77,7 @@ interface Candidate {
   tps: number | null;
   ttft: number | null;
   elo: number | null;
+  taskCost: number | null;
 }
 
 function normKey(s: string): string {
@@ -95,7 +97,8 @@ function computePareto(items: Candidate[]): Candidate[] {
     );
     if (!dominated) frontier.push(c);
   }
-  return frontier.sort((a, b) => b.quality - a.quality || a.price - b.price);
+  return frontier.sort((a, b) => b.quality - a.quality || a.price - b.price ||
+    (a.taskCost !== null && b.taskCost !== null ? a.taskCost - b.taskCost : 0));
 }
 
 export const r23 = defineRecipe({
@@ -168,20 +171,11 @@ export const r23 = defineRecipe({
             const blendedPer1M = ((promptPerTok * 3 + compPerTok) / 4) * 1_000_000;
             if (blendedPer1M > 0) {
               const tail = id.includes('/') ? id.split('/').slice(1).join('/') : id;
-              map.set(normKey(tail), round2(blendedPer1M));
+              map.set(normKey(tail), blendedPer1M);
               const name = pickString(r, ['name']);
-              if (name) map.set(normKey(name), round2(blendedPer1M));
+              if (name) map.set(normKey(name), blendedPer1M);
             }
           }
-        }
-        if (map.size > 0) {
-          scope.recordSource({
-            source: 'openrouter:models_catalog',
-            kind: 'official_live',
-            status: 'OK',
-            cost_usd: 0,
-            note: `${map.size} live model prices`,
-          });
         }
         return map;
       })
@@ -227,7 +221,16 @@ export const r23 = defineRecipe({
         aaObj?.leaderboard ??
         aaBoard?.value,
     );
+    const tasks = asRecord(aaTask?.value);
+    const taskCosts = new Map<string, number>();
+    for (const item of asArray(tasks?.tasks ?? tasks?.data ?? aaTask?.value)) {
+      const row = asRecord(item);
+      const name = pickString(row, ['model', 'model_name', 'name']);
+      const usd = pickNumber(row, ['cost_usd', 'cost_per_task_usd']);
+      if (name && usd !== null && usd >= 0) taskCosts.set(normKey(name), usd);
+    }
     const candidates: Candidate[] = [];
+    let matchedOpenRouter = 0;
     for (const raw of aaRows) {
       const r = asRecord(raw);
       const modelObj = asRecord(r?.model);
@@ -256,25 +259,28 @@ export const r23 = defineRecipe({
       const outputP =
         pickNumber(pricingObj, ['price1mOutputTokens', 'price_1m_output', 'output_price']) ??
         pickNumber(r, ['price_output', 'output_price', 'price_1m_output']);
-      const orBlended = openRouterPrices?.get(normKey(model)) ?? null;
-      const blended = price ?? (inputP !== null && outputP !== null ? (inputP * 3 + outputP) / 4 : null) ?? orBlended;
+      const releaseSlug = pickString(releaseObj, ['slug']) ?? model;
+      const orBlended = openRouterPrices?.get(normKey(model)) ?? openRouterPrices?.get(normKey(releaseSlug)) ?? null;
+      // A provider's pre-computed blended field may already be rounded. Derive it from
+      // per-direction rates whenever both are available before enforcing the hard ceiling.
+      const blended = inputP !== null && outputP !== null ? (inputP * 3 + outputP) / 4 : price ?? orBlended;
       if (blended === null || blended <= 0) continue;
 
       const codingBench = pickNumber(scoresObj, ['terminalbench-4-1', 'frontiercode-2-0', 'terminalbench-hard', 'livecodebench']);
       const codingScore =
         pickNumber(modelObj, ['codingIndex', 'coding_index']) ??
         pickNumber(r, ['coding_index', 'codingIndex']) ??
-        (codingBench !== null ? round2(codingBench <= 1 ? codingBench * 100 : codingBench) : null);
+        (codingBench !== null ? (codingBench <= 1 ? codingBench * 100 : codingBench) : null);
       const reasoningBench = pickNumber(scoresObj, ['gpqa', 'aime', 'math', 'hle']);
       const reasoningScore =
         pickNumber(modelObj, ['reasoningIndex', 'reasoning_index', 'mathIndex', 'math_index']) ??
         pickNumber(r, ['reasoning_index', 'reasoningIndex', 'math_index', 'mathIndex']) ??
-        (reasoningBench !== null ? round2(reasoningBench <= 1 ? reasoningBench * 100 : reasoningBench) : null);
+        (reasoningBench !== null ? (reasoningBench <= 1 ? reasoningBench * 100 : reasoningBench) : null);
       const agenticBench = pickNumber(scoresObj, ['tau2', 'toolbench', 'terminalbench-4-1']);
       const agenticScore =
         pickNumber(modelObj, ['agenticIndex', 'agentic_index', 'toolUseIndex']) ??
         pickNumber(r, ['agentic_index', 'agenticIndex', 'tool_use_index']) ??
-        (agenticBench !== null ? round2(agenticBench <= 1 ? agenticBench * 100 : agenticBench) : null);
+        (agenticBench !== null ? (agenticBench <= 1 ? agenticBench * 100 : agenticBench) : null);
       const generalQuality =
         pickNumber(modelObj, ['intelligenceIndex', 'intelligence_index', 'qualityIndex']) ??
         pickNumber(r, ['intelligence_index', 'quality_index', 'score', 'benchmark_score']) ??
@@ -285,31 +291,43 @@ export const r23 = defineRecipe({
         pickNumber(r, ['tokens_per_second', 'median_output_tokens_per_second', 'throughput', 'speed']);
       const ttft =
         pickNumber(perfObj, ['timeToFirstToken', 'ttft', 'time_to_first_token']) ??
-        pickNumber(r, ['ttft', 'time_to_first_token', 'median_time_to_first_token_seconds', 'latency']);
-      const elo = arenaMap.get(normKey(model)) ?? null;
-      const eloScaled = elo !== null ? Math.max(0, Math.min(100, round2((elo - 900) / 5))) : null;
-      const baseQuality = generalQuality ?? eloScaled ?? 50;
+        pickNumber(r, ['ttft', 'ttft_seconds', 'time_to_first_token', 'median_time_to_first_token_seconds', 'latency']);
+      const elo = arenaMap.get(normKey(model)) ?? arenaMap.get(normKey(releaseSlug)) ?? null;
+      const eloScaled = elo !== null ? Math.max(0, Math.min(100, (elo - 900) / 5)) : null;
+      const baseQuality = generalQuality ?? eloScaled ?? agenticScore;
+      if (baseQuality === null) continue;
       let weightedQuality: number;
       if (input.workload === 'coding') {
         const primaryCoding = codingScore ?? baseQuality;
-        weightedQuality = eloScaled !== null ? round2(primaryCoding * 0.65 + eloScaled * 0.35) : round2(primaryCoding);
+        weightedQuality = eloScaled !== null ? primaryCoding * 0.65 + eloScaled * 0.35 : primaryCoding;
       } else if (input.workload === 'reasoning') {
         const primaryReasoning = reasoningScore ?? baseQuality;
-        weightedQuality = round2(primaryReasoning * 0.8 + baseQuality * 0.2);
+        weightedQuality = primaryReasoning * 0.8 + baseQuality * 0.2;
       } else if (input.workload === 'agentic_tool_use') {
         const primaryAgentic = agenticScore ?? codingScore ?? baseQuality;
         const speedBonus = tps !== null ? Math.min(10, tps / 25) : 0;
-        weightedQuality = round2(Math.min(100, primaryAgentic * 0.9 + speedBonus));
+        weightedQuality = Math.min(100, primaryAgentic * 0.9 + speedBonus);
       } else if (input.workload === 'high_throughput_extraction') {
-        const speedScore = tps !== null ? Math.min(100, round2(tps / 2.2)) : baseQuality;
-        weightedQuality = round2(baseQuality * 0.55 + speedScore * 0.45);
+        const speedScore = tps !== null ? Math.min(100, tps / 2.2) : baseQuality;
+        weightedQuality = baseQuality * 0.55 + speedScore * 0.45;
       } else {
-        weightedQuality = eloScaled !== null ? round2(baseQuality * 0.7 + eloScaled * 0.3) : round2(baseQuality);
+        weightedQuality = eloScaled !== null ? baseQuality * 0.7 + eloScaled * 0.3 : baseQuality;
       }
 
-      candidates.push({ model, provider, quality: weightedQuality, price: round2(blended), tps: tps ? round2(tps) : null, ttft: ttft ? round2(ttft) : null, elo });
+      if (orBlended !== null) matchedOpenRouter++;
+      const taskCost = taskCosts.get(normKey(model)) ?? taskCosts.get(normKey(releaseSlug)) ??
+        pickNumber(pricingObj, ['costPerTask', 'cost_per_task_usd']);
+      candidates.push({ model, provider, quality: weightedQuality, price: blended, tps, ttft, elo,
+        taskCost: input.include_cost_per_task && taskCost !== null && taskCost >= 0 ? taskCost : null });
     }
 
+    if (matchedOpenRouter) {
+      scope.recordSource({ source: 'openrouter:models_catalog', kind: 'official_live', status: 'OK',
+        cost_usd: 0, note: `${matchedOpenRouter} matching model prices` });
+    }
+    if (!matchedOpenRouter && !candidates.some(c => c.elo !== null)) {
+      throw new RecipeUpstreamError('No model has a matching independent price or quality observation ($0.00 charged).');
+    }
     const eligible = candidates.filter((c) => {
       if (input.max_blended_usd_per_1m !== undefined && c.price > input.max_blended_usd_per_1m) return false;
       if (input.min_tokens_per_sec !== undefined && (c.tps === null || c.tps < input.min_tokens_per_sec)) return false;
@@ -323,7 +341,8 @@ export const r23 = defineRecipe({
     const toView = (c: Candidate) => ({
       model: c.model,
       provider: c.provider,
-      quality_score: c.quality,
+      quality_score: round2(c.quality),
+      ...(input.include_cost_per_task ? { cost_per_task_usd: c.taskCost } : {}),
       blended_usd_per_1m: c.price,
       tokens_per_sec: c.tps,
       ttft_sec: c.ttft,
@@ -356,12 +375,14 @@ export const r23 = defineRecipe({
     }
     if (!arenaRes) {
       limitations.push(
-        openRouterPrices && openRouterPrices.size > 0
+        matchedOpenRouter > 0
           ? 'LMArena leaderboard degraded/unavailable; cross-checked Artificial Analysis performance against live OpenRouter pricing.'
           : 'LMArena leaderboard timed out; Pareto ranking relied on Artificial Analysis intelligence scores.',
       );
     }
-    if (!input.include_cost_per_task) limitations.push('Set include_cost_per_task=true to also inspect reasoning-token inflation per completed task.');
+    if (input.include_cost_per_task && frontier.some(c => c.taskCost === null)) {
+      limitations.push('Per-task cost was unavailable for some recommended models; missing values are excluded from tie-breaking.');
+    }
 
     const summary = truncateStr(
       `${input.workload} LLM router: ${verdict}. Scanned ${candidates.length} live endpoints (${eligible.length} meet SLA). Primary: ${primary ? `${primary.model} ($${primary.blended_usd_per_1m}/1M, Q=${primary.quality_score}, ~$${primary.est_monthly_spend_usd}/mo)` : 'none'}.`,

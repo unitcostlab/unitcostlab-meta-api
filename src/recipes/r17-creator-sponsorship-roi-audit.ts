@@ -51,7 +51,7 @@ const outputSchema = z.object({
     cross_platform_profiles: z.array(z.string()).max(6),
   }),
   commerce_and_pricing: z.object({
-    tiktok_shop_active: z.boolean(),
+    tiktok_shop_active: z.boolean().nullable(),
     tiktok_shop_units_sold: z.number().int().nullable(),
     tiktok_shop_products: z.number().int().nullable(),
     fair_fee_low_usd: z.number().nullable(),
@@ -99,10 +99,10 @@ export const r17 = defineRecipe({
   latencyTarget: '4–12s live multi-source',
   maxPayloadBytes: MAX_PAYLOAD_BYTES,
   tags: ['recipes', 'pro', 'influencer', 'tiktok', 'cpm', 'fraud'],
-  requiredIngredients: ['scrapecreators_tiktok_videos', 'tiktok_profile', 'tiktok_shop_creator'],
-  optionalIngredients: ['scrapecreators_social_profiles'],
+  requiredIngredients: ['scrapecreators_tiktok_videos', 'tiktok_profile'],
+  optionalIngredients: ['scrapecreators_social_profiles', 'tiktok_shop_creator'],
   freeSources: ['Deterministic median-view dispersion, engagement-skew and fair-CPM valuation engine'],
-  description: 'Crosses TikTok profile stats, recent video view dispersion, cross-platform identity resolution and TikTok Shop actual sales to flag fake engagement and price fair sponsorship CPM.',
+  description: 'Crosses TikTok profile stats, recent video view dispersion, cross-platform identity resolution and optional TikTok Shop sales to flag fake engagement and price fair sponsorship CPM.',
   inputExample: {
     handle: 'mkbhd',
     quoted_fee_usd: 8500,
@@ -154,7 +154,7 @@ export const r17 = defineRecipe({
       scope.callMonid(
         'tiktok_shop_creator',
         { username: cleanHandle, country: input.country },
-        { required: true },
+        { required: false },
       ),
     ]);
     assertMultiSourceQuorum(scope, 2, 'R17 creator-sponsorship-roi-audit');
@@ -187,11 +187,12 @@ export const r17 = defineRecipe({
       if (!r) continue;
       const stats = asRecord(r.statistics ?? r.stats ?? r);
       const views = pickNumber(stats, ['play_count', 'playCount', 'views', 'view_count']);
-      const likes = pickNumber(stats, ['digg_count', 'diggCount', 'likes', 'like_count']) ?? 0;
-      const comments = pickNumber(stats, ['comment_count', 'commentCount', 'comments']) ?? 0;
+      const likes = pickNumber(stats, ['digg_count', 'diggCount', 'likes', 'like_count']);
+      const comments = pickNumber(stats, ['comment_count', 'commentCount', 'comments']);
       const shares = pickNumber(stats, ['share_count', 'shareCount', 'shares']) ?? 0;
       if (views !== null && views > 0) {
         viewsList.push(views);
+        if (likes === null || comments === null) continue;
         engRates.push(((likes + comments + shares) / views) * 100);
         totalSampleLikes += likes;
         totalSampleComments += comments;
@@ -240,10 +241,10 @@ export const r17 = defineRecipe({
 
     // TikTok Shop commerce conversion
     const shopRoot = asRecord(shopRes?.value);
-    const shopData = asRecord(shopRoot?.data ?? shopRoot?.creator ?? shopRoot);
+    const shopData = asRecord(shopRoot?.data) ?? asRecord(shopRoot?.creator) ?? shopRoot;
     const shopUnits = pickNumber(shopData, ['units_sold', 'total_units_sold', 'sales_count', 'sold_count']);
     const shopProducts = pickNumber(shopData, ['promoted_products', 'product_count', 'products_count']);
-    const shopActive = Boolean((shopUnits !== null && shopUnits > 0) || (shopProducts !== null && shopProducts > 0));
+    const shopActive = shopUnits === null && shopProducts === null ? null : Boolean((shopUnits !== null && shopUnits > 0) || (shopProducts !== null && shopProducts > 0));
 
     // Fair sponsorship fee band anchored to median views (not vanity followers or viral mean!)
     const fairMid = medViews !== null && medViews > 0
@@ -273,7 +274,7 @@ export const r17 = defineRecipe({
       flags.push(`Suspected like-pod / botted likes: ${medEngRatePct}% engagement with only ${commentToLikePct}% comment-to-like ratio.`);
       fraudScore += 2;
     }
-    if (viewsList.length >= 3 && totalSampleLikes === 0 && totalSampleComments === 0) {
+    if (engRates.length >= 3 && totalSampleLikes === 0 && totalSampleComments === 0) {
       flags.push('Zero audience engagement across sampled videos — possible passive or artificially inflated views.');
       fraudScore += 3;
     } else if (medEngRatePct !== null && medEngRatePct < 1.2 && viewsList.length >= 5) {
@@ -285,7 +286,7 @@ export const r17 = defineRecipe({
     }
 
     // Reverse-solving decision boundaries & 3 stress scenarios (zero upstream cost)
-    const feeBasis = input.quoted_fee_usd ?? fairMid;
+    const feeBasis = input.quoted_fee_usd ?? null;
     const maxFairFee = fairHigh !== null ? (fraudScore >= 2 ? fairMid : fairHigh) : null;
     const baseOrderMarginUsd = 25;
     const breakevenOrders = feeBasis !== null && feeBasis > 0 ? Math.ceil(feeBasis / baseOrderMarginUsd) : null;
@@ -319,7 +320,7 @@ export const r17 = defineRecipe({
         verdict = 'ENGAGEMENT_ANOMALY_RISK';
       } else if (quotedVsFairMidPct !== null && quotedVsFairMidPct > 35) {
         verdict = 'OVERPRICED_NEGOTIATE';
-      } else {
+      } else if (quotedVsFairMidPct !== null && engRates.length >= 3 && (medEngRatePct ?? 0) > 0 && fraudScore === 0) {
         verdict = 'FAIR_PRICE_HIGH_AUTHENTICITY';
       }
     }
@@ -328,6 +329,10 @@ export const r17 = defineRecipe({
       'Fair CPM band is anchored to recent sampled median video views and does not include usage-rights, whitelisting or exclusivity fees.',
       'Audience geography and age demographics require first-party creator backend screenshots prior to signing.',
     ];
+
+    if (shopActive === null) limitations.push('Shop sales unavailable. The fee estimate covers video reach only.');
+    if (feeBasis === null) limitations.push('No quoted fee. The reference band cannot establish price fairness.');
+    if (engRates.length < 3) limitations.push('Fewer than three videos with measured engagement. Authenticity remains unverified.');
 
     const summary = truncateStr(
       `Verdict ${verdict} for @${cleanHandle}: followers ${followers !== null ? Math.round(followers).toLocaleString('en-US') : 'n/a'}, `

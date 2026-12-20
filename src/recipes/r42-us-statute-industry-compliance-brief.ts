@@ -64,8 +64,8 @@ const outputSchema = z.object({
     citations: z.array(ResolvedStatuteSchema).max(4),
   }),
   enforcement_and_recalls: z.object({
-    cpsc_recalls_found: z.number().int(),
-    fda_enforcements_found: z.number().int(),
+    cpsc_recalls_found: z.number().int().nullable(),
+    fda_enforcements_found: z.number().int().nullable(),
     exa_regulatory_articles: z.number().int(),
     recent_alerts: z.array(RegulatoryHitSchema).max(5),
   }),
@@ -169,16 +169,21 @@ export const r42 = defineRecipe({
 
     const runCpsc = input.agency_focus === 'auto' || input.agency_focus === 'cpsc';
     const runFda = input.agency_focus === 'auto' || input.agency_focus === 'fda';
-    const topicKeyword = input.product_or_topic.split(/\s+/).slice(0, 3).join(' ');
+    const topicKeyword = input.product_or_topic;
+    const cpscUrl = 'https://www.saferproducts.gov/RestWebServices/Recall?format=json&ProductName=' + encodeURIComponent(topicKeyword);
+    const fdaUrl = 'https://api.fda.gov/drug/enforcement.json?search=' + encodeURIComponent('product_description:"' + topicKeyword.replace(/["\\]/g, ' ') + '"') + '&limit=5';
 
     const cpscPromise = runCpsc
       ? fetcher(
-          `https://www.saferproducts.gov/RestWebServices/Recall?format=json&ProductName=${encodeURIComponent(topicKeyword)}`,
+          cpscUrl,
           { timeoutMs: 4500, headers: { Accept: 'application/json' } },
         )
           .then((res) => {
-            if (!res.ok) return null;
+            if (!res.ok || res.truncated || res.finalUrl !== cpscUrl) throw Error('Incomplete CPSC response');
             const parsed = JSON.parse(res.bodyText);
+            if (!Array.isArray(parsed) || parsed.some((row) => !row?.RecallID && !row?.RecallNumber && !row?.Title)) {
+              throw Error('Invalid CPSC results');
+            }
             const rows = asArray(parsed).map(asRecord).filter((r): r is Record<string, unknown> => Boolean(r));
             scope.recordSource({ source: 'cpsc:saferproducts_recalls', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
             return rows;
@@ -191,17 +196,19 @@ export const r42 = defineRecipe({
 
     const fdaPromise = runFda
       ? fetcher(
-          `https://api.fda.gov/drug/enforcement.json?search=${encodeURIComponent(`product_description:"${topicKeyword}"`)}&limit=5`,
+          fdaUrl,
           { timeoutMs: 4500, headers: { Accept: 'application/json' } },
         )
           .then((res) => {
-            if (res.status === 404) {
-              scope.recordSource({ source: 'openfda:enforcement_api', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
-              return [] as Record<string, unknown>[];
-            }
-            if (!res.ok) return null;
+            if (res.truncated || res.finalUrl !== fdaUrl) throw Error('Incomplete openFDA response');
             const parsed = asRecord(JSON.parse(res.bodyText));
-            const rows = asArray(parsed?.results).map(asRecord).filter((r): r is Record<string, unknown> => Boolean(r));
+            const error = asRecord(parsed?.error);
+            const noMatches = res.status === 404 && error?.code === 'NOT_FOUND' && /^No matches found[.]?$/i.test(String(error.message));
+            const results = noMatches ? [] : res.ok ? parsed?.results : null;
+            if (!Array.isArray(results) || results.some((row) => !row?.recall_number && !row?.product_description && !row?.reason_for_recall)) {
+              throw Error('Invalid openFDA results');
+            }
+            const rows = results.map(asRecord).filter((r): r is Record<string, unknown> => Boolean(r));
             scope.recordSource({ source: 'openfda:enforcement_api', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
             return rows;
           })
@@ -322,12 +329,13 @@ export const r42 = defineRecipe({
     }
 
     const limitations: string[] = [];
+    if (runFda) limitations.push('FDA coverage is limited to the first five drug enforcement matches. Food and device recalls are outside this query.');
     if (!vaquillRes) limitations.push('Vaquill statutory resolver unavailable; verify Bluebook citations manually.');
     if (resolvedCount < boundedCitations.length) {
       limitations.push(`Only ${resolvedCount}/${boundedCitations.length} requested citations matched Vaquill records; unrelated returned rows were excluded.`);
     }
-    if (runCpsc && cpscRows === null) limitations.push('CPSC SaferProducts live recall endpoint was unreachable — unavailable feed does NOT prove zero recalls.');
-    if (runFda && fdaRows === null) limitations.push('openFDA live enforcement endpoint was unreachable — unavailable feed does NOT prove zero recalls.');
+    if (runCpsc && cpscRows === null) limitations.push('CPSC SaferProducts live recall response was missing or invalid — unavailable feed does NOT prove zero recalls.');
+    if (runFda && fdaRows === null) limitations.push('openFDA live enforcement response was missing or invalid — unavailable feed does NOT prove zero recalls.');
     if (!anyRecallFeedChecked && (runCpsc || runFda)) {
       limitations.push('No official federal recall feed completed successfully; clean-recall clearance withheld.');
     }
@@ -350,8 +358,8 @@ export const r42 = defineRecipe({
         citations: resolvedCitations,
       },
       enforcement_and_recalls: {
-        cpsc_recalls_found: cpscRows?.length ?? 0,
-        fda_enforcements_found: fdaRows?.length ?? 0,
+        cpsc_recalls_found: cpscRows?.length ?? null,
+        fda_enforcements_found: fdaRows?.length ?? null,
         exa_regulatory_articles: exaRows.length,
         recent_alerts: alerts.slice(0, 5),
       },

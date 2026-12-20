@@ -407,7 +407,43 @@
                     },
                     "minItems": 1,
                     "maxItems": 10,
-                    "description": "Up to ten exact releases. Omit for explicit live npm lock checks to screen registry defaults for blocked pins in remaining slots."
+                    "description": "Up to ten exact releases. Omit for explicit live npm lock checks to screen registry defaults for blocked pins in remaining slots.",
+                    "example": [
+                      {
+                        "ecosystem": "npm",
+                        "name": "synthetic-schema-demo",
+                        "version": "3.24.2",
+                        "provided_metadata": {
+                          "latest_version": "3.24.2",
+                          "license": "MIT",
+                          "last_published_date": "2026-02-10",
+                          "deprecated": false,
+                          "maintainer_count": 4,
+                          "openssf_score": 7.4,
+                          "known_vulns": []
+                        }
+                      },
+                      {
+                        "ecosystem": "npm",
+                        "name": "synthetic-legacy-pdf-demo",
+                        "version": "1.0.2",
+                        "provided_metadata": {
+                          "latest_version": "1.0.2",
+                          "license": "AGPL-3.0-only",
+                          "last_published_date": "2022-04-15",
+                          "deprecated": true,
+                          "maintainer_count": 1,
+                          "openssf_score": 3.1,
+                          "known_vulns": [
+                            {
+                              "id": "GHSA-demo-9912",
+                              "severity": "HIGH",
+                              "fixed_version": "2.0.0"
+                            }
+                          ]
+                        }
+                      }
+                    ]
                   },
                   "npm_lock": {
                     "type": "object",
@@ -432,14 +468,16 @@
                   "allow_copyleft": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Set false (default) to flag GPL/AGPL/LGPL copyleft SPDX licenses as policy violations."
+                    "description": "Set false (default) to flag GPL/AGPL/LGPL copyleft SPDX licenses as policy violations.",
+                    "example": false
                   },
                   "max_stale_days": {
                     "type": "integer",
                     "minimum": 30,
                     "maximum": 3650,
                     "default": 730,
-                    "description": "Maximum acceptable days since last release before flagging a package as stale/unmaintained."
+                    "description": "Maximum acceptable days since last release before flagging a package as stale/unmaintained.",
+                    "example": 730
                   },
                   "min_openssf_score": {
                     "type": "number",
@@ -450,7 +488,8 @@
                   },
                   "include_live_lookup": {
                     "type": "boolean",
-                    "description": "Defaults to true. Set false for caller snapshots only. Never submit private names for live checks."
+                    "description": "Defaults to true. Set false for caller snapshots only. Never submit private names for live checks.",
+                    "example": false
                   },
                   "extended_report": {
                     "type": "boolean",
@@ -467,7 +506,19 @@
                     "description": "Legacy alias for allow_copyleft=false."
                   }
                 },
-                "additionalProperties": false
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "packages"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "npm_lock"
+                    ]
+                  }
+                ]
               },
               "example": {
                 "allow_copyleft": false,
@@ -1257,7 +1308,8 @@
                   "include_live_fetch": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Fetch live public URLs (SSRF-guarded, bounded parallel) for items lacking offline current_html/current_text/current_http_status."
+                    "description": "Fetch live public URLs (SSRF-guarded, bounded parallel) for items lacking offline current_html/current_text/current_http_status.",
+                    "example": false
                   },
                   "citations": {
                     "type": "array",
@@ -1370,7 +1422,44 @@
                     },
                     "minItems": 1,
                     "maxItems": 10,
-                    "description": "Array of 1–10 citation objects (url or offline snapshot, optional expected_quote, expected_figures, or doi)."
+                    "description": "Array of 1–10 citation objects (url or offline snapshot, optional expected_quote, expected_figures, or doi).",
+                    "example": [
+                      {
+                        "id": "cit-cpsc-rule",
+                        "url": "https://docs.example.org/cpsc-efiling-2026",
+                        "claimed_title": "CPSC eFiling 2026 Timeline",
+                        "expected_quote": "mandatory eFiling starts July 8, 2026",
+                        "expected_numbers": [
+                          "2026",
+                          "July 8"
+                        ],
+                        "current_http_status": 200,
+                        "current_html": "<html><head><title>CPSC eFiling 2026 Timeline</title><link rel=\"canonical\" href=\"https://docs.example.org/cpsc-efiling-2026\"></head><body><p>Under the final rule, mandatory eFiling starts July 8, 2026 for standard imports.</p></body></html>"
+                      },
+                      {
+                        "id": "cit-vendor-price",
+                        "url": "https://vendor.example.com/pricing",
+                        "claimed_title": "Starter Plan Pricing",
+                        "expected_quote": "Starter plan is $29 per month",
+                        "expected_numbers": [
+                          "$29"
+                        ],
+                        "expected_figures": [
+                          {
+                            "context": "Starter plan",
+                            "value": "$29"
+                          }
+                        ],
+                        "current_http_status": 200,
+                        "current_html": "<html><head><title>Updated 2026 Enterprise Plans</title></head><body><p>Notice: Legacy Starter tier deprecated. Starter plan is now $49 per seat.</p></body></html>"
+                      },
+                      {
+                        "id": "cit-old-spec",
+                        "url": "https://spec.example.net/v1-archive",
+                        "claimed_title": "v1 Specification",
+                        "current_http_status": 404
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -2098,7 +2187,23 @@
                         "description": "JATS article and optional prior version with matching timestamp. Use timezone-qualified proof_at, lock_at and registry observed_on. No raw text is sent to registries."
                       }
                     ],
-                    "description": "Array of academic DOI rows or JATS XML proof excerpts to audit for retractions and lineage overlap."
+                    "description": "Array of academic DOI rows or JATS XML proof excerpts to audit for retractions and lineage overlap.",
+                    "example": [
+                      {
+                        "doi": "10.1234/preprint",
+                        "version_of": "10.1234/article"
+                      },
+                      {
+                        "doi": "10.1234/article",
+                        "trial_id": "NCT00000001",
+                        "endpoint": "primary"
+                      },
+                      {
+                        "doi": "10.1234/followup",
+                        "trial_id": "NCT00000001",
+                        "endpoint": "follow-up"
+                      }
+                    ]
                   },
                   "registry_records": {
                     "type": "array",
@@ -2144,7 +2249,14 @@
                     },
                     "maxItems": 400,
                     "default": [],
-                    "description": "Optional offline Crossref, OpenAlex, Europe PMC, or clinical-trial registry records for deterministic checks."
+                    "description": "Optional offline Crossref, OpenAlex, Europe PMC, or clinical-trial registry records for deterministic checks.",
+                    "example": [
+                      {
+                        "doi": "10.1234/article",
+                        "source": "crossref",
+                        "signal": "NO_FLAG"
+                      }
+                    ]
                   },
                   "registry_snapshot": {
                     "type": "object",
@@ -3544,7 +3656,8 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 128,
-                    "description": "App Store numeric/bundle ID or Google Play package name being triaged."
+                    "description": "App Store numeric/bundle ID or Google Play package name being triaged.",
+                    "example": "design-notes"
                   },
                   "stores": {
                     "type": "array",
@@ -3635,8 +3748,22 @@
                       "additionalProperties": false
                     },
                     "maxItems": 2,
-                    "default": [],
-                    "description": "Array of store review batches grouped by platform (ios/android), country/region, and app version."
+                    "description": "Array of store review batches grouped by platform (ios/android), country/region, and app version.",
+                    "example": [
+                      {
+                        "platform": "ios",
+                        "country": "US",
+                        "version": "3.2",
+                        "reviews": [
+                          {
+                            "id": "us-0",
+                            "version": "3.2",
+                            "rating": 5,
+                            "body": "Works"
+                          }
+                        ]
+                      }
+                    ]
                   },
                   "min_reviews": {
                     "type": "integer",
@@ -4418,6 +4545,23 @@
                       }
                     }
                   }
+                ],
+                "anyOf": [
+                  {
+                    "required": [
+                      "stores"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "rollout"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "live_ios_reviews"
+                    ]
+                  }
                 ]
               },
               "example": {
@@ -5119,7 +5263,8 @@
                   "domain": {
                     "type": "string",
                     "maxLength": 253,
-                    "description": "Public HTTPS domain or host to audit (e.g., docs.example.com)."
+                    "description": "Public HTTPS domain or host to audit (e.g., docs.example.com).",
+                    "example": "example.com"
                   },
                   "live": {
                     "type": "boolean",
@@ -5460,7 +5605,27 @@
                       "sitemap"
                     ],
                     "additionalProperties": false,
-                    "description": "Caller-supplied offline snapshot object to audit deterministically without live network requests."
+                    "description": "Caller-supplied offline snapshot object to audit deterministically without live network requests.",
+                    "example": {
+                      "dns_public": true,
+                      "rdap": "OK",
+                      "robots": {
+                        "status": 200,
+                        "body": "User-agent: GPTBot\nDisallow: /\nUser-agent: *\nAllow: /"
+                      },
+                      "llms": {
+                        "status": 200,
+                        "body": "# Example\n## Docs\n- [Help](https://example.com/help)"
+                      },
+                      "home": {
+                        "status": 200,
+                        "body": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Organization\"}</script>"
+                      },
+                      "sitemap": {
+                        "status": 404,
+                        "body": ""
+                      }
+                    }
                   },
                   "publish": {
                     "type": "object",
@@ -5574,6 +5739,18 @@
                           "snapshot"
                         ]
                       }
+                    ]
+                  }
+                ],
+                "anyOf": [
+                  {
+                    "required": [
+                      "snapshot"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "live"
                     ]
                   }
                 ]

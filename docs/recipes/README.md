@@ -15,7 +15,7 @@ Each request uses one identifier and optional filters. A valid result costs the 
 | R07 | [SaaS Renewal Leverage and Churn Risk Signals](./saas-renewal-churn-intel.md) | Supply the vendor domain. | $0.25 |
 | R08 | [SEC Insider Trading, Filings & Sentiment Audit](./sec-insider-filings-audit.md) | Supply one ticker or SEC CIK. | $0.25 |
 | R09 | [US Retail Channel Arbitrage & Sourcing Benchmark](./retail-channel-arbitrage.md) | Supply one UPC or exact model number. | $0.20 |
-| R10 | [Local Storefront Reputation, Hours & Review Inflection](./local-storefront-reputation.md) | Supply Google Maps place_id. Add yelp_place_id or the branch URL, name and date for hours. | $0.15 |
+| R10 | [Local Storefront Reputation, Hours & Review Inflection](./local-storefront-reputation.md) | Supply Google Maps place_id and either yelp_place_id or official_url, business_name and target_date for the same branch. | $0.15 |
 | R11 | [Patent Prior Art, Claims & Academic Overlap](./patent-prior-art-landscape.md) | Supply invention keywords or a publication number, optionally a patent office. | $0.20 |
 | R12 | [Hiring Velocity and SEC Form D Funding Signals](./hiring-funding-velocity.md) | Supply the company domain. | $0.20 |
 | R13 | [US Property STR vs LTR Cash-Flow Underwriting](./us-str-vs-ltr-property-underwrite.md) | Requires numeric Zillow zpid and location (city/state or ZIP). | $0.75 |
@@ -54,5 +54,5 @@ Each request uses one identifier and optional filters. A valid result costs the 
 | R46 | [US Auto Lease vs Buy 36-Month Total Cost Underwriter](./auto-fleet-lease-vs-buy-tco.md) | Requires 17-char vin, US state_code and 5-digit zip (optional make, model, powertrain). | $0.40 |
 | R47 | [Crypto Narrative Mindshare vs On-Chain TVL/Fees Bubble Detector](./crypto-narrative-mindshare-vs-tvl.md) | Requires protocol slug and x_handle (optional DeFi category). | $0.50 |
 | R48 | [Enterprise External Tech-Stack CVE & Supply-Chain Exposure Audit](./enterprise-cyber-supplychain-exposure.md) | Requires enterprise domain (optional up to 3 npm_packages). | $0.55 |
-| R49 | [Podcast, Long-Form Video & Newsletter Sponsor Fit Audit](./podcast-newsletter-sponsor-fit.md) | Requires creator_name and handle (optional platform, domain, sample_youtube_url). | $0.40 |
+| R49 | [Podcast, Long-Form Video & Newsletter Sponsor Fit Audit](./podcast-newsletter-sponsor-fit.md) | Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. | $0.40 |
 | R50 | [Global Freight Hub Weather, Fuel & Tariff Disruption Radar](./global-commodity-freight-weather-risk.md) | Requires hub_city (optional us_state_code, hs_code, commodity_keyword). | $0.50 |

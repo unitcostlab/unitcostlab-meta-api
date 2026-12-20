@@ -36,7 +36,7 @@ export const R01InputSchema = z
       .positive()
       .max(100_000)
       .optional()
-      .describe('Optional known factory FOB cost per unit in USD. Omit to compute max allowable FOB or pull from alibaba_1688_url.'),
+      .describe('Confirmed factory FOB cost per unit in USD. Omit for a conditional ceiling. A 1688 listing alone cannot qualify a test order.'),
     alibaba_1688_url: z
       .string()
       .trim()
@@ -135,6 +135,8 @@ export const R01OutputSchema = z.object({
     max_allowable_fob_usd: z.number(),
     max_tolerable_freight_per_unit_usd: z.number(),
     breakeven_retail_price_usd: z.number().nullable(),
+    stress_fba_fee_per_pack_usd: z.number().nullable(),
+    stress_duty_pct: z.number().nullable(),
     top_sensitivity_driver: z.enum(['retail_price', 'freight_and_duty', 'fba_and_fees', 'return_rate']),
   }).optional(),
   stress_scenarios: z.array(z.object({
@@ -225,7 +227,7 @@ function parseDimensionsAndWeight(product: Record<string, unknown>): ParsedDimen
       widthIn: Math.min(130, widthIn),
       heightIn: Math.min(130, heightIn),
       weightLb: Math.min(150, weightLb),
-      liveParsed: true,
+      liveParsed: Math.max(lengthIn, widthIn, heightIn) <= 130 && weightLb <= 150,
     };
   }
   return { lengthIn: 10, widthIn: 8, heightIn: 4, weightLb: 1.2, liveParsed: false };
@@ -329,7 +331,7 @@ export const r01AmazonAsinProfitCompliance = defineRecipe({
       'Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB.',
     minimumInput: 'Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews).',
     valueAndOutput:
-      'Fuses live Amazon product/offers/reviews with USITC tariffs, FBA cliffs & compliance into a GO/NEGOTIATE/HOLD verdict.',
+      'Returns max FOB. Test orders need package data, confirmed FOB, 10-digit HTS and target margins under stress.',
     scopeBoundary: 'Does not guess live data; $0 HTTP 503 on feed outage.',
     studioRouting: 'For eBay comps use price_collectible_live_market_bid; for company KYB use audit_company_live_due_diligence.',
     llmsRoutingTask: 'Live Amazon ASIN sourcing audit: BuyBox offers, 2026 FBA fee cliff, US tariff stack, compliance & max FOB',
@@ -483,13 +485,11 @@ export const r01AmazonAsinProfitCompliance = defineRecipe({
 
     // Stage 2: Fuse with 2026 FBA packaging cliff engine
     const dims = parseDimensionsAndWeight(productRoot);
-    if (!dims.liveParsed) {
-      coverageGaps.push('Amazon listing omitted outer dimensions/weight; FBA fee uses 10x8x4 in / 1.2 lb baseline.');
-    }
-    const packRes = runtime.packagingCliffService.evaluate({
-      length_in: dims.lengthIn,
-      width_in: dims.widthIn,
-      height_in: dims.heightIn,
+    if (!dims.liveParsed) coverageGaps.push('Missing or unsupported package measurements. Estimated FBA fee only.');
+    const packaging = (offsetIn: number) => runtime.packagingCliffService.evaluate({
+      length_in: Math.min(130, dims.lengthIn + offsetIn),
+      width_in: Math.min(130, dims.widthIn + offsetIn),
+      height_in: Math.min(130, dims.heightIn + offsetIn),
       unit_weight_lb: dims.weightLb,
       channels: ['amazon_fba_us'],
       unit_price_usd: retailPrice,
@@ -507,8 +507,10 @@ export const r01AmazonAsinProfitCompliance = defineRecipe({
       status: 'OK',
       cost_usd: 0,
     });
-    const fbaChannel = packRes.output.channels[0];
+    const fbaChannel = packaging(0).output.channels[0];
     const fbaFeeUsd = round2(fbaChannel?.current_fee_usd ?? 5.5);
+    // Check the upper edge of the same 2 mm carton tolerance used by the packaging engine.
+    const upperFee = dims.liveParsed ? packaging(2 / 25.4).output.channels[0]?.current_fee_usd : undefined;
     const fbaTrimSavings = round2(fbaChannel?.savings_per_unit_usd ?? 0);
 
     // Stage 3: Fuse with US compliance guard (listing copy + CPSC local index)
@@ -545,6 +547,7 @@ export const r01AmazonAsinProfitCompliance = defineRecipe({
     let effectiveDutyPct = input.origin_country === 'CN' ? 32.5 : 10;
     let landedDutyBasis = 'fallback_cn_us_baseline_estimate';
     let htsUsed: string | null = resolvedHts ?? null;
+    let upperDutyPct: number | null = null;
 
     const quote1688Usd = quote1688Res ? extract1688UnitUsd(quote1688Res.value) : null;
     const quotedFobUsd = input.unit_fob_usd ?? quote1688Usd;
@@ -553,6 +556,9 @@ export const r01AmazonAsinProfitCompliance = defineRecipe({
     if (input.alibaba_1688_url && quote1688Usd === null) {
       coverageGaps.push('1688 product detail did not expose a parseable CNY tier price.');
     }
+    if (quotedFobSource === 'MONID_1688_LIVE')
+      coverageGaps.push('1688 listing is a price indication. Confirm unit FOB, quantity tier and currency before buying.');
+    if (!assumeUsd) coverageGaps.push('US duty and FBA model only. Confirm local fees before buying outside Amazon US.');
 
     try {
       const probeFob = quotedFobUsd ?? Math.max(1, round2(retailPrice * 0.22));
@@ -572,6 +578,15 @@ export const r01AmazonAsinProfitCompliance = defineRecipe({
       });
       effectiveDutyPct = landed.output.duty_stack.effective_total_duty_pct;
       htsUsed = landed.output.classification.hts_code;
+      // R01 models freight separately. Any unresolved tariff warning still prevents a buy.
+      const tariffWarnings = landed.output.meta.warnings.filter(warning => warning !== 'FREIGHT_MISSING');
+      if (tariffWarnings.length) coverageGaps.push('Tariff review: ' + tariffWarnings.slice(0, 3).join(', '));
+      if (input.hts_code?.replaceAll('.', '').length === 10 &&
+          input.hts_code.replaceAll('.', '') === htsUsed.replaceAll('.', '') &&
+          landed.output.meta.execution_mode === 'deterministic_hts' && tariffWarnings.length === 0 &&
+          !landed.output.duty_stack.specific_duty_note) {
+        upperDutyPct = effectiveDutyPct + (landed.output.duty_stack.section_301_exclusion?.rate_pct ?? 0);
+      }
       landedDutyBasis = `USITC ${runtime.htsStore.meta.releaseName} (${htsUsed})`;
       scope.recordSource({
         source: `usitc:${runtime.htsStore.meta.releaseName}`,
@@ -625,18 +640,23 @@ export const r01AmazonAsinProfitCompliance = defineRecipe({
       ? round2((quotedFobUsd * dutyMult + estOceanFreightPerUnit + fbaFeePerUnit + otherVarPerUnit) / Math.max(0.05, 1 - baseVarRatio))
       : null;
 
+    const feeAndDutyKnown = upperDutyPct !== null && upperFee !== undefined && !!fbaChannel && assumeUsd;
+    const stressFee = Math.max(upperFee ?? fbaFeeUsd, fbaFeeUsd) / packUnits;
+    const stressDutyMult = 1 + (upperDutyPct ?? effectiveDutyPct) / 100;
+    if (!feeAndDutyKnown) coverageGaps.push('Confirm package measurements, exact 10-digit HTS and duty before ordering. FOB ceilings are indicative.');
+    if (quotedFobUsd === null) coverageGaps.push('No verified quote. Obtain a unit FOB price before a test order.');
     const evalScenario = (scenario: string, scPrice: number, scFreight: number, scVarRatio: number) => {
       const scMaxFob = round2(
-        Math.max(0, (scPrice * (1 - scVarRatio - targetMarginRatio) - fbaFeePerUnit - scFreight - otherVarPerUnit) / dutyMult),
+        Math.max(0, (scPrice * (1 - scVarRatio - targetMarginRatio) - stressFee - scFreight - otherVarPerUnit) / stressDutyMult),
       );
       const scMargin = quotedFobUsd !== null && scPrice > 0
-        ? round2(((scPrice * (1 - scVarRatio) - fbaFeePerUnit - scFreight - otherVarPerUnit - quotedFobUsd * dutyMult) / scPrice) * 100)
+        ? ((scPrice * (1 - scVarRatio) - stressFee - scFreight - otherVarPerUnit - quotedFobUsd * stressDutyMult) / scPrice) * 100
         : null;
       return {
         scenario,
         max_fob_usd: scMaxFob,
-        net_margin_pct: scMargin,
-        viable: quotedFobUsd !== null ? (scMargin ?? -100) >= 5 : scMaxFob >= 0.5,
+        net_margin_pct: scMargin === null ? null : round2(scMargin),
+        viable: feeAndDutyKnown && quotedFobSource === 'CALLER_INPUT' && scMargin !== null && scMargin >= input.target_margin_pct,
       };
     };
     const stressScenarios = [
@@ -679,7 +699,9 @@ export const r01AmazonAsinProfitCompliance = defineRecipe({
     } else if (maxAllowableFob <= 0.5 || (estMarginPct !== null && estMarginPct < 5)) {
       verdict = 'AVOID_THIN_OR_NEGATIVE_MARGIN';
     } else if (
-      (fobHeadroom !== null && fobHeadroom < 0) ||
+      !stressScenarios.every(s => s.viable) || lowestOffer === null ||
+      fobHeadroom === null || fobHeadroom < 0 ||
+      estMarginPct === null || estMarginPct < input.target_margin_pct ||
       fbaTrimSavings >= 0.5 ||
       buyboxIsAmazon
     ) {
@@ -727,6 +749,8 @@ export const r01AmazonAsinProfitCompliance = defineRecipe({
         unit_retail_price_usd: unitRetailPrice,
       },
       decision_boundaries: {
+        stress_fba_fee_per_pack_usd: upperFee === undefined ? null : Math.max(fbaFeeUsd, upperFee),
+        stress_duty_pct: upperDutyPct,
         max_allowable_fob_usd: maxAllowableFob,
         max_tolerable_freight_per_unit_usd: maxTolerableFreightPerUnit,
         breakeven_retail_price_usd: breakevenRetailPrice,

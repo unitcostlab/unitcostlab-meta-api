@@ -108,19 +108,22 @@
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 200,
-                    "description": "Legal or trading name of the vendor claiming payment or issuing the invoice."
+                    "description": "Legal or trading name of the vendor claiming payment or issuing the invoice.",
+                    "example": "Shenzhen BrightCore Precision Co., Ltd."
                   },
                   "website_domain": {
                     "type": "string",
                     "minLength": 3,
                     "maxLength": 253,
-                    "description": "Official vendor website domain (e.g., acme-industrial.com) for RDAP age and DNS checks."
+                    "description": "Official vendor website domain (e.g., acme-industrial.com) for RDAP age and DNS checks.",
+                    "example": "brightcore-precision.com"
                   },
                   "contact_email": {
                     "type": "string",
                     "format": "email",
                     "maxLength": 160,
-                    "description": "Sender or Reply-To email address from the invoice or wire-change email."
+                    "description": "Sender or Reply-To email address from the invoice or wire-change email.",
+                    "example": "sales.brightcore@gmail.com"
                   },
                   "reply_to_domain": {
                     "type": "string",
@@ -133,7 +136,8 @@
                     "type": "string",
                     "minLength": 2,
                     "maxLength": 200,
-                    "description": "Beneficiary entity name on the wire instruction if different from claimed_entity_name."
+                    "description": "Beneficiary entity name on the wire instruction if different from claimed_entity_name.",
+                    "example": "Hong Kong Apex Universal Trading Limited"
                   },
                   "payee_name": {
                     "type": "string",
@@ -397,13 +401,15 @@
                   "claimed_country": {
                     "type": "string",
                     "pattern": "^[A-Z]{2}$",
-                    "description": "Two-letter ISO country code where the vendor claims to be incorporated."
+                    "description": "Two-letter ISO country code where the vendor claims to be incorporated.",
+                    "example": "CN"
                   },
                   "claimed_founded_year": {
                     "type": "integer",
                     "minimum": 1850,
                     "maximum": 2030,
-                    "description": "Four-digit founding year claimed by the vendor (cross-checked against RDAP registration age)."
+                    "description": "Four-digit founding year claimed by the vendor (cross-checked against RDAP registration age).",
+                    "example": 2009
                   },
                   "claimed_certifications": {
                     "type": "array",
@@ -418,7 +424,8 @@
                   },
                   "include_live_checks": {
                     "type": "boolean",
-                    "description": "Run public lookups if website_domain is provided. Defaults to true."
+                    "description": "Run public lookups if website_domain is provided. Defaults to true.",
+                    "example": false
                   },
                   "run_live_checks": {
                     "type": "boolean",
@@ -427,7 +434,8 @@
                   "include_website_probe": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Set true to fetch public website metadata under SSRF guard alongside RDAP/DNS checks."
+                    "description": "Set true to fetch public website metadata under SSRF guard alongside RDAP/DNS checks.",
+                    "example": false
                   }
                 },
                 "required": [
@@ -1891,7 +1899,46 @@
                         "description": "Own variant history CSV/TSV: store_domain,market,currency,product_id,variant_id,valid_from,valid_to,price. Set baseline_context.captured_at."
                       }
                     ],
-                    "description": "Prior Shopify products array (or Storefront API data.products / compact snapshot) used as the diff baseline."
+                    "description": "Prior Shopify products array (or Storefront API data.products / compact snapshot) used as the diff baseline.",
+                    "example": [
+                      {
+                        "id": "p-1",
+                        "handle": "merino-runner-black",
+                        "title": "Merino Runner — Obsidian Black",
+                        "vendor": "StrideLab",
+                        "variants": [
+                          {
+                            "id": "v-9",
+                            "title": "US 9",
+                            "price": "110.00",
+                            "compare_at_price": null,
+                            "available": true
+                          },
+                          {
+                            "id": "v-10",
+                            "title": "US 10",
+                            "price": "110.00",
+                            "compare_at_price": null,
+                            "available": true
+                          }
+                        ]
+                      },
+                      {
+                        "id": "p-2",
+                        "handle": "canvas-slip-sand",
+                        "title": "Canvas Slip-On — Sand",
+                        "vendor": "StrideLab",
+                        "variants": [
+                          {
+                            "id": "v-s9",
+                            "title": "US 9",
+                            "price": "88.00",
+                            "compare_at_price": null,
+                            "available": false
+                          }
+                        ]
+                      }
+                    ]
                   },
                   "baseline_context": {
                     "type": "object",
@@ -1931,7 +1978,12 @@
                       }
                     },
                     "additionalProperties": false,
-                    "description": "Copy current_context together with the previous compact_current_snapshot."
+                    "description": "Copy current_context together with the previous compact_current_snapshot.",
+                    "example": {
+                      "currency": "USD",
+                      "market": "US",
+                      "complete": true
+                    }
                   },
                   "current_products": {
                     "anyOf": [
@@ -2914,7 +2966,61 @@
                         "description": "Only with events. Current Admin data.shop{myshopifyDomain primaryDomain{host} currencyCode}, publication{id name} and products{pageInfo nodes{id title handle status updatedAt publishedAt publishedOnPublication resourcePublicationsV2{pageInfo nodes{publication{id} isPublished}} variants{pageInfo nodes{id title price}}}}. Use the same Online Store publication ID. Set current_context.captured_at."
                       }
                     ],
-                    "description": "Structured object input for current products."
+                    "description": "Structured object input for current products.",
+                    "example": [
+                      {
+                        "id": "p-1",
+                        "handle": "merino-runner-black",
+                        "title": "Merino Runner — Obsidian Black",
+                        "vendor": "StrideLab",
+                        "variants": [
+                          {
+                            "id": "v-9",
+                            "title": "US 9",
+                            "price": "95.00",
+                            "compare_at_price": "110.00",
+                            "available": true
+                          },
+                          {
+                            "id": "v-10",
+                            "title": "US 10",
+                            "price": "110.00",
+                            "compare_at_price": null,
+                            "available": false
+                          }
+                        ]
+                      },
+                      {
+                        "id": "p-2",
+                        "handle": "canvas-slip-sand",
+                        "title": "Canvas Slip-On — Sand",
+                        "vendor": "StrideLab",
+                        "variants": [
+                          {
+                            "id": "v-s9",
+                            "title": "US 9",
+                            "price": "92.00",
+                            "compare_at_price": null,
+                            "available": true
+                          }
+                        ]
+                      },
+                      {
+                        "id": "p-3",
+                        "handle": "trail-knit-olive",
+                        "title": "Trail Knit Waterproof — Olive",
+                        "vendor": "StrideLab",
+                        "variants": [
+                          {
+                            "id": "v-t10",
+                            "title": "US 10",
+                            "price": "138.00",
+                            "compare_at_price": null,
+                            "available": true
+                          }
+                        ]
+                      }
+                    ]
                   },
                   "current_context": {
                     "type": "object",
@@ -2954,7 +3060,12 @@
                       }
                     },
                     "additionalProperties": false,
-                    "description": "Caller-declared scope. For live reads, capture time and coverage are determined by the service."
+                    "description": "Caller-declared scope. For live reads, capture time and coverage are determined by the service.",
+                    "example": {
+                      "currency": "USD",
+                      "market": "US",
+                      "complete": true
+                    }
                   },
                   "limit": {
                     "type": "integer",
@@ -2968,7 +3079,8 @@
                     "minimum": 0,
                     "maximum": 100,
                     "default": 0.5,
-                    "description": "Minimum percentage price delta required before reporting a variant price change (default 0)."
+                    "description": "Minimum percentage price delta required before reporting a variant price change (default 0).",
+                    "example": 1
                   },
                   "include_compact_snapshot": {
                     "type": "boolean",
@@ -2980,6 +3092,12 @@
                 "anyOf": [
                   {
                     "required": [
+                      "baseline_products",
+                      "current_products"
+                    ]
+                  },
+                  {
+                    "required": [
                       "store_domain"
                     ],
                     "not": {
@@ -2987,12 +3105,6 @@
                         "current_products"
                       ]
                     }
-                  },
-                  {
-                    "required": [
-                      "baseline_products",
-                      "current_products"
-                    ]
                   },
                   {
                     "required": [
@@ -3815,7 +3927,8 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120,
-                    "description": "Optional SaaS vendor name for report clarity."
+                    "description": "Optional SaaS vendor name for report clarity.",
+                    "example": "CloudMetrics AI"
                   },
                   "baseline": {
                     "type": "object",
@@ -4143,7 +4256,36 @@
                       }
                     },
                     "additionalProperties": false,
-                    "description": "Earlier pricing snapshot. Supply the last compact_current_snapshot as baseline.plans. Omit for an initial page extraction."
+                    "description": "Earlier pricing snapshot. Supply the last compact_current_snapshot as baseline.plans. Omit for an initial page extraction.",
+                    "example": {
+                      "captured_at": "2026-09-01",
+                      "plans": [
+                        {
+                          "name": "Free",
+                          "monthly_price_usd": 0,
+                          "billing_unit": "free",
+                          "included_usage_limit": 5000,
+                          "usage_metric_label": "events/mo"
+                        },
+                        {
+                          "name": "Starter",
+                          "monthly_price_usd": 29,
+                          "annual_price_usd": 24,
+                          "billing_unit": "flat_workspace",
+                          "included_seats": 5,
+                          "included_usage_limit": 100000,
+                          "usage_metric_label": "events/mo"
+                        },
+                        {
+                          "name": "Pro",
+                          "monthly_price_usd": 99,
+                          "annual_price_usd": 82,
+                          "billing_unit": "flat_workspace",
+                          "included_usage_limit": 500000,
+                          "usage_metric_label": "events/mo"
+                        }
+                      ]
+                    }
                   },
                   "current": {
                     "type": "object",
@@ -4471,7 +4613,35 @@
                       }
                     },
                     "additionalProperties": false,
-                    "description": "Current pricing state: pass structured plans, page_text/page_html, or a public pricing_url for live SSRF-guarded extraction."
+                    "description": "Current pricing state: pass structured plans, page_text/page_html, or a public pricing_url for live SSRF-guarded extraction.",
+                    "example": {
+                      "captured_at": "2026-12-18",
+                      "plans": [
+                        {
+                          "name": "Starter",
+                          "monthly_price_usd": 25,
+                          "annual_price_usd": 21,
+                          "billing_unit": "per_seat",
+                          "included_seats": 1,
+                          "included_usage_limit": 50000,
+                          "usage_metric_label": "events/mo"
+                        },
+                        {
+                          "name": "Pro",
+                          "monthly_price_usd": 129,
+                          "annual_price_usd": 115,
+                          "billing_unit": "flat_workspace",
+                          "included_usage_limit": 400000,
+                          "usage_metric_label": "events/mo"
+                        },
+                        {
+                          "name": "Enterprise",
+                          "monthly_price_usd": null,
+                          "billing_unit": "custom_sales",
+                          "contact_sales_only": true
+                        }
+                      ]
+                    }
                   },
                   "workload_benchmark": {
                     "type": "object",
@@ -4556,18 +4726,57 @@
                       }
                     },
                     "additionalProperties": false,
-                    "description": "Benchmark the same seats, billing cycle and optional monthly usage. Without usage, costs cover the base subscription only."
+                    "description": "Benchmark the same seats, billing cycle and optional monthly usage. Without usage, costs cover the base subscription only.",
+                    "example": {
+                      "seats": 4,
+                      "billing_cycle": "monthly",
+                      "target_plan_name": "Starter"
+                    }
                   },
                   "include_compact_snapshot": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Return normalized current plans array so stateless callers can store and diff next period."
+                    "description": "Return normalized current plans array so stateless callers can store and diff next period.",
+                    "example": true
                   }
                 },
                 "required": [
                   "current"
                 ],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "baseline"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "current"
+                    ],
+                    "properties": {
+                      "current": {
+                        "anyOf": [
+                          {
+                            "required": [
+                              "pricing_url"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "page_html"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "page_text"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
               },
               "example": {
                 "vendor_name": "CloudMetrics AI",
@@ -6259,35 +6468,41 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 160,
-                    "description": "Store, clinic, or venue name."
+                    "description": "Store, clinic, or venue name.",
+                    "example": "Harbor Hardware & Supply"
                   },
                   "country_code": {
                     "type": "string",
                     "pattern": "^[A-Z]{2}$",
                     "default": "US",
-                    "description": "Two-letter ISO country code for built-in public holiday calendars (e.g., CN, GB, US)."
+                    "description": "Two-letter ISO country code for built-in public holiday calendars (e.g., CN, GB, US).",
+                    "example": "US"
                   },
                   "target_date": {
                     "type": "string",
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-                    "description": "Visit date at the venue, YYYY-MM-DD."
+                    "description": "Visit date at the venue, YYYY-MM-DD.",
+                    "example": "2026-12-25"
                   },
                   "target_time": {
                     "type": "string",
                     "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
-                    "description": "Local arrival time HH:mm at the venue. Opening is inclusive, closing exclusive."
+                    "description": "Local arrival time HH:mm at the venue. Opening is inclusive, closing exclusive.",
+                    "example": "17:45"
                   },
                   "time_zone": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 64,
-                    "description": "Venue IANA zone for daylight-saving checks. Omit for local wall-clock comparisons only."
+                    "description": "Venue IANA zone for daylight-saving checks. Omit for local wall-clock comparisons only.",
+                    "example": "America/New_York"
                   },
                   "visit_minutes": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 1440,
-                    "description": "Minimum continuous minutes needed from target_time. Breaks do not count."
+                    "description": "Minimum continuous minutes needed from target_time. Breaks do not count.",
+                    "example": 30
                   },
                   "subdivision_code": {
                     "type": "string",
@@ -6340,7 +6555,16 @@
                       }
                     },
                     "additionalProperties": false,
-                    "description": "Weekly hours from the official source. Use closed, 24h, split or overnight ranges such as 09:00-12:00,13:00-18:00 or 20:00-02:00. Omit unknown days."
+                    "description": "Weekly hours from the official source. Use closed, 24h, split or overnight ranges such as 09:00-12:00,13:00-18:00 or 20:00-02:00. Omit unknown days.",
+                    "example": {
+                      "mon": "08:00-18:00",
+                      "tue": "08:00-18:00",
+                      "wed": "08:00-18:00",
+                      "thu": "08:00-18:00",
+                      "fri": "08:00-18:00",
+                      "sat": "09:00-16:00",
+                      "sun": "closed"
+                    }
                   },
                   "map_hours": {
                     "type": "object",
@@ -6382,7 +6606,16 @@
                       }
                     },
                     "additionalProperties": false,
-                    "description": "Weekly hours listed on Google Maps / Apple Maps / third-party directory."
+                    "description": "Weekly hours listed on Google Maps / Apple Maps / third-party directory.",
+                    "example": {
+                      "mon": "08:00-18:00",
+                      "tue": "08:00-18:00",
+                      "wed": "08:00-18:00",
+                      "thu": "08:00-18:00",
+                      "fri": "08:00-21:00",
+                      "sat": "09:00-16:00",
+                      "sun": "10:00-14:00"
+                    }
                   },
                   "official_page_html": {
                     "type": "string",
@@ -6434,14 +6667,47 @@
                   "use_live_holiday_api": {
                     "type": "boolean",
                     "default": false,
-                    "description": "Check the official CN 2026/2027, UK or US federal calendar. Other countries need a sponsored Nager.Date adapter. A supplied nonempty known_holidays list takes priority."
+                    "description": "Check the official CN 2026/2027, UK or US federal calendar. Other countries need a sponsored Nager.Date adapter. A supplied nonempty known_holidays list takes priority.",
+                    "example": false
                   }
                 },
                 "required": [
                   "business_name",
                   "target_date"
                 ],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "official_hours"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "map_hours"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "official_special_hours"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "official_page_html"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "official_url"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "holiday_override_status"
+                    ]
+                  }
+                ]
               },
               "example": {
                 "business_name": "Harbor Hardware & Supply",

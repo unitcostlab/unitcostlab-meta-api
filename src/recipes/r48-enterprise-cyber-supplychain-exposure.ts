@@ -46,8 +46,10 @@ const outputSchema = z.object({
     dns_nameserver_count: z.number().int(),
   }),
   supply_chain_advisories: z.object({
-    packages_checked: z.array(z.string()).max(4),
-    osv_advisories_found: z.number().int(),
+    packages_requested: z.array(z.string()).max(3),
+    packages_checked: z.array(z.string()).max(3),
+    packages_unavailable: z.array(z.string()).max(3),
+    osv_advisories_found: z.number().int().nullable(),
     sample_advisory_ids: z.array(z.string()).max(5),
   }),
   risk_flags: z.array(z.string()).max(6),
@@ -63,7 +65,7 @@ function parseVersionedPackage(spec: string): { name: string; version: string | 
   if (atIdx > 0) {
     const name = trimmed.slice(0, atIdx).trim();
     const version = trimmed.slice(atIdx + 1).trim();
-    if (name && /^\d+\.\d+/.test(version)) {
+    if (name && /^\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?$/.test(version)) {
       return { name, version };
     }
   }
@@ -86,7 +88,7 @@ function inferVersionedPackagesFromStack(stackEntries: Array<{ name: string; ver
     const inlineVer = entry.version ?? entry.name.match(/\b(\d+\.\d+(?:\.\d+)?)\b/)?.[1] ?? null;
     for (const [re, pkg] of map) {
       if (re.test(entry.name) && !found.some((f) => f.name === pkg)) {
-        found.push({ name: pkg, version: inlineVer });
+        found.push(parseVersionedPackage(inlineVer ? pkg + '@' + inlineVer : pkg));
       }
     }
     if (found.length >= 2) break;
@@ -213,6 +215,8 @@ export const r48 = defineRecipe({
 
     // High-consequence CVE guard:
     // Never assert a target domain is vulnerable to CVEs without an actual observed/pinned component version.
+    const checked: string[] = [];
+    const unavailable: string[] = [];
     const osvIds: string[] = [];
     let osvTotal = 0;
     if (pinnedPackages.length > 0) {
@@ -223,27 +227,33 @@ export const r48 = defineRecipe({
             { timeoutMs: 4000, headers: { Accept: 'application/json' } },
           )
             .then((vRes) => {
-              if (!vRes.ok) return null;
+              if (!vRes.ok || vRes.truncated) return null;
               const vParsed = asRecord(JSON.parse(vRes.bodyText));
-              return asArray(vParsed?.advisoryKeys)
+              const key = asRecord(vParsed?.versionKey);
+              if (key && (key.name !== pkg.name || key.version !== pkg.version || String(key.system).toLowerCase() !== 'npm')) return null;
+              if (!Array.isArray(vParsed?.advisoryKeys) || vParsed.advisoryKeys.some((row) => !pickString(asRecord(row), ['id']))) return null;
+              return asArray(vParsed.advisoryKeys)
                 .map((a) => pickString(asRecord(a), ['id']))
                 .filter((id): id is string => Boolean(id));
             })
             .catch(() => null),
         ),
       );
-      const anyOk = advisoryResults.some((r) => r !== null);
-      if (anyOk) {
-        scope.recordSource({ source: 'depsdev:advisory_api', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
-        for (const ids of advisoryResults) {
-          if (!ids) continue;
-          osvTotal += ids.length;
-          for (const id of ids.slice(0, 2)) {
-            if (osvIds.length < 5 && !osvIds.includes(id)) osvIds.push(id);
-          }
+      for (const [idx, ids] of advisoryResults.entries()) {
+        const pkg = pinnedPackages[idx]!;
+        const label = pkg.name + '@' + pkg.version;
+        if (!ids) {
+          unavailable.push(label);
+          continue;
         }
+        checked.push(label);
+        osvTotal += ids.length;
+        for (const id of ids.slice(0, 2)) if (osvIds.length < 5 && !osvIds.includes(id)) osvIds.push(id);
       }
+      if (checked.length) scope.recordSource({ source: 'depsdev:advisory_api', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
+      if (unavailable.length) scope.recordSource({ source: 'depsdev:advisory_api', kind: 'official_live', status: 'UNAVAILABLE', cost_usd: 0 });
     }
+    const knownCount = unavailable.length && !osvTotal ? null : osvTotal;
 
     const sslRoot = asRecord(asRecord(sslRes?.value)?.output) ?? asRecord(asRecord(sslRes?.value)?.data) ?? asRecord(sslRes?.value);
     const sslValid = typeof sslRoot?.valid === 'boolean'
@@ -312,6 +322,11 @@ export const r48 = defineRecipe({
     }
 
     const limitations: string[] = [];
+    if (unavailable.length || unversionedPackages.length) {
+      if (verdict === 'LOW_EXTERNAL_EXPOSURE') verdict = 'LIMITED_EVIDENCE';
+      if (unavailable.length) limitations.push('Incomplete version checks. Reported findings cover completed requests only.');
+    }
+    if (osvTotal > 0 && (verdict === 'LOW_EXTERNAL_EXPOSURE' || verdict === 'LIMITED_EVIDENCE')) verdict = 'MODERATE_HYGIENE_GAPS';
     if (hasSpf === null || hasDmarc === null) {
       limitations.push('Email DNS TXT records (SPF/DMARC) were not retrieved or inspectable — treated as unknown rather than missing.');
     }
@@ -322,7 +337,7 @@ export const r48 = defineRecipe({
     limitations.push('Passive external posture check only; confirmed CVE attribution requires pinned component versions.');
 
     const summary = truncateStr(
-      `Cyber Posture (${cleanDomain}): ${verdict} (exposure ${boundedExposure}/100). Stack=${stackList.length} techs, SSL=${sslValid ?? 'n/a'} (${sslDays ?? '?'}d left), SPF=${hasSpf ?? 'n/a'}, OSV advisories=${osvTotal}.`,
+      `Cyber Posture (${cleanDomain}): ${verdict} (exposure ${boundedExposure}/100). Stack=${stackList.length} techs, SSL=${sslValid ?? 'n/a'} (${sslDays ?? '?'}d left), SPF=${hasSpf ?? 'n/a'}, OSV advisories=${knownCount ?? 'unknown'}.`,
       360,
     );
 
@@ -342,8 +357,10 @@ export const r48 = defineRecipe({
         dns_nameserver_count: nsCount,
       },
       supply_chain_advisories: {
-        packages_checked: packagesToCheck,
-        osv_advisories_found: osvTotal,
+        packages_requested: packagesToCheck,
+        packages_checked: checked,
+        packages_unavailable: unavailable,
+        osv_advisories_found: knownCount,
         sample_advisory_ids: osvIds,
       },
       risk_flags: riskFlags.slice(0, 6),

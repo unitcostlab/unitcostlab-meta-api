@@ -1,6 +1,6 @@
 ---
 name: unitcostlab-b2b-decision-maker-verify-pack
-description: "B2B Org Mail-Pattern, Activity & Funding Reachability Pack — Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Joins Hunter.io, Apollo, Fundable, LinkedPulse and DNS into a 0-100 reachability score. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions."
+description: "B2B Org Mail-Pattern, Activity & Funding Reachability Pack — Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Checks Hunter.io contacts, Apollo and DNS. LinkedPulse or Fundable may supplement the result. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions."
 homepage: https://api.unitcostlab.com/recipes/b2b-decision-maker-verify-pack
 metadata:
   author: UnitCostLab
@@ -13,7 +13,7 @@ metadata:
 
 # B2B Org Mail-Pattern, Activity & Funding Reachability Pack
 
-Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Joins Hunter.io, Apollo, Fundable, LinkedPulse and DNS into a 0-100 reachability score. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.
+Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Checks Hunter.io contacts, Apollo and DNS. LinkedPulse or Fundable may supplement the result. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.
 
 - **Audience**: RevOps teams, enterprise SDRs, and B2B outbound automation agents
 - **Domain**: B2B Sales Ops & Outbound Verification

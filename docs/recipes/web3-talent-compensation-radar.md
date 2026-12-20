@@ -6,7 +6,7 @@
 
 ## Overview
 
-Use when benchmarking Web3 or AI engineering salary bands, remote mix and hiring velocity for a specific startup or protocol. Requires company_slug and role_query (optional github_org, location). Fuses Web3.career, Wellfound, Built In salary bands, Surf funding and GitHub repos into P25/median/P75 pay and hiring verdict. $0.45/call ($0 on errors). Not for broad general-enterprise Glassdoor culture reviews or executive background checks.
+Use when benchmarking Web3 or AI engineering salary bands, remote mix and hiring velocity for a specific startup or protocol. Requires company_slug and role_query (optional github_org, location). Reports Web3.career and Wellfound employer pay separately from Built In market benchmarks. $0.45/call ($0 on errors). Not for broad general-enterprise Glassdoor culture reviews or executive background checks.
 
 - **Domain**: Web3 & AI Technical Talent Intelligence
 - **Built For**: Engineering leaders, technical recruiters, and senior Web3/AI job candidates
@@ -27,7 +27,7 @@ Use when benchmarking Web3 or AI engineering salary bands, remote mix and hiring
 
 ## Monid Ingredients
 
-The recipe can use these sources when enabled. A missing required feed returns HTTP 503 at zero charge. Check the source receipts on each successful result.
+Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
 
 | Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
 |---|---|---|---:|---|---|

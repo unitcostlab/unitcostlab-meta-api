@@ -44,13 +44,15 @@ const outputSchema = z.object({
     'LIMITED_EVIDENCE',
   ]),
   creator_name: z.string(),
-  fit_score_0_to_100: z.number().int().min(0).max(100),
+  fit_score_0_to_100: z.number().int().min(0).max(100).nullable(),
   summary: z.string(),
   reach_and_sponsorship: z.object({
     social_followers: z.number().int().nullable(),
     newsletter_monthly_visits: z.number().int().nullable(),
     transcript_word_count: z.number().int().nullable(),
-    transcript_sponsor_mentions: z.number().int(),
+    transcript_sponsor_mentions: z.number().int().nullable(),
+    episode_views: z.number().int().nullable(),
+    audience_category_match: z.boolean().nullable(),
     transcript_density_per_1k_words: z.number().nullable().optional(),
     exa_sponsor_and_press_hits: z.number().int(),
     brand_safety_flags_count: z.number().int(),
@@ -103,8 +105,8 @@ export const r49 = defineRecipe({
     slug: 'podcast-newsletter-sponsor-fit',
     mcpName: 'audit_creator_newsletter_sponsor_fit',
     useWhen: 'Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety.',
-    minimumInput: 'Requires creator_name and handle (optional platform, domain, sample_youtube_url).',
-    valueAndOutput: 'Fuses ScrapeCreators reach, transcript sponsor cues, Exa press and SimilarWeb traffic into a 0-100 fit score.',
+    minimumInput: 'Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit.',
+    valueAndOutput: 'Returns reach. Fit and pricing require audience evidence and a linked episode with views.',
     scopeBoundary: 'Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.',
     llmsRoutingTask: 'Audit a podcast, newsletter or long-form creator sponsor fit via ScrapeCreators, transcript ad density, Exa press and SimilarWeb',
     registryTitle: 'Podcast & Newsletter Sponsor Fit Audit | UnitCostLab',
@@ -155,7 +157,11 @@ export const r49 = defineRecipe({
 
     const pObj = asRecord(asRecord(profileRes?.value)?.data) ?? asRecord(profileRes?.value);
     const profileRows = asArray(pObj?.profiles).map(asRecord).filter((r): r is Record<string, unknown> => Boolean(r));
-    const matchedProfile = profileRows.find((r) => (pickString(r, ['platform']) ?? '').toLowerCase() === input.platform) ?? profileRows[0] ?? null;
+    const sameHandle = (handle: string) => handle.replace(/^@/, '').toLowerCase() === cleanHandle.toLowerCase();
+    const matchedProfile = profileRows.find((r) => {
+      const account = pickString(r, ['handle', 'username']);
+      return (pickString(r, ['platform']) ?? '').toLowerCase() === input.platform && (!account || sameHandle(account));
+    }) ?? null;
     const followersRaw = pickNumber(pObj, ['followerCount', 'followers', 'subscriberCount', 'subscribers', 'follower_count'])
       ?? pickNumber(asRecord(pObj?.stats ?? pObj?.statistics), ['followerCount', 'subscriberCount', 'followers'])
       ?? pickNumber(matchedProfile, ['followerCount', 'followers', 'subscriberCount', 'subscribers', 'follower_count']);
@@ -206,30 +212,41 @@ export const r49 = defineRecipe({
       if (t) sponsorSignals.push(`Exa press: ${truncateStr(t, 100)}`);
     }
 
+    const category = input.sponsor_category?.toLowerCase().replace(/\s+/g, ' ');
+    const interests = asArray(matchedProfile?.audience_interests ?? pObj?.audience_interests)
+      .filter((value): value is string => typeof value === 'string');
+    const audienceMatch = category && interests.length
+      ? interests.some((s) => s.trim().toLowerCase().replace(/\s+/g, ' ') === category) : null;
+    const channel = pickString(txObj, ['channel_handle', 'channel_username', 'uploader_handle']);
+    const views = pickNumber(txObj, ['view_count', 'viewCount', 'views']);
+    const linked = !!channel && sameHandle(channel);
+    const episodeViews = linked && views !== null && views > 0 ? Math.round(views) : null;
+    const sufficient = linked && (wordCount ?? 0) >= 20 && !!category && audienceMatch !== null;
+    const contentMatch = !!category && txText.toLowerCase().replace(/\s+/g, ' ').includes(category);
     let score = 48;
-    if (followers !== null) score += followers >= 100_000 ? 18 : followers >= 20_000 ? 10 : -4;
+    if (audienceMatch === true) score += 18;
+    else if (audienceMatch === false) score -= 18;
     else if (crossPlatformProfiles >= 1 && (sameHandleCandidates >= 2 || linkedWebsites >= 1)) score += 6;
-    if (visits !== null) score += visits >= 150_000 ? 18 : visits >= 30_000 ? 10 : 0;
+    if (contentMatch) score += 18;
     if (exaRows.length >= 4) score += 8;
     if (sponsorMentions >= 6) score -= 18;
     else if (sponsorMentions >= 1 && sponsorMentions <= 3) score += 6;
     if (safetyHits.length >= 2) score -= 28;
     else if (safetyHits.length === 1) score -= 12;
-    const boundedScore = Math.max(0, Math.min(100, Math.round(score)));
+    const boundedScore = sufficient ? Math.max(0, Math.min(100, Math.round(score))) : null;
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'MODERATE_FIT_VERIFY_EXCLUSIVITY';
-    if (followers === null && visits === null && exaRows.length === 0) {
+    if (boundedScore === null) {
       verdict = 'LIMITED_EVIDENCE';
     } else if (safetyHits.length >= 2 || boundedScore < 35) {
       verdict = 'BRAND_SAFETY_OR_REACH_CAUTION';
     } else if (sponsorMentions >= 6) {
       verdict = 'OVERSATURATED_AD_LOAD';
-    } else if (boundedScore >= 70) {
+    } else if (boundedScore >= 70 && audienceMatch && contentMatch && episodeViews !== null) {
       verdict = 'STRONG_SPONSOR_FIT';
     }
 
-    const effectiveReach = (followers !== null ? Math.round(followers * 0.18) : 0)
-      + (visits !== null ? Math.round(visits * 0.25) : 0);
+    const effectiveReach = sufficient && contentMatch && audienceMatch ? episodeViews ?? 0 : 0;
     const benchmarkCpmUsd = 28;
     const qualityMult = (safetyHits.length >= 2 ? 0.4 : safetyHits.length === 1 ? 0.75 : 1.0)
       * (sponsorMentions >= 6 ? 0.65 : 1.0);
@@ -271,12 +288,14 @@ export const r49 = defineRecipe({
       : undefined;
 
     const limitations: string[] = [];
+    if (!sufficient || episodeViews === null) limitations.push('Reach only unless a linked episode, its views, at least 20 transcript words and sponsor-category audience evidence are available.');
+    if (effectiveReach > 0) limitations.push('The CPM illustration uses one episode’s observed views. It does not guarantee future impressions.');
     if (!input.sample_youtube_url) limitations.push('Pass sample_youtube_url to measure exact transcript sponsor-read density.');
     if (!cleanDomain) limitations.push('Pass newsletter_or_site_domain to benchmark Substack/site readership via SimilarWeb.');
     limitations.push('Email open rates and podcast audio downloads require direct publisher media-kit confirmation.');
 
     const summary = truncateStr(
-      `Sponsor Fit (${input.creator_name}): ${verdict} (${boundedScore}/100). Social=${followers?.toLocaleString() ?? 'n/a'}, web visits=${visits?.toLocaleString() ?? 'n/a'}, transcript ad cues=${wordCount !== null ? sponsorMentions : 'n/a'}, safety flags=${safetyHits.length}.`,
+      `Sponsor Fit (${input.creator_name}): ${verdict} (${boundedScore ?? 'n/a'}/100). Social=${followers?.toLocaleString() ?? 'n/a'}, web visits=${visits?.toLocaleString() ?? 'n/a'}, transcript ad cues=${wordCount !== null ? sponsorMentions : 'n/a'}, safety flags=${safetyHits.length}.`,
       360,
     );
 
@@ -289,7 +308,9 @@ export const r49 = defineRecipe({
         social_followers: followers,
         newsletter_monthly_visits: visits,
         transcript_word_count: wordCount,
-        transcript_sponsor_mentions: sponsorMentions,
+        transcript_sponsor_mentions: wordCount !== null ? sponsorMentions : null,
+        episode_views: episodeViews,
+        audience_category_match: audienceMatch,
         transcript_density_per_1k_words: transcriptDensityPer1k,
         exa_sponsor_and_press_hits: exaRows.length,
         brand_safety_flags_count: safetyHits.length,

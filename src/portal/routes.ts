@@ -415,7 +415,10 @@ export function registerPortalRoutes<E extends Env>(
     const forceJson = c.req.query('format') === 'json';
     const accept = c.req.header('accept') || '';
     const wantsMd = !forceJson && webMarkdown.wantsMarkdown(accept);
-    const wantsHtml = !forceJson && /\btext\/html\b/i.test(accept);
+    // x402scan fetches the HTML title and description with Accept: */*.
+    // Use the same homepage as browsers only when it has no media preference.
+    const preview = (!accept || accept.trim() === '*/*') && /\bx402scan\//i.test(c.req.header('user-agent') ?? '');
+    const wantsHtml = !forceJson && (preview || /\btext\/html\b/i.test(accept));
     const slug = c.req.query('scenario');
     const selection = slug === undefined ? undefined : finder.scenario(slug);
     if (slug !== undefined && (!selection || c.req.queries('scenario')?.length !== 1)) {
@@ -423,7 +426,7 @@ export function registerPortalRoutes<E extends Env>(
     }
 
     if (!wantsHtml && !wantsMd) {
-      c.header('Vary', 'Accept');
+      c.header('Vary', 'Accept, User-Agent');
       if (selection) {
         const { tool, scenario } = selection;
         const body = scenarioInput(tool, scenario);
@@ -448,6 +451,7 @@ export function registerPortalRoutes<E extends Env>(
       isPublic: true,
       markdown: () => selection ? renderScenarioMarkdown(origin, selection) : renderHomeMarkdown(runtime, showcase) + monitorText,
     });
+    res.headers.append('Vary', 'User-Agent');
     if (selection) res.headers.set('X-Robots-Tag', 'noindex');
     return res;
   });

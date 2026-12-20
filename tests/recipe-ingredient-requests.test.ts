@@ -51,6 +51,7 @@ test('marketplace, customs, ads, search and sales requests use provider field na
   assert.deepEqual(Object.keys(getFor('R03', 'facebook_ads')).sort(), ['country', 'query', 'status']);
   assert.deepEqual(Object.keys(getFor('R03', 'google_ads_company')).sort(), ['domain', 'region']);
   assert.deepEqual(Object.keys(getFor('R03', 'google_ads_serp')).sort(), ['location', 'q', 'timeout']);
+  assert.equal(getFor('R03', 'google_ads_serp').timeout, 50);
   assert.deepEqual(Object.keys(getFor('R03', 'tiktok_ads')).sort(), ['query', 'region']);
   assert.deepEqual(Object.keys(getFor('R04', 'google_search')).sort(), ['gl', 'num', 'q']);
   assert.deepEqual(Object.keys(getFor('R04', 'google_ai_overview')).sort(), ['gl', 'q']);
@@ -107,12 +108,13 @@ test('an exporter name search total cannot stand in for a missing customs row co
   const rt = createAppRuntime({ configOverrides });
   t.after(() => rt.close());
   const recipe = r02CompanyLiveDueDiligence;
-  const input = recipe.inputSchema.parse({ company_name: 'Sample Supplier', include_trade_signals: true });
+  const input = recipe.inputSchema.parse({ company_name: 'Sample Supplier', domain: 'sample.test', include_trade_signals: true });
   for (const [total, expected] of [[undefined, null], [0, 0], [12, 12], [-3, null]] as const) {
     const recipeRunner: RecipeIngredientRunner = async (id) => {
       const spec = RECIPE_INGREDIENTS[id];
       if (id === 'tendata_row_count' && total === undefined) throw Error('no row-count response');
-      const value = id === 'tendata_company_list' ? { total: 177 } :
+      const value = id === 'similarweb_overview' ? { domain: 'sample.test', visits: 1234 } :
+        id === 'tendata_company_list' ? { total: 177 } :
         id === 'tendata_row_count' ? { total } : { name: 'Sample Supplier', employee_count: 10 };
       return { ingredientId: id, provider: spec.provider, endpoint: spec.endpoint,
         value, usd: 0, cached: false, fetchedAt: new Date().toISOString() };

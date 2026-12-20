@@ -61,6 +61,7 @@ const QueryMatrixRowSchema = z.object({
   google_ai_overview_cited: z.boolean(),
   chatgpt_mentioned: z.boolean(),
   chatgpt_cited: z.boolean(),
+  chatgpt_in_search_results: z.boolean(),
   top_cited_competitors: z.array(z.string()).max(4),
 });
 
@@ -125,8 +126,9 @@ function parseGoogleOrganic(payload: unknown, targetDomain: string): { rank: num
 function collectUrlsAndText(
   payload: unknown,
   opts?: { respectFootnote?: boolean },
-): { text: string; urls: string[] } {
+): { text: string; urls: string[]; searched: string[] } {
   const urls: string[] = [];
+  const searched: string[] = [];
   const textParts: string[] = [];
   const respectFootnote = opts?.respectFootnote ?? false;
 
@@ -138,7 +140,7 @@ function collectUrlsAndText(
 
   const root = asRecord(payload);
   if (!root) {
-    return { text: typeof payload === 'string' ? payload : '', urls: [] };
+    return { text: typeof payload === 'string' ? payload : '', urls: [], searched };
   }
 
   const nested = asRecord(root.ai_overview) ?? asRecord(root.result) ?? asRecord(root.data) ?? root;
@@ -162,27 +164,16 @@ function collectUrlsAndText(
   // Gather references / citations / sources.
   // For Cloro ChatGPT responses, `sources` is the full inventory of pages searched;
   // `footnote: true` indicates background pages NOT linked/cited in the answer.
-  const refLists = [
-    nested.references,
-    nested.sources,
-    nested.citations,
-    nested.links,
-    nested.search_results,
-    root.references,
-    root.sources,
-    root.citations,
-  ];
-  for (const list of refLists) {
-    for (const item of asArray(list)) {
-      if (typeof item === 'string') {
-        pushUrl(item);
-      } else {
+  for (const envelope of new Set([nested, root])) {
+    for (const key of ['references', 'sources', 'citations', 'links', 'search_results']) {
+      for (const item of asArray(envelope[key])) {
         const rec = asRecord(item);
-        if (!rec) continue;
-        if (respectFootnote && rec.footnote === true) continue;
-        pushUrl(rec.url ?? rec.link ?? rec.href ?? rec.source_url);
-        const title = pickString(rec, ['title', 'source', 'domain']);
-        if (title) textParts.push(title);
+        const url = typeof item === 'string' ? item : pickString(rec, ['url', 'link', 'href', 'source_url']);
+        if (!url) continue;
+        if (key === 'sources' || key === 'search_results') searched.push(url);
+        if (key === 'search_results' || (respectFootnote && (rec?.footnote === true ||
+            ((key === 'sources' || key === 'links') && rec?.footnote !== false)))) continue;
+        pushUrl(url);
       }
     }
   }
@@ -192,7 +183,7 @@ function collectUrlsAndText(
   const inlineUrls = combined.match(/https?:\/\/[^\s)>"']+/gi) ?? [];
   for (const u of inlineUrls.slice(0, 30)) pushUrl(u);
 
-  return { text: combined, urls: [...new Set(urls)] };
+  return { text: combined.replace(/https?:\/\/[^\s)>"']+/gi, ''), urls: [...new Set(urls)], searched };
 }
 
 function textMentionsBrand(text: string, aliases: readonly string[]): boolean {
@@ -301,8 +292,8 @@ export const r04GeoAiSearchVisibility = defineRecipe({
       'Use when measuring brand citations in Google AI Overview and ChatGPT Search vs organic SERP, rival cited domains, and robots.txt AI crawler blocks.',
     minimumInput: 'Supply brand_domain and 1–3 queries (optional brand_aliases, country, check_site_crawler_access).',
     valueAndOutput:
-      'Runs live Google SERP, AI Overview & ChatGPT Search probes plus robots.txt/llms.txt checks into a 0–100 GEO score.',
-    scopeBoundary: 'Does not guess citations; $0 HTTP 503 if all probes fail.',
+      'Separates search hits, mentions and citations across Google and ChatGPT, with a 0–100 GEO score.',
+    scopeBoundary: 'Incomplete required probes return HTTP 503 with no charge.',
     studioRouting: 'For paid ad spy use audit_competitor_ads_and_landing; for company KYB use audit_company_live_due_diligence.',
     llmsRoutingTask: 'Live GEO / AI search visibility across Google SERP, AI Overview, ChatGPT citations & robots.txt blockers',
     registryTitle: 'Live GEO / AI Search Visibility (Google AIO & ChatGPT) | UnitCostLab',
@@ -394,7 +385,7 @@ export const r04GeoAiSearchVisibility = defineRecipe({
         coverageGaps.push('AI Overview mentioned the brand without a matching source URL.');
       }
       const gptCited = gpt.urls.some((u) => domainMatches(u, domain));
-      const gptMentioned = gptCited || textMentionsBrand(gpt.text, aliases);
+      const gptMentioned = textMentionsBrand(gpt.text, aliases);
 
       if (organic.rank !== null && organic.rank <= 10) organicTop10Count += 1;
       if (aioCited) aioCitedCount += 1;
@@ -417,6 +408,7 @@ export const r04GeoAiSearchVisibility = defineRecipe({
         google_ai_overview_cited: aioCited,
         chatgpt_mentioned: gptMentioned,
         chatgpt_cited: gptCited,
+        chatgpt_in_search_results: gpt.searched.some(u => domainMatches(u, domain)),
         top_cited_competitors: [...rowComp].slice(0, 4),
       });
     }

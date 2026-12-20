@@ -36,7 +36,7 @@ const inputSchema = z.strictObject({
 const outputSchema = z.object({
   verdict: z.enum([
     'GREENFIELD_HIGH_INTENT',
-    'HEALTHY_SPONSOR_CONVERSION',
+    'SPONSOR_BUYER_INTENT_SIGNAL',
     'MODERATE_SATURATION',
     'HIGH_AD_FATIGUE',
     'LIMITED_EVIDENCE',
@@ -55,8 +55,8 @@ const outputSchema = z.object({
     comments_analyzed: z.number().int(),
     buyer_intent_comments: z.number().int(),
     ad_fatigue_comments: z.number().int(),
-    buyer_intent_rate_pct: z.number(),
-    ad_fatigue_rate_pct: z.number(),
+    buyer_intent_rate_pct: z.number().nullable(),
+    ad_fatigue_rate_pct: z.number().nullable(),
     brand_comment_mentions: z.number().int(),
   }),
   sponsor_excerpts: z.array(z.string()).max(4),
@@ -153,7 +153,16 @@ export const r32 = defineRecipe({
       .map((v) => asRecord(v))
       .filter((v): v is Record<string, unknown> => Boolean(v));
 
-    const firstVideo = videos[0] ?? null;
+    const tokens = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+    const topic = tokens(input.category_query).filter((t) => !/^(?:best|top|reviews?|vs|the|and|for|20\d\d)$/.test(t));
+    const matchesTopic = (title: string) => {
+      const terms = new Set(tokens(title));
+      return topic.length > 0 && topic.every((t) => terms.has(t));
+    };
+    const selectedId = extractVideoId(input.video_url);
+    const firstVideo = input.video_url
+      ? videos.find((v) => selectedId && (pickString(v, ['video_id', 'videoId', 'id']) ?? extractVideoId(pickString(v, ['url', 'link']))) === selectedId) ?? null
+      : videos.find((v) => matchesTopic(pickString(v, ['title']) ?? '')) ?? videos[0] ?? null;
     const discoveredLink = pickString(firstVideo, ['link', 'url']);
     const discoveredId = pickString(firstVideo, ['video_id', 'videoId', 'id']) ?? extractVideoId(discoveredLink);
     const targetUrl = input.video_url ?? discoveredLink ?? (discoveredId ? `https://www.youtube.com/watch?v=${discoveredId}` : null);
@@ -209,34 +218,37 @@ export const r32 = defineRecipe({
     const brandCommentMentions = brandLower
       ? comments.filter((c) => c.toLowerCase().includes(brandLower)).length
       : 0;
-    const intentRate = comments.length > 0 ? round2((buyerIntentCount / comments.length) * 100) : 0;
-    const fatigueRate = comments.length > 0 ? round2((fatigueCount / comments.length) * 100) : 0;
+    const relevant = matchesTopic(targetTitle ?? '') || (!targetTitle && matchesTopic(transcriptText));
+    const brandLinked = !brandLower || sponsorMatches.some((text) => text.toLowerCase().includes(brandLower));
+    const enough = hasTranscript && relevant && brandLinked && comments.length >= 10;
+    const intentRate = enough ? round2((buyerIntentCount / comments.length) * 100) : null;
+    const fatigueRate = enough ? round2((fatigueCount / comments.length) * 100) : null;
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'MODERATE_SATURATION';
-    if (!hasTranscript && comments.length === 0) {
+    if (intentRate === null || fatigueRate === null) {
       verdict = 'LIMITED_EVIDENCE';
     } else if (fatigueRate >= 12 || (sponsorMatches.length >= 3 && fatigueCount >= 2)) {
       verdict = 'HIGH_AD_FATIGUE';
-    } else if (!hasTranscript) {
-      // Missing/unreadable transcript cannot be treated as zero sponsorships.
-      verdict = 'LIMITED_EVIDENCE';
     } else if (sponsorMatches.length === 0 && intentRate >= 15) {
       verdict = 'GREENFIELD_HIGH_INTENT';
     } else if (intentRate >= 15 && fatigueRate < 8) {
-      verdict = 'HEALTHY_SPONSOR_CONVERSION';
+      verdict = 'SPONSOR_BUYER_INTENT_SIGNAL';
     }
 
     const limitations: string[] = [];
+    if (!relevant) limitations.push('The inspected video does not establish the requested topic.');
+    if (!brandLinked) limitations.push('No sponsorship excerpt links the requested brand to the video.');
+    if (comments.length < 10) limitations.push('Fewer than ten distinct comments. Rates withheld.');
+    limitations.push('Purchase intent in comments does not establish sales or attributed conversion.');
     if (!hasTranscript) {
       limitations.push(
         'Video transcript unavailable or empty; sponsorship saturation is unknown (sponsor_read_hits=0 does not prove zero sponsorships).',
       );
     }
-    if (comments.length === 0) limitations.push('No live viewer comments returned for the inspected video.');
     limitations.push('Transcript and comment signals reflect the primary target video; audit 3+ channels before scaling spend.');
 
     const summary = truncateStr(
-      `YouTube sponsor audit ("${input.category_query}"): ${verdict}. Videos found=${videos.length}, sponsor cue hits=${sponsorMatches.length}, comments=${comments.length} (buyer intent=${intentRate}%, ad fatigue=${fatigueRate}%).`,
+      `YouTube sponsor audit ("${input.category_query}"): ${verdict}. Videos found=${videos.length}, sponsor cue hits=${sponsorMatches.length}, comments=${comments.length} (buyer intent=${intentRate === null ? 'n/a' : intentRate + '%'}, ad fatigue=${fatigueRate === null ? 'n/a' : fatigueRate + '%'}).`,
       360,
     );
 

@@ -104,6 +104,9 @@ function decisionHeader(schema: Record<string, unknown>, keepDefaults = false) {
   const tracksExtraKeys = original.includes('"unevaluatedProperties"');
   const body = JSON.parse(JSON.stringify(schema, function (key, value) {
     if (key === 'description' && typeof value === 'string') return undefined;
+    // Bazaar already carries the full input example. Do not duplicate the
+    // OpenAPI field annotations in the size-constrained payment header.
+    if (key === 'example' && typeof this.description === 'string') return undefined;
     if (!tracksExtraKeys && key === 'additionalProperties' && this.type === 'object' &&
       (value === true || (value && typeof value === 'object' && !Object.keys(value).length))) return undefined;
     if (Array.isArray(value?.enum) && value.enum.length >= 32) return compactCodes(value, value.enum);
@@ -355,7 +358,7 @@ function buildOfficialX402RoutesConfig(config: AppConfig): RoutesConfig {
       config,
       priceUsd: SAAS_PRICING_DIFF_SEO_METADATA.priceUsd,
       serviceName: SAAS_PRICING_DIFF_SEO_METADATA.title,
-      description: 'Compare a SaaS renewal at the same seat count and usage. Get annual cost, price changes and a negotiation target.',
+      description: 'Compare SaaS renewal costs at equal usage.',
       tags: SAAS_PRICING_DIFF_SEO_METADATA.tags,
       inputExample: {
         workload_benchmark: { seats: 4 },

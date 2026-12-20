@@ -81,7 +81,8 @@ async function fetchWaybackHistory(
   const res = await fetcher(url, { timeoutMs: 8_000, maxBytes: 120_000 });
   if (!res.ok || !res.bodyText) return null;
   const parsed = JSON.parse(res.bodyText) as unknown;
-  if (!Array.isArray(parsed) || parsed.length <= 1) {
+  if (!Array.isArray(parsed) || res.truncated) return null;
+  if (parsed.length <= 1) {
     return { snapshots: 0, firstYear: null, lastYear: null, badStatusPct: null };
   }
   const rows = parsed.slice(1).filter((r): r is unknown[] => Array.isArray(r) && r.length >= 2);
@@ -92,7 +93,8 @@ async function fetchWaybackHistory(
     const yr = Number(ts.slice(0, 4));
     if (Number.isInteger(yr) && yr >= 1996 && yr <= 2035) years.push(yr);
     const status = Number(row[1]);
-    if (Number.isFinite(status) && status >= 300) bad += 1;
+    if (!/^\d{14}$/.test(ts) || !Number.isInteger(status) || status < 100 || status > 599) return null;
+    if (status >= 300) bad += 1;
   }
   return {
     snapshots: rows.length,
@@ -116,8 +118,8 @@ export const r19 = defineRecipe({
   latencyTarget: '4–14s live multi-source',
   maxPayloadBytes: MAX_PAYLOAD_BYTES,
   tags: ['recipes', 'pro', 'seo', 'ahrefs', 'domains', 'wayback'],
-  requiredIngredients: ['ahrefs_domain_rating', 'ahrefs_backlinks_stats', 'similarweb_overview', 'google_search'],
-  optionalIngredients: ['ahrefs_anchors', 'dataforseo_domain_tech', 'google_ai_overview'],
+  requiredIngredients: ['ahrefs_domain_rating', 'ahrefs_backlinks_stats', 'similarweb_overview'],
+  optionalIngredients: ['google_search', 'ahrefs_anchors', 'dataforseo_domain_tech', 'google_ai_overview'],
   freeSources: ['Wayback Machine CDX archive history API', 'Deterministic PBN / link-decay / de-indexation risk model'],
   description: 'Crosses Ahrefs Domain Rating, live-vs-all-time backlink decay, top-5 anchor spam screening, Google indexation, Similarweb traffic, tech footprint and Wayback Machine history before buying a domain.',
   inputExample: {
@@ -166,7 +168,7 @@ export const r19 = defineRecipe({
         : Promise.resolve(null),
       scope.callMonid('similarweb_overview', { domain: cleanDomain }, { required: true }),
       scope.callMonid('dataforseo_domain_tech', { target: cleanDomain }, { required: false }),
-      scope.callMonid('google_search', { q: indexQuery, gl: 'us', num: 10 }, { required: true }),
+      scope.callMonid('google_search', { q: indexQuery, gl: 'us', num: 10 }, { required: false }),
       scope.callMonid('google_ai_overview', { q: indexQuery, gl: 'us' }, { required: false }),
       fetchWaybackHistory(fetcher, cleanDomain).catch(() => null),
     ]);
@@ -182,7 +184,7 @@ export const r19 = defineRecipe({
 
     // Ahrefs DR
     const drRoot = asRecord(drRes?.value);
-    const drNode = asRecord(drRoot?.domain_rating ?? drRoot?.data ?? drRoot);
+    const drNode = asRecord(drRoot?.domain_rating) ?? asRecord(drRoot?.data) ?? drRoot;
     const domainRating = pickNumber(drNode, ['domain_rating', 'dr']);
     const ahrefsRank = pickNumber(drNode, ['ahrefs_rank', 'rank']);
 
@@ -223,9 +225,15 @@ export const r19 = defineRecipe({
       serpRoot?.total_results === 0 ||
       serpRoot?.no_results === true ||
       pickString(asRecord(serpRoot?.search_information), ['organic_results_state'])?.toLowerCase().includes('fully empty') === true;
-    const serpParsedOk = Boolean(serpRes && (serpKnownArray !== undefined || serpExplicitZero));
+    const indexed = (serpKnownArray ?? []).filter(row => {
+      const url = pickString(asRecord(row), ['url', 'link', 'target']);
+      if (!url) return false;
+      const host = normalizePublicDomain(url);
+      return host === cleanDomain || host?.endsWith(`.${cleanDomain}`);
+    });
+    const serpParsedOk = Boolean(serpRes && (indexed.length > 0 || (serpExplicitZero && !serpKnownArray?.length)));
     const serpParseFailed = Boolean(serpRes && !serpParsedOk);
-    const googleIndexedSampleCount = serpParsedOk ? (serpKnownArray?.length ?? 0) : null;
+    const googleIndexedSampleCount = serpParsedOk ? indexed.length : null;
     const aioRoot = asRecord(aioRes?.value);
     const aioInner = asRecord(aioRoot?.ai_overview) ?? aioRoot;
     const aioPresent = aioRes
@@ -290,13 +298,15 @@ export const r19 = defineRecipe({
     if (domainRating !== null || liveRefdomains !== null) {
       if (severity >= 3) verdict = 'HIGH_PENALTY_OR_PBN_RISK';
       else if (severity >= 1) verdict = 'PROCEED_WITH_DISCOUNT';
-      else verdict = 'CLEAN_ACQUISITION_CANDIDATE';
+      else if (indexed.length > 0 && waybackRes?.firstYear && waybackRes.snapshots > 0) verdict = 'CLEAN_ACQUISITION_CANDIDATE';
     }
 
     const limitations = [
       'Ahrefs anchor inspection is hard-capped to top 5 anchors to bound per-row billing; inspect full anchor exports before wiring large acquisition sums.',
       'Google Search Console manual-action notices are private to the verified domain owner and cannot be read externally.',
     ];
+    if (!waybackRes?.firstYear) limitations.push('No verified archive history. Historical use remains unknown.');
+    if (!serpRes) limitations.push('No verified Google site index response. Indexation remains unknown.');
     if (serpParseFailed) {
       limitations.push('Google site: search response failed schema parsing (unrecognized fields); indexation count is unknown and no de-indexation penalty was inferred.');
     }

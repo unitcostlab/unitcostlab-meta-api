@@ -136,6 +136,7 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
       input: { brand_or_domain: 'ridge.com', platforms: ['meta', 'google'], verify_landing_pages: false },
       monid: {
         facebook_ads: { ads: [...offBrand, ...targetAds] },
+        google_ads_serp: { ads: [{ title: 'Ridge Wallet', link: 'https://ridge.com/wallet' }] },
         google_ads_company: {
           ads: Array.from({ length: 12 }, (_, i) => ({
             id: `g-${i}`,
@@ -235,9 +236,9 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
     assert.equal(sunsetNotice.verdict, 'REVIEW_BEFORE_RENEWAL');
   });
 
-  it('R10: excludes Yelp branch when address and phone both conflict and isolates single bad review', async (t) => {
+  it('R10: refuses to bill when the only other branch has a conflicting address and phone', async (t) => {
     const body = await runRecipe(t, {
-      recipeId: 'R10',
+      expectedStatus: 503, recipeId: 'R10',
       input: { place_id: 'ChIJ_branch_main', yelp_place_id: 'yelp-wrong-branch' },
       monid: {
         google_maps_reviews: {
@@ -268,9 +269,8 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
         },
       },
     });
-    assert.equal(body.yelp, null, 'conflicting Yelp branch must be excluded');
-    assert.notEqual(body.verdict, 'REVIEW_SPIKE');
-    assert.ok((body.limitations as string[]).some((l) => /yelp|address|phone|isolated|single/i.test(l)));
+    assert.equal(body.charged, false);
+    assert.equal(body.verdict, undefined);
   });
 
   it('R11: excludes post-cutoff papers and flags dual Google Patents routes as single index', async (t) => {
@@ -565,7 +565,7 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
   it('R43: refuses VERIFIED_PHYSICAL_MERCHANT without Lob receipt or without operating footprint', async (t) => {
     // Missing Lob deliverability receipt + high traffic
     const noLob = await runRecipe(t, {
-      recipeId: 'R43',
+      expectedStatus: 503, recipeId: 'R43',
       input: {
         business_name: 'HighTraffic Shell',
         primary_line: '100 Market St',
@@ -633,7 +633,7 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
 
   // ---- Batch 3: Wave 2 Remaining 6 Recipes (R22, R23, R26, R28, R29, R30) ----
 
-  it('R22: returns LIMITED_EVIDENCE without offer quote or with only 1 4-star review and no salary comps', async (t) => {
+  it('R22: withholds pay advice without a quote and rejects a lone review without salary data', async (t) => {
     const noOffer = await runRecipe(t, {
       recipeId: 'R22',
       input: { company_slug: 'acme', company_name: 'Acme', job_family_slug: 'software-engineer' },
@@ -646,14 +646,15 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
     assert.equal(noOffer.verdict, 'LIMITED_EVIDENCE');
 
     const singleReviewOnly = await runRecipe(t, {
-      recipeId: 'R22',
+      expectedStatus: 503, recipeId: 'R22',
       input: { company_slug: 'acme', company_name: 'Acme', job_family_slug: 'software-engineer', offer_total_comp_usd: 220_000 },
       monid: {
-        levels_company: { name: 'Acme' },
+        levels_company: { name: 'Acme', vesting: '25/25/25/25' },
         indeed_company_reviews: { reviews: [{ rating: 4.0, text: 'Nice place' }] },
       },
     });
-    assert.equal(singleReviewOnly.verdict, 'LIMITED_EVIDENCE');
+    assert.equal(singleReviewOnly.charged, false);
+    assert.equal(singleReviewOnly.verdict, undefined);
   });
 
   it('R23: returns null primary when all models miss SLA and recomputes cleanly across workloads', async (t) => {
@@ -704,6 +705,7 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
       monid: {
         clutch_company_profile: { name: 'GhostAgency', rating: 4.9, review_count: 40, employees: '50-249' },
         clutch_company_reviews: { reviews: [{ rating: 5, text: '' }] },
+        google_search: { organic_results: [{ title: 'GhostAgency', snippet: 'GhostAgency portfolio' }] },
         ahrefs_domain_rating: { domain_rating: 45 },
       },
     });
@@ -785,7 +787,7 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
 
   it('R32: blocks GREENFIELD_HIGH_INTENT on missing transcript and ignores "broken link" complaint as buyer intent', async (t) => {
     const noTranscript = await runRecipe(t, {
-      recipeId: 'R32',
+      expectedStatus: 503, recipeId: 'R32',
       input: { category_query: 'standing desk review', brand_name: 'FlexiSpot' },
       monid: {
         youtube_search: { video_results: [{ video_id: 'dQw4w9WgXcQ', title: 'Standing Desk Review' }] },
@@ -793,14 +795,24 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
         dataforseo_youtube_comments: { items: [{ comment: 'Link is broken, cannot open page.' }] },
       },
     });
-    assert.equal(noTranscript.verdict, 'LIMITED_EVIDENCE');
-    const aud = noTranscript.audience_response as Record<string, unknown>;
+    assert.equal(noTranscript.charged, false);
+    assert.equal(noTranscript.verdict, undefined);
+    const offTopic = await runRecipe(t, {
+      recipeId: 'R32', input: { category_query: 'standing desk review', brand_name: 'FlexiSpot' },
+      monid: {
+        youtube_search: { video_results: [{ video_id: 'dQw4w9WgXcQ', title: 'Standing Desk Review' }] },
+        youtube_transcript: { text: 'Comparison without a sponsor.' },
+        youtube_comments: { comments: [{ text: 'The broken link in the description does not work!' }] },
+        dataforseo_youtube_comments: { items: [{ comment: 'Link is broken, cannot open page.' }] },
+      },
+    });
+    const aud = offTopic.audience_response as Record<string, unknown>;
     assert.equal(aud.buyer_intent_comments, 0);
   });
 
   it('R33: refuses MAP_COMPLIANT_CLEAN with 1688-only hits and frames low price as gray-market leak, not proven counterfeit', async (t) => {
     const wholesaleOnly = await runRecipe(t, {
-      recipeId: 'R33',
+      expectedStatus: 503, recipeId: 'R33',
       input: { brand_name: 'Stanley', product_query: 'Stanley Quencher 40oz', map_price_usd: 45 },
       monid: {
         channel3_brands_search: { brands: [{ id: 'br_stanley', name: 'Stanley' }] },
@@ -810,7 +822,8 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
         google_shopping: { shopping_results: [] },
       },
     });
-    assert.equal(wholesaleOnly.verdict, 'LIMITED_EVIDENCE');
+    assert.equal(wholesaleOnly.charged, false);
+    assert.equal(wholesaleOnly.verdict, undefined);
 
     const undercut = await runRecipe(t, {
       recipeId: 'R33',
@@ -844,7 +857,7 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
 
   it('R35: blocks ORGANIC_HIGH_CONVERSION on 0 notes/0 reviews and on missing order/sales attribution', async (t) => {
     const emptyNotes = await runRecipe(t, {
-      recipeId: 'R35',
+      expectedStatus: 503, recipeId: 'R35',
       input: { keyword: '物理防晒霜' },
       monid: {
         xiaohongshu_search: { data: [] },
@@ -853,7 +866,8 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
         google_search: { organic_results: [{ title: '防晒霜', snippet: '普通介绍' }] },
       },
     });
-    assert.equal(emptyNotes.verdict, 'LIMITED_EVIDENCE');
+    assert.equal(emptyNotes.charged, false);
+    assert.equal(emptyNotes.verdict, undefined);
 
     const noSales = await runRecipe(t, {
       recipeId: 'R35',
@@ -878,7 +892,7 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
       monid: {
         similarweb_overview: { monthlyVisits: 400_000 },
         dataforseo_domain_tech: { technologies: { cms: ['Webflow'] } },
-        facebook_ads: { results: [{ id: 'ad1' }, { id: 'ad2' }] },
+        facebook_ads: { results: [{ id: 'ad1', page_name: 'SmallBrand' }, { id: 'ad2', page_name: 'SmallBrand' }] },
         trustpilot_review_summary: { numberOfReviews: 0 },
       },
     });
@@ -894,7 +908,7 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
       monid: {
         g2_search_software: { results: [{ name: 'OpaqueERP', slug: 'opaque-erp' }] },
         g2_alternatives: { alternatives: [{ name: 'AltERP', rating: 4.4 }] },
-        capterra_search_software: { results: [{ name: 'OpaqueERP' }] },
+        capterra_search_software: { results: [{ name: 'OpaqueERP', review_count: 2 }] },
         reddit_search: { posts: [{ title: 'Anyone moving off OpaqueERP?' }] },
       },
     });
@@ -924,7 +938,7 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
 
   it('R39: blocks BALANCED_OTA_PARITY with 1 priced OTA and separates refundable vs non-refundable rates', async (t) => {
     const singleChannel = await runRecipe(t, {
-      recipeId: 'R39',
+      expectedStatus: 503, recipeId: 'R39',
       input: { destination_or_hotel: 'Downtown Austin TX', check_in: '2027-02-10', check_out: '2027-02-13' },
       monid: {
         serpapi_google_hotels: { properties: [{ name: 'Hotel A', rate_per_night: { extracted_lowest: 210 } }] },
@@ -932,7 +946,8 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
         airbnb_search: { results: [] },
       },
     });
-    assert.equal(singleChannel.verdict, 'LIMITED_EVIDENCE');
+    assert.equal(singleChannel.charged, false);
+    assert.equal(singleChannel.verdict, undefined);
 
     const policyMismatch = await runRecipe(t, {
       recipeId: 'R39',
@@ -942,7 +957,7 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
           properties: [{ name: 'Hotel A', rate_per_night: { extracted_lowest: 260 }, free_cancellation: true }],
         },
         booking_search: {
-          results: [{ hotel_name: 'Hotel A', price: 150, non_refundable: true }],
+          results: [{ hotel_name: 'Hotel A', price_per_night: 150, non_refundable: true }],
         },
         airbnb_search: { results: [] },
       },
@@ -984,7 +999,7 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
     assert.equal(run1.verdict, run2.verdict);
   });
 
-  it('R41: blocks reachability on empty contacts or unknown MX, preserves full 4-source budget, and marks budget skips', async (t) => {
+  it('R41: blocks reachability on empty contacts or unknown MX, uses the Pro cap and marks budget skips', async (t) => {
     const unknownMx = await runRecipe(t, {
       recipeId: 'R41',
       input: {
@@ -1011,8 +1026,10 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
     const mail = unknownMx.mail_and_contacts as Record<string, unknown>;
     assert.equal(mail.dns_has_mx, null);
     assert.equal(unknownMx.verdict, 'LIMITED_EVIDENCE');
-    const sources = unknownMx.sources as Array<{ status: string }>;
-    assert.ok(!sources.some((s) => s.status === 'SKIPPED'), 'all 4 concurrent R41 checks must fit under $0.15 cap');
+    const sources = unknownMx.sources as Array<{ status: string; source: string }>;
+    assert.ok(sources.some(s => s.source.startsWith('linkedpulse:') && s.status === 'OK'));
+    assert.deepEqual(sources.filter(s => s.status === 'SKIPPED').map(s => s.source), ['fundable:/company']);
+    assert.equal((unknownMx.meta as Record<string, unknown>).upstream_cost_cap_usd, 0.12);
 
     // Empty contact list must also never certify reachability
     const noContacts = await runRecipe(t, {
@@ -1024,6 +1041,9 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
         fundable_company: { total_funding_usd: 52_000_000, stage: 'Series B' },
       },
     });
+    const ordinary = noContacts.sources as Array<{ status: string; kind: string }>;
+    assert.equal(ordinary.filter(s => s.kind === 'monid' && s.status === 'OK').length, 3);
+    assert.ok(!ordinary.some(s => s.status === 'SKIPPED'));
     assert.notEqual(noContacts.verdict, 'HIGH_REACHABILITY_DECISION_READY');
     assert.notEqual(noContacts.verdict, 'REACHABLE_CATCH_ALL_CAUTION');
 
@@ -1045,9 +1065,9 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
     assert.ok(tightScope.receipts.some((r) => r.status === 'SKIPPED' && r.source.includes('fundable')));
   });
 
-  it('R44: refuses HEALTHY_COMPETITIVE_BANDS when only Surf project name exists with zero job/salary samples', async (t) => {
+  it('R44: charges nothing when only the project name and funding are available', async (t) => {
     const body = await runRecipe(t, {
-      recipeId: 'R44',
+      expectedStatus: 503, recipeId: 'R44',
       input: { company_slug: 'ghostprotocol', role_query: 'Rust Engineer' },
       monid: {
         web3_career_company_jobs: { jobs: [] },
@@ -1056,8 +1076,8 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
         surf_project_detail: { name: 'GhostProtocol', slug: 'ghostprotocol', total_raise: 15_000_000 },
       },
     });
-    assert.equal(body.verdict, 'LIMITED_EVIDENCE');
-    assert.equal((body.org_engineering_health as Record<string, unknown>).surf_project_tracked, true);
+    assert.equal(body.charged, false);
+    assert.equal(body.verdict, undefined);
   });
 
   it('R45: refuses HIGH_DRY_POWDER_ACTIVE_LEAD on 3 unbound sector funds or zero verified lead deals', async (t) => {
@@ -1072,7 +1092,7 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
             { fund_name: 'Greylock XVII', firm_name: 'Greylock', size_usd: 1_000_000_000 },
           ],
         },
-        fundable_investor_search: { investors: [] },
+        fundable_investor_search: { investors: [{ name: 'Other Firm' }] },
         surf_fund_portfolio: {
           investments: [
             { project_name: 'Deal1', is_lead: false },
@@ -1105,7 +1125,7 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
 
   it('R47: refuses ALIGNED_MOMENTUM_AND_TVL on market cap alone or misaligned mindshare/TVL observation dates', async (t) => {
     const mcapOnly = await runRecipe(t, {
-      recipeId: 'R47',
+      expectedStatus: 503, recipeId: 'R47',
       input: { protocol: 'hypecoin', x_handle: 'hypecoin' },
       monid: {
         twitter_mindshare: { data: [] },
@@ -1114,7 +1134,8 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
         surf_project_detail: { name: 'HypeCoin', token_info: { market_cap_usd: 900_000_000 } },
       },
     });
-    assert.equal(mcapOnly.verdict, 'LIMITED_EVIDENCE');
+    assert.equal(mcapOnly.charged, false);
+    assert.equal(mcapOnly.verdict, undefined);
 
     const dateMismatch = await runRecipe(t, {
       recipeId: 'R47',
@@ -1149,7 +1170,7 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
 
   it('R50: refuses NORMAL_CORRIDOR_OPERATIONS on unusable weather/alerts and excludes unrelated port GDELT news', async (t) => {
     const emptyWeather = await runRecipe(t, {
-      recipeId: 'R50',
+      expectedStatus: 503, recipeId: 'R50',
       input: { hub_city: 'Savannah', us_state_code: 'GA' },
       monid: {
         open_meteo_forecast: { daily: { time: ['2026-12-21'] } }, // no wind or precip numbers
@@ -1157,7 +1178,8 @@ describe('36 Hardened Recipes Counterexample Verification (docs/RECIPE_DEPTH_ROA
         aaa_state_gas_prices: { states: [{ state_code: 'GA', diesel: 3.49, regular: 2.95 }] },
       },
     });
-    assert.equal(emptyWeather.verdict, 'LIMITED_EVIDENCE');
+    assert.equal(emptyWeather.charged, false);
+    assert.equal(emptyWeather.verdict, undefined);
 
     const unrelatedPortNews = await runRecipe(t, {
       recipeId: 'R50',
