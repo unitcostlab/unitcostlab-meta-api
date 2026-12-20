@@ -22,6 +22,8 @@ const SWITCH_DRIVERS: ReadonlyArray<{ readonly label: string; readonly re: RegEx
   { label: 'bugs_or_performance', re: /\b(slow|buggy|crash|outage|lag|downtime|clunky|broken)\b/i },
   { label: 'missing_features_or_integrations', re: /\b(integration|api|missing feature|reporting|export|migration|lock-?in)\b/i },
 ];
+const CRITICAL_DATA_LOCKIN_RE =
+  /\b(cannot\s+export|can'?t\s+export|no\s+(?:data\s+|bulk\s+)?export|unable\s+to\s+export|non-?exportable|impossible\s+to\s+migrate|cannot\s+migrate\s+(?:historical\s+)?data|data\s+(?:is\s+)?locked|proprietary\s+format\s+lock-?in|critical\s+data\s+lock-?in)\b/i;
 
 const inputSchema = z.strictObject({
   product_name: z.string().trim().min(2).max(80)
@@ -32,6 +34,8 @@ const inputSchema = z.strictObject({
     .describe('Optional numeric Capterra product ID to pull verified buyer reviews directly.'),
   capterra_slug: z.string().trim().min(2).max(100).optional()
     .describe('Optional Capterra URL slug matching capterra_product_id (e.g. "HubSpot-CRM").'),
+  data_portability_blocked: z.boolean().optional()
+    .describe('Optional flag indicating critical incumbent data cannot be exported/migrated; withdraws switching recommendation when true.'),
 });
 
 const AlternativeRowSchema = z.object({
@@ -207,19 +211,42 @@ export const r37 = defineRecipe({
       ? altRows.filter((a) => a.rating !== null && a.rating >= g2Rating).length
       : altRows.filter((a) => (a.rating ?? 0) >= 4.4).length;
 
+    const dataLockInBlocked =
+      input.data_portability_blocked === true || corpusParts.some((text) => CRITICAL_DATA_LOCKIN_RE.test(text));
+    const bothRatingsMissing = g2Rating === null && capAvg === null;
+
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'MODERATE_CHURN_NEGOTIABLE';
-    if (altRows.length === 0 && capReviews.length === 0 && redditPosts.length === 0) {
+    if (altRows.length === 0 && capReviews.length === 0 && redditPosts.length === 0 && bothRatingsMissing) {
+      verdict = 'LIMITED_EVIDENCE';
+    } else if (dataLockInBlocked) {
+      // Withdraw active switch recommendation when critical data is non-exportable / non-migratable.
+      verdict = 'STRONG_INCUMBENT_LOCK_IN';
+    } else if (bothRatingsMissing && redditPosts.length === 0) {
+      // Never impute default high G2/Capterra ratings when both platforms are missing scores.
       verdict = 'LIMITED_EVIDENCE';
     } else if (
       (strongerAlts >= 2 && (redditPosts.length >= 4 || (capAvg !== null && capAvg < 4.1))) ||
       (g2Rating !== null && g2Rating < 4.0)
     ) {
       verdict = 'HIGH_SWITCH_PRESSURE_OPENING';
-    } else if ((g2Rating ?? 4.5) >= 4.5 && (capAvg ?? 4.5) >= 4.4 && redditPosts.length <= 2) {
+    } else if (
+      !bothRatingsMissing &&
+      (g2Rating === null || g2Rating >= 4.5) &&
+      (capAvg === null || capAvg >= 4.4) &&
+      redditPosts.length <= 2
+    ) {
       verdict = 'STRONG_INCUMBENT_LOCK_IN';
     }
 
     const limitations: string[] = [];
+    if (dataLockInBlocked) {
+      limitations.push(
+        'Critical data-portability / export blocker detected; switch recommendation withdrawn until a verified migration path exists.',
+      );
+    }
+    if (bothRatingsMissing) {
+      limitations.push('Both G2 and Capterra incumbent ratings are missing; no default scores were imputed.');
+    }
     if (!g2AltRes) limitations.push('G2 alternatives feed unavailable; challenger list omitted.');
     if (!capReviewsRes) limitations.push('Capterra product reviews unavailable or product ID not matched.');
     if (!redditRes) limitations.push('Reddit migration search unavailable.');

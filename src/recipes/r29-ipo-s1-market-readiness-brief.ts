@@ -183,12 +183,14 @@ export const r29 = defineRecipe({
       .map(asRecord)
       .filter((r): r is Record<string, unknown> => r !== null);
 
-    const nameNeedle = input.company_name.toLowerCase();
+    const nameNeedle = input.company_name.toLowerCase().trim();
+    const escapedNeedle = nameNeedle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const nameBoundaryRx = new RegExp(`(?:^|[^a-z0-9])${escapedNeedle}(?:$|[^a-z0-9])`, 'i');
     const tickNeedle = input.ticker?.toUpperCase();
     const matched = allCalRows.find((r) => {
       const n = (pickString(r, ['company', 'company_name', 'name']) ?? '').toLowerCase();
       const s = (pickString(r, ['symbol', 'ticker']) ?? '').toUpperCase();
-      return (tickNeedle && s === tickNeedle) || (n && n.includes(nameNeedle));
+      return Boolean((tickNeedle && s === tickNeedle) || (n && nameBoundaryRx.test(n)));
     });
 
     const swOuter = asRecord(sw?.value);
@@ -226,11 +228,13 @@ export const r29 = defineRecipe({
       riskFlags.push(`Multi-billion target valuation ($${round2(estMcap / 1e9)}B) contrasts with modest web traffic (~${Math.round(visits).toLocaleString()}/mo).`);
     }
 
+    const hasVerifiedIpoFiling = Boolean(matched) || edgar.count > 0;
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'SOLID_WITH_WATCH_ITEMS';
-    if (!matched && visits === null && indAvg === null && edgar.count === 0) {
-      verdict = 'LIMITED_EVIDENCE';
-    } else if ((indAvg !== null && indAvg < 3.0) || (appAvg !== null && appAvg < 3.2)) {
+    if ((indAvg !== null && indAvg < 3.0) || (appAvg !== null && appAvg < 3.2)) {
       verdict = 'CUSTOMER_OR_MORALE_RED_FLAG';
+    } else if (!hasVerifiedIpoFiling) {
+      // High web traffic alone without a matched IPO calendar issuer or valid SEC S-1/F-1 filing cannot certify IPO readiness.
+      verdict = 'LIMITED_EVIDENCE';
     } else if (estMcap !== null && estMcap >= 2_000_000_000 && visits !== null && visits < 250_000) {
       verdict = 'VALUATION_VS_TRACTION_RISK';
     } else if (riskFlags.length === 0 && ((visits ?? 0) >= 500_000 || (indAvg ?? 0) >= 3.8 || (g2Rating ?? 0) >= 4.3)) {
@@ -238,6 +242,11 @@ export const r29 = defineRecipe({
     }
 
     const limitations: string[] = [];
+    if (!hasVerifiedIpoFiling) {
+      limitations.push(
+        'No matched IPO calendar issuer and 0 verified SEC S-1/F-1 filings; high web traffic alone cannot confirm IPO readiness.',
+      );
+    }
     if (!input.sec_cik) limitations.push('Pass sec_cik to verify official SEC EDGAR S-1 / F-1 amendment dates.');
     if (!input.g2_url && !input.app_store_id) limitations.push('Pass g2_url or app_store_id for direct customer sentiment corroboration.');
 

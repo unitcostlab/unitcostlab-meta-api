@@ -89,6 +89,12 @@
                     "maximum": 60,
                     "description": "Optional maximum Time-To-First-Token latency in seconds (e.g. 1.5)."
                   },
+                  "min_quality_score": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "Optional minimum workload quality score floor (0–100) so low price never masks sub-threshold models."
+                  },
                   "monthly_tokens_millions": {
                     "type": "number",
                     "minimum": 1,

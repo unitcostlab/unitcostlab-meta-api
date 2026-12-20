@@ -211,10 +211,21 @@ export const r19 = defineRecipe({
       }
     }
 
-    // Google indexation + AIO
+    // Google indexation + AIO (distinguish parsed zero results from schema-drifted/unparseable payloads)
     const serpRoot = asRecord(serpRes?.value);
-    const serpRows = asArray(serpRoot?.organic_results ?? serpRoot?.results ?? serpRoot?.items ?? serpRoot?.data);
-    const googleIndexedSampleCount = serpRes ? serpRows.length : null;
+    const serpKnownArray = [
+      serpRoot?.organic_results,
+      serpRoot?.results,
+      serpRoot?.items,
+      serpRoot?.data,
+    ].find((candidate): candidate is unknown[] => Array.isArray(candidate));
+    const serpExplicitZero =
+      serpRoot?.total_results === 0 ||
+      serpRoot?.no_results === true ||
+      pickString(asRecord(serpRoot?.search_information), ['organic_results_state'])?.toLowerCase().includes('fully empty') === true;
+    const serpParsedOk = Boolean(serpRes && (serpKnownArray !== undefined || serpExplicitZero));
+    const serpParseFailed = Boolean(serpRes && !serpParsedOk);
+    const googleIndexedSampleCount = serpParsedOk ? (serpKnownArray?.length ?? 0) : null;
     const aioRoot = asRecord(aioRes?.value);
     const aioInner = asRecord(aioRoot?.ai_overview) ?? aioRoot;
     const aioPresent = aioRes
@@ -286,6 +297,14 @@ export const r19 = defineRecipe({
       'Ahrefs anchor inspection is hard-capped to top 5 anchors to bound per-row billing; inspect full anchor exports before wiring large acquisition sums.',
       'Google Search Console manual-action notices are private to the verified domain owner and cannot be read externally.',
     ];
+    if (serpParseFailed) {
+      limitations.push('Google site: search response failed schema parsing (unrecognized fields); indexation count is unknown and no de-indexation penalty was inferred.');
+    }
+    const sources = scope.receipts.slice(0, 8).map((r) =>
+      serpParseFailed && r.source.includes('google') && !r.source.includes('ai_overview') && !r.source.includes('ai-overview')
+        ? { ...r, status: 'UNAVAILABLE' as const, note: 'SERP response schema unrecognized; parse failed.' }
+        : r,
+    );
 
     const summary = truncateStr(
       `Verdict ${verdict} for ${cleanDomain}: Ahrefs DR ${domainRating !== null ? round2(domainRating) : 'n/a'}, `
@@ -322,8 +341,8 @@ export const r19 = defineRecipe({
         asking_price_per_live_refdomain_usd: pricePerRefdomain,
       },
       risk_flags: riskFlags.slice(0, 6),
-      limitations,
-      sources: scope.receipts.slice(0, 8),
+      limitations: limitations.slice(0, 6),
+      sources,
       meta: {
         recipe_id: 'R19',
         schema_version: '1.0',
@@ -332,8 +351,8 @@ export const r19 = defineRecipe({
         upstream_cost_usd: scope.upstreamCostUsd,
         upstream_cost_cap_usd: CAP_USD,
         cache_hits: scope.cacheHits,
-        sources_succeeded: scope.receipts.filter((r) => r.status === 'OK' || r.status === 'CACHED').length,
-        sources_total: scope.receipts.length,
+        sources_succeeded: sources.filter((r) => r.status === 'OK' || r.status === 'CACHED').length,
+        sources_total: sources.length,
       },
     });
 

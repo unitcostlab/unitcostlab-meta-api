@@ -207,7 +207,8 @@ export const r33 = defineRecipe({
       .sort((a, b) => (a.lowest_price_usd ?? 9e9) - (b.lowest_price_usd ?? 9e9))[0] ?? null;
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'MAP_COMPLIANT_CLEAN';
-    if (channelsWithData === 0 && w1688Prices.length === 0) {
+    // 1688 wholesale results alone with zero target-market retail offers can NEVER certify retail MAP compliance.
+    if (channelsWithData === 0) {
       verdict = 'LIMITED_EVIDENCE';
     } else if (((worst?.max_undercut_pct ?? 0) >= 25 && w1688Prices.length >= 3) || totalViolations >= 6) {
       verdict = 'SEVERE_MAP_AND_GRAY_MARKET_LEAK';
@@ -218,9 +219,15 @@ export const r33 = defineRecipe({
     }
 
     const limitations: string[] = [];
+    if (channelsWithData === 0) {
+      limitations.push('Zero target-market retail offers found; 1688 search results alone cannot establish MAP compliance.');
+    } else if (channelsWithData < 3) {
+      limitations.push(`Only ${channelsWithData}/4 US retail channels returned priced listings.`);
+    }
     if (!input.asin) limitations.push('No ASIN supplied; Amazon scan used search listings rather than exact BuyBox seller offers.');
-    if (channelsWithData < 3) limitations.push(`Only ${channelsWithData}/4 US retail channels returned priced listings.`);
-    limitations.push('1688 matches flag potential unauthorized factory/replica supply and require manual SKU image confirmation.');
+    limitations.push(
+      'Low retail price alone indicates unauthorized discounting or gray-market leakage and does not prove counterfeit goods without seller-authorization and physical SKU verification.',
+    );
 
     const summary = truncateStr(
       `${input.brand_name} MAP audit (MAP=$${round2(input.map_price_usd)}): ${verdict}. Violations=${totalViolations} across ${channelsWithData} retail channels${worst ? `; worst undercut on ${worst.channel} at $${worst.lowest_price_usd} (-${worst.max_undercut_pct}%)` : ''}; 1688 matches=${w1688Prices.length}.`,

@@ -33,6 +33,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 
 - `query` *(required)* — Invention keywords or one patent publication number including kind code, e.g. wireless charging or US11303135B2.
 - `country` — Optional two-letter patent office code, e.g. US, EP or WO. Filters patent hits only.
+- `cutoff_date` — Optional prior-art cutoff date (YYYY-MM-DD). Excludes patents and academic papers published after this date.
 
 ## Get an API Key
 

@@ -160,7 +160,15 @@ export const r26 = defineRecipe({
     const foundedYear = foundedRaw !== null ? Math.round(foundedRaw) : null;
 
     const cRevObj = asRecord(cRev?.value);
-    const reviews = asArray(cRevObj?.reviews ?? cRevObj?.results ?? cRev?.value);
+    const rawReviews = asArray(cRevObj?.reviews ?? cRevObj?.results ?? cRev?.value);
+    const reviews = rawReviews.filter((item) => {
+      const rec = asRecord(item);
+      if (!rec) return false;
+      // Require actual readable review text/summary/project commentary — star-only blank rows do not count as readable reviews
+      return Boolean(
+        pickString(rec, ['summary', 'review', 'text', 'comment', 'project', 'title', 'quote', 'feedback']),
+      );
+    });
     const tp = asRecord(tpSum?.value);
     const tpRating = pickNumber(tp, ['rating', 'trustScore', 'trust_score', 'score', 'average_rating']);
     const tpCountRaw = pickNumber(tp, ['review_count', 'numberOfReviews', 'total_reviews', 'reviews_count']);
@@ -172,6 +180,9 @@ export const r26 = defineRecipe({
     const liHead = liHeadRaw !== null ? Math.round(liHeadRaw) : null;
 
     const ratingGap = clutchRating !== null && tpRating !== null ? round2(clutchRating - tpRating) : null;
+    const hasReadableClutch = reviews.length > 0;
+    const hasIndependentTrustpilot = tpRating !== null && (tpCount === null || tpCount > 0);
+    const hasIndependentReviewEvidence = hasReadableClutch || hasIndependentTrustpilot;
 
     const riskFlags: string[] = [];
     if (ratingGap !== null && ratingGap >= 1.2) {
@@ -192,6 +203,13 @@ export const r26 = defineRecipe({
         riskFlags.push(`Quoted rate ($${input.quoted_hourly_rate_usd}/hr) exceeds published Clutch band (${hourlyBand}).`);
       }
     }
+    if (claimedEmp && liHead !== null) {
+      const m = claimedEmp.match(/(\d[\d,]*)/);
+      const claimedMin = m?.[1] ? Number(m[1].replace(/,/g, '')) : null;
+      if (claimedMin !== null && claimedMin >= 50 && liHead < claimedMin * 0.25) {
+        riskFlags.push(`Headcount discrepancy: Clutch claims ${claimedEmp} employees vs ${liHead} verified on LinkedIn.`);
+      }
+    }
 
     const serpObj = asRecord(serpFallback?.value);
     const serpRows = asArray(serpObj?.organic_results ?? serpObj?.results ?? serpObj?.items ?? serpFallback?.value).slice(0, 10);
@@ -209,19 +227,34 @@ export const r26 = defineRecipe({
       verdict = 'LIMITED_EVIDENCE';
     } else if ((tpRating !== null && tpRating < 2.8) || (ratingGap !== null && ratingGap >= 1.8) || riskFlags.length >= 3) {
       verdict = 'HIGH_VENDOR_RISK';
-    } else if (ratingGap !== null && ratingGap >= 1.2) {
+    } else if (
+      (ratingGap !== null && ratingGap >= 1.2) ||
+      riskFlags.some((f) => /Headcount discrepancy/i.test(f))
+    ) {
       verdict = 'REVIEW_OR_SIZE_DISCREPANCY';
-    } else if ((clutchRating ?? 0) >= 4.5 && (tpRating === null || tpRating >= 3.8) && riskFlags.length === 0) {
+    } else if (!hasIndependentReviewEvidence) {
+      // A headline Clutch score (e.g. 4.9) with 0 readable reviews and failed/missing Trustpilot cannot certify credibility.
+      verdict = 'LIMITED_EVIDENCE';
+    } else if (
+      (clutchRating ?? 0) >= 4.5 &&
+      hasReadableClutch &&
+      hasIndependentTrustpilot &&
+      (tpRating ?? 0) >= 3.8 &&
+      riskFlags.length === 0
+    ) {
       verdict = 'VERIFIED_CREDIBLE_AGENCY';
     }
 
     const limitations: string[] = [];
+    if (!hasReadableClutch) {
+      limitations.push('Zero readable Clutch project reviews were returned; summary star rating alone cannot verify vendor credibility.');
+    }
     if (!input.linkedin_url) limitations.push('Pass linkedin_url to verify claimed Clutch headcount against live LinkedIn employee count.');
     if (tpRating === null) {
       limitations.push(
         serpFallback
-          ? `Trustpilot unavailable/degraded; ran Google SERP reputation failover (${serpRows.length} results, ${serpNegHits} dispute hits).`
-          : 'No Trustpilot rating found for this domain; corroborate via GitHub/case-study references.',
+          ? `Trustpilot unavailable/degraded; ran Google SERP reputation failover (${serpRows.length} results, ${serpNegHits} dispute hits), withholding full credibility certification.`
+          : 'No Trustpilot rating found for this domain; corroborate via independent client references before certifying.',
       );
     }
 

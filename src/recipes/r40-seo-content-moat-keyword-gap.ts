@@ -103,7 +103,6 @@ export const r40 = defineRecipe({
     const startedAt = Date.now();
     const cleanDomain = normalizeDomainToken(input.domain) ?? input.domain;
     const boundedKeywords = input.keywords.slice(0, 3);
-    const primaryKeyword = boundedKeywords[0]!;
     const todayIso = new Date().toISOString().slice(0, 10);
 
     const scope = createRecipeCallScope({
@@ -112,7 +111,28 @@ export const r40 = defineRecipe({
       maxUpstreamCostUsd: CAP_USD,
     });
 
-    const [kwRes, drRes, aioRes, trendsRes] = await Promise.all([
+    const normalizeKw = (value: string): string => value.trim().toLowerCase().replace(/\s+/g, ' ');
+    const parseAioPresent = (payload: unknown): boolean | null => {
+      if (payload === undefined || payload === null) return null;
+      const rec = asRecord(payload);
+      if (!rec) return false;
+      const nested = asRecord(rec.ai_overview);
+      const text =
+        pickString(rec, ['text', 'markdown', 'answer', 'ai_overview']) ??
+        pickString(nested, ['text', 'markdown', 'answer']) ??
+        '';
+      const blocks = asArray(
+        nested?.text_blocks ??
+          nested?.references ??
+          nested?.citations ??
+          rec.text_blocks ??
+          rec.references ??
+          rec.citations,
+      );
+      return Boolean(text.length > 40 || blocks.length > 0 || rec.has_ai_overview === true);
+    };
+
+    const [kwRes, drRes, trendsRes, ...aioResponses] = await Promise.all([
       scope.callMonid(
         'ahrefs_keywords_overview',
         { country: input.country, keywords: boundedKeywords },
@@ -124,18 +144,17 @@ export const r40 = defineRecipe({
         { required: false },
       ),
       scope.callMonid(
-        'google_ai_overview',
-        { q: primaryKeyword, gl: input.country },
-        { required: false },
-      ),
-      scope.callMonid(
         'google_trends_interest',
         { keywords: boundedKeywords, country: input.country, time_window: 'year' },
         { required: false },
       ),
+      ...boundedKeywords.map((kw) =>
+        scope.callMonid('google_ai_overview', { q: kw, gl: input.country }, { required: false }),
+      ),
     ]);
 
-    if (!kwRes && !drRes && !aioRes && !trendsRes) {
+    const anyAioSucceeded = aioResponses.some((res) => Boolean(res));
+    if (!kwRes && !drRes && !anyAioSucceeded && !trendsRes) {
       throw new RecipeUpstreamError('All live Ahrefs, Google AI Overview and Trends feeds failed ($0.00 charged).');
     }
     assertMultiSourceQuorum(scope, 2, 'R40 seo-content-moat-keyword-gap');
@@ -144,28 +163,23 @@ export const r40 = defineRecipe({
     const domainRating = parseAnyNumber(drRec?.domain_rating ?? drRec?.dr);
     const ahrefsRank = parseAnyNumber(drRec?.ahrefs_rank ?? drRec?.rank);
 
-    const aioRec = asRecord(aioRes?.value);
-    const aioNested = asRecord(aioRec?.ai_overview);
-    const aioText =
-      pickString(aioRec, ['text', 'markdown', 'answer', 'ai_overview']) ??
-      pickString(aioNested, ['text', 'markdown', 'answer']) ??
-      '';
-    const aioBlocks = asArray(
-      aioNested?.text_blocks ??
-        aioNested?.references ??
-        aioNested?.citations ??
-        aioRec?.text_blocks ??
-        aioRec?.references ??
-        aioRec?.citations,
+    const aioPresencePerKeyword: Array<boolean | null> = boundedKeywords.map((_kw, idx) =>
+      aioResponses[idx] ? parseAioPresent(aioResponses[idx]?.value) : null,
     );
-    const aioPresent = Boolean(aioText.length > 40 || aioBlocks.length > 0 || aioRec?.has_ai_overview === true);
+    const primaryAioPresent = aioPresencePerKeyword[0] === true;
 
     const trendRec = asRecord(trendsRes?.value);
     const trendRows = asArray(trendRec?.results ?? trendRec?.data ?? trendRec?.timeline ?? trendsRes?.value)
       .map((r) => asRecord(r))
       .filter((r): r is Record<string, unknown> => Boolean(r));
+    const orderedTrendRows = [...trendRows].sort((a, b) => {
+      const ta = Date.parse(pickString(a, ['date', 'timestamp', 'time']) ?? '');
+      const tb = Date.parse(pickString(b, ['date', 'timestamp', 'time']) ?? '');
+      if (Number.isFinite(ta) && Number.isFinite(tb)) return ta - tb;
+      return 0;
+    });
     const trendNums: number[] = [];
-    for (const row of trendRows) {
+    for (const row of orderedTrendRows) {
       const vals = asRecord(row.values);
       const v = parseAnyNumber((vals ? Object.values(vals)[0] : undefined) ?? row.value ?? row.interest);
       if (v !== null) trendNums.push(v);
@@ -181,12 +195,18 @@ export const r40 = defineRecipe({
 
     const byKw = new Map<string, Record<string, unknown>>();
     for (const r of kwRows) {
-      const k = pickString(r, ['keyword', 'term', 'query'])?.toLowerCase();
-      if (k) byKw.set(k, r);
+      const rawKey = pickString(r, ['keyword', 'term', 'query']);
+      if (rawKey) {
+        const normKey = normalizeKw(rawKey);
+        if (!byKw.has(normKey)) byKw.set(normKey, r);
+      }
     }
 
+    let unmatchedKeywordRows = 0;
     const blueprint = boundedKeywords.map((kw, idx) => {
-      const row = byKw.get(kw.toLowerCase()) ?? kwRows[idx] ?? null;
+      // Strict normalized keyword binding only — never backfill by positional array index
+      const row = byKw.get(normalizeKw(kw)) ?? null;
+      if (!row && kwRows.length > 0) unmatchedKeywordRows += 1;
       const volume = parseAnyNumber(row?.volume ?? row?.search_volume);
       const kd = parseAnyNumber(row?.difficulty ?? row?.keyword_difficulty ?? row?.kd);
       const rawCpc = parseAnyNumber(row?.cpc ?? row?.cpc_usd);
@@ -197,10 +217,12 @@ export const r40 = defineRecipe({
       const drThreshold = domainRating !== null ? domainRating + 12 : 45;
       const winnable = kd !== null ? kd <= drThreshold : false;
       const informational = /\b(what is|how to|meaning|definition|why does)\b/i.test(kw);
+      // Per-keyword AI Overview only — never extrapolate keyword[0]'s AI Overview to other keywords
+      const kwAioPresent = aioPresencePerKeyword[idx] === true;
       const aiRisk: 'low' | 'medium' | 'high' =
-        (idx === 0 && aioPresent && informational) || (aioPresent && (cpcUsd ?? 0) < 0.8)
+        (kwAioPresent && informational) || (kwAioPresent && cpcUsd !== null && cpcUsd < 0.8)
           ? 'high'
-          : aioPresent || informational
+          : kwAioPresent || informational
             ? 'medium'
             : 'low';
 
@@ -218,9 +240,10 @@ export const r40 = defineRecipe({
     const winnableCount = blueprint.filter((b) => b.winnable_for_domain).length;
     const highAiRiskCount = blueprint.filter((b) => b.ai_cannibalization_risk === 'high').length;
     const hasMetrics = blueprint.some((b) => b.search_volume !== null || b.keyword_difficulty !== null);
+    const unprobedAioCount = aioPresencePerKeyword.filter((v) => v === null).length;
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'MIXED_SELECTIVE_TARGETS';
-    if (!hasMetrics && domainRating === null) {
+    if (!hasMetrics) {
       verdict = 'LIMITED_EVIDENCE';
     } else if (winnableCount > 0 && highAiRiskCount === 0 && (momentum ?? 1) >= 0.9) {
       verdict = 'HIGH_MOAT_WINNABLE_GAP';
@@ -232,11 +255,16 @@ export const r40 = defineRecipe({
 
     const limitations: string[] = [];
     if (!kwRes) limitations.push('Ahrefs Keywords Explorer metrics unavailable.');
+    if (unmatchedKeywordRows > 0) {
+      limitations.push(`${unmatchedKeywordRows} seed keyword(s) had no exact match in Ahrefs response; positional backfill is disabled.`);
+    }
     if (!drRes) limitations.push('Ahrefs Domain Rating unavailable; winnability used default DR=33 baseline.');
-    limitations.push('Google AI Overview was probed on the primary seed keyword to keep per-call upstream cost bounded.');
+    if (unprobedAioCount > 0) {
+      limitations.push(`Google AI Overview probe unavailable for ${unprobedAioCount}/${boundedKeywords.length} keyword(s); primary keyword AIO is never extrapolated.`);
+    }
 
     const summary = truncateStr(
-      `SEO gap blueprint (${cleanDomain}, DR=${domainRating ?? '?'}): ${verdict}. Winnable=${winnableCount}/${blueprint.length}, primary AI Overview=${aioPresent ? 'present' : 'absent'}${momentum !== null ? `, Trends momentum=${momentum}x` : ''}.`,
+      `SEO gap blueprint (${cleanDomain}, DR=${domainRating ?? '?'}): ${verdict}. Winnable=${winnableCount}/${blueprint.length}, primary AI Overview=${primaryAioPresent ? 'present' : 'absent'} (probed per keyword),${momentum !== null ? ` Trends momentum=${momentum}x` : ''}.`,
       360,
     );
 
@@ -247,7 +275,7 @@ export const r40 = defineRecipe({
       domain_authority: {
         ahrefs_domain_rating: domainRating !== null ? round2(domainRating) : null,
         ahrefs_rank: ahrefsRank !== null ? Math.round(ahrefsRank) : null,
-        primary_keyword_ai_overview_present: aioPresent,
+        primary_keyword_ai_overview_present: primaryAioPresent,
         trends_latest_index: latestTrend,
         trends_period_avg: avgTrend,
         trends_momentum_ratio: momentum,

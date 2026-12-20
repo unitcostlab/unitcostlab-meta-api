@@ -287,18 +287,39 @@ export const r41 = defineRecipe({
     else if (liActive === false) score -= 10;
     const boundedScore = Math.max(0, Math.min(100, Math.round(score)));
 
+    const mxKnown = dnsRes !== null;
+    const mxVerified = dnsRes?.hasMx === true;
+    const hasDirectContacts = rawEmails.length > 0;
+    const hasOrgProfile = employees !== null || totalFunding !== null || industry !== null || revenue !== null;
+    const skippedChecks = scope.receipts
+      .filter((r) => r.status === 'SKIPPED')
+      .map((r) => r.source);
+
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'ACTIVE_ORG_LOW_DIRECT_EMAILS';
     if (!hunterRes && !apolloRes && !fundRes) {
       verdict = 'LIMITED_EVIDENCE';
-    } else if (dnsRes?.hasMx === false || (boundedScore < 35 && rawEmails.length === 0)) {
+    } else if (dnsRes?.hasMx === false) {
       verdict = 'STALE_OR_UNVERIFIED_TARGET';
-    } else if (acceptAll === true && rawEmails.length > 0) {
+    } else if (!mxKnown) {
+      verdict = 'LIMITED_EVIDENCE';
+    } else if (!hasDirectContacts) {
+      verdict = hasOrgProfile ? 'ACTIVE_ORG_LOW_DIRECT_EMAILS' : 'LIMITED_EVIDENCE';
+    } else if (mxVerified && acceptAll === true) {
       verdict = 'REACHABLE_CATCH_ALL_CAUTION';
-    } else if (boundedScore >= 68 && (validVerified > 0 || rawEmails.length >= 2)) {
+    } else if (mxVerified && boundedScore >= 68 && (validVerified > 0 || rawEmails.length >= 2)) {
       verdict = 'HIGH_REACHABILITY_DECISION_READY';
     }
 
     const limitations: string[] = [];
+    if (skippedChecks.length > 0) {
+      limitations.push(`Budget cap skipped scheduled check(s): ${skippedChecks.join(', ')}.`);
+    }
+    if (!mxKnown) {
+      limitations.push('DNS MX record lookup returned unknown/unavailable; mail reachability cannot be certified without verified MX records.');
+    }
+    if (!hasDirectContacts) {
+      limitations.push('Zero direct decision-maker contacts returned by Hunter.io; target cannot be certified as directly reachable.');
+    }
     if (!input.linkedin_profile_url) limitations.push('Pass a personal linkedin_profile_url (/in/...) to run LinkedPulse posting liveness checks.');
     else if (!isPersonalLinkedin) limitations.push('LinkedPulse requires a personal LinkedIn /in/ profile URL; company URLs are skipped.');
     if (acceptAll === true) limitations.push('Domain is configured as catch-all (accept_all=true); SMTP bounces may not reveal invalid mailboxes.');

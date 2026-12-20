@@ -97,6 +97,85 @@ function windowStats(rows: Review[]) {
     low_star_pct: round2(100 * rows.filter(r => r.rating <= 2).length / rows.length) };
 }
 
+function normalizePhoneDigits(raw: string | null): string | null {
+  if (!raw) return null;
+  const digits = raw.replace(/\D+/g, '');
+  if (digits.length < 7) return null;
+  return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
+function normalizeAddressTokens(raw: string | null): { streetNumber: string | null; tokens: Set<string> } | null {
+  if (!raw) return null;
+  const normalized = raw
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\b(st|str)\b/g, 'street')
+    .replace(/\bave\b/g, 'avenue')
+    .replace(/\brd\b/g, 'road')
+    .replace(/\bblvd\b/g, 'boulevard')
+    .replace(/\bdr\b/g, 'drive')
+    .replace(/\bln\b/g, 'lane')
+    .replace(/\bste\b/g, 'suite')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const words = normalized.split(' ').filter(w => w.length >= 2);
+  if (!words.length) return null;
+  const numMatch = /^\d{1,6}\b/.exec(normalized);
+  return { streetNumber: numMatch?.[0] ?? null, tokens: new Set(words) };
+}
+
+function extractBranchContact(raw: unknown): { address: ReturnType<typeof normalizeAddressTokens>; phone: string | null } {
+  const root = asRecord(raw);
+  const body = asRecord(root?.data) ?? root;
+  const containers = [
+    asRecord(body?.place_info),
+    asRecord(root?.place_info),
+    asRecord(body?.business),
+    asRecord(root?.business),
+    asRecord(body?.location),
+    asRecord(root?.location),
+    body,
+    root,
+  ];
+  let addressStr: string | null = null;
+  let phoneStr: string | null = null;
+  for (const rec of containers) {
+    if (!rec) continue;
+    if (!addressStr) {
+      const disp = asArray(rec.display_address).filter((v): v is string => typeof v === 'string');
+      if (disp.length > 0) addressStr = disp.join(' ');
+      else {
+        addressStr = pickString(rec, [
+          'formatted_address', 'full_address', 'address', 'street_address', 'address1', 'vicinity',
+        ]);
+      }
+    }
+    if (!phoneStr) {
+      phoneStr = pickString(rec, [
+        'formatted_phone_number', 'international_phone_number', 'display_phone', 'phone', 'telephone',
+      ]);
+    }
+  }
+  return { address: normalizeAddressTokens(addressStr), phone: normalizePhoneDigits(phoneStr) };
+}
+
+function branchIdentityConflicts(
+  a: ReturnType<typeof extractBranchContact>,
+  b: ReturnType<typeof extractBranchContact>,
+): boolean {
+  if (!a.phone || !b.phone || !a.address || !b.address) return false;
+  if (a.phone === b.phone) return false;
+  if (a.address.streetNumber && b.address.streetNumber && a.address.streetNumber !== b.address.streetNumber) {
+    return true;
+  }
+  let overlap = 0;
+  for (const tok of a.address.tokens) {
+    if (b.address.tokens.has(tok)) overlap += 1;
+  }
+  const denom = Math.min(a.address.tokens.size, b.address.tokens.size);
+  return denom > 0 && overlap / denom < 0.35;
+}
+
 function analyze(raw: unknown, id: string, fetchedAt: string, google: boolean) {
   const root = asRecord(raw);
   const body = asRecord(root?.data) ?? root;
@@ -141,17 +220,23 @@ function analyze(raw: unknown, id: string, fetchedAt: string, google: boolean) {
   // Use two equal latest cohorts without assigning a single calendar day to both.
   let n = Math.min(10, Math.floor(dated.length / 2));
   while (n >= 3 && (dated[n - 1]!.day === dated[n]!.day || dated[2 * n - 1]!.day === dated[2 * n]?.day)) n--;
-  const recent = n >= 3 ? windowStats(dated.slice(0, n)) : null;
+    const recent = n >= 3 ? windowStats(dated.slice(0, n)) : null;
   const earlier = n >= 3 ? windowStats(dated.slice(n, 2 * n)) : null;
-  return { place_id: id, reviews: rows.length, excluded: list.length - rows.length, undated: rows.length - dated.length,
-    mean_stars: round2(rows.reduce((sum, row) => sum + row.rating, 0) / rows.length), low_stars: low.length,
-    ...replyStats(rows), replies: rows.filter(r => r.replied).length,
-    unanswered_low_stars: low.filter(r => r.replied === false).length,
-    complaints: { service: mentions(/\b(?:service|staff|rude|employee)\b|服务|态度/),
-      wait: mentions(/\b(?:wait(?:ed|ing)?|queue|slow|delay)\b|排队|等候/),
-      hours: mentions(/\b(?:closed|hours|opening|closing)\b|关门|营业时间/),
-      billing: mentions(/\b(?:refund|charge[ds]?|bill|overcharged|price)\b|退款|收费/) },
-    recent, earlier, low_star_change_pp: recent && earlier ? round2(recent.low_star_pct - earlier.low_star_pct) : null };
+  const recentLowCount = n >= 3 ? dated.slice(0, n).filter(r => r.rating <= 2).length : 0;
+  return {
+    report: {
+      place_id: id, reviews: rows.length, excluded: list.length - rows.length, undated: rows.length - dated.length,
+      mean_stars: round2(rows.reduce((sum, row) => sum + row.rating, 0) / rows.length), low_stars: low.length,
+      ...replyStats(rows), replies: rows.filter(r => r.replied).length,
+      unanswered_low_stars: low.filter(r => r.replied === false).length,
+      complaints: { service: mentions(/\b(?:service|staff|rude|employee)\b|服务|态度/),
+        wait: mentions(/\b(?:wait(?:ed|ing)?|queue|slow|delay)\b|排队|等候/),
+        hours: mentions(/\b(?:closed|hours|opening|closing)\b|关门|营业时间/),
+        billing: mentions(/\b(?:refund|charge[ds]?|bill|overcharged|price)\b|退款|收费/) },
+      recent, earlier, low_star_change_pp: recent && earlier ? round2(recent.low_star_pct - earlier.low_star_pct) : null,
+    },
+    recentLowCount,
+  };
 }
 
 export const r10 = defineRecipe({
@@ -189,16 +274,34 @@ export const r10 = defineRecipe({
     ]);
     const mapsMeta = asRecord(asRecord(asRecord(maps?.value)?.data)?.meta);
     if (mapsMeta?.blocked === true) throw new RecipeUpstreamError('Live Google Maps review retrieval was blocked.');
-    const google = maps && analyze(maps.value, place_id, maps.fetchedAt, true);
-    if (!maps || !google) throw new RecipeUpstreamError('No usable live reviews matched the requested Google Maps place ID.');
-    const yelp = yelpResult && yelp_place_id ? analyze(yelpResult.value, yelp_place_id, yelpResult.fetchedAt, false) : null;
+    const googleAnalyzed = maps && analyze(maps.value, place_id, maps.fetchedAt, true);
+    if (!maps || !googleAnalyzed) throw new RecipeUpstreamError('No usable live reviews matched the requested Google Maps place ID.');
+    const google = googleAnalyzed.report;
+    const googleContact = extractBranchContact(maps.value);
+    const yelpContact = yelpResult ? extractBranchContact(yelpResult.value) : null;
+    const yelpLocationMismatch = Boolean(yelpContact && branchIdentityConflicts(googleContact, yelpContact));
+    const yelpAnalyzed = !yelpLocationMismatch && yelpResult && yelp_place_id
+      ? analyze(yelpResult.value, yelp_place_id, yelpResult.fetchedAt, false)
+      : null;
+    const yelp = yelpAnalyzed?.report ?? null;
     const limitations = [
       'Up to 40 recent reviews per source. Complaint counts use keywords in 1–2 star reviews. Missing reply fields are unknown.',
-      'Spike = at least 20 percentage points more low ratings across two date-ordered groups of 3–10 reviews each.',
+      'Spike = at least 20 percentage points more low ratings and >=2 recent 1–2 star reviews across two date-ordered groups of 3–10 reviews.',
     ];
     if (mapsMeta?.partial === true) limitations.push('The provider returned a partial Google Maps review sample.');
-    if (!yelp) limitations.push(yelp_place_id ? 'Yelp unavailable or mismatched. Google Maps only.' : 'No Yelp ID supplied.');
-    else limitations.push('Yelp pairing is caller-supplied. Its reviews stay separate from Google Maps.');
+    if (yelpLocationMismatch) {
+      limitations.push('Excluded Yelp branch: both street address and phone number conflicted with the Google Maps location.');
+    } else if (!yelp) {
+      limitations.push(yelp_place_id ? 'Yelp unavailable or mismatched. Google Maps only.' : 'No Yelp ID supplied.');
+    } else {
+      limitations.push('Yelp pairing is caller-supplied. Its reviews stay separate from Google Maps.');
+    }
+    const isolatedSingleNegative = [googleAnalyzed, yelpAnalyzed].some(
+      s => s && (s.report.low_stars === 1 || (s.recentLowCount === 1 && (s.report.low_star_change_pp ?? 0) >= 20)),
+    );
+    if (isolatedSingleNegative) {
+      limitations.push('Single isolated 1–2 star review noted separately; >=2 recent low-star reviews are required to confirm a spike trend.');
+    }
     if (!google.recent) limitations.push('Google Maps dates insufficient for two distinct review groups.');
     if (yelp && !yelp.recent) limitations.push('Yelp dates insufficient for two distinct review groups.');
     if (!visit) limitations.push(check ? 'Official hours or calendar unavailable. Verify directly with the branch.'
@@ -215,11 +318,15 @@ export const r10 = defineRecipe({
       verdict: visit.verdict, holiday: visit.target_date_check.holiday_name, holiday_risk: visit.summary.holiday_risk,
       calendar_coverage: visit.decision.calendar_coverage, calendar_attribution: visit.meta.calendar_attribution,
       action: visit.decision.action, reasons: visit.decision.reasons } : null;
-    const spike = [google, yelp].some(s => s?.low_star_change_pp != null && s.low_star_change_pp >= 20);
+    const spike = [googleAnalyzed, yelpAnalyzed].some(
+      s => s != null && s.recentLowCount >= 2 && s.report.low_star_change_pp != null && s.report.low_star_change_pp >= 20,
+    );
     const verdict = spike ? 'REVIEW_SPIKE' : check && hours?.verdict !== 'HOURS_CONSISTENT' ? 'VERIFY_HOURS'
       : google.recent || yelp?.recent ? 'MONITOR' : 'INSUFFICIENT_DATED_REVIEWS';
     const sources = scope.receipts.map(r => {
       if (r.note) return { ...r, note: 'Ingredient unavailable.' };
+      if (yelpLocationMismatch && r.source === 'litescrape:/yelp/reviews')
+        return { ...r, status: 'UNAVAILABLE' as const, note: 'Yelp branch conflicted with Google Maps address and phone.' };
       if (yelpResult && !yelp && r.source === 'litescrape:/yelp/reviews')
         return { ...r, status: 'UNAVAILABLE' as const, note: 'No usable reviews matched the requested Yelp ID.' };
       return r;
@@ -227,8 +334,12 @@ export const r10 = defineRecipe({
     const output = outputSchema.parse({
       verdict, summary: google.low_stars + ' of ' + google.reviews + ' Google reviews gave 1–2 stars. ' +
         google.unanswered_low_stars + ' have an explicit missing reply. ' +
-        (spike ? 'Investigate the increase in low ratings.' : 'Check the dated samples before drawing conclusions.'),
-      google_maps: google, yelp, hours, limitations, sources,
+        (spike
+          ? 'Investigate the increase in low ratings.'
+          : isolatedSingleNegative
+            ? 'Single negative review isolated separately from trend alerts.'
+            : 'Check the dated samples before drawing conclusions.'),
+      google_maps: google, yelp, hours, limitations: limitations.slice(0, 10), sources,
       data_freshness: { google_fetched_at: maps.fetchedAt, yelp_fetched_at: yelp && yelpResult ? yelpResult.fetchedAt : null,
         calendar_cached: visit?.meta.cache_hit ?? null },
       meta: { recipe_id: 'R10', schema_version: '1.0', generated_at: new Date().toISOString(),
