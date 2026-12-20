@@ -1,6 +1,7 @@
 import type { Env, Hono } from 'hono';
 import { webGeo, webMarkdown, webSeo } from '../../workbench_kit/index.mjs';
 import { getStudioToolBySlug, getStudioToolCatalog } from '../core/catalog.js';
+import { compileMcpDescription } from '../core/discoverability.js';
 import type { AppRuntime } from '../core/runtime.js';
 import {
   AD_LANDING_DRIFT_INPUT_JSON_SCHEMA,
@@ -273,7 +274,7 @@ export function registerPortalRoutes<E extends Env>(
     tools: [
       ...catalog.map((t) => ({
         name: t.mcpName,
-        description: `Paid on success · ${t.creditsPerCall} credits ($${t.priceUsd.toFixed(2)}). ${t.description} ${ROUTING_NOTES[t.slug] ?? ''}`.trim(),
+        description: `Paid on success · ${t.creditsPerCall} credits ($${t.priceUsd.toFixed(2)}). ${compileMcpDescription(t, 'studio')}`,
         endpoint: t.routePath,
         method: 'POST' as const,
         readOnly: true,

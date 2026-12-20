@@ -232,6 +232,17 @@ describe('UnitCostLab Discoverability & Zero-Drift CI Gate (docs/TOOL_DISCOVERAB
         );
       }
     }
+
+    // Also verify ALL supporting/monitor tools declared in /.well-known/webmcp.json have 100% top-level param descriptions
+    for (const webTool of webmcp.tools) {
+      const props = webTool.inputSchema?.properties ?? {};
+      for (const [propName, propDef] of Object.entries(props)) {
+        assert.ok(
+          typeof propDef?.description === 'string' && propDef.description.trim().length > 0,
+          `WebMCP ${webTool.name}.${propName} is missing inputSchema description`,
+        );
+      }
+    }
   });
 
   it('ensures evals/tool-selection-eval.json covers every catalog tool across direct, colloquial, confusable and negative cases', () => {
