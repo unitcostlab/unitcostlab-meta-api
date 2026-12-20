@@ -5,6 +5,7 @@ import type { ChangeSummary } from './insights.js';
 export interface Analysis {
   resultJson: string; elapsedMs: number; materialChange: boolean;
   complete: boolean; changes: ChangeSummary | null;
+  upstreamCostUsd?: number;
 }
 interface Pending {
   resolve: (analysis: Analysis) => void;

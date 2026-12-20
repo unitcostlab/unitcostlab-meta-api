@@ -1,0 +1,21 @@
+{
+  "actorSpecification": 1,
+  "name": "unitcostlab-meta-api",
+  "title": "UnitCostLab Trade & Official Data Checks $0.03–$0.24",
+  "description": "Check tariffs, suppliers, product compliance, software packages, citations and public records. Standby MCP (/mcp), REST and Dataset Runs. Pay $0.03–$0.24 per result. No charge on validation or upstream failure.",
+  "version": "2.0",
+  "buildTag": "latest",
+  "usesStandbyMode": true,
+  "webServerMcpPath": "/mcp",
+  "webServerSchema": "./web_server_openapi.json",
+  "input": "./input_schema.json",
+  "output": "./output_schema.json",
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  },
+  "dockerfile": "../Dockerfile",
+  "readme": "./README.md",
+  "environmentVariables": {
+    "UNITCOSTLAB_ENABLED_TOOLS": "calculate_cn_us_landed_cost,check_us_product_compliance,audit_china_supplier,verify_product_cert_and_lab,check_entity_domain_consistency,audit_oss_package_health,diff_shopify_catalog,diff_saas_pricing,verify_job_board_listing,check_citation_freshness,check_local_hours_holiday,academic_citation_integrity,eu_global_entity_kyb_graph,app_market_review_triage,ai_site_readiness_audit,outdoor_event_weather_guard"
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — RAG & Web Citation Link-Rot, Quote & Number Drift Verifier",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-citation-freshness-check",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/citation-freshness-check",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"citation-freshness-check-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"include_live_fetch\": false,\n  \"citations\": [\n    {\n      \"id\": \"cit-cpsc-rule\",\n      \"url\": \"https://docs.example.org/cpsc-efiling-2026\",\n      \"claimed_title\": \"CPSC eFiling 2026 Timeline\",\n      \"expected_quote\": \"mandatory eFiling starts July 8, 2026\",\n      \"expected_numbers\": [\n        \"2026\",\n        \"July 8\"\n      ],\n      \"current_http_status\": 200,\n      \"current_html\": \"<html><head><title>CPSC eFiling 2026 Timeline</title><link rel=\\\"canonical\\\" href=\\\"https://docs.example.org/cpsc-efiling-2026\\\"></head><body><p>Under the final rule, mandatory eFiling starts July 8, 2026 for standard imports.</p></body></html>\"\n    },\n    {\n      \"id\": \"cit-vendor-price\",\n      \"url\": \"https://vendor.example.com/pricing\",\n      \"claimed_title\": \"Starter Plan Pricing\",\n      \"expected_quote\": \"Starter plan is $29 per month\",\n      \"expected_numbers\": [\n        \"$29\"\n      ],\n      \"expected_figures\": [\n        {\n          \"context\": \"Starter plan\",\n          \"value\": \"$29\"\n        }\n      ],\n      \"current_http_status\": 200,\n      \"current_html\": \"<html><head><title>Updated 2026 Enterprise Plans</title></head><body><p>Notice: Legacy Starter tier deprecated. Starter plan is now $49 per seat.</p></body></html>\"\n    },\n    {\n      \"id\": \"cit-old-spec\",\n      \"url\": \"https://spec.example.net/v1-archive\",\n      \"claimed_title\": \"v1 Specification\",\n      \"current_http_status\": 404\n    }\n  ]\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-citation-freshness-check",
+      "name": "#17 Citation Check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## RAG & Web Citation Link-Rot, Quote & Number Drift Verifier\n\nUse before you cite a web page in documentation or a RAG answer. Check that the page still opens and mentions the cited text or figures. Supply 1–10 URL or snapshot citations with optional quotes or figures. Returns broken links, paywalls, redirects and quote changes in repair order. $0.05/call ($0 on errors). Checks text presence. Cannot determine factual accuracy.\n\n- **Pricing**: $0.05 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/tools/citation-freshness-check",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-citation-freshness-check",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "#17 Citation Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "citation-freshness-check",
+    "unitcostlab_mcp_tool": "check_citation_freshness",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/tools/citation-freshness-check"
+  }
+}

@@ -32,6 +32,8 @@ const SEAT = /(?:per\s+|\/\s*)(?:seat|user|member|editor|agent)s?\b|\d\s+(?:seat
 const QUOTA = /\b(\d{1,13}(?:,\d{3})*(?:\.\d+)?)\s*([kmb])?\s+(events?|requests?|calls?|credits?|rows?|contacts?|runs?|pages?|queries|api\s+calls?|tokens?|[gmt]b|emails?|screenshots?)(?:\s*(?:\/|per)\s*(month|mo|year|yr|week|day|hour|hr|minute|min|second|sec|user|seat))?\b/gi;
 const EXTRA = /\b(?:extra|additional|overage)\b.{0,40}(?:\$|\bUSD)|(?:\$|\bUSD).{1,25}\bper\s+(?:extra|additional)\b/i;
 
+export const hasForeignPrice = (line: string) => FOREIGN.test(line);
+
 function captureTier(name: string, lines: string[], foreignPage: boolean): NormalizedSaasPlan {
   const block = lines.join(' | ');
   const contact = /\b(contact\s+sales|custom\s+pricing|talk\s+to\s+sales|request\s+a\s+quote)\b/i.test(block);

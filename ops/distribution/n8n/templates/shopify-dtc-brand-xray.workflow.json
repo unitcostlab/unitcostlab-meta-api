@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Shopify DTC Brand Full X-Ray (Traffic × Ads × Stack × Catalog × Trust)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-shopify-dtc-brand-xray",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/shopify-dtc-brand-xray",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"shopify-dtc-brand-xray-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"domain\": \"allbirds.com\",\n  \"brand_name\": \"Allbirds\",\n  \"country\": \"US\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-shopify-dtc-brand-xray",
+      "name": "Shopify DTC X-Ray",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Shopify DTC Brand Full X-Ray (Traffic × Ads × Stack × Catalog × Trust)\n\nUse when running a full competitive X-ray on a Shopify or DTC ecommerce brand across traffic, ads, tech stack, catalog and Trustpilot. Requires domain (optional brand_name, country). Fuses SimilarWeb, Meta/Google/TikTok ads, DataForSEO tech stack, Trustpilot and /products.json into a growth & risk X-ray. $0.60/call ($0 on errors). Not for B2B SaaS account attack briefs or Amazon ASIN FBA fee modeling.\n\n- **Pricing**: $0.60 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/shopify-dtc-brand-xray",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-shopify-dtc-brand-xray",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Shopify DTC X-Ray",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "shopify-dtc-brand-xray",
+    "unitcostlab_mcp_tool": "xray_shopify_dtc_brand",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/shopify-dtc-brand-xray"
+  }
+}

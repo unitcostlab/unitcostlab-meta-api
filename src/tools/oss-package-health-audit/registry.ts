@@ -1,5 +1,8 @@
 import { z } from 'zod';
+import { boundedArray } from '../../core/bounded-array.js';
 import { readBoundedText } from '../../core/safe-http.js';
+import { requireEvidence } from '../internal/evidence-csv.js';
+import { NpmManifest, type Manifest } from './npm-project.js';
 import { canonicalName, isDateOnly, isRelease, type OssEcosystem, type PackageAuditReport } from './schema.js';
 
 export interface RegistryPackageEvidence {
@@ -9,6 +12,8 @@ export interface RegistryPackageEvidence {
   license: string | null;
   latestLicense?: string | null;
   latestDeprecated?: boolean;
+  latestRelease?: RegistryPackageEvidence;
+  releasePublishedAt?: string;
   lastPublishedDate: string | null;
   deprecated: boolean;
   yanked?: boolean;
@@ -18,6 +23,8 @@ export interface RegistryPackageEvidence {
   scorecardRepository?: string;
   repositoryLink?: PackageAuditReport['security']['repository_link'];
   checkedAt?: string;
+  manifest?: Manifest;
+  requiresPython?: string | null;
 }
 
 export type RegistryPackageFetcher = (
@@ -70,6 +77,7 @@ const npmRelease = z.object({
 const pyRelease = z.object({
   info: z.object({
     name: z.string(), version: z.string(), yanked: z.boolean(),
+    requires_python: z.string().trim().max(120).nullish(),
     license_expression: z.string().nullish(), license: z.string().nullish(),
     classifiers: z.array(z.string()).optional(),
   }),
@@ -129,12 +137,14 @@ async function readRelease(
   return {
     ...empty, status: 'FOUND', resolvedVersion: meta.version, license: license && license.length <= 120 ? license : null,
     deprecated: yanked || Boolean(npm?.deprecated), yanked,
+    ...(npm && { manifest: NpmManifest.safeParse(data).data }),
+    ...(py && { requiresPython: py.info.requires_python }),
     lastPublishedDate: published, maintainerCount: npm?.maintainers?.length ?? null,
   };
 }
 
 // One in-flight table per request. Two pins of the same name share their default release lookup.
-export function registryFetcherFor(signal: AbortSignal): RegistryPackageFetcher {
+export function registryFetcherFor(signal: AbortSignal, screenDefaults = false): RegistryPackageFetcher {
   const requests = new Map<string, Promise<RegistryPackageEvidence>>();
   function release(ref: PackageRef) {
     const key = refKey(ref);
@@ -148,13 +158,17 @@ export function registryFetcherFor(signal: AbortSignal): RegistryPackageFetcher 
         release({ ecosystem, name, version }), release({ ecosystem, name }),
       ]);
       if (version && selected.status === 'NOT_FOUND' && latest.resolvedVersion === version) return { ...empty };
+      const checkedAt = new Date().toISOString();
       return {
         ...selected,
+        ...(screenDefaults && ecosystem === 'npm' && latest.manifest && latest.resolvedVersion !== version && {
+          latestRelease: { ...latest, latestVersion: latest.resolvedVersion!, checkedAt },
+        }),
         latestVersion: latest.resolvedVersion ?? null,
         latestLicense: latest.license,
         latestDeprecated: latest.deprecated,
         lastPublishedDate: latest.lastPublishedDate,
-        checkedAt: new Date().toISOString(),
+        checkedAt,
       };
     } catch {
       return { ...empty };
@@ -168,7 +182,7 @@ export const defaultRegistryPackageFetcher: RegistryPackageFetcher = (ecosystem,
 const versionKey = z.object({ system: z.enum(['NPM', 'PYPI']), name: z.string(), version: z.string() });
 const versions = z.object({
   nextPageToken: z.literal('').optional(),
-  responses: z.array(z.object({
+  responses: boundedArray(z.object({
     request: z.object({ versionKey }),
     version: z.object({
       versionKey, publishedAt: z.string().optional(),
@@ -177,19 +191,19 @@ const versions = z.object({
         projectKey: z.object({ id: z.string().max(512) }).optional(),
       })).optional(),
     }).nullish(),
-  })),
+  }), 20),
 });
 const projectKey = z.object({ id: z.string() });
 const projects = z.object({
   nextPageToken: z.literal('').optional(),
-  responses: z.array(z.object({
+  responses: boundedArray(z.object({
     request: z.object({ projectKey }),
     project: z.object({
       projectKey, scorecard: z.object({
         overallScore: z.number().finite().min(0).max(10), date: z.string().optional(),
       }).nullish(),
     }).nullish(),
-  })),
+  }), 20),
 });
 
 function depsKey(key: z.infer<typeof versionKey>) {
@@ -215,19 +229,29 @@ export async function enrichReleases(
   const rows = versions.parse(await readJson('https://api.deps.dev/v3alpha/versionbatch', signal, {
     body: { requests: Array.from(wanted.values(), versionKey => ({ versionKey })) },
   }));
+  const byProject = bindVersions(rows, wanted, entries, needScore);
+  if (!byProject.size) return;
+  const scores = projects.parse(await readJson('https://api.deps.dev/v3alpha/projectbatch', signal, {
+    body: { requests: Array.from(byProject.keys(), id => ({ projectKey: { id } })) },
+  }));
+  bindScores(byProject, scores);
+}
+
+function bindVersions(rows: z.output<typeof versions>, wanted: ReadonlyMap<string, unknown>,
+  entries: Array<{ ref: PackageRef; record: RegistryPackageEvidence }>, needScore: boolean) {
   const byKey = new Map<string, typeof rows.responses[number]['version']>();
   for (const { request, version } of rows.responses) {
     const key = depsKey(request.versionKey);
-    if (!wanted.has(key) || byKey.has(key) || (version && key !== depsKey(version.versionKey))) {
-      throw new Error('Unexpected deps.dev release');
-    }
+    requireEvidence(wanted.has(key) && !byKey.has(key) && (!version || key === depsKey(version.versionKey)),
+      'versionbatch', 'Unexpected deps.dev release');
     byKey.set(key, version);
   }
-  if (byKey.size !== wanted.size) throw new Error('Incomplete deps.dev releases');
+  requireEvidence(byKey.size === wanted.size, 'versionbatch', 'Incomplete deps.dev releases');
 
   const byProject = new Map<string, RegistryPackageEvidence[]>();
   for (const { ref, record } of entries) {
     if (!record.resolvedVersion) continue;
+    record.releasePublishedAt = byKey.get(refKey({ ...ref, version: record.resolvedVersion }))?.publishedAt;
     if (record.latestVersion && !record.lastPublishedDate) {
       record.lastPublishedDate = datePart(byKey.get(refKey({ ...ref, version: record.latestVersion }))?.publishedAt);
     }
@@ -245,14 +269,14 @@ export async function enrichReleases(
     if (!byProject.has(id)) byProject.set(id, []);
     byProject.get(id)!.push(record);
   }
-  if (!byProject.size) return;
-  const scores = projects.parse(await readJson('https://api.deps.dev/v3alpha/projectbatch', signal, {
-    body: { requests: Array.from(byProject.keys(), id => ({ projectKey: { id } })) },
-  }));
+  return byProject;
+}
+
+function bindScores(byProject: Map<string, RegistryPackageEvidence[]>, scores: z.output<typeof projects>) {
   for (const { request, project } of scores.responses) {
     const id = request.projectKey.id;
     const matching = byProject.get(id);
-    if (!matching || (project && id !== project.projectKey.id)) throw new Error('Unexpected deps.dev project');
+    requireEvidence(matching && (!project || id === project.projectKey.id), 'projectbatch', 'Unexpected deps.dev project');
     byProject.delete(id);
     if (!project?.scorecard) continue;
     for (const record of matching) {
@@ -260,5 +284,16 @@ export async function enrichReleases(
       record.scorecardDate = datePart(project.scorecard.date) ?? undefined;
     }
   }
-  if (byProject.size) throw new Error('Incomplete deps.dev projects');
+  requireEvidence(!byProject.size, 'projectbatch', 'Incomplete deps.dev projects');
+}
+
+// Reuse the exact same release and repository bindings on supplied
+// responses. These are never put into the registry cache or called live.
+export function suppliedProjects(refs: PackageRef[], versionbatch: unknown, projectbatch: unknown) {
+  const entries = refs.map(ref => ({ ref,
+    record: { ...empty, resolvedVersion: ref.version } as RegistryPackageEvidence,
+  }));
+  const byProject = bindVersions(versions.parse(versionbatch), new Map(refs.map(ref => [refKey(ref), ref])), entries, true);
+  bindScores(byProject, projects.parse(projectbatch));
+  return entries.map(({ record }) => record);
 }

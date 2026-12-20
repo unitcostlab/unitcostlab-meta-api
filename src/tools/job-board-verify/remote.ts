@@ -147,6 +147,8 @@ export function extractRemoteBoundaries(text: string, location = ''): RemoteBoun
     }
     const list = scope.match(/(?:\b(?:eligible|allowed|permitted|approved|hiring) (?:US )?states?\b\s*:?|\b(?:states?|eligible)\s*:|\b(?:remote\s*[-–—:]?\s*)?(?:US|United States)(?: only)?\s*\(|\b(?:must|required to) (?:be (?:located|based)|reside|live|work) in\s+)(.{1,180})/i);
     if (list) collectStates(list[1]!.split(')', 1)[0]!, states);
+    const residents = scope.match(/\b(?:limited to|open (?:only )?to|only|must be) residents? of\s+(.{1,180})/i);
+    if (residents) collectStates(residents[1]!, states);
     if (/\b(?:remote|telecommute)\b/i.test(scope)) {
       const restricted = scope.match(/\b(?:remote|telecommute)\s+only\s+(?:in|from|within)\s+(.{1,160})/i);
       if (restricted) collectStates(restricted[1]!.split(/\b(?:with|customers?|team|clients?|but)\b/i, 1)[0]!, states);

@@ -1,28 +1,56 @@
-# R03 Competitor Ads & Landing Audit
+# R03: Competitor Live Ad Library & Landing-Page Offer Drift Recipe
 
-[Catalog](../tools/) · [Home](../../README.md)
+[Recipe index](./README.md) · [All tools](../tools/README.md)
+
+> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/competitor-ad-and-landing-intel` · MCP `audit_competitor_ads_and_landing` · **20 credits (`$0.20`)** · Upstream Cost Cap `$0.0100` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
+
+## Overview
 
 Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking winning creative hooks, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Fuses live Meta/Google/TikTok ad libraries with landing-page drift QA into one scaling & mismatch verdict. $0.20/call ($0 on errors). Does not guess live ads; $0 HTTP 503 if all ad feeds fail.
 
-**Verified call**. Required source failures may return HTTP 503 at no charge. Optional evidence can be missing.
+- **Domain**: Paid Media Intelligence & Conversion QA
+- **Built For**: Performance marketers, DTC founders, CRO agencies & competitive intel agents
+- **Latency Target**: 3–7s live multi-source
+- **Portal Page**: https://api.unitcostlab.com/recipes/competitor-ad-and-landing-intel
+- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/competitor-ad-and-landing-intel`
+- **Bundle Remote MCP**: `https://api.unitcostlab.com/mcp/recipes`
+- **OpenAPI 3.1 Spec**: https://api.unitcostlab.com/openapi/recipes/competitor-ad-and-landing-intel.json
 
-- REST · `POST https://api.unitcostlab.com/v1/recipes/competitor-ad-and-landing-intel`
-- [Single-tool MCP](https://api.unitcostlab.com/mcp/recipes/competitor-ad-and-landing-intel) · `audit_competitor_ads_and_landing`
-- [OpenAPI](https://api.unitcostlab.com/openapi/recipes/competitor-ad-and-landing-intel.json) · [MCP setup](../../mcp-servers/competitor-ad-and-landing-intel/README.md) · [Agent skill](../../skills/unitcostlab-competitor-ad-and-landing-intel/SKILL.md)
-- [Apify publisher](https://apify.com/unitcostlab) (check individual listings)
+## Input Parameters
 
-## Input parameters
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `brand_or_domain` | string | yes | Competitor brand name or public domain to audit across live ad libraries (e.g. "ridge.com" or "Ridge Wallet"). |
+| `country` | string | no | Two-letter ISO country code for live ad library filtering (default: US). |
+| `platforms` | array | no | Ad libraries to query in parallel via Monid: meta, google, and/or tiktok (default: ["meta", "google"]). |
+| `verify_landing_pages` | boolean | no | Set true to fetch up to 2 unique public ad landing pages and audit live price, stock, and promo drift. |
 
-See the [request schema](https://api.unitcostlab.com/openapi/recipes/competitor-ad-and-landing-intel.json) for nested fields and conditional requirements. Fields marked “conditional or optional” can depend on other inputs.
+## Monid Ingredients
 
-| Field | Type | Required | Constraints | Description |
-| --- | --- | --- | --- | --- |
-| `brand_or_domain` | string | yes | minLength 2, maxLength 120 | Competitor brand name or public domain to audit across live ad libraries (e.g. "ridge.com" or "Ridge Wallet"). |
-| `country` | string | conditional or optional | default "US" | Two-letter ISO country code for live ad library filtering (default: US). |
-| `platforms` | array | conditional or optional | minItems 1, maxItems 3, default ["meta", "google"] | Ad libraries to query in parallel via Monid: meta, google, and/or tiktok (default: ["meta", "google"]). |
-| `verify_landing_pages` | boolean | conditional or optional | default true | Set true to fetch up to 2 unique public ad landing pages and audit live price, stock, and promo drift. |
+The recipe can use these sources when enabled. A missing required feed returns HTTP 503 at zero charge. Check the source receipts on each successful result.
 
-## Example request body
+| Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
+|---|---|---|---:|---|---|
+| `facebook_ads` | `anyapi:/facebook.ads_search` | Required | `$0.00075` | `albatross` | Meta Ad Library active creatives, start dates & landing URLs (locked route: albatross) |
+| `google_ads_company` | `anyapi:/google_ads.company_ads` | Required | `$0.00039` | `armadillo` | Google Ads Transparency Center active creatives by advertiser domain (locked route: armadillo) |
+| `tiktok_ads` | `anyapi:/tiktok.ad_library_search` | Optional | `$0.0008` | `lemur` | TikTok Commercial Content Library active ads by brand/query (locked route: lemur) |
+
+## Free Official Feeds & Local Engines
+
+- SSRF-Guarded Public Landing-Page Fetcher
+- Ad-to-Landing Price/Stock/Promo Drift Auditor
+
+## Example Request
+
+```bash
+curl -sS -X POST https://api.unitcostlab.com/v1/recipes/competitor-ad-and-landing-intel \
+  -H "Authorization: Bearer $UNITCOSTLAB_API_KEY" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  --data-raw '{"brand_or_domain":"ridge.com","country":"US","platforms":["meta","google"],"verify_landing_pages":true}'
+```
+
+## Example Input
 
 ```json
 {
@@ -35,3 +63,31 @@ See the [request schema](https://api.unitcostlab.com/openapi/recipes/competitor-
   "verify_landing_pages": true
 }
 ```
+
+## Remote MCP Invocation
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "audit_competitor_ads_and_landing",
+    "arguments": {
+      "brand_or_domain": "ridge.com",
+      "country": "US",
+      "platforms": [
+        "meta",
+        "google"
+      ],
+      "verify_landing_pages": true
+    }
+  }
+}
+```
+
+## Billing & Fail-Closed Contract
+
+- Valid HTTP 200 results debit **20 credits** (`$0.20` list) or settle via x402 Base Mainnet USDC.
+- Upstream Monid spend is hard-capped at **`$0.0100`** per request (<= 25% of list price) with server-locked routes and TTL caching.
+- Validation failures (`400`), auth failures (`401`/`402`), duplicate `Idempotency-Key` (`409`), rate limits (`429`), and unconfigured/unavailable upstream feeds (`503`) always charge **`$0.00`**.

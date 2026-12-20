@@ -2,19 +2,17 @@
 
 [← All UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Monitors Catalog](https://api.unitcostlab.com/v1/monitors)
 
-> **Product Slug:** `patent-prior-art-timeline`
-> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`
+> **Product Slug:** `patent-prior-art-timeline`  
+> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`  
 > **Recipe runs** 20 credits ($0.20) per successful run. **Snapshot mode** 12 credits ($0.12) per preview or first report claim.
-> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ${UNITCOSTLAB_API_KEY}`)
-> **Target Audience:** R&D and patent search teams
+> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ama_live_...`)  
+> **Target Audience:** R&D and patent search teams  
 
 ## Overview
 
 Verify patent index leads against publication records. Compare features in one version before a cutoff, then collapse families, arXiv versions and syndicated news for the timeline.
 
 ## Scheduled recipe · [R11 Patent Prior Art, Claims & Academic Overlap](../recipes/patent-prior-art-landscape.md)
-
-**Verified call**. The first release check returned HTTP 503. A repeat request succeeded. Required source failures may return HTTP 503 at no charge. Optional evidence can be missing.
 
 Supply invention keywords or a publication number, optionally a patent office.
 
@@ -64,7 +62,7 @@ Evaluates your snapshot series immediately and charges `12 credits` (`$0.12`) on
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/preview" \
-  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
+  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "patent-prior-art-timeline",
@@ -153,7 +151,7 @@ Creates a persistent monitor job with an explicit `max_credits` hard ceiling (`1
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
-  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
+  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "patent-prior-art-timeline",

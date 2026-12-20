@@ -4,6 +4,7 @@ import { boundedArray } from '../core/bounded-array.js';
 import { normalizePublicDomain } from '../core/safe-http.js';
 import { canonicalizeComparisonUrl } from '../core/text-extract.js';
 import { defineMonitor } from './types.js';
+import { archive, archiveChanges, disputedReplies, replyOrigin, supportsAngle } from './ads-archive.js';
 
 const instant = z.string().max(40).datetime({ offset: true }).refine(value => Number.isFinite(Date.parse(value)));
 const id = z.string().trim().regex(/^[\w.:/-]{1,48}$/);
@@ -48,6 +49,7 @@ const metaAd = z.strictObject({
 }));
 const comment = z.strictObject({
   comment_id: id, objection: tag,
+  object_ref: z.string().regex(/^[a-f0-9]{24}$/).optional(), reply_origin: replyOrigin.optional(),
   ad_id: id.optional(), video_id: id.optional().describe('Exact video ID, including the request ID for a single-video comment page.'),
   landing_url: landing.optional(), posted_at: instant.optional(),
 });
@@ -67,6 +69,14 @@ function consistentIds<T>(rows: T[], key: (row: T) => string) {
 const creativeSample = z.strictObject({
   ...observation, ads: boundedArray(z.union([ad, metaAd]), 32).describe('One advertiser only. Accepts selected AnyAPI facebook.company_ads fields plus angle tags.'),
   comments: boundedArray(comment, 48).default([]),
+  native_account: z.literal(true).optional().describe('Authorized Meta account snapshot. Active denotes account status, not delivery.'),
+  unconfirmed_comment_ids: boundedArray(z.string().regex(/^[a-f0-9]{24}$/), 48).optional(),
+}).refine(s => {
+  if (!s.native_account) return !s.unconfirmed_comment_ids && s.comments.every(c => !c.object_ref && !c.reply_origin);
+  const ids = [...s.comments.map(c => c.comment_id), ...(s.unconfirmed_comment_ids ?? [])];
+  return ids.length <= 48 && ids.length === new Set(ids).size && s.comments.every(c =>
+    c.object_ref && c.reply_origin && c.reply_origin[0] !== 'unmatched' && c.posted_at && c.ad_id &&
+    (c.reply_origin[0] !== 'video' || c.video_id));
 }).refine(s => s.ads.every(a => (!a.started_at || Date.parse(a.started_at) <= Date.parse(s.observed_at)) &&
   (!a.started_at || !a.ended_at || Date.parse(a.started_at) <= Date.parse(a.ended_at)) &&
   (a.status !== 'stopped' || !a.ended_at || Date.parse(a.ended_at) <= Date.parse(s.observed_at))),
@@ -92,7 +102,7 @@ const cloroTextAd = slot.extend({ type: z.literal('RESULT'), url: landing, domai
   placement: 'sponsored' as const, landing_url: url, advertiser_id: undefined, library_ad: undefined,
   slot: { page, blockPosition, position },
 }));
-const schema = z.discriminatedUnion('mode', [
+const standard = z.discriminatedUnion('mode', [
   z.strictObject({
     mode: z.literal('creative'), platform: z.enum(['meta', 'google']), advertiser_id: id, region,
     samples: boundedArray(creativeSample, 64, 1).refine(samples => {
@@ -110,10 +120,12 @@ const schema = z.discriminatedUnion('mode', [
   }),
 ]).refine(({ samples }) => samples.every(s => s.scope_id === samples[0]!.scope_id),
   'Scope changed. Keep the same source, country, device and filters within a job.')
-  .refine(input => input.mode !== 'creative' || input.samples.every(s => s.ads.every(a =>
-    !('pageId' in a) || (input.platform === 'meta' && a.pageId === input.advertiser_id))),
+  .refine(input => input.mode !== 'creative' || input.samples.every(s =>
+    s.native_account === input.samples[0]!.native_account && (!s.native_account || input.platform === 'meta') &&
+    s.ads.every(a => !('pageId' in a) || (input.platform === 'meta' && a.pageId === input.advertiser_id))),
   'Each Meta row must belong to the requested page.');
-type Input = z.output<typeof schema>;
+const schema = z.union([standard, archive]);
+type Input = z.output<typeof standard>;
 type Ad = z.output<typeof ad>;
 
 // Keep the total even when only a prefix of evidence fits the response.
@@ -133,10 +145,11 @@ function differentAsset(a: Ad, b: Ad) {
 }
 
 function linkComments(active: Ad[], comments: z.output<typeof comment>[], observedAt: string, added: Set<string>,
-  priorAsset: Map<string, { last: number; sharedVideo: boolean }>) {
+  priorAsset: Map<string, { last: number; sharedVideo: boolean }>, after: number) {
   const links = new Map<string, { ad_id: string; angles: string[]; objection: string; comments: number }>();
   const matched = new Set<string>();
   const direct = new Set<string>();
+  const origins = new Map<string, z.output<typeof comment>>();
   const basis = { direct: 0, landing_only: 0, ambiguous: 0, outside_window: 0, unlinked: 0 };
   const ads = active.map(a => ({ ...a, url: a.landing_url && canonicalizeComparisonUrl(a.landing_url)?.canonicalUrl }));
   for (const c of new Map(comments.map(c => [c.comment_id, c])).values()) {
@@ -148,7 +161,9 @@ function linkComments(active: Ad[], comments: z.output<typeof comment>[], observ
       else basis.unlinked++;
       continue;
     }
-    const { ad_id, angles, started_at } = matches[0]!;
+    const { ad_id, angles: claims, started_at } = matches[0]!;
+    const angles = c.reply_origin ? claims.filter(claim => supportsAngle(claim, c.objection)) : claims;
+    if (c.reply_origin && !angles.length) { basis.unlinked++; continue; }
     const old = priorAsset.get(ad_id);
     // After a creative change, an undated comment needs a video binding
     // that distinguishes the new asset from the old one.
@@ -157,7 +172,7 @@ function linkComments(active: Ad[], comments: z.output<typeof comment>[], observ
       continue;
     }
     if (c.posted_at && (Date.parse(c.posted_at) > Date.parse(observedAt) ||
-        Date.parse(c.posted_at) <= (old?.last ?? -Infinity) ||
+        Date.parse(c.posted_at) <= Math.max(after, old?.last ?? -Infinity) ||
         (started_at && Date.parse(c.posted_at) < Date.parse(started_at)))) {
       basis.outside_window++;
       continue;
@@ -166,6 +181,7 @@ function linkComments(active: Ad[], comments: z.output<typeof comment>[], observ
     if (c.ad_id || c.video_id) {
       basis.direct++;
       direct.add(key);
+      if (c.reply_origin && (!origins.has(key) || c.comment_id < origins.get(key)!.comment_id)) origins.set(key, c);
     } else basis.landing_only++;
     matched.add(ad_id);
     const link = links.get(key) ?? { ad_id, angles, objection: c.objection, comments: 0 };
@@ -177,7 +193,10 @@ function linkComments(active: Ad[], comments: z.output<typeof comment>[], observ
     Number(direct.has(b.ad_id + ' ' + b.objection)) - Number(direct.has(a.ad_id + ' ' + a.objection)) ||
     b.comments - a.comments || a.ad_id.localeCompare(b.ad_id) || a.objection.localeCompare(b.objection));
   const lead = ranked[0];
+  const source = lead && origins.get(lead.ad_id + ' ' + lead.objection);
   return {
+    ...(source && { reply_focus: { ad_id: source.ad_id, video_id: source.video_id ?? null, comment_id: source.comment_id,
+      posted_at: source.posted_at, reply_origin: source.reply_origin } }),
     linked_objections: preview(ranked, 740), comment_evidence: basis,
     direct_new_claim_link: !!lead && direct.has(lead.ad_id + ' ' + lead.objection) && lead.angles.some(t => added.has(t)),
     unmatched_comments: basis.ambiguous + basis.unlinked + basis.outside_window,
@@ -206,7 +225,9 @@ function creativeChanges({ samples, ...scope }: Extract<Input, { mode: 'creative
   const coverage = {
     ...scope, as_of: latest.observed_at, incomplete_samples: ordered.length - full.length,
     compared_from: previous?.observed_at ?? null, last_complete: current?.observed_at ?? null,
-    limitation: 'Only complete snapshots are compared. Absence cannot confirm a stop. Comment links require a unique match and do not establish ad performance.',
+    limitation: latest.native_account
+      ? 'Authorized account status and a single target country. No proof of delivery, reach, conversion or a stop. Compare complete exports only.'
+      : 'Only complete snapshots are compared. Absence cannot confirm a stop. Comment links require a unique match and do not establish ad performance.',
   };
   if (!current) return { ...coverage, status: 'INSUFFICIENT_EVIDENCE', action: 'RECAPTURE', added_angles: null, removed_angles: null };
   const byId = (sample: typeof current) => new Map(sample.ads.map(a => {
@@ -222,10 +243,15 @@ function creativeChanges({ samples, ...scope }: Extract<Input, { mode: 'creative
   const seen = new Map<string, Ad>();
   const priorAsset = new Map<string, { last: number; sharedVideo: boolean }>();
   const pastAngles = new Set<string>();
-  for (const sample of full.slice(0, -1)) {
+  // Prior to the baseline, even one positive row can disprove novelty.
+  // After it, the row can still date an older creative without turning a
+  // first sighting in the current window into a reappearance.
+  for (const sample of ordered) {
+    if (Date.parse(sample.observed_at) >= Date.parse(current.observed_at)) break;
+    const historical = previous && Date.parse(sample.observed_at) <= Date.parse(previous.observed_at);
     for (const [id, row] of byId(sample)) {
-      if (row.status !== 'inactive') seen.set(id, row);
-      if (row.status === 'active') for (const angle of row.angles) pastAngles.add(angle);
+      if (historical && row.status !== 'inactive') seen.set(id, row);
+      if (historical && row.status === 'active') for (const angle of row.angles) pastAngles.add(angle);
       const currentAd = now.get(id);
       if (currentAd && differentAsset(row, currentAd)) {
         priorAsset.set(id, { last: Date.parse(sample.observed_at),
@@ -255,7 +281,11 @@ function creativeChanges({ samples, ...scope }: Extract<Input, { mode: 'creative
     }
   }
   const novel = new Set(added.filter(t => !pastAngles.has(t)));
-  const feedback = linkComments(active, current.comments, current.observed_at, previous ? novel : new Set(), priorAsset);
+  const disputed = current.native_account ? disputedReplies(ordered) : new Set<string>();
+  const comments = current.comments.filter(c => !disputed.has(c.comment_id));
+  const feedback = linkComments(active, comments, current.observed_at,
+    previous && (!current.native_account || current === latest) ? novel : new Set(), priorAsset,
+    current.native_account && previous ? Date.parse(previous.observed_at) : -Infinity);
   const action = latest !== current ? 'RECAPTURE' : !previous ? 'ESTABLISH_BASELINE'
     : feedback.direct_new_claim_link ? 'REVIEW_NEW_CLAIM' : novel.size ? 'COLLECT_FEEDBACK'
       : added.length ? 'RETURNING_ANGLE' : movement.length ? 'REVIEW_CREATIVE_MIX' : 'WATCH';
@@ -266,6 +296,7 @@ function creativeChanges({ samples, ...scope }: Extract<Input, { mode: 'creative
     added_angles: previous ? preview(added, 210) : null,
     removed_angles: previous ? preview(removed, 210) : null,
     creative_counts_by_angle: previous ? preview(movement, 480) : null,
+    ...(current.native_account && { conflicting_comment: [...disputed].sort()[0] ?? null }),
     ...feedback,
   };
 }
@@ -356,7 +387,7 @@ export const ads = defineMonitor({
   description: 'Compare the last two complete ad inventories by claim and distinct asset (creative, video, then ad ID). Audit linked objections or rank recurring sponsored search results after partner exclusions.',
   credits: 8,
   schema,
-  analyze: input => input.mode === 'creative' ? creativeChanges(input) : brandSearch(input),
+  analyze: input => input.mode === 'archive' ? archiveChanges(input) : input.mode === 'creative' ? creativeChanges(input) : brandSearch(input),
   scenarios: [
     { id: 'B016', title: 'Which angles changed and which comments can be linked?', input: {
       mode: 'creative', platform: 'meta', advertiser_id: 'page-7', region: 'US',

@@ -1,0 +1,250 @@
+import { z } from 'zod';
+import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipes.js';
+import { safePublicFetch } from '../core/safe-http.js';
+import {
+  asArray,
+  asRecord,
+  defineRecipe,
+  pickNumber,
+  pickString,
+  RecipeMetaSchema,
+  RecipeSourceReceiptSchema,
+  round2,
+  truncateStr,
+} from './types.js';
+
+const CAP_USD = 0.08;
+const MAX_PAYLOAD_BYTES = 4096;
+
+const inputSchema = z.strictObject({
+  protocol: z.string().trim().min(2).max(80)
+    .describe('DeFi protocol slug or name (e.g. "aave", "uniswap", "lido", "pendle").'),
+  token_symbol: z.string().trim().toUpperCase().min(2).max(16).optional()
+    .describe('Optional governance token ticker for Surf token-unlock schedule lookup (e.g. "AAVE", "UNI", "ARB").'),
+  x_handle: z.string().trim().min(2).max(40).optional()
+    .describe('Optional protocol X (Twitter) handle without @ for TwitterData 30-day crypto mindshare lookup.'),
+  chain: z.enum(['ethereum', 'polygon', 'bsc', 'arbitrum', 'optimism', 'base', 'avalanche', 'fantom', 'solana']).optional()
+    .describe('Optional blockchain network filter for Surf DeFi TVL and revenue time-series.'),
+});
+
+const outputSchema = z.object({
+  verdict: z.enum([
+    'SUSTAINABLE_REAL_YIELD',
+    'BALANCED_PROTOCOL',
+    'EMISSION_DILUTION_TRAP',
+    'HYPE_VS_REVENUE_BUBBLE',
+    'LIMITED_EVIDENCE',
+  ]),
+  protocol: z.string(),
+  summary: z.string(),
+  fundamentals: z.object({
+    tvl_usd: z.number().nullable(),
+    annualized_revenue_usd: z.number().nullable(),
+    market_cap_usd: z.number().nullable(),
+    fdv_usd: z.number().nullable(),
+    fdv_to_mcap_ratio: z.number().nullable(),
+    real_yield_revenue_to_mcap_pct: z.number().nullable(),
+    revenue_to_tvl_pct: z.number().nullable(),
+  }),
+  tokenomics_and_mindshare: z.object({
+    unlocked_supply_pct: z.number().nullable(),
+    emissions_tracked: z.boolean(),
+    mindshare_latest_pct: z.number().nullable(),
+    mindshare_30d_change_pct: z.number().nullable(),
+  }),
+  risk_flags: z.array(z.string()).max(6),
+  limitations: z.array(z.string()).max(6),
+  sources: z.array(RecipeSourceReceiptSchema).max(8),
+  meta: RecipeMetaSchema,
+});
+
+function latestSeriesValue(payload: unknown): number | null {
+  const rec = asRecord(payload);
+  const rows = asArray(rec?.data ?? rec?.series ?? rec?.points ?? payload);
+  for (let i = rows.length - 1; i >= 0; i -= 1) {
+    const v = pickNumber(asRecord(rows[i]), ['value', 'amount', 'tvl', 'revenue', 'fees', 'unlocked_percentage_of_total_supply']);
+    if (v !== null) return v;
+  }
+  return pickNumber(rec, ['value', 'tvl', 'revenue', 'total24h']);
+}
+
+export const r25 = defineRecipe({
+  id: 'R25',
+  slug: 'defi-protocol-real-yield-audit',
+  mcpName: 'audit_defi_protocol_real_yield',
+  shortLabel: 'DeFi Real Yield Audit',
+  title: 'DeFi Protocol Real Yield vs Token Emission & Mindshare Audit',
+  domain: 'DeFi Fundamental Research & Tokenomics',
+  audience: 'Crypto funds, DAO treasuries, DeFi yield allocators, and on-chain analysts',
+  matrixGroup: 'devops-software',
+  creditsPerCall: 45,
+  upstreamCostCapUsd: CAP_USD,
+  latencyTarget: '3–10s live multi-source',
+  maxPayloadBytes: MAX_PAYLOAD_BYTES,
+  tags: ['recipes', 'pro', 'defi', 'surf', 'defillama', 'tokenomics', 'mindshare'],
+  requiredIngredients: ['surf_project_detail', 'surf_defi_metrics', 'defillama_emissions'],
+  optionalIngredients: ['surf_tokenomics', 'twitter_mindshare'],
+  freeSources: ['DefiLlama public TVL & protocol fees API', 'Deterministic real-yield vs FDV overhang engine'],
+  description: 'Cross-checks Surf protocol fundamentals, DeFi TVL/revenue series, token unlock overhang, DefiLlama emissions and TwitterData crypto mindshare to separate real yield from inflation.',
+  inputExample: {
+    protocol: 'aave',
+    token_symbol: 'AAVE',
+    x_handle: 'aave',
+  },
+  inputSchema,
+  outputSchema,
+  discoverability: {
+    slug: 'defi-protocol-real-yield-audit',
+    mcpName: 'audit_defi_protocol_real_yield',
+    useWhen: 'Use before allocating to a DeFi protocol or governance token to audit real protocol revenue vs FDV unlock dilution and social mindshare.',
+    minimumInput: 'Requires protocol slug/name (optional token_symbol, x_handle, chain).',
+    valueAndOutput: 'Fuses Surf TVL/revenue/tokenomics, DefiLlama emissions and TwitterData mindshare into real-yield %, FDV overhang and a dilution verdict.',
+    scopeBoundary: 'Not for wallet custody, DEX swap routing, or smart-contract bytecode verification.',
+    llmsRoutingTask: 'Audit a DeFi protocol real revenue yield versus token unlock emissions and crypto social mindshare',
+    registryTitle: 'DeFi Real Yield vs Emission Dilution Audit | UnitCostLab',
+    registryDescription: 'Surf × DefiLlama × X mindshare DeFi real yield & FDV unlock audit — $0.45/call ($0 on err).',
+  },
+  async execute(runtime, input) {
+    if (!runtime.recipeRunner) {
+      throw new RecipeUpstreamError('Monid recipe runner is not configured.');
+    }
+    const startedAt = Date.now();
+    const fetcher = runtime.recipePublicFetcher ?? safePublicFetch;
+    const scope = createRecipeCallScope({
+      runner: runtime.recipeRunner,
+      cache: runtime.recipeCache,
+      maxUpstreamCostUsd: CAP_USD,
+    });
+    const protoSlug = input.protocol.toLowerCase().replace(/\s+/g, '-');
+
+    const llamaTvlPromise = fetcher(`https://api.llama.fi/tvl/${encodeURIComponent(protoSlug)}`, {
+      timeoutMs: 5000,
+      headers: { Accept: 'application/json' },
+    })
+      .then((res) => {
+        if (!res.ok) return null;
+        const val = Number(res.bodyText.trim());
+        if (!Number.isFinite(val)) return null;
+        scope.recordSource({ source: 'defillama:public_tvl', kind: 'official_live', status: 'OK', cost_usd: 0 });
+        return val;
+      })
+      .catch(() => null);
+
+    const [detail, tvlSeries, revSeries, emissions, tokenomics, mindshare, freeTvl] = await Promise.all([
+      scope.callMonid('surf_project_detail', { q: input.protocol }),
+      scope.callMonid('surf_defi_metrics', { q: input.protocol, metric: 'tvl', ...(input.chain ? { chain: input.chain } : {}), limit: 14 }),
+      scope.callMonid('surf_defi_metrics', { q: input.protocol, metric: 'revenue', ...(input.chain ? { chain: input.chain } : {}), limit: 14 }),
+      scope.callMonid('defillama_emissions', {}),
+      input.token_symbol ? scope.callMonid('surf_tokenomics', { symbol: input.token_symbol }) : Promise.resolve(null),
+      input.x_handle ? scope.callMonid('twitter_mindshare', { username: input.x_handle.replace(/^@/, ''), interval: '1d' }) : Promise.resolve(null),
+      llamaTvlPromise,
+    ]);
+
+    const liveOk = [detail, tvlSeries, revSeries, emissions, tokenomics, mindshare].filter(Boolean).length;
+    if (liveOk === 0) {
+      throw new RecipeUpstreamError('All live DeFi fundamental & tokenomics Monid sources failed ($0.00 charged).');
+    }
+
+    const dObj = asRecord(detail?.value);
+    const tokenInfo = asRecord(dObj?.token_info ?? dObj?.tokenomics ?? dObj);
+    const tokenomicsObj = asRecord(dObj?.tokenomics ?? dObj);
+    const mcap = pickNumber(tokenInfo, ['market_cap_usd', 'market_cap', 'marketCap']) ?? pickNumber(tokenomicsObj, ['market_cap_usd']);
+    const fdv = pickNumber(tokenInfo, ['fdv', 'fdv_usd', 'fully_diluted_valuation']) ?? pickNumber(tokenomicsObj, ['fdv']);
+    const tvl = latestSeriesValue(tvlSeries?.value) ?? freeTvl;
+    const revDaily = latestSeriesValue(revSeries?.value);
+    const revAnnual = revDaily !== null ? round2(revDaily * 365) : null;
+
+    const fdvToMcap = mcap && fdv && mcap > 0 ? round2(fdv / mcap) : null;
+    const realYieldPct = mcap && revAnnual !== null && mcap > 0 ? round2((revAnnual / mcap) * 100) : null;
+    const revToTvlPct = tvl && revAnnual !== null && tvl > 0 ? round2((revAnnual / tvl) * 100) : null;
+
+    const unlockedPct = latestSeriesValue(tokenomics?.value);
+    const emObj = asRecord(emissions?.value);
+    const emRows = asArray(emObj?.data ?? emissions?.value);
+    const emissionsTracked = emRows.some((r) => {
+      const obj = asRecord(r);
+      const n = (pickString(obj, ['name', 'protocol', 'symbol']) ?? '').toLowerCase();
+      return n === protoSlug || (input.token_symbol ? n === input.token_symbol.toLowerCase() : false);
+    });
+
+    const msObj = asRecord(mindshare?.value);
+    const msPoints = asArray(msObj?.data ?? msObj?.points ?? mindshare?.value)
+      .map((p) => pickNumber(asRecord(p), ['value', 'share_ratio', 'mindshare']))
+      .filter((v): v is number => v !== null);
+    const latestMs = msPoints.length ? round2(msPoints[msPoints.length - 1]! * (msPoints[msPoints.length - 1]! <= 1 ? 100 : 1)) : null;
+    const msChange = msPoints.length >= 2 && msPoints[0]! > 0
+      ? round2(((msPoints[msPoints.length - 1]! - msPoints[0]!) / msPoints[0]!) * 100)
+      : null;
+
+    const riskFlags: string[] = [];
+    if (fdvToMcap !== null && fdvToMcap >= 2.5) riskFlags.push(`High FDV/MCap overhang (${fdvToMcap}x) indicates heavy future token unlock supply pressure.`);
+    if (unlockedPct !== null && unlockedPct < 45) riskFlags.push(`Only ${round2(unlockedPct)}% of total supply is unlocked — watch upcoming cliff emissions.`);
+    if (realYieldPct !== null && realYieldPct < 1.5 && (msChange ?? 0) > 40) {
+      riskFlags.push(`Social mindshare surged +${msChange}% while annualized revenue/MCap sits at just ${realYieldPct}%.`);
+    }
+    if (revAnnual !== null && tvl !== null && tvl > 0 && revAnnual / tvl < 0.003) {
+      riskFlags.push('Very low protocol fee capture relative to TVL (<0.3% annualized).');
+    }
+
+    let verdict: z.infer<typeof outputSchema>['verdict'] = 'BALANCED_PROTOCOL';
+    if (tvl === null && mcap === null && revAnnual === null) {
+      verdict = 'LIMITED_EVIDENCE';
+    } else if ((fdvToMcap !== null && fdvToMcap >= 3.0) || (unlockedPct !== null && unlockedPct < 35 && (realYieldPct ?? 0) < 3)) {
+      verdict = 'EMISSION_DILUTION_TRAP';
+    } else if ((msChange ?? 0) >= 50 && (realYieldPct ?? 0) < 2) {
+      verdict = 'HYPE_VS_REVENUE_BUBBLE';
+    } else if (realYieldPct !== null && realYieldPct >= 4 && (fdvToMcap === null || fdvToMcap <= 1.8)) {
+      verdict = 'SUSTAINABLE_REAL_YIELD';
+    }
+
+    const limitations: string[] = [];
+    if (!input.token_symbol) limitations.push('Pass token_symbol to pull Surf token unlock schedule percentages.');
+    if (!input.x_handle) limitations.push('Pass x_handle to compare on-chain revenue against 30-day X crypto mindshare.');
+
+    const summary = truncateStr(
+      `${input.protocol}: ${verdict}. TVL ~$${tvl ? Math.round(tvl).toLocaleString() : 'n/a'}, annualized revenue ~$${revAnnual ? Math.round(revAnnual).toLocaleString() : 'n/a'}, real yield ${realYieldPct ?? 'n/a'}%, FDV/MCap=${fdvToMcap ?? 'n/a'}x.`,
+      360,
+    );
+
+    const output = outputSchema.parse({
+      verdict,
+      protocol: input.protocol,
+      summary,
+      fundamentals: {
+        tvl_usd: tvl !== null ? round2(tvl) : null,
+        annualized_revenue_usd: revAnnual,
+        market_cap_usd: mcap !== null ? round2(mcap) : null,
+        fdv_usd: fdv !== null ? round2(fdv) : null,
+        fdv_to_mcap_ratio: fdvToMcap,
+        real_yield_revenue_to_mcap_pct: realYieldPct,
+        revenue_to_tvl_pct: revToTvlPct,
+      },
+      tokenomics_and_mindshare: {
+        unlocked_supply_pct: unlockedPct !== null ? round2(unlockedPct) : null,
+        emissions_tracked: emissionsTracked,
+        mindshare_latest_pct: latestMs,
+        mindshare_30d_change_pct: msChange,
+      },
+      risk_flags: riskFlags.slice(0, 6),
+      limitations: limitations.slice(0, 6),
+      sources: scope.receipts.slice(0, 8),
+      meta: {
+        recipe_id: 'R25',
+        schema_version: '1.0',
+        generated_at: new Date().toISOString(),
+        latency_ms: Math.max(0, Date.now() - startedAt),
+        upstream_cost_usd: scope.upstreamCostUsd,
+        upstream_cost_cap_usd: CAP_USD,
+        cache_hits: scope.cacheHits,
+        sources_succeeded: scope.receipts.filter((r) => r.status === 'OK' || r.status === 'CACHED').length,
+        sources_total: scope.receipts.length,
+      },
+    });
+
+    return {
+      output,
+      upstreamCostUsd: scope.upstreamCostUsd,
+      responseBytes: Buffer.byteLength(JSON.stringify(output), 'utf8'),
+    };
+  },
+});

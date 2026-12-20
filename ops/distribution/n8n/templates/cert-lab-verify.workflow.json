@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — UL, FCC, FDA 510(k)/UDI & CPSC Lab Certificate Verifier",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-cert-lab-verify",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/cert-lab-verify",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"cert-lab-verify-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"product_type\": \"10000mAh portable lithium power bank with Bluetooth tracker\",\n  \"product_scope\": \"end_product\",\n  \"has_wireless_rf\": true,\n  \"claim_type\": \"certification_mark_listing\",\n  \"fcc_authorization_type\": \"fcc_sdoc\",\n  \"ul_standard\": \"UL 1642\",\n  \"lab_name\": \"Shenzhen Huatongwei Testing Lab\",\n  \"lab_country\": \"CN\",\n  \"lab_accreditations\": [\n    \"CNAS\"\n  ],\n  \"certificate_holder_name\": \"Dongguan Xinyuan Energy Co., Ltd.\",\n  \"listing_manufacturer_name\": \"ApexVolt USA Brand LLC\",\n  \"target_marketplace\": \"amazon_us\",\n  \"include_live_fda_lookup\": false\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-cert-lab-verify",
+      "name": "#5 Cert & Lab",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## UL, FCC, FDA 510(k)/UDI & CPSC Lab Certificate Verifier\n\nUse before buying electronics, batteries, medical devices, or kids goods to audit UL cell-vs-product scope, FCC Covered List labs, live openFDA 510(k)/recalls, and CPSC labs. Supply certificate/lab fields (product_scope, lab_name, FCC/FDA/UL IDs, holder vs manufacturer). Returns risk level, scope/holder conflicts, lab restrictions, and verification checklists. $0.24/call ($0 on errors). Records alone do not authenticate PDFs; confirm marks on official portals.\n\n- **Pricing**: $0.24 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/tools/cert-lab-verify",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-cert-lab-verify",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "#5 Cert & Lab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "cert-lab-verify",
+    "unitcostlab_mcp_tool": "verify_product_cert_and_lab",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/tools/cert-lab-verify"
+  }
+}

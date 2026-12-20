@@ -1,16 +1,18 @@
 {
   "name": "agent-meta-api",
-  "version": "1.6.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "UnitCostLab Meta-API Studio — 38 synchronous APIs for trade, compliance, software, research and market analysis via x402, Apify Standby/Dataset MCP, Monid and Stripe REST",
+  "description": "UnitCostLab — 19 live-data recipes, 16 data APIs and 6 monitors via REST and MCP",
   "engines": {
     "node": ">=22.12.0"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.check.json --noEmit",
     "dev": "tsx watch src/index.ts",
+    "matrix:release": "tsx scripts/matrix/release.ts",
+    "matrix:check": "tsx --test tests/matrix-release*.test.ts",
     "start": "node dist/index.js",
     "mcp:stdio": "tsx src/shells/mcp-stdio.ts",
     "sync:hts": "tsx scripts/sync-usitc-hts.ts",
@@ -21,12 +23,17 @@
     "sync:trade-controls": "tsx scripts/sync-trade-controls.ts",
     "sync:adcvd": "tsx scripts/sync-us-adcvd.ts",
     "matrix:export-apify": "tsx scripts/matrix/export-apify.ts",
+    "matrix:export-distribution": "tsx scripts/matrix/export-distribution.ts",
     "matrix:scaffold": "tsx scripts/matrix/scaffold-tool.ts",
     "docs:tools": "tsx scripts/generate-tool-docs.ts",
+    "recipes:export": "tsx scripts/export-recipes.ts",
+    "recipes:scaffold": "tsx scripts/recipes/scaffold-recipe.ts",
     "eval:selection": "tsx scripts/eval-tool-selection.ts",
+    "eval:recipes": "tsx scripts/eval-tool-selection.ts --endpoint /mcp/recipes --suite evals/recipes-selection-eval.json",
     "discoverability:check": "tsx --test tests/discoverability-gate.test.ts",
     "test": "tsx --test tests/*.test.ts",
-    "bench": "tsx tests/bench.ts"
+    "bench": "tsx tests/bench.ts",
+    "verify:release": "npm run typecheck && npm run build && npm run discoverability:check && npm run eval:selection && npm run eval:recipes && npm run matrix:check && npm test"
   },
   "dependencies": {
     "@hono/node-server": "^1.19.0",

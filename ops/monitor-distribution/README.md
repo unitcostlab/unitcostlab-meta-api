@@ -1,27 +1,40 @@
-# UnitCostLab monitor examples
+# UnitCostLab 周期监测分发包
 
-[Free sample reports](https://api.unitcostlab.com/monitors) · [OpenAPI](https://api.unitcostlab.com/openapi/monitors.json) · [MCP guide](../../docs/monitor-mcp.md) · [Workflow guide](../../docs/monitor-workflows/README.md)
+本目录独立维护 6 个监测产品的分发文件。各产品均支持定时运行配方或上传授权快照。另有 12 个配方与 16 个官方数据工具可在 `/mcp` 同步调用。生成文件不会提交到任何平台，目录收录、实际付费及复购应分别核实。
 
-Use a sample link to inspect a report without signing in. For tools that can discover Streamable HTTP servers, connect to `https://api.unitcostlab.com/mcp/monitors` or a product URL below. Anonymous `initialize` and `tools/list` are free. Set `Authorization: Bearer <prepaid key>` in your client's secret manager before using tools. Keep private credentials out of prompts and URLs.
+## 本地生成和检查
 
-Provide only observations you have permission to use, with identifying information removed. The API does not fetch third-party data. Each successful analysis and the first claim of each report version costs the listed credits. One credit equals $0.01. Repeated claims of the same version and job management are free. A paid analysis requires explicit confirmation of the credit amount and a unique idempotency key for that operation.
+从仓库根目录运行。需要重新生成时，先保留已有文件，再执行第一条命令。只运行第二条命令可检查资料是否与当前监测目录一致。
 
-| Sample report | Credits | MCP | Workflows |
-| --- | ---: | --- | --- |
-| [B001 · Which high-ranking page repeatedly appears only in background links?](https://api.unitcostlab.com/monitors/geo-vs-seo-visibility-monitor?scenario=B001) | 12 | [AI citations & search rankings](https://api.unitcostlab.com/mcp/monitors/geo-vs-seo-visibility-monitor) | [Python](../../docs/monitor-workflows/examples/geo-vs-seo-visibility-monitor-B001-python.py) · [n8n](../../docs/monitor-workflows/examples/geo-vs-seo-visibility-monitor-B001-n8n.json) · [Make](../../docs/monitor-workflows/examples/geo-vs-seo-visibility-monitor-B001-make.json) |
-| [B073 · Which pages earn visible citations despite few measured backlinks?](https://api.unitcostlab.com/monitors/geo-vs-seo-visibility-monitor?scenario=B073) | 12 | [AI citations & search rankings](https://api.unitcostlab.com/mcp/monitors/geo-vs-seo-visibility-monitor) | [Python](../../docs/monitor-workflows/examples/geo-vs-seo-visibility-monitor-B073-python.py) · [n8n](../../docs/monitor-workflows/examples/geo-vs-seo-visibility-monitor-B073-n8n.json) · [Make](../../docs/monitor-workflows/examples/geo-vs-seo-visibility-monitor-B073-make.json) |
-| [B009 · Compare openings after a funding round without counting duplicates or a subsidiary](https://api.unitcostlab.com/monitors/funded-hiring-velocity-monitor?scenario=B009) | 8 | [Hiring after funding or an award](https://api.unitcostlab.com/mcp/monitors/funded-hiring-velocity-monitor) | [Python](../../docs/monitor-workflows/examples/funded-hiring-velocity-monitor-B009-python.py) · [n8n](../../docs/monitor-workflows/examples/funded-hiring-velocity-monitor-B009-n8n.json) · [Make](../../docs/monitor-workflows/examples/funded-hiring-velocity-monitor-B009-make.json) |
-| [B010 · Check award recipient openings in the contract performance region](https://api.unitcostlab.com/monitors/funded-hiring-velocity-monitor?scenario=B010) | 8 | [Hiring after funding or an award](https://api.unitcostlab.com/mcp/monitors/funded-hiring-velocity-monitor) | [Python](../../docs/monitor-workflows/examples/funded-hiring-velocity-monitor-B010-python.py) · [n8n](../../docs/monitor-workflows/examples/funded-hiring-velocity-monitor-B010-n8n.json) · [Make](../../docs/monitor-workflows/examples/funded-hiring-velocity-monitor-B010-make.json) |
-| [B067 · Trace a syndicated report, a formal correction and an unverified event](https://api.unitcostlab.com/monitors/sec-rumor-earnings-clock?scenario=B067) | 6 | [SEC filings & earnings calendar](https://api.unitcostlab.com/mcp/monitors/sec-rumor-earnings-clock) | [Python](../../docs/monitor-workflows/examples/sec-rumor-earnings-clock-B067-python.py) · [n8n](../../docs/monitor-workflows/examples/sec-rumor-earnings-clock-B067-n8n.json) · [Make](../../docs/monitor-workflows/examples/sec-rumor-earnings-clock-B067-make.json) |
-| [B046 · Separate a cross-midnight earnings alert from an old recap and a quarter mismatch](https://api.unitcostlab.com/monitors/sec-rumor-earnings-clock?scenario=B046) | 6 | [SEC filings & earnings calendar](https://api.unitcostlab.com/mcp/monitors/sec-rumor-earnings-clock) | [Python](../../docs/monitor-workflows/examples/sec-rumor-earnings-clock-B046-python.py) · [n8n](../../docs/monitor-workflows/examples/sec-rumor-earnings-clock-B046-n8n.json) · [Make](../../docs/monitor-workflows/examples/sec-rumor-earnings-clock-B046-make.json) |
-| [B098 · Compare a revised peer calendar with SEC acceptance dates in New York](https://api.unitcostlab.com/monitors/sec-rumor-earnings-clock?scenario=B098) | 6 | [SEC filings & earnings calendar](https://api.unitcostlab.com/mcp/monitors/sec-rumor-earnings-clock) | [Python](../../docs/monitor-workflows/examples/sec-rumor-earnings-clock-B098-python.py) · [n8n](../../docs/monitor-workflows/examples/sec-rumor-earnings-clock-B098-n8n.json) · [Make](../../docs/monitor-workflows/examples/sec-rumor-earnings-clock-B098-make.json) |
-| [B016 · Which angles changed and which comments can be linked?](https://api.unitcostlab.com/monitors/competitor-ad-angle-tracker?scenario=B016) | 8 | [Competitor ads & brand searches](https://api.unitcostlab.com/mcp/monitors/competitor-ad-angle-tracker) | [Python](../../docs/monitor-workflows/examples/competitor-ad-angle-tracker-B016-python.py) · [n8n](../../docs/monitor-workflows/examples/competitor-ad-angle-tracker-B016-n8n.json) · [Make](../../docs/monitor-workflows/examples/competitor-ad-angle-tracker-B016-make.json) |
-| [B091 · Which non-owned domains recurred after excluding authorized partners?](https://api.unitcostlab.com/monitors/competitor-ad-angle-tracker?scenario=B091) | 8 | [Competitor ads & brand searches](https://api.unitcostlab.com/mcp/monitors/competitor-ad-angle-tracker) | [Python](../../docs/monitor-workflows/examples/competitor-ad-angle-tracker-B091-python.py) · [n8n](../../docs/monitor-workflows/examples/competitor-ad-angle-tracker-B091-n8n.json) · [Make](../../docs/monitor-workflows/examples/competitor-ad-angle-tracker-B091-make.json) |
-| [B008 · Which issues led to a reported move between two tools?](https://api.unitcostlab.com/monitors/saas-churn-trigger-digest?scenario=B008) | 8 | [SaaS churn & switching reasons](https://api.unitcostlab.com/mcp/monitors/saas-churn-trigger-digest) | [Python](../../docs/monitor-workflows/examples/saas-churn-trigger-digest-B008-python.py) · [n8n](../../docs/monitor-workflows/examples/saas-churn-trigger-digest-B008-n8n.json) · [Make](../../docs/monitor-workflows/examples/saas-churn-trigger-digest-B008-make.json) |
-| [B036 · Which public document appeared first for a prototype?](https://api.unitcostlab.com/monitors/patent-prior-art-timeline?scenario=B036) | 12 | [Patents & prior art](https://api.unitcostlab.com/mcp/monitors/patent-prior-art-timeline) | [Python](../../docs/monitor-workflows/examples/patent-prior-art-timeline-B036-python.py) · [n8n](../../docs/monitor-workflows/examples/patent-prior-art-timeline-B036-n8n.json) · [Make](../../docs/monitor-workflows/examples/patent-prior-art-timeline-B036-make.json) |
+```sh
+node_modules/.bin/tsx scripts/matrix/export-monitors.ts
+node_modules/.bin/tsx scripts/matrix/export-monitors.ts --check
+node_modules/.bin/tsx --test tests/monitor-export.test.ts tests/monitor-mcp.test.ts
+node ops/monitor-distribution/apify-demo/main.mjs '{"example":"B008","source":"bundled"}'
+```
 
-## Start with an offline example
+生成器只写入本目录的 6 份 MCP 清单、Glama 对照表、4 份 Actor 配置和 1 份静态样例。Actor 入口、Dockerfile 和说明手工维护。样例来源为当前源码注册的产品和本地分析器。
 
-Run a downloaded Python file with Python 3.9 or later and no arguments. It prints a sample job without transmitting data. Import n8n and Make templates with schedules disabled. Replace the samples with your own permitted observations and configure credentials privately before enabling uploads. Confirm the price and version before a manual claim. Third-party services may have their own fees.
+## 官方 MCP Registry
 
-[Registry manifests](./mcp-registry/) · [Directory metadata](./glama-listings.json) · [Apify example Actor](./apify-demo/.actor/README.md)
+每个 `mcp-registry/<slug>/server.json` 定义一个 `com.unitcostlab.api/<slug>` 名称。公网入口为 `https://api.unitcostlab.com/mcp/monitors/<slug>`，使用 Streamable HTTP。发布前核对网关版本、仓库、域名所有权及 Registry 命名空间，确认所有产品入口都能匿名初始化和列出 8 个工具。认证头仅用于实际调用，清单不得带真实值。
+
+经授权后，以每份清单所在目录为工作目录，使用官方发布工具按名称和版本独立提交。同名同版本已存在时先查记录，不要覆盖。完成后记录 Registry 远端名称、版本、状态与可查询入口。验证详情见 [MCP 文档](../../docs/monitor-mcp.md)。
+
+## Glama
+
+[glama-listings.json](./glama-listings.json) 列出聚合入口、各产品地址、分析工具名、样例和价格，供目录提交或核对。它是提交资料，不能证明已收录。
+
+1. 在 [Glama MCP 目录](https://glama.ai/mcp/servers) 检索各清单名称和仓库，先核对是否有同名条目。
+2. 首选对应 Registry 条目及其 Streamable HTTP 地址。若 Glama 当前仅接受仓库，则使用对照表内的 GitHub 仓库，核对仓库中已有真实监测接入说明。若一个仓库只允许一个条目，保留聚合入口并列出 6 个产品链接，避免重复提交。
+3. 确认 Glama 公开页面的目标地址、可发现的工具数及产品说明。只有网页可公开查到时才记录已收录。不要将预付密钥交给目录扫描器。
+
+## Apify
+
+[apify-demo](./apify-demo/) 是独立 Actor 的构建根目录。上传时应携带该目录下的隐藏 `.actor/`、Dockerfile、`main.mjs` 和 `examples.json`。将其作为独立标准运行 Actor，名称 `unitcostlab-monitor-examples`，避免覆盖同步 Actor。无需配置 UnitCostLab 凭证、PPE 事件或 Standby。启用新的公开条目前，先核对 Apify 所有者、Actor ID 和名称。
+
+平台测试先使用默认的 `bundled`。检查 Dataset 有 11 条、OUTPUT 有 6 个产品且 UnitCostLab 扣费为 0。仅当公网样例就绪时运行 `{"example":"B008","source":"published"}` 验证公开 GET。该 Actor 执行时使用 Apify 自带的令牌访问本次运行的存储，平台仍可能收取计算或存储费用。详见[面向使用者的说明](./apify-demo/.actor/README.md)。
+
+## Monid
+
+[Monid 交付边界](./monid.md)说明何时适合提交公开样例，何时可以接入实际付费服务。

@@ -133,6 +133,10 @@ function deadline(job: OfficialJobRecord, input: JobBoardVerifyInput, now: Date)
   return instant <= now.getTime() ? 'EXPIRED' : 'CURRENT';
 }
 
+function applicationsClosed(body?: string) {
+  return !!body && /\b(?:(?:not|no longer) accepting (?:new )?applications|applications? (?:are |is |have )?(?:now |been )?closed|(?:role|job|position) (?:is |has been )?(?:closed|filled|no longer available))\b/i.test(body.replace(/\s+/g, ' '));
+}
+
 function asArray(value: unknown) {
   return Array.isArray(value) ? value : value === undefined || value === null ? [] : [value];
 }
@@ -143,6 +147,7 @@ function valueText(value: unknown, max: number) {
 
 interface PostingEvidence extends OfficialJobRecord {
   applicantArea?: ReturnType<typeof parseApplicantArea>;
+  modified?: string;
 }
 export function extractJobsFromCareersHtml(html: string, pageUrl?: string): PostingEvidence[] {
   const jobs: PostingEvidence[] = [];
@@ -171,6 +176,7 @@ export function extractJobsFromCareersHtml(html: string, pageUrl?: string): Post
       apply_url: applicationUrl(valueText(obj.url, 601), pageUrl),
       description_text: typeof obj.description === 'string' ? stripHtmlToText(obj.description, { maxChars: 18_000 }) : undefined,
       updated_at: valueText(obj.datePosted, 40),
+      ...(obj.dateModified != null && { modified: valueText(obj.dateModified, 40) ?? '' }),
       valid_through: valid == null ? undefined : valueText(valid, 40) ?? '',
     });
   }
@@ -187,7 +193,7 @@ function compareBoards(input: JobBoardVerifyInput, current: OfficialJobRecord[],
   const index = (jobs: OfficialJobRecord[], prior: boolean) => {
     const records = new Map<string, OfficialJobRecord>();
     for (const job of jobs) {
-      if (!job.job_id || (job.employer_name && companyKey(job.employer_name) !== companyKey(input.company_name))) {
+      if (!job.job_id || (job.employer_name && companyKey(job.employer_name) !== companyKey(input.company_name ?? ''))) {
         conflict = true;
         continue;
       }
@@ -262,9 +268,9 @@ export function evaluateJobBoardVerification(params: {
   sourceConflict?: boolean;
 }): Output {
   const { input, officialJobs, verificationSource, cacheHit, latencyMs } = params;
-  const now = new Date();
+  const now = input.greenhouse?.as_of_at ? new Date(input.greenhouse.as_of_at) : new Date();
   const asOf = input.as_of_date ?? now.toISOString().slice(0, 10);
-  const key = titleKey(input.claimed_title);
+  const key = titleKey(input.claimed_title ?? '');
   const desiredUrl = comparisonUrl(input.claimed_apply_url);
   const urlId = postingUrlId(input.claimed_apply_url);
   const id = input.claimed_job_id ?? urlId;
@@ -275,12 +281,25 @@ export function evaluateJobBoardVerification(params: {
       job, score: titleSimilarity(key, title), exact: Boolean(key && title === key),
       id: job.job_id ?? linkId, linkId,
       idConflict: Boolean(job.job_id && linkId && postingIdKey(job.job_id, job.apply_url) !== linkId),
-      employerMismatch: Boolean(job.employer_name && companyKey(input.company_name) !== companyKey(job.employer_name)),
+      employerMismatch: Boolean(job.employer_name && input.company_name && companyKey(input.company_name) !== companyKey(job.employer_name)),
       expires: deadline(job, input, now),
     };
   }).sort((a, b) => b.score - a.score);
   const employerConflict = rated.some(r => r.employerMismatch);
-  const complete = params.boardComplete && !params.sourceConflict && !employerConflict && !rated.some(r => r.idConflict);
+  const scopeMismatch = (url?: string) => {
+    const board = postingBoard(url);
+    const provider = input.greenhouse ? 'greenhouse' : input.ats_provider;
+    return Boolean(board && (input.ats_board_token && board.token !== input.ats_board_token.toLowerCase() ||
+      provider !== 'auto' && provider !== 'careers_page' && board.provider !== provider));
+  };
+  const wrongBoard = scopeMismatch(input.claimed_apply_url) || rated.some(r => scopeMismatch(r.job.apply_url));
+  // A list read directly from the requested public ATS still documents the
+  // advertised work area even if it points at a different application board.
+  // Never cross that boundary with an ID, link, or permission to route.
+  const liveTitleOnly = wrongBoard && verificationSource.endsWith('_api') && !id && !input.claimed_apply_url;
+  const ids = rated.flatMap(r => r.id ? [postingIdKey(r.id, r.job.apply_url)] : []);
+  const complete = params.boardComplete && !params.sourceConflict && !wrongBoard && !employerConflict &&
+    new Set(ids).size === ids.length && !rated.some(r => r.idConflict);
   const roles = rated.filter(r => !r.employerMismatch && !r.idConflict);
   const sameUrl = desiredUrl ? roles.filter(r => comparisonUrl(r.job.apply_url) === desiredUrl) : [];
   const byId = id ? roles.filter(r => r.id === id || (r.linkId && postingIdKey(id, r.job.apply_url) === r.linkId)) : [];
@@ -289,6 +308,7 @@ export function evaluateJobBoardVerification(params: {
   let basis: Decision['match_basis'] = 'NONE';
   let selected: typeof rated[number] | undefined;
   if (params.sourceConflict) flags.push('MULTIPLE_ATS_BOARDS');
+  else if (wrongBoard && !liveTitleOnly) flags.push('ATS_BOARD_MISMATCH');
   else if (employerConflict && (!roles.length || rated.some(r => r.employerMismatch && (r.exact || (id && r.id === id))))) {
     flags.push('EMPLOYER_MISMATCH');
   } else if (input.claimed_job_id && urlId && postingIdKey(input.claimed_job_id, input.claimed_apply_url) !== urlId) {
@@ -333,6 +353,9 @@ export function evaluateJobBoardVerification(params: {
   const expiry = selected?.expires;
   if (expiry === 'EXPIRED') flags.push('APPLICATION_DEADLINE_PASSED');
   if (expiry === 'UNKNOWN') flags.push('APPLICATION_DEADLINE_UNCERTAIN');
+  if (applicationsClosed(selected?.job.description_text) || (selected && input.greenhouse && input.official_page_html &&
+    applicationsClosed(stripHtmlToText(input.official_page_html, { maxChars: input.official_page_html.length }))))
+    flags.push('APPLICATION_PAGE_CLOSED');
   const matched = flags.length === 0 ? selected?.job : undefined;
   const boundaries = matched ? extractRemoteBoundaries([matched.title, matched.description_text].join('\n'),
     matched.applicantArea?.mode ?? matched.location)
@@ -340,7 +363,7 @@ export function evaluateJobBoardVerification(params: {
     : extractRemoteBoundaries('');
   const areaIssue = matched?.applicantArea && applyApplicantArea(boundaries, matched.applicantArea);
   const fit = locationFit(input, matched && !areaIssue ? boundaries : undefined);
-  const url = applicationUrl(matched?.apply_url);
+  const url = wrongBoard ? undefined : applicationUrl(matched?.apply_url);
   let action: Action;
   let verdict: Output['verdict'] = 'UNCONFIRMED_SOURCE';
   let status: Output['listing_status'] = 'UNCONFIRMED';
@@ -382,8 +405,14 @@ export function evaluateJobBoardVerification(params: {
     flags.push('OFFICIAL_BOARD_NOT_CONFIRMED');
     action = 'CHECK_SOURCE';
   }
-  const alternatives = params.sourceConflict ? [] : roles
-    .filter(r => r.expires === 'CURRENT' && r !== selected && r.score > 0)
+  if (liveTitleOnly) {
+    flags.unshift('ATS_BOARD_MISMATCH');
+    action = 'VERIFY_ROLE';
+    status = 'UNCONFIRMED';
+    if (verdict !== 'ACTIVE_WITH_SCOPE_DRIFT') verdict = 'UNCONFIRMED_SOURCE';
+  }
+  const alternatives = params.sourceConflict || wrongBoard ? [] : roles
+    .filter(r => r.expires === 'CURRENT' && r !== selected && r.score > 0 && !applicationsClosed(r.job.description_text))
     .slice(0, 3).map(({ job, score }) => ({
       title: job.title, location: job.location ?? null, apply_url: applicationUrl(job.apply_url) ?? null, match_score: score,
     }));
@@ -398,7 +427,7 @@ export function evaluateJobBoardVerification(params: {
     },
     verdict, listing_status: status, next_action: guidance[action],
     ...(input.previous_board && { board_changes: compareBoards(input, officialJobs, complete) }),
-    matched_official_job: matched ? {
+    matched_official_job: matched && !wrongBoard ? {
       job_id: matched.job_id ?? null, title: matched.title, location: matched.location ?? null,
       canonical_apply_url: url ?? null, match_score: selected!.score, updated_at: matched.updated_at ?? null,
     } : null,

@@ -8,7 +8,10 @@ import { validateDiscoveryExtension, type BodyDiscoveryExtension } from '@x402/e
 import { loadConfig } from '../src/config.js';
 import { getStudioToolCatalog } from '../src/core/catalog.js';
 import { createAppRuntime } from '../src/core/runtime.js';
+import { RECIPES } from '../src/recipes/index.js';
 import { products } from '../src/products/registry.js';
+import { monitors } from '../src/monitors/registry.js';
+import { monitorLinks } from '../src/portal/monitor-discovery.js';
 import { createHttpApp } from '../src/shells/http-server.js';
 import { buildMonidConnectorManifest, buildOpenApiSpec, PRODUCT_INPUT_SCHEMAS } from '../src/shells/monid-connector.js';
 import { buildX402RoutesConfig } from '../src/shells/x402-middleware.js';
@@ -24,6 +27,7 @@ const config = loadConfig({
   rateLimit: { ...defaults.rateLimit, maxHits: 200 },
 });
 const catalog = getStudioToolCatalog(config);
+const allTools = [...RECIPES, ...catalog];
 const ajv = new AjvJsonSchemaValidator();
 type Media = { content: { 'application/json': { schema: JsonSchemaType; example?: unknown } } };
 type Guide = {
@@ -53,18 +57,19 @@ const request = (body: unknown, headers = {}) => ({
   method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body),
 });
 
-test('OpenAPI, Monid and x402 expose the same 38 synchronous operations and prices', () => {
+test('OpenAPI, Monid and x402 expose the same 56 synchronous operations and prices', () => {
   assert.equal(spec.openapi, '3.1.0');
-  assert.equal(spec.info.version, '1.6.0');
+  assert.equal(spec.info.version, '2.0.0');
   assert.equal(manifest.api_version, spec.info.version);
-  assert.equal(catalog.length, 38);
-  const paths = catalog.map(tool => tool.routePath).sort();
-  assert.equal(new Set(paths).size, 38);
+  assert.equal(catalog.length, 16);
+  assert.equal(RECIPES.length, 40);
+  const paths = allTools.map(tool => tool.routePath).sort();
+  assert.equal(new Set(paths).size, 56);
   assert.deepEqual(Object.keys(spec.paths).filter(p => spec.paths[p]?.post).sort(), paths);
   assert.deepEqual(manifest.endpoints.map(e => e.path).sort(), paths);
   assert.deepEqual(Object.keys(buildX402RoutesConfig(config)).sort(), paths.map(p => 'POST ' + p));
   assert.ok(!paths.some(path => path.startsWith('/v1/monitors')));
-  for (const tool of catalog) {
+  for (const tool of allTools) {
     const op = spec.paths[tool.routePath]!.post!;
     const endpoint = byRoute.get(tool.routePath)!;
     assert.equal(op.operationId, tool.mcpName, tool.slug);
@@ -77,7 +82,7 @@ test('OpenAPI, Monid and x402 expose the same 38 synchronous operations and pric
 });
 
 test('new contracts publish executable inputs, output fields, retry and failure semantics', () => {
-  assert.equal(products.length, 18);
+  assert.equal(products.length, 5);
   assert.deepEqual(Object.keys(PRODUCT_INPUT_SCHEMAS).sort(), products.map(p => p.slug).sort());
   for (const product of products) {
     const { catalog: tool } = product;
@@ -104,14 +109,6 @@ test('new contracts publish executable inputs, output fields, retry and failure 
       assert.ok(check.valid, tool.slug + ' ' + check.errorMessage);
     }
     assert.equal(validate({ ...tool.inputExample, unknown_field: true }).valid, false, tool.slug);
-    if (tool.index === 33) {
-      const card = wire(tool.inputExample);
-      card.analysis.local_id = 'A215';
-      product.inputSchema.parse(card);
-      assert.equal(validate(card).valid, true, 'Case-insensitive alphanumeric card ID');
-      card.analysis.local_id = 'A/215';
-      assert.equal(validate(card).valid, false, 'Card ID cannot include punctuation');
-    }
     assert.ok(op.parameters.some(p => p.in === 'header' && p.name === 'Idempotency-Key'));
     assert.equal(endpoint.retry_policy.idempotency_header, 'Idempotency-Key');
     assert.equal(endpoint.retry_policy.duplicate_status, 409);
@@ -147,13 +144,6 @@ test('published input constraints catch conflicting evidence before a buyer requ
   const { app, runtime } = offlineGateway(t);
   const sample = (index: number) => wire(products.find(p => p.index === index)!.inputExample);
   const cases: [number, string, unknown][] = [
-    [21, 'US without duty', { ...sample(21), us_duty_pct: undefined }],
-    [21, 'US without Chapter 99 scope', { ...sample(21), us_chapter99: undefined }],
-    [21, 'US charges outside US', { ...sample(21), market: 'CA' }],
-    [21, 'USD settlement', { ...sample(21), settlement_currency: 'USD', usd_per_settlement_currency: 2 }],
-    [21, 'USD quote', { ...sample(21), quote_currency: 'USD', usd_per_quote_currency: 2 }],
-    [21, 'invalid settlement currency', { ...sample(21), settlement_currency: 'ZZZ' }],
-    [22, 'order verification', { ...sample(22), reports: [{ ...sample(22).reports[0], source: 'shop', verified_order: true }] }],
     [23, 'registry plus live', { ...sample(23), live: true }],
     [25, 'missing registry snapshot', { payee_name: 'Example Corp' }],
     [25, 'mixed registry evidence', { ...sample(25), live: true }],
@@ -162,29 +152,8 @@ test('published input constraints catch conflicting evidence before a buyer requ
     [26, 'invalid Apple ID', { ...sample(26), app_id: 'design-notes', verify_ios_versions: true }],
     [26, 'no iOS storefront', { ...sample(26), app_id: '123456', verify_ios_versions: true,
       stores: [{ ...sample(26).stores[0], platform: 'android' }] }],
-    [27, 'private web terms', { ...sample(27), request: 'someone@example.com', web_check: { country_code: 'US' } }],
-    [28, 'invalid checkout currency', { ...sample(28), channels: [{ ...sample(28).channels[0], currency: 'ZZZ' }] }],
-    [28, 'invalid day of month', { ...sample(28), needed_by: '2026-02-30' }],
-    [28, 'century without a leap day', { ...sample(28), needed_by: '2100-02-29' }],
-    [29, 'two registry sources', { ...sample(29), verify_npm: true }],
-    [30, 'missing longitude', { ...sample(30), incoming: [{ source: 'maps', lat: 30 }] }],
-    [30, 'missing latitude', { ...sample(30), baseline: [{ source: 'maps', lon: 30 }] }],
-    [31, 'two tariff quotes', { ...sample(31), tendata: {
-      as_of: '2026-12-01', tier_a_usd: 0.1, tier_b_usd: 0.2, standard_usd: 0.3,
-    } }],
     [32, 'no site evidence', { domain: 'example.org' }],
     [32, 'two site sources', { ...sample(32), live: true }],
-    [33, 'missing asks', { analysis: { ...sample(33).analysis, ask_comps: undefined } }],
-    [33, 'missing trades', { analysis: { ...sample(33).analysis, sold_comps: undefined } }],
-    [33, 'unidentified sales receipt', { analysis: { ...sample(33).analysis, sold_comps: undefined,
-      accepted_offers: { as_of: '2026-12-19', output: { data: { items: [] } } } } }],
-    [33, 'duplicate sales sources', { analysis: { ...sample(33).analysis,
-      accepted_offers: { route: 'compsapi', as_of: '2026-12-19', output: { data: { items: [] } } } } }],
-    [33, 'wrong grading scenario', { analysis: { ...sample(33).analysis, target_grade: 'PSA 9' } }],
-    [36, 'nine-digit GTIN', { ...sample(36), barcode: '123456789' }],
-    [36, 'empty allergen tag', { ...sample(36), allergens: ['en:'] }],
-    [36, 'separator-only tag', { ...sample(36), allergens: [' FR:--- '] }],
-    [37, 'repeated track', { ...sample(37), listings: [sample(37).listings[0], sample(37).listings[0]] }],
     [38, 'missing alert coverage', { ...sample(38), nws_alerts: undefined }],
     [38, 'snapshot and live alert', { ...sample(38), live_nws: true }],
   ];
@@ -262,8 +231,8 @@ test('all buyer scenarios execute offline and their decision pointers resolve in
       }
     }
   }
-  assert.equal(numbered, 55);
-  assert.equal(tasks.size, 87);
+  assert.equal(numbered, 12);
+  assert.equal(tasks.size, 22);
 });
 
 test('quotes distinguish opt-in routes without sending evidence or reflecting private values', async t => {
@@ -276,8 +245,8 @@ test('quotes distinguish opt-in routes without sending evidence or reflecting pr
     [25, { payee_name: 'private-case', lei: '5493001KJTIIGC8Y1R12', live: true }, ['GLEIF']],
     [25, { payee_name: 'private-case', vat_id: 'DE000000000', website_domain: 'private-case.org', live: true }, ['VIES', 'RDAP']],
     [26, { ...sample(26), app_id: '284882215', verify_ios_versions: true }, ['Apple Lookup']],
-    [27, { ...sample(27), request: 'private-case', web_check: { country_code: 'US' } }, ['Configured web search']],
-    [29, { ...sample(29), package: 'private-case', registry: undefined, verify_npm: true }, ['npm']],
+    [26, { app_id: '284882215', live_ios_reviews: ['US'] }, ['Apple Lookup', 'Apple RSS']],
+    [26, { app_id: '284882215', live_ios_reviews: ['US'], review_feed: 'monid' }, ['Apple Lookup', 'App Store reviews via Monid']],
     [32, { domain: 'private-case.org', live: true }, ['DNS', 'RDAP', 'Website HTTPS']],
     [38, { ...sample(38), live_nws: true, starts: '2090-06-01T18:00:00Z', ends: '2090-06-01T21:00:00Z',
       observed_at: undefined, nws_alerts: undefined }, ['NWS']],
@@ -292,16 +261,19 @@ test('quotes distinguish opt-in routes without sending evidence or reflecting pr
     assert.doesNotMatch(JSON.stringify(data), /private-case|284882215|DE000000000|5493001KJTIIGC8Y1R12/i);
     assert.ok(ajv.getValidator(byRoute.get(tool.routePath)!.input_schema)(wire(input)).valid, tool.slug);
   }
-  const vehicle = catalog.find(c => c.index === 35)!;
-  const missing = await app.request(vehicle.routePath, request({ ...vehicle.inputExample, nhtsa_campaigns: null }));
-  assert.deepEqual(wire(await missing.json()).preflight.missing_evidence, ['nhtsa_campaigns']);
   assert.deepEqual(runtime.metrics.chargedByChannel, {});
 });
 
-test('all 38 Base USDC quotes reach an HTTP client with valid Bazaar discovery', async t => {
+test('all 28 Base USDC quotes reach an HTTP client with valid Bazaar discovery', async t => {
   const { runtime, app } = offlineGateway(t);
-  assert.deepEqual(await (await app.request('/openapi.json')).json(), wire(spec));
-  assert.deepEqual(await (await app.request('/monid-connector.json')).json(), wire(manifest));
+  // The hosted docs link to prepaid monitors separately from the 28 x402 operations.
+  const links = monitorLinks(config.publicBaseUrl);
+  assert.equal(links.products.length, 6);
+  assert.deepEqual(links.products.map(p => p.slug), monitors.map(m => m.slug));
+  assert.deepEqual(await (await app.request('/openapi.json')).json(),
+    wire({ ...spec, 'x-unitcostlab-monitors': links }));
+  assert.deepEqual(await (await app.request('/monid-connector.json')).json(),
+    wire({ ...manifest, 'x-unitcostlab-monitors': { ...links, gateway: 'direct_prepaid_only' } }));
   // In-process requests alone cannot detect oversized PAYMENT-REQUIRED headers.
   const server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port: 0 });
   t.after(() => new Promise<void>((resolve, reject) => server.close(err => err ? reject(err) : resolve())));
@@ -309,7 +281,7 @@ test('all 38 Base USDC quotes reach an HTTP client with valid Bazaar discovery',
   const address = server.address();
   assert.ok(address && typeof address === 'object');
   const base = 'http://127.0.0.1:' + address.port;
-  for (const tool of catalog) {
+  for (const tool of allTools) {
     const res = await fetch(base + tool.routePath, {
       ...request(tool.inputExample), signal: AbortSignal.timeout(5000), redirect: 'error',
     });
@@ -335,6 +307,13 @@ test('all 38 Base USDC quotes reach an HTTP client with valid Bazaar discovery',
     assert.equal(bazaar.info.input.method, 'POST');
     const checked = validateDiscoveryExtension(bazaar);
     assert.ok(checked.valid, tool.slug + ' ' + checked.errors?.join(', '));
+    if (!('index' in tool)) {
+      assert.equal(wire(body).charged, false);
+      assert.equal(wire(body).credits_required, tool.creditsPerCall);
+      assert.ok(tool.inputSchema.safeParse(bazaar.info.input.body).success);
+      assert.ok(ajv.getValidator(byRoute.get(tool.routePath)!.input_schema)(bazaar.info.input.body).valid);
+      continue;
+    }
     if (tool.index < 21) continue;
     const preview = wire(body);
     assert.equal(preview.credits_required, tool.creditsPerCall);
@@ -367,13 +346,11 @@ test('new routes reject invalid inputs before payment, deliver schema-valid resu
   // Bazaar's validator treats format as an annotation. Exercise those checks
   // against the published schema and the gateway before any payment challenge.
   for (const [index, field, value] of [
-    [24, 'as_of', 'not-a-timestamp'], [25, 'contact_email', 'invalid-email'],
-    [28, 'needed_by', '2026-02-30'], [34, 'artwork.rights_url', 'not-a-url'],
+    [25, 'contact_email', 'invalid-email'], [38, 'observed_at', 'not-a-timestamp'],
   ] as const) {
     const product = products.find(p => p.index === index)!;
-    const body = wire(index === 34 ? product.scenarios.find(s => s.id === 'B037')!.payload : product.inputExample);
-    if (index === 34) body.artwork.rights_url = value;
-    else body[field] = value;
+    const body = wire(product.inputExample);
+    body[field] = value;
     const { routePath } = product.catalog;
     assert.equal(ajv.getValidator(byRoute.get(routePath)!.input_schema)(body).valid, false, field);
     const res = await app.request(routePath, request(body));

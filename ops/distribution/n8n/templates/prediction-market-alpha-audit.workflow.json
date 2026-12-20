@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Prediction Market Cross-Venue Arbitrage & Rule Risk Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-prediction-market-alpha-audit",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/prediction-market-alpha-audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"prediction-market-alpha-audit-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"category\": \"economics\",\n  \"query\": \"Fed interest rate cut\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-prediction-market-alpha-audit",
+      "name": "Prediction Market Alpha",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Prediction Market Cross-Venue Arbitrage & Rule Risk Audit\n\nUse before placing Polymarket or Kalshi prediction market trades to check cross-venue arbitrage spread, smart-wallet positioning and UMA rule traps. Requires market_slug, polymarket_condition_id, kalshi_market_ticker, category, or query. Fuses Surf pair spreads, smart money wallets, BlockRun UMA disputes, Gamma rule text and X chatter into an edge and risk verdict. $0.50/call ($0 on errors). Not for crypto spot token prices, sports betting lines, or trade execution.\n\n- **Pricing**: $0.50 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/prediction-market-alpha-audit",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-prediction-market-alpha-audit",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prediction Market Alpha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "prediction-market-alpha-audit",
+    "unitcostlab_mcp_tool": "audit_prediction_market_alpha",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/prediction-market-alpha-audit"
+  }
+}

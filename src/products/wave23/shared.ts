@@ -1,15 +1,20 @@
 import { z } from 'zod';
-import { quantileSorted, roundNum } from '../../combos/orchestrator.js';
+import { roundNum } from '../../combos/orchestrator.js';
 
 export const key = z.string().trim().min(1).max(128);
 export const text = z.string().trim().min(1).max(500);
-export const day = z.string().date();
-export const amount = z.number().nonnegative().max(1e7);
-export const rate = z.number().min(0).max(100);
 export const money = (n: number) => roundNum(n, 2);
-export const median = (ns: number[]) => ns.length ? quantileSorted([...ns].sort((a, b) => a - b), .5) : null;
 export const normalize = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 export const unique = <T>(values: T[]) => [...new Set(values)];
+
+// Provider exports may have more fields than we use. Zod's default strip
+// mode publishes a closed input in MCP. Publish the actual open source
+// record, then retain only its validated projection before business logic.
+export function sourceFields<S extends z.ZodRawShape>(shape: S) {
+  const keys = Object.keys(shape);
+  return z.object(shape).passthrough().transform(row =>
+    Object.fromEntries(keys.filter(k => Object.hasOwn(row, k)).map(k => [k, row[k]])) as z.output<z.ZodObject<S>>);
+}
 
 export function mentions(body: string, term: string) {
   const token = normalize(term);

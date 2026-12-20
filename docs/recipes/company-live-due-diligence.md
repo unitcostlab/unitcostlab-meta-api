@@ -1,28 +1,59 @@
-# R02 Company Due Diligence
+# R02: Company & Supplier Live Multi-Source Due Diligence Recipe
 
-[Catalog](../tools/) · [Home](../../README.md)
+[Recipe index](./README.md) · [All tools](../tools/README.md)
+
+> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/company-live-due-diligence` · MCP `audit_company_live_due_diligence` · **25 credits (`$0.25`)** · Upstream Cost Cap `$0.0250` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
+
+## Overview
 
 Use when vetting a B2B supplier or company before wiring/onboarding: headcount, hiring, web traffic, customs trade, domain age, and sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses live LinkedIn, Similarweb, Tendata customs, DNS/RDAP & DHS/OFAC lists into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Does not guess live data or approve wires; $0 HTTP 503 if feeds fail.
 
-**Verified call**. Required source failures may return HTTP 503 at no charge. Optional evidence can be missing.
+- **Domain**: B2B Counterparty & Supplier Verification
+- **Built For**: Procurement agents, AP fraud teams, B2B marketplaces & KYB workflows
+- **Latency Target**: 2–6s live multi-source
+- **Portal Page**: https://api.unitcostlab.com/recipes/company-live-due-diligence
+- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/company-live-due-diligence`
+- **Bundle Remote MCP**: `https://api.unitcostlab.com/mcp/recipes`
+- **OpenAPI 3.1 Spec**: https://api.unitcostlab.com/openapi/recipes/company-live-due-diligence.json
 
-- REST · `POST https://api.unitcostlab.com/v1/recipes/company-live-due-diligence`
-- [Single-tool MCP](https://api.unitcostlab.com/mcp/recipes/company-live-due-diligence) · `audit_company_live_due_diligence`
-- [OpenAPI](https://api.unitcostlab.com/openapi/recipes/company-live-due-diligence.json) · [MCP setup](../../mcp-servers/company-live-due-diligence/README.md) · [Agent skill](../../skills/unitcostlab-company-live-due-diligence/SKILL.md)
-- [Apify publisher](https://apify.com/unitcostlab) (check individual listings)
+## Input Parameters
 
-## Input parameters
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `domain` | string | no | Public company website domain to audit (e.g. cloudflare.com). Provide domain and/or company_name. |
+| `company_name` | string | no | Legal or trade name of the supplier/counterparty to verify across LinkedIn, sanctions & trade logs. |
+| `country` | string | no | Optional 2-letter ISO country code (e.g. CN, US, DE) for context and trade lookup. |
+| `include_trade_signals` | boolean | no | Set true to probe zero-cost Tendata customs importer/exporter count when company_name is given. |
 
-See the [request schema](https://api.unitcostlab.com/openapi/recipes/company-live-due-diligence.json) for nested fields and conditional requirements. Fields marked “conditional or optional” can depend on other inputs.
+## Monid Ingredients
 
-| Field | Type | Required | Constraints | Description |
-| --- | --- | --- | --- | --- |
-| `domain` | string | conditional or optional | minLength 3, maxLength 180 | Public company website domain to audit (e.g. cloudflare.com). Provide domain and/or company_name. |
-| `company_name` | string | conditional or optional | minLength 2, maxLength 160 | Legal or trade name of the supplier/counterparty to verify across LinkedIn, sanctions & trade logs. |
-| `country` | string | conditional or optional | — | Optional 2-letter ISO country code (e.g. CN, US, DE) for context and trade lookup. |
-| `include_trade_signals` | boolean | conditional or optional | default true | Set true to probe zero-cost Tendata customs importer/exporter count when company_name is given. |
+The recipe can use these sources when enabled. A missing required feed returns HTTP 503 at zero charge. Check the source receipts on each successful result.
 
-## Example request body
+| Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
+|---|---|---|---:|---|---|
+| `linkedin_company` | `litescrape:/linkedin/company` | Required | `$0.00015` | `default` | LinkedIn company profile, employee headcount, HQ & website consistency |
+| `similarweb_overview` | `anyapi:/similarweb.overview` | Required | `$0.00081` | `albatross` | Similarweb monthly visits, global rank & traffic footprint (locked route: albatross) |
+| `linkedin_jobs` | `litescrape:/linkedin/jobs` | Optional | `$0.00015` | `default` | Active LinkedIn job postings as live operational hiring signal |
+| `tendata_company_list` | `tendata:/v2/company/list` | Optional | `$0` | `default` | Tendata zero-cost importer/exporter directory match |
+| `tendata_row_count` | `tendata:/v2/trade/row-count` | Optional | `$0` | `default` | Tendata zero-cost customs bill-of-lading activity count probe |
+
+## Free Official Feeds & Local Engines
+
+- Live DNS (MX/SPF/DMARC)
+- Live RDAP Domain Age
+- DHS UFLPA & OFAC SDN Sanctions Store
+
+## Example Request
+
+```bash
+curl -sS -X POST https://api.unitcostlab.com/v1/recipes/company-live-due-diligence \
+  -H "Authorization: Bearer $UNITCOSTLAB_API_KEY" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  --data-raw '{"domain":"cloudflare.com","company_name":"Cloudflare","country":"US","include_trade_signals":true}'
+```
+
+## Example Input
 
 ```json
 {
@@ -32,3 +63,28 @@ See the [request schema](https://api.unitcostlab.com/openapi/recipes/company-liv
   "include_trade_signals": true
 }
 ```
+
+## Remote MCP Invocation
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "audit_company_live_due_diligence",
+    "arguments": {
+      "domain": "cloudflare.com",
+      "company_name": "Cloudflare",
+      "country": "US",
+      "include_trade_signals": true
+    }
+  }
+}
+```
+
+## Billing & Fail-Closed Contract
+
+- Valid HTTP 200 results debit **25 credits** (`$0.25` list) or settle via x402 Base Mainnet USDC.
+- Upstream Monid spend is hard-capped at **`$0.0250`** per request (<= 25% of list price) with server-locked routes and TTL caching.
+- Validation failures (`400`), auth failures (`401`/`402`), duplicate `Idempotency-Key` (`409`), rate limits (`429`), and unconfigured/unavailable upstream feeds (`503`) always charge **`$0.00`**.

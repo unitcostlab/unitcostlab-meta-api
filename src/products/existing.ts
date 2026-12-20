@@ -13,12 +13,10 @@ const npm = { ecosystem: 'npm', name: 'demo-client', version: '2.3.0',
 const oss = { include_live_lookup: false, packages: [npm] };
 const tier = { name: 'Team', plan_id: 'T1', monthly_price_usd: 20, billing_unit: 'tiered_hybrid',
   included_usage_limit: 100, usage_metric_label: 'events' };
+const seatPlan = { name: 'Team', billing_unit: 'per_seat', monthly_price_usd: 20 };
 const role = { company_name: 'Flyover', claimed_title: 'Support Engineer', include_live_lookup: false };
 const store = { business_name: 'Maple Harbor', target_date: '2026-12-25',
   official_hours: { fri: '09:00-17:00' }, map_hours: { fri: '09:00-17:00' } };
-const monitor = { title: 'VX24 monitor', unit_name: 'count', unit_quantity: 1, shipping_cost: 0 };
-const stock = { product_key: 'VX24-EU', condition: 'new', postal_code: '94102', purchasable: true };
-const day1 = ['https://example.org/a', 'https://example.org/b', 'https://example.org/c'];
 const holiday = (date: string, hours: string) => ({ date, hours });
 
 export const existingScenarios: Record<number, RoadmapScenario[]> = {
@@ -106,7 +104,22 @@ export const existingScenarios: Record<number, RoadmapScenario[]> = {
       current: { plans: [{ ...tier, name: 'Growth', usage_tiers: [{ through: 200, unit_usd: 0.12 }, { through: null, unit_usd: 0.06 }] }] },
       workload_benchmark: { seats: 2, target_plan_name: 'Growth', monthly_usage: 250, usage_metric_label: 'events',
         invoice: { side: 'current', base_usd: 20, extra_seats_usd: 0, usage_usd: [13, 2] } },
-    })],
+    }),
+    scenario('OP-A10', 'Renewal seat reduction limit',
+      'Check the reduction limit, reusable inventory and assignments for review.', {
+        baseline: { plans: [seatPlan] }, current: { plans: [{ ...seatPlan, monthly_price_usd: 22 }] },
+        seat_review: {
+          purchased: 100,
+          minimum: 95,
+          as_of: '2026-12-01T00:00:00Z',
+          notify_by: '2026-12-10T00:00:00Z',
+          candidates: [
+            { id: 'old', employee: 'left', activity: 'inactive', exempt: false, owner_release: false },
+            { id: 'annual', employee: 'current', activity: 'inactive', exempt: true, owner_release: false },
+          ],
+        },
+      }),
+  ],
   14: [
     scenario('C07', 'Match an official vacancy among identically named roles',
       'Use the exact requisition ID when two offices advertise the same role.', {
@@ -128,65 +141,6 @@ export const existingScenarios: Record<number, RoadmapScenario[]> = {
           jobs: [{ job_id: 'O1', title: role.claimed_title, location: 'Boston' }], reissued: [{ previous_id: 'O1', current_id: 'N1' }] },
         official_jobs_snapshot: [{ job_id: 'N1', title: role.claimed_title, location: 'Seattle' },
           { job_id: 'N2', title: 'Customer Success Manager', location: 'Miami' }],
-      }),
-  ],
-  15: [
-    scenario('B015', 'Review a regional Shopify offer for the advertised variant',
-      'Align the destination market and SKU before comparing prices on a sold-out variant.', {
-        ad_headline: 'Blue scarf for $29', target_market: 'US', landing_market: 'US', target_sku: 'BLUE-1',
-        landing_url: 'https://store.example.com/products/scarf?variant=2',
-        claimed_offer: { price: 29, currency: 'USD', in_stock_claimed: true },
-        landing_snapshot: { sku: 'BLUE-1', availability: 'out_of_stock', actual_price: 35, currency: 'USD' },
-      }),
-    scenario('B019', 'Locate an expired promo code in a video transcript',
-      'Return exact timestamps for active and expired codes from the campaign ledger. No purchase is attempted.', {
-        ad_platform: 'tiktok', ad_headline: 'Summer bag for $24', claimed_offer: { price: 24, currency: 'USD' },
-        landing_snapshot: { actual_price: 24, currency: 'USD' }, as_of_date: '2026-07-10',
-        spoken_promos: { mentions: [{ at_seconds: 7, code: 'JUNE' }, { at_seconds: 45, code: 'JULY' }],
-          campaigns: [{ code: 'JUNE', from: '2026-06-01', through: '2026-06-30' }, { code: 'JULY', from: '2026-07-01', through: '2026-07-31' }] },
-      }),
-  ],
-  16: [
-    scenario('C14', 'Compare a twin pack in ounces against a metric import',
-      'Apply declared exchange rates and shipping before ranking. Exclude missing freight and incompatible fluid measures.', {
-        target_unit: '100g', fx_rates_to_target: { EUR: 1.1 }, items: [
-          { title: 'Breakfast oats 2 x 8 oz', price: 6, shipping_cost: 4 },
-          { title: 'Breakfast oats 500 g', price: 7, currency: 'EUR', shipping_cost: 0 },
-          { title: 'Oat drink 16 fl oz', price: 2, shipping_cost: 0 },
-          { title: 'Breakfast oats 500 g', price: 5, shipping_unknown: true },
-        ],
-      }),
-    scenario('B076', 'Measure shrinkflation at an unchanged shelf price',
-      'Compare two pack sizes for the same product and exclude a members-only price from the public unit-price change.', {
-        target_unit: '100g', pack_history: { earlier: 'old', later: 'new', same_product: true }, items: [
-          { id: 'old', title: 'Granola 500 g', price: 5 }, { id: 'new', title: 'Granola 450 g', price: 5 },
-          { id: 'club', title: 'Granola 450 g', price: 4, member_only: true },
-        ],
-      }),
-    scenario('B086', 'Deduplicate shopping search results by final seller',
-      'Exclude repeated listings and used items before comparing delivered prices for the same model.', {
-        checkout_filter: stock, items: [
-          { ...monitor, merchant: 'West', price: 110, checkout: { ...stock, listing_ref: 'west-vx' } },
-          { ...monitor, merchant: 'West', price: 110, checkout: { ...stock, listing_ref: 'west-vx' } },
-          { ...monitor, merchant: 'East', price: 106, checkout: { ...stock, listing_ref: 'east-vx' } },
-          { ...monitor, merchant: 'Trade', price: 75, checkout: { ...stock, condition: 'used', listing_ref: 'trade-vx' } },
-        ],
-      }),
-    scenario('B100', 'Check a monitor price match within the order window',
-      'Calculate a same-item gap and check the supplied store policy. A lower price alone does not confirm refund eligibility.', {
-        checkout_filter: stock, price_match: { purchased_id: 'paid', competitor_id: 'offer', purchased_on: '2026-12-01',
-          checked_on: '2026-12-10', policy: { window_days: 14, allowed_sellers: ['East'] } },
-        items: [{ ...monitor, id: 'paid', merchant: 'West', price: 120, checkout: { ...stock, listing_ref: 'west-vx' } },
-          { ...monitor, id: 'offer', merchant: 'East', price: 105, checkout: { ...stock, listing_ref: 'east-vx' } }],
-      }),
-    scenario('B004', 'Filter exact GTIN offers by delivery ZIP and availability',
-      'Reject an unavailable variant and a cheaper offer for another postal code before ranking the live checkout snapshots.', {
-        checkout_filter: { ...stock, product_key: '00012345600012' }, items: [
-          { ...monitor, merchant: 'West', price: 120, checkout: { ...stock, product_key: '00012345600012', listing_ref: 'west' } },
-          { ...monitor, merchant: 'East', price: 115, checkout: { ...stock, product_key: '00012345600012', listing_ref: 'east' } },
-          { ...monitor, merchant: 'South', price: 85, checkout: { ...stock, product_key: '00012345600012', postal_code: '33101', listing_ref: 'south' } },
-          { ...monitor, merchant: 'North', price: 80, checkout: { ...stock, product_key: '00012345600012', purchasable: false, listing_ref: 'north' } },
-        ],
       }),
   ],
   17: [scenario('B064', 'Locate stale numeric claims in a knowledge base',
@@ -231,40 +185,6 @@ export const existingScenarios: Record<number, RoadmapScenario[]> = {
           ready_at: '2026-12-25T14:30:00Z', cutoff_local: '13:00', carrier_status: 'RUNNING',
           nws_alerts: [{ event: 'Winter Storm Warning', effective: '2026-12-25T17:00:00Z', ends: '2026-12-26T09:00:00Z', covers_warehouse: true }],
         },
-      }),
-  ],
-  19: [scenario('C09', 'Retest a keyword cluster against another day',
-    'Hold an apparent page merge when a second organic sample from the same market shows different intent.', {
-      min_urls_per_query: 3, queries: [
-        { keyword: 'folding table', urls: day1, comparison_urls: day1 },
-        { keyword: 'compact table', urls: day1, comparison_urls: ['https://example.org/d', 'https://example.org/e', 'https://example.org/f'] },
-      ],
-    })],
-  20: [
-    scenario('C11', 'Avoid counting paginated results as independent platforms',
-      'Merge repeated platform IDs and count only independent sources.', {
-        topics: [{ label: 'Grinder', aliases: ['grinder'] }], items: [
-          { platform: 'reddit', id: 'r1', title: 'Espresso grinder calibration' },
-          { platform: 'reddit.com', id: 'r1', title: 'Espresso grinder settings' },
-          { platform: 'youtube', id: 'y1', title: 'Test your espresso grinder' },
-        ],
-      }),
-    scenario('B066', 'Exclude a renamed short-video repost',
-      'Carry the same origin ID across differently titled clips while retaining independent videos on the same topic.', {
-        topics: [{ label: 'Noise', aliases: ['noise'] }], items: [
-          { platform: 'youtube', origin_id: 'clip1', title: 'Measuring fan noise' },
-          { platform: 'tiktok', origin_id: 'clip1', title: 'Is this fan noise acceptable?' },
-          { platform: 'reels', title: 'My desk fan noise test' },
-        ],
-      }),
-    scenario('B078', 'Compare independent Chinese-language discussions',
-      'Use four platform snapshots, deduplicate reposts and separate known author counts from unknown authors.', {
-        topics: [{ label: '卡套磨损', aliases: ['卡套磨损', '卡套刮花'] }], items: [
-          { platform: 'xiaohongshu', title: '透明卡套磨损实测', author_key: 'A' },
-          { platform: 'bilibili', title: '收藏卡套刮花测试', author_key: 'B' },
-          { platform: 'zhihu', title: '卡套磨损怎么办？' },
-          { platform: 'wechat', title: '如何避免卡套刮花', author_key: 'A' },
-        ],
       }),
   ],
 };

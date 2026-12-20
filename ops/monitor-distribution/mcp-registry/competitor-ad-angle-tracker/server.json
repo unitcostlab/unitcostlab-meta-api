@@ -2,13 +2,13 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.unitcostlab.api/competitor-ad-angle-tracker",
   "title": "UnitCostLab — Competitor ads & brand searches",
-  "description": "Compare ad claims and sponsored brand-search appearances in supplied snapshots.",
+  "description": "Schedule competitor ad checks by brand, or compare claims in uploaded campaign snapshots.",
   "websiteUrl": "https://api.unitcostlab.com/monitors/competitor-ad-angle-tracker",
   "repository": {
     "url": "https://github.com/unitcostlab/unitcostlab-meta-api",
     "source": "github"
   },
-  "version": "1.6.0",
+  "version": "2.0.0",
   "remotes": [
     {
       "type": "streamable-http",

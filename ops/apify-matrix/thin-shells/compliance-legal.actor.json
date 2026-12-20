@@ -1,15 +1,22 @@
 {
   "actorSpecification": 1,
   "name": "unitcostlab-compliance-legal-mcp",
-  "title": "UnitCostLab Compliance, HR & Ad QA — 9 Deterministic MCP & API Tools",
-  "description": "US product/CPSC eFiling, EU/US promo rules, state pay transparency, ATS job verification & ad-landing QA. Includes check_us_product_compliance ($0.12), check_us_job_posting_compliance ($0.12), check_promo_price_compliance ($0.12), verify_job_board_listing ($0.06), check_ad_landing_drift ($0.06), eu_global_entity_kyb_graph ($0.08), vehicle_recall_complaint_roi ($0.06), food_allergen_recall_qa ($0.05), outdoor_event_weather_guard ($0.04). Runs in Apify Standby MCP (/mcp) and Standard Dataset Run modes with pay-per-event ($0.01/unit) billing and strict zero charge on invalid input or upstream outage.",
-  "version": "1.6",
+  "title": "UnitCostLab Compliance, Identity & Public Alerts $0.04–$0.12",
+  "description": "CPSC product checks, VAT and LEI records, employer ATS listings and US weather alerts Standby MCP (/mcp), REST and Dataset Runs. Pay $0.04–$0.12 per result. No charge on validation or upstream failure.",
+  "version": "2.0",
   "buildTag": "latest",
   "usesStandbyMode": true,
   "webServerMcpPath": "/mcp",
+  "webServerSchema": "./compliance-legal/.actor/web_server_openapi.json",
+  "input": "./compliance-legal/.actor/input_schema.json",
+  "output": "./compliance-legal/.actor/output_schema.json",
+  "storages": {
+    "dataset": "./compliance-legal/.actor/dataset_schema.json"
+  },
   "dockerfile": "../../../Dockerfile",
+  "readme": "./compliance-legal.README.md",
   "environmentVariables": {
     "UNITCOSTLAB_MATRIX_GROUP": "compliance-legal",
-    "UNITCOSTLAB_ENABLED_TOOLS": "check_us_product_compliance,check_us_job_posting_compliance,check_promo_price_compliance,verify_job_board_listing,check_ad_landing_drift,eu_global_entity_kyb_graph,vehicle_recall_complaint_roi,food_allergen_recall_qa,outdoor_event_weather_guard"
+    "UNITCOSTLAB_ENABLED_TOOLS": "check_us_product_compliance,verify_job_board_listing,eu_global_entity_kyb_graph,outdoor_event_weather_guard"
   }
 }

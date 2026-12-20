@@ -1,26 +1,62 @@
 ---
 name: unitcostlab-app-release-review-triage
-description: "Use when App Store ratings drop after an iOS update or users report crashes and billing issues. Supply numeric Apple app_id and optionally google_play_id for Android. Checks Apple Lookup and recent reviews for version rating changes and low-star complaint counts by store. $0.15/call ($0 on errors). Review samples only. No crash telemetry or causal diagnosis."
+description: "Mobile App Release, Crash & Review Triage — Use when App Store ratings drop after an iOS update or users report crashes and billing issues. Supply numeric Apple app_id and optionally google_play_id for Android. Checks Apple Lookup and recent reviews for version rating changes and low-star complaint counts by store. $0.15/call ($0 on errors). Review samples only. No crash telemetry or causal diagnosis."
 homepage: https://api.unitcostlab.com/recipes/app-release-review-triage
 metadata:
   author: UnitCostLab
   version: "2.0.0"
+  category: devops-software
   pricing_usd: "0.15"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/app-release-review-triage
   openapi_url: https://api.unitcostlab.com/openapi/recipes/app-release-review-triage.json
 ---
 
-# App Release Review Triage
+# Mobile App Release, Crash & Review Triage
 
 Use when App Store ratings drop after an iOS update or users report crashes and billing issues. Supply numeric Apple app_id and optionally google_play_id for Android. Checks Apple Lookup and recent reviews for version rating changes and low-star complaint counts by store. $0.15/call ($0 on errors). Review samples only. No crash telemetry or causal diagnosis.
 
-**Verified call**. Required source failures may return HTTP 503 at no charge. Optional evidence can be missing.
+- **Audience**: Mobile QA, product and app store operations teams
+- **Domain**: Mobile release quality
+- **Pricing**: 15 credits (`$0.15` per successful HTTP 200 delivery; strictly `$0` on 400/401/402/409/429/503)
+- **Latency Target**: 5–15s live
+- **Live Tool Page**: https://api.unitcostlab.com/recipes/app-release-review-triage
+- **OpenAPI 3.1**: https://api.unitcostlab.com/openapi/recipes/app-release-review-triage.json
 
-Use `app_release_review_triage` with [Streamable HTTP](https://api.unitcostlab.com/mcp/recipes/app-release-review-triage) or send `POST https://api.unitcostlab.com/v1/recipes/app-release-review-triage`. Store the UnitCostLab prepaid key in the client's credential store and send it as a Bearer token. Obtain approval before a billable call.
+## Option 1 — Remote MCP (Streamable HTTP)
 
-[Parameters](https://github.com/unitcostlab/unitcostlab-meta-api/blob/main/docs/recipes/app-release-review-triage.md) · [OpenAPI](https://api.unitcostlab.com/openapi/recipes/app-release-review-triage.json) · [Pricing](https://api.unitcostlab.com/pricing)
+Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) directly to the dedicated single-tool server:
 
-## Example request body
+```json
+{
+  "mcpServers": {
+    "unitcostlab-app-release-review-triage": {
+      "url": "https://api.unitcostlab.com/mcp/recipes/app-release-review-triage",
+      "headers": {
+        "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+- MCP Tool Name: `app_release_review_triage`
+- Annotations: `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`
+- OAuth 2.1 Discovery: `https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/app-release-review-triage`
+
+## Option 2 — REST API (Prepaid Key or x402 Base Mainnet USDC)
+
+- **Prepaid API key**: obtain `ama_live_...` at https://api.unitcostlab.com/pricing
+- **Autonomous x402 payment**: send unpaid `POST` to receive HTTP `402 Payment Required` with Base Mainnet USDC (`eip155:8453`) exact price and Bazaar discovery metadata, then retry with signed `PAYMENT-SIGNATURE`.
+
+```bash
+curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/app-release-review-triage" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{"app_id":"570060128","country":"us","google_play_id":"com.duolingo"}'
+```
+
+### Example Input JSON
 
 ```json
 {
@@ -29,3 +65,10 @@ Use `app_release_review_triage` with [Streamable HTTP](https://api.unitcostlab.c
   "google_play_id": "com.duolingo"
 }
 ```
+
+## Error & Retry Semantics
+
+- `400 VALIDATION_ERROR`: malformed payload — fix input before retrying (`$0` charged).
+- `402 PAYMENT_REQUIRED`: either top up credits or settle via x402 Base USDC.
+- `409 DUPLICATE_IDEMPOTENCY_KEY`: key already billed — use a fresh `Idempotency-Key` for a new calculation.
+- `503 UPSTREAM_UNAVAILABLE`: upstream source unavailable — safe to retry with backoff (`$0` charged).

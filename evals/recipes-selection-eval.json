@@ -1,0 +1,1774 @@
+{
+  "schema_version": "2.0",
+  "endpoint": "/mcp/recipes",
+  "description": "UnitCostLab v2.0.0 selection intents and no-call controls for /mcp/recipes",
+  "cases": [
+    {
+      "id": "r01-direct",
+      "tool_slug": "amazon-asin-profit-compliance",
+      "expected_mcp": "analyze_amazon_asin_profit_compliance",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Evaluate Amazon ASIN B09V3KXJPB on amazon.com from CN for live BuyBox competition, 2026 FBA size-tier fee cliff, USITC tariff stack, CPSC compliance flags, and max allowable FOB at 25% margin."
+    },
+    {
+      "id": "r01-colloquial",
+      "tool_slug": "amazon-asin-profit-compliance",
+      "expected_mcp": "analyze_amazon_asin_profit_compliance",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Can I profitably source Amazon product B0C8PSMPTH from China 1688 and sell FBA in the US, or will Amazon BuyBox, box dimensions, and import tariffs kill my margin?"
+    },
+    {
+      "id": "r01-confusable",
+      "tool_slug": "amazon-asin-profit-compliance",
+      "expected_mcp": "analyze_amazon_asin_profit_compliance",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "retail_channel_arbitrage",
+        "calculate_cn_us_landed_cost",
+        "check_us_product_compliance"
+      ],
+      "prompt": "Before ordering 500 units from a factory, pull live Amazon ASIN B0B7CPSN2R offers, FBA fulfillment fee cliff, HTSUS duty rate, and calculate my max factory FOB ceiling."
+    },
+    {
+      "id": "r01-second-direct",
+      "tool_slug": "amazon-asin-profit-compliance",
+      "expected_mcp": "analyze_amazon_asin_profit_compliance",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "For Amazon ASIN B0D1XD1ZV3, factor customer defect complaints, FBA fees and US tariffs into my decision to source inventory."
+    },
+    {
+      "id": "r01-negative",
+      "tool_slug": "amazon-asin-profit-compliance",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain in plain English what Section 301 tariffs and HTSUS chapters mean in US trade law."
+    },
+    {
+      "id": "r02-direct",
+      "tool_slug": "company-live-due-diligence",
+      "expected_mcp": "audit_company_live_due_diligence",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Run live multi-source company due diligence on anker.com (Anker Innovations, CN): check LinkedIn employee headcount and active hiring, Similarweb traffic, Tendata customs rows, DNS/RDAP age, and DHS/OFAC sanctions."
+    },
+    {
+      "id": "r02-colloquial",
+      "tool_slug": "company-live-due-diligence",
+      "expected_mcp": "audit_company_live_due_diligence",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Is acme-industrial.io a real operating B2B supplier or a shell company? Verify their team size, hiring activity, web traffic, domain age, and sanctions before we wire a deposit."
+    },
+    {
+      "id": "r02-confusable",
+      "tool_slug": "company-live-due-diligence",
+      "expected_mcp": "audit_company_live_due_diligence",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "hiring_funding_velocity",
+        "audit_china_supplier",
+        "check_entity_domain_consistency"
+      ],
+      "prompt": "Before onboarding new vendor novacircuits.com for KYB procurement, verify their LinkedIn profile, Similarweb footprint, RDAP registration, and OFAC/UFLPA sanctions status."
+    },
+    {
+      "id": "r02-second-direct",
+      "tool_slug": "company-live-due-diligence",
+      "expected_mcp": "audit_company_live_due_diligence",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Check live counterparty legitimacy for stripe.com: pull LinkedIn headcount, active job postings, Similarweb monthly visits, DNS SPF/DMARC, and OFAC screening."
+    },
+    {
+      "id": "r02-negative",
+      "tool_slug": "company-live-due-diligence",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Write a short onboarding email asking a potential supplier for two customer references."
+    },
+    {
+      "id": "r03-direct",
+      "tool_slug": "competitor-ad-and-landing-intel",
+      "expected_mcp": "audit_competitor_ads_and_landing",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Spy on ridge.com across Meta Ad Library, Google Ads Transparency, and TikTok ads in the US, rank their longest-running creative hooks, and verify their landing pages for price, promo, or out-of-stock drift."
+    },
+    {
+      "id": "r03-colloquial",
+      "tool_slug": "competitor-ad-and-landing-intel",
+      "expected_mcp": "audit_competitor_ads_and_landing",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "What paid ads is Ridge Wallet running right now on Facebook and Google, which creatives have been scaling longest, and do their landing pages actually match the discount claims?"
+    },
+    {
+      "id": "r03-confusable",
+      "tool_slug": "competitor-ad-and-landing-intel",
+      "expected_mcp": "audit_competitor_ads_and_landing",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "measure_geo_ai_search_visibility",
+        "diff_shopify_catalog"
+      ],
+      "prompt": "Audit paid Meta and Google ad creatives for competitor brand hexclad.com and check if their advertised flash-sale promo codes conflict with live landing page stock and prices."
+    },
+    {
+      "id": "r03-second-direct",
+      "tool_slug": "competitor-ad-and-landing-intel",
+      "expected_mcp": "audit_competitor_ads_and_landing",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Compare active TikTok and Meta ad library creatives for brand athleticgreens.com in US and verify top landing page offer alignment."
+    },
+    {
+      "id": "r03-negative",
+      "tool_slug": "competitor-ad-and-landing-intel",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Write five catchy headline ideas for a summer coffee subscription launch email."
+    },
+    {
+      "id": "r04-direct",
+      "tool_slug": "geo-ai-search-visibility",
+      "expected_mcp": "measure_geo_ai_search_visibility",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Measure live GEO and AI search visibility for linear.app on 'best issue tracker for software teams' and 'jira alternatives for startups' across Google organic SERP, Google AI Overview, ChatGPT citations, and robots.txt AI crawler blocks."
+    },
+    {
+      "id": "r04-colloquial",
+      "tool_slug": "geo-ai-search-visibility",
+      "expected_mcp": "measure_geo_ai_search_visibility",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Are ChatGPT Search and Google AI Overview citing our domain posthog.com for 'open source product analytics', which competitor sites get cited instead, and is our robots.txt blocking GPTBot?"
+    },
+    {
+      "id": "r04-confusable",
+      "tool_slug": "geo-ai-search-visibility",
+      "expected_mcp": "measure_geo_ai_search_visibility",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_competitor_ads_and_landing",
+        "ai_site_readiness_audit"
+      ],
+      "prompt": "For vercel.com and the query \"best React hosting\", compare organic rankings with Google AI Overview and ChatGPT citations, and check whether ClaudeBot is allowed."
+    },
+    {
+      "id": "r04-second-direct",
+      "tool_slug": "geo-ai-search-visibility",
+      "expected_mcp": "measure_geo_ai_search_visibility",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Which competing domains get cited instead of supabase.com for \"hosted postgres\" in ChatGPT Search and Google AI Overview?"
+    },
+    {
+      "id": "r04-negative",
+      "tool_slug": "geo-ai-search-visibility",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "What does the acronym SEO mean? Give a one-sentence explanation for a new editor."
+    },
+    {
+      "id": "r05-direct",
+      "tool_slug": "collectible-live-market-bid",
+      "expected_mcp": "price_collectible_live_market_bid",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Price '1999 Pokemon Base Set Charizard Holo' grade PSA 8 using live eBay accepted-offer sold comps and active listings; seller asks $540—compute max safe buy after 13.25% fees, $12 shipping, and 15% safety margin."
+    },
+    {
+      "id": "r05-colloquial",
+      "tool_slug": "collectible-live-market-bid",
+      "expected_mcp": "price_collectible_live_market_bid",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "A dealer wants $320 for a PSA 9 1986 Fleer Michael Jordan sticker—filter out reprints, proxies, and wrong grades from real eBay sold prices and tell me whether to accept, counter-offer, or pass."
+    },
+    {
+      "id": "r05-confusable",
+      "tool_slug": "collectible-live-market-bid",
+      "expected_mcp": "price_collectible_live_market_bid",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "retail_channel_arbitrage",
+        "analyze_amazon_asin_profit_compliance"
+      ],
+      "prompt": "Find accepted-offer eBay sold comps for a BGS 9.5 1989 Upper Deck Ken Griffey Jr. rookie card. Exclude reprints and suggest a safe bid after selling fees."
+    },
+    {
+      "id": "r05-second-direct",
+      "tool_slug": "collectible-live-market-bid",
+      "expected_mcp": "price_collectible_live_market_bid",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Get clean sold P25/P50/P75 eBay accepted-offer market comps for 'Omega Speedmaster 1861' excluding 'box only' and 'parts'."
+    },
+    {
+      "id": "r05-negative",
+      "tool_slug": "collectible-live-market-bid",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "What is the historical difference between PSA centering standards and BGS subgrades?"
+    },
+    {
+      "id": "r06-direct",
+      "tool_slug": "app-release-review-triage",
+      "expected_mcp": "app_release_review_triage",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Compare the latest and previous release ratings for Apple app 570060128 and Android package com.duolingo in the US. Count crash and billing complaints in the public reviews."
+    },
+    {
+      "id": "r06-colloquial",
+      "tool_slug": "app-release-review-triage",
+      "expected_mcp": "app_release_review_triage",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Since the update, do people say Spotify crashes or charges them twice? Look at the latest Apple and Android reviews in the UK for 324684580 and com.spotify.music."
+    },
+    {
+      "id": "r06-confusable",
+      "tool_slug": "app-release-review-triage",
+      "expected_mcp": "app_release_review_triage",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "local_storefront_reputation",
+        "app_market_review_triage"
+      ],
+      "prompt": "The ratings for Apple ID 310633997 have fallen. Compare current and previous version reviews for billing problems using Apple Lookup and the Android listing com.whatsapp, without internal crash telemetry."
+    },
+    {
+      "id": "r06-second-direct",
+      "tool_slug": "app-release-review-triage",
+      "expected_mcp": "app_release_review_triage",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Check whether low-star complaints about billing increased after the latest iOS update for app 835599320 in Canada. Cross-check the current release in Apple Lookup."
+    },
+    {
+      "id": "r06-negative",
+      "tool_slug": "app-release-review-triage",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Draft a friendly reply to a customer who says their subscription renewed by accident."
+    },
+    {
+      "id": "r07-direct",
+      "tool_slug": "saas-renewal-churn-intel",
+      "expected_mcp": "saas_renewal_churn_intel",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Prepare a SaaS renewal negotiation brief for notion.so using G2 feedback, Similarweb traffic, public pricing and signs of churn or service risk."
+    },
+    {
+      "id": "r07-colloquial",
+      "tool_slug": "saas-renewal-churn-intel",
+      "expected_mcp": "saas_renewal_churn_intel",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Our contract with slack.com is coming up. Do unhappy customers or falling traffic give us leverage to ask for a better renewal deal? Check G2 and Reddit for complaints."
+    },
+    {
+      "id": "r07-confusable",
+      "tool_slug": "saas-renewal-churn-intel",
+      "expected_mcp": "saas_renewal_churn_intel",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_company_live_due_diligence",
+        "hiring_funding_velocity",
+        "diff_saas_pricing"
+      ],
+      "prompt": "Before renewing our seats at asana.com, weigh the vendor’s public price page against G2 reviews, traffic trends and hiring signals. Which risks should procurement bring to negotiations?"
+    },
+    {
+      "id": "r07-second-direct",
+      "tool_slug": "saas-renewal-churn-intel",
+      "expected_mcp": "saas_renewal_churn_intel",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Assess switching risk for our subscription to monday.com. Use customer sentiment, web traffic and G2 evidence to support renewal talking points."
+    },
+    {
+      "id": "r07-negative",
+      "tool_slug": "saas-renewal-churn-intel",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Write a polite note asking our account manager to move Friday’s contract review meeting."
+    },
+    {
+      "id": "r08-direct",
+      "tool_slug": "sec-insider-filings-audit",
+      "expected_mcp": "sec_insider_filings_audit",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "For AAPL, compare 90 days of insider purchases and sales with SEC EDGAR Form 4 and 8-K filings. Include filing links and the net dollar amount."
+    },
+    {
+      "id": "r08-colloquial",
+      "tool_slug": "sec-insider-filings-audit",
+      "expected_mcp": "sec_insider_filings_audit",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Have executives at NVDA been selling more shares than they bought lately? Find the SEC filings behind the numbers and see if Reddit sentiment goes the other way."
+    },
+    {
+      "id": "r08-confusable",
+      "tool_slug": "sec-insider-filings-audit",
+      "expected_mcp": "sec_insider_filings_audit",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "hiring_funding_velocity",
+        "audit_company_live_due_diligence"
+      ],
+      "prompt": "I am studying public company CIK 320193. Look for clusters of insider sales around the latest 10-Q, with links to the original EDGAR disclosures."
+    },
+    {
+      "id": "r08-second-direct",
+      "tool_slug": "sec-insider-filings-audit",
+      "expected_mcp": "sec_insider_filings_audit",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Check MSFT directors’ Form 4 trades against recent 10-K and 8-K filings. Flag any divergence between net buying and public discussion."
+    },
+    {
+      "id": "r08-negative",
+      "tool_slug": "sec-insider-filings-audit",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain the difference between a share option and a restricted stock unit in two sentences."
+    },
+    {
+      "id": "r09-direct",
+      "tool_slug": "retail-channel-arbitrage",
+      "expected_mcp": "retail_channel_arbitrage",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Compare US Amazon, Walmart and Google Shopping offers for Sony WH-1000XM5 and estimate the price spread and landed buying budget at a 20% target margin."
+    },
+    {
+      "id": "r09-colloquial",
+      "tool_slug": "retail-channel-arbitrage",
+      "expected_mcp": "retail_channel_arbitrage",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Is the Logitech MX Master 3S much cheaper at Walmart than on Amazon? Pull the same mouse across US stores and tell me if there is room to resell it."
+    },
+    {
+      "id": "r09-confusable",
+      "tool_slug": "retail-channel-arbitrage",
+      "expected_mcp": "retail_channel_arbitrage",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "analyze_amazon_asin_profit_compliance",
+        "price_collectible_live_market_bid",
+        "diff_shopify_catalog"
+      ],
+      "prompt": "I have a model number, Samsung T7 Shield 2TB MU-PE2T0S, for US resale. Compare matching retail offers across Walmart, Amazon and Google Shopping after selling fees."
+    },
+    {
+      "id": "r09-second-direct",
+      "tool_slug": "retail-channel-arbitrage",
+      "expected_mcp": "retail_channel_arbitrage",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Benchmark US street prices for Bose QuietComfort Ultra headphones (model 880066-0100) across retailers. Show the cross-store spread and maximum buy cost after $8 per unit in fulfillment."
+    },
+    {
+      "id": "r09-negative",
+      "tool_slug": "retail-channel-arbitrage",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain why a retailer might charge sales tax on shipping."
+    },
+    {
+      "id": "r10-direct",
+      "tool_slug": "local-storefront-reputation",
+      "expected_mcp": "local_storefront_reputation",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "For Google Maps place ChIJN1t_tDeuEmsRUsoyG83frY4, compare recent reviews with older ratings and flag a change in low-star feedback or owner replies."
+    },
+    {
+      "id": "r10-colloquial",
+      "tool_slug": "local-storefront-reputation",
+      "expected_mcp": "local_storefront_reputation",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Has this branch gone downhill? Look at the newest customer reviews for Google place ChIJN1t_tDeuEmsRUsoyG83frY4 and see whether the owner is replying."
+    },
+    {
+      "id": "r10-confusable",
+      "tool_slug": "local-storefront-reputation",
+      "expected_mcp": "local_storefront_reputation",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "app_release_review_triage",
+        "check_local_hours_holiday"
+      ],
+      "prompt": "Look at Google Maps reviews for location ChIJN1t_tDeuEmsRUsoyG83frY4. Is its reputation slipping compared to older customer feedback? I already have the store’s opening hours."
+    },
+    {
+      "id": "r10-second-direct",
+      "tool_slug": "local-storefront-reputation",
+      "expected_mcp": "local_storefront_reputation",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Compare recent low-star ratings and response rates for Google place ChIJN1t_tDeuEmsRUsoyG83frY4 with the review sample from Yelp business sydney-opera-house-sydney."
+    },
+    {
+      "id": "r10-negative",
+      "tool_slug": "local-storefront-reputation",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Write a polite public response to a guest who disliked the coffee."
+    },
+    {
+      "id": "r11-direct",
+      "tool_slug": "patent-prior-art-landscape",
+      "expected_mcp": "patent_prior_art_landscape",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Search Google Patents for wireless charging coil alignment, cluster the results by CPC, assignee and priority date, and look for related academic papers."
+    },
+    {
+      "id": "r11-colloquial",
+      "tool_slug": "patent-prior-art-landscape",
+      "expected_mcp": "patent_prior_art_landscape",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Before I file anything, has anyone already patented a foldable bicycle helmet? Find related inventions and papers and show which patents came first."
+    },
+    {
+      "id": "r11-confusable",
+      "tool_slug": "patent-prior-art-landscape",
+      "expected_mcp": "patent_prior_art_landscape",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "sec_insider_filings_audit",
+        "academic_citation_integrity"
+      ],
+      "prompt": "For perovskite solar cell encapsulation, look for prior art in patent publications as well as Crossref papers. I need the earliest priority dates and assignees for review."
+    },
+    {
+      "id": "r11-second-direct",
+      "tool_slug": "patent-prior-art-landscape",
+      "expected_mcp": "patent_prior_art_landscape",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Map US patent families and academic overlap for \"solid state battery electrolyte\". Group the closest results by classification and owner."
+    },
+    {
+      "id": "r11-negative",
+      "tool_slug": "patent-prior-art-landscape",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain in plain English what an invention disclosure form is."
+    },
+    {
+      "id": "r12-direct",
+      "tool_slug": "hiring-funding-velocity",
+      "expected_mcp": "hiring_funding_velocity",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "For stripe.com compare job openings posted in the last 30 days with the prior month on the official ATS board. Cross-check LinkedIn and look for a recent SEC Form D funding disclosure."
+    },
+    {
+      "id": "r12-colloquial",
+      "tool_slug": "hiring-funding-velocity",
+      "expected_mcp": "hiring_funding_velocity",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Is linear.app ramping up hiring or slowing down? Count new jobs month over month and see whether the company disclosed a recent fundraise before I reach out."
+    },
+    {
+      "id": "r12-confusable",
+      "tool_slug": "hiring-funding-velocity",
+      "expected_mcp": "hiring_funding_velocity",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_company_live_due_diligence",
+        "sec_insider_filings_audit",
+        "verify_job_board_listing"
+      ],
+      "prompt": "I am qualifying figma.com as a sales lead. Compare two months of employer job postings and look for Form D sales, rather than verifying a single vacancy."
+    },
+    {
+      "id": "r12-second-direct",
+      "tool_slug": "hiring-funding-velocity",
+      "expected_mcp": "hiring_funding_velocity",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Check whether hiring at notion.so accelerated in the latest 30-day window. Match the employer to LinkedIn, count new ATS postings and surface any US funding notices."
+    },
+    {
+      "id": "r12-negative",
+      "tool_slug": "hiring-funding-velocity",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Draft a thank-you email after a first interview with a startup founder."
+    },
+    {
+      "id": "r13-direct",
+      "tool_slug": "us-str-vs-ltr-property-underwrite",
+      "expected_mcp": "underwrite_us_str_vs_ltr_property",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Compare short-term Airbnb rental cash flow against a long-term Zillow Rent Zestimate for zpid 48749425 in Austin, TX using live mortgage rates, Airbnb comps and Booking.com hotel anchors."
+    },
+    {
+      "id": "r13-colloquial",
+      "tool_slug": "us-str-vs-ltr-property-underwrite",
+      "expected_mcp": "underwrite_us_str_vs_ltr_property",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Should I run this Austin house (Zillow zpid 48749425) as a vacation Airbnb or sign a regular 12-month tenant? Factor in current 30-year mortgage PITI, cap rate and local nightly ADR."
+    },
+    {
+      "id": "r13-confusable",
+      "tool_slug": "us-str-vs-ltr-property-underwrite",
+      "expected_mcp": "underwrite_us_str_vs_ltr_property",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "local_storefront_reputation",
+        "audit_company_live_due_diligence"
+      ],
+      "prompt": "I am buying a residential investment property in Nashville (zpid 41122334). Model the cash-on-cash yield and DSCR for short-term vacation hosting versus a long-term lease using Zillow and Airbnb comps."
+    },
+    {
+      "id": "r13-second-direct",
+      "tool_slug": "us-str-vs-ltr-property-underwrite",
+      "expected_mcp": "underwrite_us_str_vs_ltr_property",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Calculate net operating income, monthly PITI debt service, cap rate and occupancy sensitivity for Zillow listing zpid 70948312 in Scottsdale, AZ comparing Airbnb nightly rates to Zillow Rent Zestimate."
+    },
+    {
+      "id": "r13-negative",
+      "tool_slug": "us-str-vs-ltr-property-underwrite",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain the difference between a fixed-rate mortgage and an adjustable-rate mortgage in general terms."
+    },
+    {
+      "id": "r14-direct",
+      "tool_slug": "us-equity-altdata-divergence",
+      "expected_mcp": "audit_us_equity_altdata_divergence",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Check whether Wall Street analyst consensus on NVDA diverges from live alternative data by fusing StockAnalysis multiples, Nasdaq financials, MarketBeat ratings, Finviz news, SEC insiders, web traffic, hiring and social buzz."
+    },
+    {
+      "id": "r14-colloquial",
+      "tool_slug": "us-equity-altdata-divergence",
+      "expected_mcp": "audit_us_equity_altdata_divergence",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Wall Street is super bullish on CRWD ahead of earnings, but do real-world signals like Similarweb visits, LinkedIn jobs, insider trades and Reddit/X chatter actually back up the analyst ratings?"
+    },
+    {
+      "id": "r14-confusable",
+      "tool_slug": "us-equity-altdata-divergence",
+      "expected_mcp": "audit_us_equity_altdata_divergence",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "sec_insider_filings_audit",
+        "saas_renewal_churn_intel"
+      ],
+      "prompt": "Before earnings for ticker DDOG (datadoghq.com), run a full stock fundamentals and alternative-data cross-check combining StockAnalysis, Nasdaq financials, MarketBeat analyst consensus, Finviz news and social sentiment—not just SEC Form 4 filings."
+    },
+    {
+      "id": "r14-second-direct",
+      "tool_slug": "us-equity-altdata-divergence",
+      "expected_mcp": "audit_us_equity_altdata_divergence",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Build a pre-earnings bull/bear divergence report for ticker SNOW using StockAnalysis valuation, Nasdaq quarterly ratios, MarketBeat consensus, Finviz sentiment, Form 4 insiders and live X/Reddit mentions."
+    },
+    {
+      "id": "r14-negative",
+      "tool_slug": "us-equity-altdata-divergence",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Define what enterprise value to EBITDA means in corporate finance textbooks."
+    },
+    {
+      "id": "r15-direct",
+      "tool_slug": "prediction-market-alpha-audit",
+      "expected_mcp": "audit_prediction_market_alpha",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Scan live Polymarket versus Kalshi matched event price spreads, smart-money whale wallet positioning, UMA oracle dispute queue and breaking X/GDELT news for fed-rate-cut-march."
+    },
+    {
+      "id": "r15-colloquial",
+      "tool_slug": "prediction-market-alpha-audit",
+      "expected_mcp": "audit_prediction_market_alpha",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Is there a real arb spread between Kalshi and Polymarket right now on macro politics, or are smart wallets fading it and is UMA resolution rule wording risky?"
+    },
+    {
+      "id": "r15-confusable",
+      "tool_slug": "prediction-market-alpha-audit",
+      "expected_mcp": "audit_prediction_market_alpha",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_us_equity_altdata_divergence",
+        "price_collectible_live_market_bid"
+      ],
+      "prompt": "Before betting size on Polymarket event slug us-recession-2026, inspect the Kalshi cross-venue spread, smart-wallet conviction and UMA optimistic-oracle dispute traps."
+    },
+    {
+      "id": "r15-second-direct",
+      "tool_slug": "prediction-market-alpha-audit",
+      "expected_mcp": "audit_prediction_market_alpha",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Check Polymarket and Kalshi cross-venue odds spreads, top smart-money wallet flows, UMA oracle proposals and Gamma resolution rules for a live crypto event market."
+    },
+    {
+      "id": "r15-negative",
+      "tool_slug": "prediction-market-alpha-audit",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain mathematically how an implied probability converts to decimal betting odds."
+    },
+    {
+      "id": "r16-direct",
+      "tool_slug": "cn-to-global-product-arbitrage",
+      "expected_mcp": "scan_cn_to_global_product_arbitrage",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Compare Chinese viral demand for 磁吸手机支架 on Xiaohongshu and Douyin Mall plus 1688 wholesale factory prices against US Amazon, Walmart and Google Shopping listings for magnetic phone stand desk."
+    },
+    {
+      "id": "r16-colloquial",
+      "tool_slug": "cn-to-global-product-arbitrage",
+      "expected_mcp": "scan_cn_to_global_product_arbitrage",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "This portable espresso gadget (便携咖啡机) is blowing up on RedNote and Douyin. Pull 1688 factory unit costs and check if Amazon US still has room for a cross-border markup."
+    },
+    {
+      "id": "r16-confusable",
+      "tool_slug": "cn-to-global-product-arbitrage",
+      "expected_mcp": "scan_cn_to_global_product_arbitrage",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "analyze_amazon_asin_profit_compliance",
+        "retail_channel_arbitrage"
+      ],
+      "prompt": "I do not have a single ASIN yet—scout Chinese Xiaohongshu engagement, Douyin 30-day sales and 1688 wholesale prices for 宠物烘干箱 versus overseas Amazon and Walmart retail medians for pet dryer box."
+    },
+    {
+      "id": "r16-second-direct",
+      "tool_slug": "cn-to-global-product-arbitrage",
+      "expected_mcp": "scan_cn_to_global_product_arbitrage",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Measure the retail-to-factory price multiple and overseas supply gap between Xiaohongshu/Douyin/1688 trends for 筋膜枪 and Amazon/Walmart listings for mini massage gun."
+    },
+    {
+      "id": "r16-negative",
+      "tool_slug": "cn-to-global-product-arbitrage",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Translate five Chinese e-commerce product titles into natural English."
+    },
+    {
+      "id": "r17-direct",
+      "tool_slug": "creator-sponsorship-roi-audit",
+      "expected_mcp": "audit_creator_sponsorship_roi",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Vet TikTok creator @mkbhd before signing an $8,500 brand sponsorship: analyze median video views vs viral skew, engagement fraud flags, cross-platform accounts, TikTok Shop sales and fair CPM."
+    },
+    {
+      "id": "r17-colloquial",
+      "tool_slug": "creator-sponsorship-roi-audit",
+      "expected_mcp": "audit_creator_sponsorship_roi",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "A TikTok influencer (@techbyalex) quoted us $4,000 for one sponsored video. Are their views real or boosted by one viral outlier, do they sell on TikTok Shop, and what is a fair rate?"
+    },
+    {
+      "id": "r17-confusable",
+      "tool_slug": "creator-sponsorship-roi-audit",
+      "expected_mcp": "audit_creator_sponsorship_roi",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_competitor_ads_and_landing",
+        "scan_cn_to_global_product_arbitrage"
+      ],
+      "prompt": "I am vetting an individual TikTok creator handle @glowwithsara for a paid affiliate deal—not checking brand ad libraries. Inspect video view dispersion, like-pod anomalies, cross-platform reach and fair CPM."
+    },
+    {
+      "id": "r17-second-direct",
+      "tool_slug": "creator-sponsorship-roi-audit",
+      "expected_mcp": "audit_creator_sponsorship_roi",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Evaluate TikTok creator handle @kitchenhacks_us on a $2,500 sponsorship quote using profile follower ratios, recent video view medians, comment-to-like authenticity checks and TikTok Shop commerce conversion."
+    },
+    {
+      "id": "r17-negative",
+      "tool_slug": "creator-sponsorship-roi-audit",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Write a friendly outreach DM template inviting beauty influencers to test a new moisturizer."
+    },
+    {
+      "id": "r18-direct",
+      "tool_slug": "b2b-account-attack-brief",
+      "expected_mcp": "build_b2b_account_attack_brief",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Prepare an outbound enterprise sales dossier for cloudflare.com before pitching observability: map their live DataForSEO tech stack, Fundable funding runway, LinkedIn hiring departments, G2 sentiment and Ahrefs DR."
+    },
+    {
+      "id": "r18-colloquial",
+      "tool_slug": "b2b-account-attack-brief",
+      "expected_mcp": "build_b2b_account_attack_brief",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "I have an ABM discovery call with linear.app tomorrow to pitch our security platform. Pull their website tech stack, funding history, open hiring teams and buyer pain angles."
+    },
+    {
+      "id": "r18-confusable",
+      "tool_slug": "b2b-account-attack-brief",
+      "expected_mcp": "build_b2b_account_attack_brief",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_company_live_due_diligence",
+        "hiring_funding_velocity",
+        "saas_renewal_churn_intel"
+      ],
+      "prompt": "I am an enterprise AE pitching CRM software to notion.so—not screening sanctions or supplier KYB. Combine their live web technology stack, Fundable funding, LinkedIn headcount/jobs and G2 reviews into outbound pitch hooks."
+    },
+    {
+      "id": "r18-second-direct",
+      "tool_slug": "b2b-account-attack-brief",
+      "expected_mcp": "build_b2b_account_attack_brief",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Map vercel.com technographics from DataForSEO, latest Fundable valuation, LinkedIn engineering/sales hiring buckets, G2 rating and web authority to qualify an outbound enterprise buying window."
+    },
+    {
+      "id": "r18-negative",
+      "tool_slug": "b2b-account-attack-brief",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Give me five cold-email subject line frameworks for enterprise SaaS sales reps."
+    },
+    {
+      "id": "r19-direct",
+      "tool_slug": "domain-acquisition-risk-audit",
+      "expected_mcp": "audit_domain_acquisition_risk",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Before bidding $15,000 on expired domain fintechpulse.io at auction, check Ahrefs Domain Rating, live-vs-all-time referring domain decay, top-5 spam anchors, Google site indexation and Wayback Machine archive history."
+    },
+    {
+      "id": "r19-colloquial",
+      "tool_slug": "domain-acquisition-risk-audit",
+      "expected_mcp": "audit_domain_acquisition_risk",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Should I buy this aged domain (solargridguide.com) for $8,000, or was it burned by casino spam anchors, PBN backlink drops, or a Google de-indexation penalty?"
+    },
+    {
+      "id": "r19-confusable",
+      "tool_slug": "domain-acquisition-risk-audit",
+      "expected_mcp": "audit_domain_acquisition_risk",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "measure_geo_ai_search_visibility",
+        "audit_company_live_due_diligence"
+      ],
+      "prompt": "Evaluate cloudmetrics.net for an expired-domain purchase—not an AI search brand citation study. Inspect Ahrefs DR, backlink survival rate, top anchor texts, Google index count, Similarweb traffic and Wayback history."
+    },
+    {
+      "id": "r19-second-direct",
+      "tool_slug": "domain-acquisition-risk-audit",
+      "expected_mcp": "audit_domain_acquisition_risk",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Screen target domain healthylivinghub.org before brand transfer: check Ahrefs referring-domain decay, casino/pharma anchor poison, Google site: indexation status and Wayback Machine redirect stability."
+    },
+    {
+      "id": "r19-negative",
+      "tool_slug": "domain-acquisition-risk-audit",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain how an ICANN domain registrar transfer authorization (EPP) code works."
+    },
+    {
+      "id": "r20-direct",
+      "tool_slug": "used-car-true-value-recall-audit",
+      "expected_mcp": "audit_used_car_value_and_recalls",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Audit used car VIN 5YJ3E1EA5PF512345 listed at $29,900 in ZIP 78701: cross-check CARFAX fair value and accident history, Edmunds local dealer comps, and open NHTSA federal safety recalls."
+    },
+    {
+      "id": "r20-colloquial",
+      "tool_slug": "used-car-true-value-recall-audit",
+      "expected_mcp": "audit_used_car_value_and_recalls",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "A dealership wants $27,500 for this used Honda Civic (VIN 2HGFE2F59NH501234) in ZIP 90210. Check CARFAX accidents, Edmunds fair value comps and NHTSA recalls to tell me my target offer."
+    },
+    {
+      "id": "r20-confusable",
+      "tool_slug": "used-car-true-value-recall-audit",
+      "expected_mcp": "audit_used_car_value_and_recalls",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "price_collectible_live_market_bid",
+        "retail_channel_arbitrage"
+      ],
+      "prompt": "Before negotiating a used Toyota Camry purchase by 17-character VIN 4T1B11HK5JU123456, verify CARFAX valuation, fleet/accident history, Edmunds market price and federal NHTSA recall hazards."
+    },
+    {
+      "id": "r20-second-direct",
+      "tool_slug": "used-car-true-value-recall-audit",
+      "expected_mcp": "audit_used_car_value_and_recalls",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Run a VIN valuation and safety check on 1FA6P8CF5N5100123 using CARFAX value and history, Edmunds vehicle pricing and NHTSA recall APIs to spot dealer markup."
+    },
+    {
+      "id": "r20-negative",
+      "tool_slug": "used-car-true-value-recall-audit",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain the difference between comprehensive and collision auto insurance deductibles."
+    },
+    {
+      "id": "r21-direct",
+      "tool_slug": "cre-retail-site-selection-score",
+      "expected_mcp": "score_cre_retail_site_selection",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Score Austin, TX (state TX) for opening a 1,800 sqft specialty coffee retail storefront at $96,000 annual lease using Crexi commercial retail comps, Census ACS income/population and Zillow neighborhood wealth."
+    },
+    {
+      "id": "r21-colloquial",
+      "tool_slug": "cre-retail-site-selection-score",
+      "expected_mcp": "score_cre_retail_site_selection",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Before signing a commercial retail storefront NNN lease in Scottsdale, AZ for a pilates studio ($110k/yr, 2,000 sqft), check Crexi commercial comps, local Census household income and breakeven monthly sales."
+    },
+    {
+      "id": "r21-confusable",
+      "tool_slug": "cre-retail-site-selection-score",
+      "expected_mcp": "score_cre_retail_site_selection",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "underwrite_us_str_vs_ltr_property",
+        "score_us_neighborhood_relocation_cost"
+      ],
+      "prompt": "I am underwriting a commercial retail storefront lease—not a residential Airbnb or personal move—in Nashville, TN (state TN). Combine Crexi commercial listings, Census demographics, Zillow wealth and breakeven occupancy load."
+    },
+    {
+      "id": "r21-second-direct",
+      "tool_slug": "cre-retail-site-selection-score",
+      "expected_mcp": "score_cre_retail_site_selection",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Underwrite commercial retail site selection in Tampa, FL (FL) with Crexi retail sale/lease comparables, Opportunity Zone counts, Census ACS income and IQAir air quality."
+    },
+    {
+      "id": "r21-negative",
+      "tool_slug": "cre-retail-site-selection-score",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain what a triple-net (NNN) commercial lease means compared to a modified gross lease."
+    },
+    {
+      "id": "r22-direct",
+      "tool_slug": "employer-offer-truth-audit",
+      "expected_mcp": "audit_employer_offer_truth",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Audit my $310,000 total comp ($195,000 base) Software Engineer job offer from Stripe (slug stripe) using Levels.fyi salary bands, H-1B LCA wage filings, Indeed job-security reviews and LinkedIn openings."
+    },
+    {
+      "id": "r22-colloquial",
+      "tool_slug": "employer-offer-truth-audit",
+      "expected_mcp": "audit_employer_offer_truth",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Databricks offered me $280k TC for a software-engineer role—am I getting lowballed vs Levels.fyi and H-1B salaries, and how is employee morale and layoff anxiety on Indeed/Glassdoor?"
+    },
+    {
+      "id": "r22-confusable",
+      "tool_slug": "employer-offer-truth-audit",
+      "expected_mcp": "audit_employer_offer_truth",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "hiring_funding_velocity",
+        "audit_company_live_due_diligence"
+      ],
+      "prompt": "I am negotiating a personal tech job offer at Airbnb (company_slug airbnb, job_family software-engineer)—not checking company growth for VC. Pull Levels.fyi total comp bands, H-1B base wages, vesting schedule and Indeed morale."
+    },
+    {
+      "id": "r22-second-direct",
+      "tool_slug": "employer-offer-truth-audit",
+      "expected_mcp": "audit_employer_offer_truth",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Benchmark a Product Manager offer at Google (levels.fyi slug google) against certified H-1B LCA filings, Levels.fyi median total comp, vesting info and Indeed employee work-life balance ratings."
+    },
+    {
+      "id": "r22-negative",
+      "tool_slug": "employer-offer-truth-audit",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain the tax difference between incentive stock options (ISOs) and restricted stock units (RSUs)."
+    },
+    {
+      "id": "r23-direct",
+      "tool_slug": "llm-model-cost-quality-router",
+      "expected_mcp": "route_llm_cost_quality_pareto",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Compute the live LLM API Pareto frontier for a coding workload (250M monthly tokens, max $5/1M blended, min 60 tokens/sec) by joining Artificial Analysis provider leaderboards with LMArena coding Elo."
+    },
+    {
+      "id": "r23-colloquial",
+      "tool_slug": "llm-model-cost-quality-router",
+      "expected_mcp": "route_llm_cost_quality_pareto",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Which LLM API model and provider gives the best coding quality under $3 per million tokens and under 1.5s TTFT right now according to Artificial Analysis and LMArena?"
+    },
+    {
+      "id": "r23-confusable",
+      "tool_slug": "llm-model-cost-quality-router",
+      "expected_mcp": "route_llm_cost_quality_pareto",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "measure_multi_model_ai_brand_sov",
+        "saas_renewal_churn_intel"
+      ],
+      "prompt": "We are routing production agentic_tool_use inference calls across LLM providers—not testing brand visibility in AI answers. Fuse Artificial Analysis live token pricing/TTFT/throughput and LMArena Elo into primary and fallback model picks."
+    },
+    {
+      "id": "r23-second-direct",
+      "tool_slug": "llm-model-cost-quality-router",
+      "expected_mcp": "route_llm_cost_quality_pareto",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Solve the cost-quality-latency Pareto router for high_throughput_extraction using live Artificial Analysis API pricing, cost-per-task intelligence scores and LMArena blind human-preference Elo."
+    },
+    {
+      "id": "r23-negative",
+      "tool_slug": "llm-model-cost-quality-router",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain how rotary positional embeddings (RoPE) work inside a transformer attention layer."
+    },
+    {
+      "id": "r24-direct",
+      "tool_slug": "hedge-fund-activist-13d-radar",
+      "expected_mcp": "scan_activist_13d_and_congress_flow",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Scan ticker NVDA for SEC Schedule 13D activist investor stakes, US Congressional STOCK Act trades in the House, Form 4 corporate insider flow and MarketBeat consensus convergence."
+    },
+    {
+      "id": "r24-colloquial",
+      "tool_slug": "hedge-fund-activist-13d-radar",
+      "expected_mcp": "scan_activist_13d_and_congress_flow",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Are US politicians in Congress buying or selling MSFT right now, have any activist hedge funds filed a 13D stake, and does that match executive Form 4 insider trades?"
+    },
+    {
+      "id": "r24-confusable",
+      "tool_slug": "hedge-fund-activist-13d-radar",
+      "expected_mcp": "scan_activist_13d_and_congress_flow",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "sec_insider_filings_audit",
+        "audit_us_equity_altdata_divergence"
+      ],
+      "prompt": "I specifically want to cross-check SEC Schedule 13D activist filings, hedge fund 13F portfolio CIK 1067983, and US Congressional STOCK Act disclosures alongside Form 4 insiders for ticker AAPL."
+    },
+    {
+      "id": "r24-second-direct",
+      "tool_slug": "hedge-fund-activist-13d-radar",
+      "expected_mcp": "scan_activist_13d_and_congress_flow",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Check smart-money convergence on ticker PLTR by fusing recent SEC 13D activist filings, Congressional Senate/House trade disclosures, Form 4 insider net flow and hedge fund 13F holdings."
+    },
+    {
+      "id": "r24-negative",
+      "tool_slug": "hedge-fund-activist-13d-radar",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain the regulatory difference between SEC Schedule 13D and Schedule 13G beneficial ownership filings."
+    },
+    {
+      "id": "r25-direct",
+      "tool_slug": "defi-protocol-real-yield-audit",
+      "expected_mcp": "audit_defi_protocol_real_yield",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Audit DeFi protocol aave (token AAVE, handle @aave): cross-check Surf TVL and annualized protocol revenue against FDV/MCap overhang, DefiLlama token emissions and TwitterData crypto mindshare."
+    },
+    {
+      "id": "r25-colloquial",
+      "tool_slug": "defi-protocol-real-yield-audit",
+      "expected_mcp": "audit_defi_protocol_real_yield",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Is Pendle (PENDLE) generating sustainable DeFi real yield from protocol fees, or is it a token unlock emission dilution trap fueled by X crypto mindshare hype?"
+    },
+    {
+      "id": "r25-confusable",
+      "tool_slug": "defi-protocol-real-yield-audit",
+      "expected_mcp": "audit_defi_protocol_real_yield",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_prediction_market_alpha",
+        "audit_us_equity_altdata_divergence"
+      ],
+      "prompt": "Before allocating treasury funds to DeFi protocol uniswap (UNI) on ethereum—not betting on Polymarket event odds—verify real protocol revenue vs TVL, Surf tokenomics unlock % and DefiLlama emissions."
+    },
+    {
+      "id": "r25-second-direct",
+      "tool_slug": "defi-protocol-real-yield-audit",
+      "expected_mcp": "audit_defi_protocol_real_yield",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Evaluate DeFi protocol lido (token LDO) real revenue yield to market cap, FDV dilution multiple, DefiLlama emissions tracking and 30-day crypto social mindshare trend."
+    },
+    {
+      "id": "r25-negative",
+      "tool_slug": "defi-protocol-real-yield-audit",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain how impermanent loss is derived mathematically in a constant-product AMM liquidity pool."
+    },
+    {
+      "id": "r26-direct",
+      "tool_slug": "agency-vendor-credibility-audit",
+      "expected_mcp": "audit_b2b_agency_credibility",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Audit B2B dev shop Simform (clutch_slug simform, domain simform.com, quoted $85/hr): cross-check Clutch profile and verified reviews against unfiltered Trustpilot rating, Ahrefs DR and RDAP domain age."
+    },
+    {
+      "id": "r26-colloquial",
+      "tool_slug": "agency-vendor-credibility-audit",
+      "expected_mcp": "audit_b2b_agency_credibility",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "This outsourcing software agency has 4.9 stars on Clutch (slug intellectsoft, intellectsoft.net) and quoted $110/hr—check Trustpilot complaints, LinkedIn headcount and domain age to see if they are credible."
+    },
+    {
+      "id": "r26-confusable",
+      "tool_slug": "agency-vendor-credibility-audit",
+      "expected_mcp": "audit_b2b_agency_credibility",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_company_live_due_diligence",
+        "saas_renewal_churn_intel"
+      ],
+      "prompt": "We are vetting an outsourcing marketing agency retainer via Clutch slug bairesdev (bairesdev.com)—not checking factory customs shipments or SaaS licenses. Compare Clutch reviews vs Trustpilot gap, hourly band and RDAP age."
+    },
+    {
+      "id": "r26-second-direct",
+      "tool_slug": "agency-vendor-credibility-audit",
+      "expected_mcp": "audit_b2b_agency_credibility",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Verify B2B agency vendor credibility for clutch_slug netguru (netguru.com) across Clutch client reviews, Trustpilot summary, Ahrefs authority, LinkedIn employee count and domain registration age."
+    },
+    {
+      "id": "r26-negative",
+      "tool_slug": "agency-vendor-credibility-audit",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Draft a standard RFP questionnaire template for selecting a mobile app development vendor."
+    },
+    {
+      "id": "r27-direct",
+      "tool_slug": "multi-model-brand-share-of-voice",
+      "expected_mcp": "measure_multi_model_ai_brand_sov",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Benchmark Snowflake (snowflake.com) Share-of-Voice simultaneously across ChatGPT, Gemini, Google AI Mode and Bing AI Mode for the prompt 'best cloud data warehouse for enterprise analytics' against Databricks, BigQuery and Redshift."
+    },
+    {
+      "id": "r27-colloquial",
+      "tool_slug": "multi-model-brand-share-of-voice",
+      "expected_mcp": "measure_multi_model_ai_brand_sov",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "When buyers ask ChatGPT, Gemini, Google AI Mode and Bing AI Mode for 'best warehouse WMS for mid-market 3PL', how often is ShipBob (shipbob.com) mentioned and cited vs Flexport and Extensiv?"
+    },
+    {
+      "id": "r27-confusable",
+      "tool_slug": "multi-model-brand-share-of-voice",
+      "expected_mcp": "measure_multi_model_ai_brand_sov",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "measure_geo_ai_search_visibility",
+        "route_llm_cost_quality_pareto"
+      ],
+      "prompt": "Run a simultaneous 4-engine conversational AI brand Share-of-Voice probe across ChatGPT, Gemini, Google AI Mode and Bing AI Mode for HubSpot (hubspot.com) vs Salesforce and Pipedrive to find engine blind spots."
+    },
+    {
+      "id": "r27-second-direct",
+      "tool_slug": "multi-model-brand-share-of-voice",
+      "expected_mcp": "measure_multi_model_ai_brand_sov",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Measure multi-model AI answer Share-of-Voice and domain citation rates across ChatGPT, Gemini, Google AI Mode and Bing AI Mode for Linear (linear.app) against Jira and Asana."
+    },
+    {
+      "id": "r27-negative",
+      "tool_slug": "multi-model-brand-share-of-voice",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain how aided versus unaided brand recall surveys are conducted in traditional market research."
+    },
+    {
+      "id": "r28-direct",
+      "tool_slug": "startup-breakout-vc-diligence",
+      "expected_mcp": "audit_startup_breakout_diligence",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Run VC diligence on early-stage startup PostHog (posthog.com, yc_slug posthog): fuse Vela Breakout growth signals, Y Combinator profile, Wellfound stage, Fundable funding, Similarweb traffic and LinkedIn hiring."
+    },
+    {
+      "id": "r28-colloquial",
+      "tool_slug": "startup-breakout-vc-diligence",
+      "expected_mcp": "audit_startup_breakout_diligence",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Our venture fund is evaluating a Series A startup called Supabase (supabase.com, YC S20). Check Vela Breakout traction signals, YC/Wellfound metadata, Fundable funding and Similarweb demand to score breakout momentum."
+    },
+    {
+      "id": "r28-confusable",
+      "tool_slug": "startup-breakout-vc-diligence",
+      "expected_mcp": "audit_startup_breakout_diligence",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "hiring_funding_velocity",
+        "build_b2b_account_attack_brief"
+      ],
+      "prompt": "This is a VC equity investment diligence pack for YC startup Resend (resend.com, wellfound_slug resend)—not a B2B sales pitch. Combine Vela Breakout signals, YC batch, Wellfound size, Fundable rounds and web traffic."
+    },
+    {
+      "id": "r28-second-direct",
+      "tool_slug": "startup-breakout-vc-diligence",
+      "expected_mcp": "audit_startup_breakout_diligence",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Score startup breakout momentum for Cursor (cursor.com) using Vela Breakout external growth tracks, Y Combinator/Wellfound venture metadata, Fundable raised capital and Similarweb visits."
+    },
+    {
+      "id": "r28-negative",
+      "tool_slug": "startup-breakout-vc-diligence",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain how a Y Combinator post-money SAFE valuation cap converts during a priced Series A round."
+    },
+    {
+      "id": "r29-direct",
+      "tool_slug": "ipo-s1-market-readiness-brief",
+      "expected_mcp": "audit_ipo_s1_market_readiness",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Audit pre-IPO issuer Klarna (klarna.com) before investing in upcoming IPO or secondary shares: cross-check StockAnalysis IPO calendar and SEC EDGAR S-1 filings against Similarweb traffic, App Store/G2 reviews and Indeed morale."
+    },
+    {
+      "id": "r29-colloquial",
+      "tool_slug": "ipo-s1-market-readiness-brief",
+      "expected_mcp": "audit_ipo_s1_market_readiness",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "CoreWeave (coreweave.com) is heading to IPO—verify their StockAnalysis IPO calendar pricing and SEC S-1 status against real Similarweb visits, customer G2 ratings and pre-IPO employee morale."
+    },
+    {
+      "id": "r29-confusable",
+      "tool_slug": "ipo-s1-market-readiness-brief",
+      "expected_mcp": "audit_ipo_s1_market_readiness",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_startup_breakout_diligence",
+        "audit_us_equity_altdata_divergence"
+      ],
+      "prompt": "We are reviewing a pre-IPO S-1 prospectus for Chime (chime.com) ahead of listing—not a post-IPO earnings trade. Cross-check StockAnalysis IPO calendar, SEC S-1 dates, Similarweb traffic, App Store reviews and Indeed morale."
+    },
+    {
+      "id": "r29-second-direct",
+      "tool_slug": "ipo-s1-market-readiness-brief",
+      "expected_mcp": "audit_ipo_s1_market_readiness",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Verify IPO market readiness for StubHub (stubhub.com) by fusing StockAnalysis IPO calendar valuation, SEC EDGAR S-1 filing dates, live web demand and customer/employee sentiment."
+    },
+    {
+      "id": "r29-negative",
+      "tool_slug": "ipo-s1-market-readiness-brief",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain what an SEC IPO quiet period and a 180-day insider lockup expiration mean."
+    },
+    {
+      "id": "r30-direct",
+      "tool_slug": "us-neighborhood-relocation-cost-index",
+      "expected_mcp": "score_us_neighborhood_relocation_cost",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Score moving to Raleigh, NC (state NC) on a $135,000 household income: fuse Zillow typical home values, Homes.com live rental listings, Census income, AAA metro gas prices and IQAir air quality into rent-burden %."
+    },
+    {
+      "id": "r30-colloquial",
+      "tool_slug": "us-neighborhood-relocation-cost-index",
+      "expected_mcp": "score_us_neighborhood_relocation_cost",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "I am considering relocating my family to Denver, CO (CO) on $150k salary—what is the real monthly rent on Homes.com, Zillow home price-to-income ratio, AAA gas cost and livability score?"
+    },
+    {
+      "id": "r30-confusable",
+      "tool_slug": "us-neighborhood-relocation-cost-index",
+      "expected_mcp": "score_us_neighborhood_relocation_cost",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "underwrite_us_str_vs_ltr_property",
+        "score_cre_retail_site_selection"
+      ],
+      "prompt": "Evaluate personal household relocation affordability for Charlotte, NC (state NC, income $120,000)—not an Airbnb investment or retail store lease. Combine Zillow values, Homes.com rentals, Census income, AAA gas and AQI."
+    },
+    {
+      "id": "r30-second-direct",
+      "tool_slug": "us-neighborhood-relocation-cost-index",
+      "expected_mcp": "score_us_neighborhood_relocation_cost",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Compute the US neighborhood relocation cost and livability index for Columbus, OH (OH) using Zillow indices, Homes.com house rentals, Census household income, AAA fuel prices and IQAir."
+    },
+    {
+      "id": "r30-negative",
+      "tool_slug": "us-neighborhood-relocation-cost-index",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Create a weekend moving-box labeling checklist for packing a two-bedroom apartment."
+    },
+    {
+      "id": "r31-direct",
+      "tool_slug": "douyin-live-trend-to-tiktok-shop",
+      "expected_mcp": "scan_douyin_live_to_tiktok_shop",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Scan Douyin live-stream products for 磁吸充电宝, pull 1688 factory wholesale costs, and check US Google Trends acceleration for 'magnetic power bank' to see if a $34.99 TikTok Shop launch has strong arbitrage margin."
+    },
+    {
+      "id": "r31-colloquial",
+      "tool_slug": "douyin-live-trend-to-tiktok-shop",
+      "expected_mcp": "scan_douyin_live_to_tiktok_shop",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "People are buying 便携筋膜枪 like crazy in China Douyin livestreams right now—pull 1688 FOB prices and US Google Trends slope to check whether launching it on TikTok Shop US at $39.99 makes sense."
+    },
+    {
+      "id": "r31-confusable",
+      "tool_slug": "douyin-live-trend-to-tiktok-shop",
+      "expected_mcp": "scan_douyin_live_to_tiktok_shop",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "scan_cn_to_global_product_arbitrage",
+        "track_tiktok_viral_product_velocity"
+      ],
+      "prompt": "Focus specifically on Douyin live-stream SKUs and product detail sales for 无线直发梳 paired with 1688 factory pricing and US Google Trends demand for 'cordless hair straightener brush' ahead of a TikTok Shop launch."
+    },
+    {
+      "id": "r31-second-direct",
+      "tool_slug": "douyin-live-trend-to-tiktok-shop",
+      "expected_mcp": "scan_douyin_live_to_tiktok_shop",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Compare live Douyin livestream product listings for 宠物吸毛器 against 1688 factory medians, Google Trends momentum for 'pet grooming vacuum', and TikTok Shop creator sales capacity."
+    },
+    {
+      "id": "r31-negative",
+      "tool_slug": "douyin-live-trend-to-tiktok-shop",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Write a 30-second live-stream host opening script welcoming viewers to a weekend flash sale."
+    },
+    {
+      "id": "r32-direct",
+      "tool_slug": "youtube-sponsored-ad-saturation",
+      "expected_mcp": "audit_youtube_sponsor_saturation",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Audit YouTube category sponsor saturation for 'best standing desk review 2026': extract video transcript sponsor reads and analyze top viewer comments for buyer purchase intent versus ad fatigue."
+    },
+    {
+      "id": "r32-colloquial",
+      "tool_slug": "youtube-sponsored-ad-saturation",
+      "expected_mcp": "audit_youtube_sponsor_saturation",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Before we buy YouTube creator sponsorships for 'best VPN review 2026', check video captions for sponsor promos and read the comment section to see if viewers are buying or complaining about too many ads."
+    },
+    {
+      "id": "r32-confusable",
+      "tool_slug": "youtube-sponsored-ad-saturation",
+      "expected_mcp": "audit_youtube_sponsor_saturation",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_creator_sponsorship_roi",
+        "audit_competitor_ads_and_landing"
+      ],
+      "prompt": "I am evaluating YouTube video transcripts and viewer comments for 'meal kit delivery review'—not vetting a TikTok creator handle or Meta display ads. Count embedded sponsor reads and viewer ad-fatigue comments."
+    },
+    {
+      "id": "r32-second-direct",
+      "tool_slug": "youtube-sponsored-ad-saturation",
+      "expected_mcp": "audit_youtube_sponsor_saturation",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Search YouTube videos for 'portable power station review', parse timed transcripts for sponsor-read promo codes, and score audience comments for buyer conversion intent versus sponsor fatigue."
+    },
+    {
+      "id": "r32-negative",
+      "tool_slug": "youtube-sponsored-ad-saturation",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Suggest five catchy YouTube video thumbnail titles for a desk setup tour."
+    },
+    {
+      "id": "r33-direct",
+      "tool_slug": "brand-counterfeit-channel-leak",
+      "expected_mcp": "detect_brand_channel_price_leak",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Audit brand Stanley for MAP violations and unauthorized seller leaks on 'Stanley Quencher H2.0 40oz' (authorized MAP $45) across Amazon, Walmart, eBay, Google Shopping, Channel3 and 1688 wholesale listings."
+    },
+    {
+      "id": "r33-colloquial",
+      "tool_slug": "brand-counterfeit-channel-leak",
+      "expected_mcp": "detect_brand_channel_price_leak",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Unauthorized resellers are breaking our $199 MAP price on Yeti Tundra coolers across eBay, Walmart and Google Shopping—scan every channel and check if 1688 wholesale factories are leaking knockoffs."
+    },
+    {
+      "id": "r33-confusable",
+      "tool_slug": "brand-counterfeit-channel-leak",
+      "expected_mcp": "detect_brand_channel_price_leak",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "retail_channel_arbitrage",
+        "analyze_amazon_asin_profit_compliance"
+      ],
+      "prompt": "I represent brand Dyson protecting our $429 MAP policy on Supersonic hair dryer—not reselling for arbitrage. Detect unauthorized third-party undercuts across Amazon offers, Walmart, eBay, Google Shopping and 1688."
+    },
+    {
+      "id": "r33-second-direct",
+      "tool_slug": "brand-counterfeit-channel-leak",
+      "expected_mcp": "detect_brand_channel_price_leak",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Run a brand protection MAP leak scan for Therabody Theragun Prime ($299 MAP) verifying Channel3 brand catalog, Amazon/Walmart/eBay/Google Shopping undercut percentages and 1688 factory leak matches."
+    },
+    {
+      "id": "r33-negative",
+      "tool_slug": "brand-counterfeit-channel-leak",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain the legal difference between a Minimum Advertised Price (MAP) policy and resale price maintenance."
+    },
+    {
+      "id": "r34-direct",
+      "tool_slug": "tiktok-viral-sound-product-velocity",
+      "expected_mcp": "track_tiktok_viral_product_velocity",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Track TikTok viral hashtag #ledfacemask post views, US 30d trending hashtag board ranking, and Google Trends search spillover for 'led face mask' to judge whether the trend is breaking out or peaking."
+    },
+    {
+      "id": "r34-colloquial",
+      "tool_slug": "tiktok-viral-sound-product-velocity",
+      "expected_mcp": "track_tiktok_viral_product_velocity",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Is #walkpad on TikTok actually accelerating into mainstream Google search demand for 'walking pad', or did the viral hashtag already plateau?"
+    },
+    {
+      "id": "r34-confusable",
+      "tool_slug": "tiktok-viral-sound-product-velocity",
+      "expected_mcp": "track_tiktok_viral_product_velocity",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_creator_sponsorship_roi",
+        "scan_douyin_live_to_tiktok_shop"
+      ],
+      "prompt": "Measure TikTok hashtag #beefTallowSkincare post engagement velocity, market trending hashtag board position, creator milestones and Google Trends spillover for 'beef tallow skincare'—not a single influencer CPM audit."
+    },
+    {
+      "id": "r34-second-direct",
+      "tool_slug": "tiktok-viral-sound-product-velocity",
+      "expected_mcp": "track_tiktok_viral_product_velocity",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Evaluate viral product momentum for TikTok hashtag #ninjacreami paired with US Google Trends keyword 'ninja creami' over a 30d window including trending board rank and median post views."
+    },
+    {
+      "id": "r34-negative",
+      "tool_slug": "tiktok-viral-sound-product-velocity",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Brainstorm ten short TikTok captions for a summer skincare giveaway."
+    },
+    {
+      "id": "r35-direct",
+      "tool_slug": "xiaohongshu-seeding-roi-audit",
+      "expected_mcp": "audit_xiaohongshu_seeding_roi",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Audit Xiaohongshu seeding authenticity for 物理防晒霜: measure suspected sponsored-note ratio, store SKU details and buyer review complaints, and compare against Taobao and Tmall median price bands."
+    },
+    {
+      "id": "r35-colloquial",
+      "tool_slug": "xiaohongshu-seeding-roi-audit",
+      "expected_mcp": "audit_xiaohongshu_seeding_roi",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Are all the Xiaohongshu posts praising 珀莱雅早C晚A organic or paid PR seeding, what do real store buyer reviews complain about, and how much cheaper is it on Taobao/Tmall?"
+    },
+    {
+      "id": "r35-confusable",
+      "tool_slug": "xiaohongshu-seeding-roi-audit",
+      "expected_mcp": "audit_xiaohongshu_seeding_roi",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "scan_cn_to_global_product_arbitrage",
+        "scan_douyin_live_to_tiktok_shop"
+      ],
+      "prompt": "Audit China domestic Xiaohongshu note seeding ratio, Xiaohongshu store SKU reviews and Taobao Tmall price-band leakage for 胶原蛋白面膜—not overseas Amazon or TikTok Shop export arbitrage."
+    },
+    {
+      "id": "r35-second-direct",
+      "tool_slug": "xiaohongshu-seeding-roi-audit",
+      "expected_mcp": "audit_xiaohongshu_seeding_roi",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Inspect Xiaohongshu commercial seeding ratio, store product pricing, negative buyer review share and Taobao median price gap for 便携冲牙器."
+    },
+    {
+      "id": "r35-negative",
+      "tool_slug": "xiaohongshu-seeding-roi-audit",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain what KOC stands for in Chinese social media marketing."
+    },
+    {
+      "id": "r36-direct",
+      "tool_slug": "shopify-dtc-brand-xray",
+      "expected_mcp": "xray_shopify_dtc_brand",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Run a deep DTC ecommerce breakdown on Shopify storefront allbirds.com combining SimilarWeb monthly traffic, Meta/Google/TikTok active ad libraries, DataForSEO ecommerce tech stack, Trustpilot rating and public /products.json pricing."
+    },
+    {
+      "id": "r36-colloquial",
+      "tool_slug": "shopify-dtc-brand-xray",
+      "expected_mcp": "xray_shopify_dtc_brand",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Tear down competitor DTC Shopify store gymshark.com: how much SimilarWeb traffic do they pull, how many Meta/Google/TikTok ads are active, what Shopify apps are installed, and what is their Trustpilot score?"
+    },
+    {
+      "id": "r36-confusable",
+      "tool_slug": "shopify-dtc-brand-xray",
+      "expected_mcp": "xray_shopify_dtc_brand",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "diff_shopify_catalog",
+        "audit_competitor_ads_and_landing",
+        "build_b2b_account_attack_brief"
+      ],
+      "prompt": "I want a complete DTC ecommerce X-ray of brooklinen.com across traffic, Meta/Google/TikTok ads, tech stack, Trustpilot trust and live /products.json—not just a catalog diff or B2B sales brief."
+    },
+    {
+      "id": "r36-second-direct",
+      "tool_slug": "shopify-dtc-brand-xray",
+      "expected_mcp": "xray_shopify_dtc_brand",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Benchmark Shopify DTC brand ridge.com by fusing SimilarWeb visits, active Meta/Google/TikTok ad libraries, DataForSEO domain technologies, public Shopify catalog prices and Trustpilot customer reviews."
+    },
+    {
+      "id": "r36-negative",
+      "tool_slug": "shopify-dtc-brand-xray",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Write a welcome email sequence outline for new subscribers to a direct-to-consumer shoe brand."
+    },
+    {
+      "id": "r37-direct",
+      "tool_slug": "saas-category-switching-matrix",
+      "expected_mcp": "build_saas_switching_matrix",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Compile a competitive SaaS churn and migration breakdown for HubSpot CRM combining G2 catalog ratings and top G2 alternatives, Capterra buyer review cons, and Reddit migration threads to rank top switch drivers."
+    },
+    {
+      "id": "r37-colloquial",
+      "tool_slug": "saas-category-switching-matrix",
+      "expected_mcp": "build_saas_switching_matrix",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Which competitors are stealing customers away from Monday.com right now? Pull G2 alternatives, Capterra buyer complaints and Reddit switching discussions so we can map churn drivers."
+    },
+    {
+      "id": "r37-confusable",
+      "tool_slug": "saas-category-switching-matrix",
+      "expected_mcp": "build_saas_switching_matrix",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "saas_renewal_churn_intel",
+        "audit_b2b_agency_credibility"
+      ],
+      "prompt": "Compare SaaS category challengers and migration reasons for Zendesk across G2 alternatives, Capterra software reviews and Reddit switching threads—not a single-vendor contract renewal pricing check."
+    },
+    {
+      "id": "r37-second-direct",
+      "tool_slug": "saas-category-switching-matrix",
+      "expected_mcp": "build_saas_switching_matrix",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Map G2 top alternatives, Capterra product review cons and Reddit migration threads for Salesforce Service Cloud to quantify SaaS category switching pressure."
+    },
+    {
+      "id": "r37-negative",
+      "tool_slug": "saas-category-switching-matrix",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain what net dollar retention (NDR) measures in a SaaS business model."
+    },
+    {
+      "id": "r38-direct",
+      "tool_slug": "china-factory-export-truth-deep",
+      "expected_mcp": "audit_china_factory_export_truth_deep",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Before wiring a $60k deposit to Shenzhen Anker Innovations Co., Ltd. (USCC 914403005879045692) for 氮化镓充电器, verify Tendata 12-month customs export rows, 1688 wholesale footprint, LinkedIn employees, USCC industrial belt and DHS UFLPA/OFAC lists."
+    },
+    {
+      "id": "r38-colloquial",
+      "tool_slug": "china-factory-export-truth-deep",
+      "expected_mcp": "audit_china_factory_export_truth_deep",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "This Chinese supplier claims to be a direct factory for 太阳能储能电源, but I suspect they are a trading middleman—check Tendata customs export counts, 1688 wholesale listings, LinkedIn headcount and UFLPA sanctions."
+    },
+    {
+      "id": "r38-confusable",
+      "tool_slug": "china-factory-export-truth-deep",
+      "expected_mcp": "audit_china_factory_export_truth_deep",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "audit_china_supplier",
+        "audit_company_live_due_diligence"
+      ],
+      "prompt": "Run a deep executive China factory penetration audit on Ningbo Precision Hardware Manufacturing Co., Ltd. combining live Tendata customs exports, 1688 wholesale offers for 精密五金件, LinkedIn headcount, USCC checksum and UFLPA/OFAC lists."
+    },
+    {
+      "id": "r38-second-direct",
+      "tool_slug": "china-factory-export-truth-deep",
+      "expected_mcp": "audit_china_factory_export_truth_deep",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Verify manufacturer export claims for Dongguan Huayang Plastics Technology Co., Ltd. sourcing 硅胶厨具 by fusing Tendata export volume, 1688 wholesale pricing, LinkedIn company profile, USCC belt and DHS UFLPA screening."
+    },
+    {
+      "id": "r38-negative",
+      "tool_slug": "china-factory-export-truth-deep",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "What is a standard 30/70 T/T wire payment schedule in international manufacturing contracts?"
+    },
+    {
+      "id": "r39-direct",
+      "tool_slug": "travel-hotel-pricing-parity-audit",
+      "expected_mcp": "audit_hotel_ota_pricing_and_risks",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Compare live nightly rates for Downtown Austin TX from 2027-02-10 to 2027-02-13 (2 adults) across Google Hotels, Booking.com and Airbnb to find the cheapest OTA channel, spread percentage and hidden guest complaint risks."
+    },
+    {
+      "id": "r39-colloquial",
+      "tool_slug": "travel-hotel-pricing-parity-audit",
+      "expected_mcp": "audit_hotel_ota_pricing_and_risks",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "I am booking a 3-night trip to Miami Beach (2027-03-14 to 2027-03-17)—compare live Google Hotels, Booking and Airbnb nightly rates and flag any resort-fee or cleanliness complaints in recent reviews."
+    },
+    {
+      "id": "r39-confusable",
+      "tool_slug": "travel-hotel-pricing-parity-audit",
+      "expected_mcp": "audit_hotel_ota_pricing_and_risks",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "underwrite_us_str_vs_ltr_property",
+        "local_storefront_reputation"
+      ],
+      "prompt": "Audit hotel and short-term rental cross-OTA nightly rate parity for Hilton Chicago from 2027-04-05 to 2027-04-08 across Google Hotels, Booking.com, Airbnb and Google Maps reviews—not real estate investment underwriting."
+    },
+    {
+      "id": "r39-second-direct",
+      "tool_slug": "travel-hotel-pricing-parity-audit",
+      "expected_mcp": "audit_hotel_ota_pricing_and_risks",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Check cross-OTA hotel pricing parity and hidden fee complaint rates for Shinjuku Tokyo (2027-05-01 to 2027-05-05) across Google Hotels, Booking and Airbnb."
+    },
+    {
+      "id": "r39-negative",
+      "tool_slug": "travel-hotel-pricing-parity-audit",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Write a polite email requesting an early hotel check-in for a business conference stay."
+    },
+    {
+      "id": "r40-direct",
+      "tool_slug": "seo-content-moat-keyword-gap",
+      "expected_mcp": "find_ai_resistant_seo_keyword_gaps",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "For linear.app, audit SEO keywords ['issue tracking software', 'sprint planning tool'] using Ahrefs Keywords Explorer volume/KD/CPC, Ahrefs Domain Rating, Google AI Overview cannibalization and Google Trends velocity."
+    },
+    {
+      "id": "r40-colloquial",
+      "tool_slug": "seo-content-moat-keyword-gap",
+      "expected_mcp": "find_ai_resistant_seo_keyword_gaps",
+      "category": "colloquial",
+      "should_call": true,
+      "prompt": "Which of these SEO keywords ('b2b invoice automation', 'ap approval workflow') can our domain ramp.com actually rank for based on Ahrefs DR vs KD without losing clicks to Google AI Overviews?"
+    },
+    {
+      "id": "r40-confusable",
+      "tool_slug": "seo-content-moat-keyword-gap",
+      "expected_mcp": "find_ai_resistant_seo_keyword_gaps",
+      "category": "confusable",
+      "should_call": true,
+      "confusable_with": [
+        "measure_geo_ai_search_visibility",
+        "audit_domain_acquisition_risk"
+      ],
+      "prompt": "Build an AI-resistant SEO keyword blueprint for posthog.com on ['feature flag software', 'session replay tool'] comparing Ahrefs KD, search volume, CPC, Domain Rating, Google AI Overview presence and Trends—not buying an expired domain."
+    },
+    {
+      "id": "r40-second-direct",
+      "tool_slug": "seo-content-moat-keyword-gap",
+      "expected_mcp": "find_ai_resistant_seo_keyword_gaps",
+      "category": "direct",
+      "should_call": true,
+      "prompt": "Score SEO keyword winnability and Google AI Overview click cannibalization for webflow.com across ['enterprise cms platform', 'visual website builder'] with Ahrefs Keywords Explorer, DR and Google Trends."
+    },
+    {
+      "id": "r40-negative",
+      "tool_slug": "seo-content-moat-keyword-gap",
+      "expected_mcp": null,
+      "category": "negative",
+      "should_call": false,
+      "prompt": "Explain what canonical link tags do in HTML head elements."
+    }
+  ]
+}

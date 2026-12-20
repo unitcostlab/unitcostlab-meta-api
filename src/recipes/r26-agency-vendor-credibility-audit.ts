@@ -1,0 +1,252 @@
+import { z } from 'zod';
+import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipes.js';
+import { safePublicFetch } from '../core/safe-http.js';
+import {
+  asArray,
+  asRecord,
+  defineRecipe,
+  pickNumber,
+  pickString,
+  RecipeMetaSchema,
+  RecipeSourceReceiptSchema,
+  round2,
+  truncateStr,
+} from './types.js';
+
+const CAP_USD = 0.11;
+const MAX_PAYLOAD_BYTES = 4096;
+
+const inputSchema = z.strictObject({
+  clutch_slug: z.string().trim().min(2).max(100)
+    .describe('Clutch agency profile slug (e.g. "simform", "bairesdev", "thoughtbot").'),
+  domain: z.string().trim().toLowerCase().regex(/^[a-z0-9.-]+\.[a-z]{2,}$/, 'Valid root domain required.')
+    .describe('Agency primary website domain for Trustpilot, Ahrefs DR and RDAP registration-age checks (e.g. "simform.com").'),
+  linkedin_url: z.string().url().optional()
+    .describe('Optional LinkedIn company URL to cross-check claimed headcount vs verified staff count.'),
+  quoted_hourly_rate_usd: z.number().min(10).max(1500).optional()
+    .describe('Optional hourly rate quoted in the vendor proposal to test against Clutch published rate bands.'),
+});
+
+const outputSchema = z.object({
+  verdict: z.enum([
+    'VERIFIED_CREDIBLE_AGENCY',
+    'MIXED_VERIFY_REFERENCES',
+    'REVIEW_OR_SIZE_DISCREPANCY',
+    'HIGH_VENDOR_RISK',
+    'LIMITED_EVIDENCE',
+  ]),
+  agency: z.string(),
+  domain: z.string(),
+  summary: z.string(),
+  clutch_signals: z.object({
+    rating: z.number().nullable(),
+    reviews_sampled: z.number().int(),
+    hourly_rate_band: z.string().nullable(),
+    min_project_size: z.string().nullable(),
+    claimed_employees: z.string().nullable(),
+    founded_year: z.number().int().nullable(),
+  }),
+  independent_corroboration: z.object({
+    trustpilot_rating: z.number().nullable(),
+    trustpilot_review_count: z.number().int().nullable(),
+    rating_gap_clutch_minus_tp: z.number().nullable(),
+    ahrefs_domain_rating: z.number().nullable(),
+    linkedin_headcount: z.number().int().nullable(),
+    domain_age_years: z.number().nullable(),
+  }),
+  risk_flags: z.array(z.string()).max(6),
+  limitations: z.array(z.string()).max(6),
+  sources: z.array(RecipeSourceReceiptSchema).max(8),
+  meta: RecipeMetaSchema,
+});
+
+export const r26 = defineRecipe({
+  id: 'R26',
+  slug: 'agency-vendor-credibility-audit',
+  mcpName: 'audit_b2b_agency_credibility',
+  shortLabel: 'Agency Credibility Audit',
+  title: 'B2B Agency & Outsourcing Vendor Credibility Audit',
+  domain: 'B2B Vendor Procurement & Outsourcing Diligence',
+  audience: 'VP Engineering, procurement leads, startup founders, and marketing buyers',
+  matrixGroup: 'trade-sourcing',
+  creditsPerCall: 50,
+  upstreamCostCapUsd: CAP_USD,
+  latencyTarget: '4–12s live multi-source',
+  maxPayloadBytes: MAX_PAYLOAD_BYTES,
+  tags: ['recipes', 'pro', 'procurement', 'clutch', 'trustpilot', 'ahrefs'],
+  requiredIngredients: ['clutch_company_profile', 'clutch_company_reviews', 'trustpilot_review_summary'],
+  optionalIngredients: ['linkedin_company', 'ahrefs_domain_rating'],
+  freeSources: ['Public RDAP domain registration-age lookup', 'Cross-platform rating divergence detector'],
+  description: 'Cross-checks Clutch agency profile & verified project reviews against unfiltered Trustpilot ratings, Ahrefs domain authority, LinkedIn headcount and RDAP domain age.',
+  inputExample: {
+    clutch_slug: 'simform',
+    domain: 'simform.com',
+    quoted_hourly_rate_usd: 85,
+  },
+  inputSchema,
+  outputSchema,
+  discoverability: {
+    slug: 'agency-vendor-credibility-audit',
+    mcpName: 'audit_b2b_agency_credibility',
+    useWhen: 'Use before signing a dev-shop or marketing agency retainer to cross-check Clutch vs Trustpilot and domain age.',
+    minimumInput: 'Requires clutch_slug and domain (optional linkedin_url, quoted_hourly_rate_usd).',
+    valueAndOutput: 'Fuses Clutch reviews, Trustpilot summary, Ahrefs DR and RDAP age into divergence flags and a vendor verdict.',
+    scopeBoundary: 'Not for SaaS renewals, factory audits, or contract law.',
+    llmsRoutingTask: 'Audit a B2B dev shop or marketing agency across Clutch, Trustpilot, Ahrefs DR, LinkedIn and RDAP age',
+    registryTitle: 'B2B Agency & Outsourcing Vendor Credibility Audit | UnitCostLab',
+    registryDescription: 'Clutch × Trustpilot × Ahrefs × RDAP agency credibility audit — $0.50/call ($0 on err).',
+  },
+  async execute(runtime, input) {
+    if (!runtime.recipeRunner) {
+      throw new RecipeUpstreamError('Monid recipe runner is not configured.');
+    }
+    const startedAt = Date.now();
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const fetcher = runtime.recipePublicFetcher ?? safePublicFetch;
+    const scope = createRecipeCallScope({
+      runner: runtime.recipeRunner,
+      cache: runtime.recipeCache,
+      maxUpstreamCostUsd: CAP_USD,
+    });
+
+    const rdapPromise = fetcher(`https://rdap.org/domain/${encodeURIComponent(input.domain)}`, {
+      timeoutMs: 4500,
+      headers: { Accept: 'application/json' },
+    })
+      .then((res) => {
+        if (!res.ok) return null;
+        const parsed = JSON.parse(res.bodyText) as Record<string, unknown>;
+        const events = asArray(parsed.events).map(asRecord).filter((e): e is Record<string, unknown> => e !== null);
+        const reg = events.find((e) => /registration/i.test(String(e.eventAction ?? '')));
+        const dateStr = pickString(reg ?? null, ['eventDate']);
+        const ts = dateStr ? Date.parse(dateStr) : Number.NaN;
+        if (!Number.isFinite(ts)) return null;
+        scope.recordSource({ source: 'rdap:domain_age', kind: 'official_live', status: 'OK', cost_usd: 0 });
+        return round2((Date.now() - ts) / (365.25 * 24 * 3600 * 1000));
+      })
+      .catch(() => null);
+
+    const linkedinSlug = input.linkedin_url
+      ? input.linkedin_url.replace(/\/+$/, '').split('/').filter(Boolean).pop() ?? input.clutch_slug
+      : null;
+
+    const [cProf, cRev, tpSum, ahrefsDr, liCo, domainAge] = await Promise.all([
+      scope.callMonid('clutch_company_profile', { slug: input.clutch_slug }),
+      scope.callMonid('clutch_company_reviews', { slug: input.clutch_slug, page: 0 }),
+      scope.callMonid('trustpilot_review_summary', { domain: input.domain }),
+      scope.callMonid('ahrefs_domain_rating', { target: input.domain, date: todayIso }),
+      linkedinSlug ? scope.callMonid('linkedin_company', { company: linkedinSlug }) : Promise.resolve(null),
+      rdapPromise,
+    ]);
+
+    const liveOk = [cProf, cRev, tpSum, ahrefsDr, liCo].filter(Boolean).length;
+    if (liveOk === 0) {
+      throw new RecipeUpstreamError('All live B2B agency diligence Monid sources failed ($0.00 charged).');
+    }
+
+    const cp = asRecord(cProf?.value);
+    const agencyName = pickString(cp, ['name', 'company_name', 'title']) ?? input.clutch_slug;
+    const clutchRating = pickNumber(cp, ['rating', 'overall_rating', 'score']);
+    const hourlyBand = pickString(cp, ['hourly_rate', 'hourlyRate', 'avg_hourly_rate']);
+    const minProject = pickString(cp, ['min_project_size', 'minProjectSize', 'project_size']);
+    const claimedEmp = pickString(cp, ['employees', 'employee_count', 'company_size']);
+    const foundedRaw = pickNumber(cp, ['year_founded', 'founded', 'founded_year']);
+    const foundedYear = foundedRaw !== null ? Math.round(foundedRaw) : null;
+
+    const cRevObj = asRecord(cRev?.value);
+    const reviews = asArray(cRevObj?.reviews ?? cRevObj?.results ?? cRev?.value);
+    const tp = asRecord(tpSum?.value);
+    const tpRating = pickNumber(tp, ['rating', 'trustScore', 'trust_score', 'score', 'average_rating']);
+    const tpCountRaw = pickNumber(tp, ['review_count', 'numberOfReviews', 'total_reviews', 'reviews_count']);
+    const tpCount = tpCountRaw !== null ? Math.round(tpCountRaw) : null;
+    const ahrefsObj = asRecord(ahrefsDr?.value);
+    const dr = pickNumber(asRecord(ahrefsObj?.domain_rating ?? ahrefsObj), ['domain_rating', 'dr']);
+    const liHeadRaw = pickNumber(asRecord(liCo?.value), ['staffCount', 'employee_count', 'employees']);
+    const liHead = liHeadRaw !== null ? Math.round(liHeadRaw) : null;
+
+    const ratingGap = clutchRating !== null && tpRating !== null ? round2(clutchRating - tpRating) : null;
+
+    const riskFlags: string[] = [];
+    if (ratingGap !== null && ratingGap >= 1.2) {
+      riskFlags.push(`Large Clutch (${clutchRating}) vs Trustpilot (${tpRating}) gap (+${ratingGap} stars) suggests curated reference bias.`);
+    }
+    if (tpRating !== null && tpRating < 3.2) {
+      riskFlags.push(`Unfiltered Trustpilot rating is weak (${tpRating}/5) — request 2 uncurated former-client references.`);
+    }
+    if (domainAge !== null && domainAge < 2) {
+      riskFlags.push(`Agency domain is only ${domainAge} years old — verify operating track record and entity incorporation.`);
+    }
+    if (dr !== null && dr < 20) {
+      riskFlags.push(`Low Ahrefs Domain Rating (${dr}) indicates minimal independent web authority for an established vendor.`);
+    }
+    if (input.quoted_hourly_rate_usd && hourlyBand) {
+      const m = hourlyBand.match(/\$(\d+)\s*-\s*\$?(\d+)/);
+      if (m?.[2] && input.quoted_hourly_rate_usd > Number(m[2]) * 1.15) {
+        riskFlags.push(`Quoted rate ($${input.quoted_hourly_rate_usd}/hr) exceeds published Clutch band (${hourlyBand}).`);
+      }
+    }
+
+    let verdict: z.infer<typeof outputSchema>['verdict'] = 'MIXED_VERIFY_REFERENCES';
+    if (clutchRating === null && tpRating === null && dr === null) {
+      verdict = 'LIMITED_EVIDENCE';
+    } else if ((tpRating !== null && tpRating < 2.8) || (ratingGap !== null && ratingGap >= 1.8) || riskFlags.length >= 3) {
+      verdict = 'HIGH_VENDOR_RISK';
+    } else if (ratingGap !== null && ratingGap >= 1.2) {
+      verdict = 'REVIEW_OR_SIZE_DISCREPANCY';
+    } else if ((clutchRating ?? 0) >= 4.5 && (tpRating === null || tpRating >= 3.8) && riskFlags.length === 0) {
+      verdict = 'VERIFIED_CREDIBLE_AGENCY';
+    }
+
+    const limitations: string[] = [];
+    if (!input.linkedin_url) limitations.push('Pass linkedin_url to verify claimed Clutch headcount against live LinkedIn employee count.');
+    if (tpRating === null) limitations.push('No Trustpilot rating found for this domain; corroborate via GitHub/case-study references.');
+
+    const summary = truncateStr(
+      `${agencyName} (${input.domain}): ${verdict}. Clutch ${clutchRating ?? 'n/a'}/5 (${reviews.length} sampled) vs Trustpilot ${tpRating ?? 'n/a'}/5, Ahrefs DR=${dr ?? 'n/a'}, domain age=${domainAge ?? 'n/a'}y.`,
+      360,
+    );
+
+    const output = outputSchema.parse({
+      verdict,
+      agency: agencyName,
+      domain: input.domain,
+      summary,
+      clutch_signals: {
+        rating: clutchRating,
+        reviews_sampled: reviews.length,
+        hourly_rate_band: hourlyBand,
+        min_project_size: minProject,
+        claimed_employees: claimedEmp,
+        founded_year: foundedYear,
+      },
+      independent_corroboration: {
+        trustpilot_rating: tpRating,
+        trustpilot_review_count: tpCount,
+        rating_gap_clutch_minus_tp: ratingGap,
+        ahrefs_domain_rating: dr,
+        linkedin_headcount: liHead,
+        domain_age_years: domainAge,
+      },
+      risk_flags: riskFlags.slice(0, 6),
+      limitations: limitations.slice(0, 6),
+      sources: scope.receipts.slice(0, 8),
+      meta: {
+        recipe_id: 'R26',
+        schema_version: '1.0',
+        generated_at: new Date().toISOString(),
+        latency_ms: Math.max(0, Date.now() - startedAt),
+        upstream_cost_usd: scope.upstreamCostUsd,
+        upstream_cost_cap_usd: CAP_USD,
+        cache_hits: scope.cacheHits,
+        sources_succeeded: scope.receipts.filter((r) => r.status === 'OK' || r.status === 'CACHED').length,
+        sources_total: scope.receipts.length,
+      },
+    });
+
+    return {
+      output,
+      upstreamCostUsd: scope.upstreamCostUsd,
+      responseBytes: Buffer.byteLength(JSON.stringify(output), 'utf8'),
+    };
+  },
+});

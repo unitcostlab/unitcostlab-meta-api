@@ -130,6 +130,21 @@ export function compactQuote(out: CnUsLandedCostOutput): number {
     out.disclaimer = 'Estimate. AD/CVD excluded.';
     size = bytes();
   }
+  if (size > MAX_BYTES && out.booking?.action === 'VERIFY' && !out.booking.row &&
+      !out.booking.customs_limits?.at_caps && !out.booking.offer_row && !out.booking.unpriced_dates) {
+    // Legacy numeric totals already expose the winning mode and snapshot
+    // price. Never truncate the source rows of a dated carrier sheet.
+    out.booking = { action: 'VERIFY', without_claim: out.booking.without_claim, customs_limits: out.booking.customs_limits };
+    size = bytes();
+    if (size > MAX_BYTES) {
+      delete out.booking.without_claim;
+      size = bytes();
+    }
+    if (size > MAX_BYTES) {
+      delete out.booking.customs_limits;
+      size = bytes();
+    }
+  }
   if (size > MAX_BYTES) throw new Error('QUOTE_RESPONSE_LIMIT');
   return size;
 }

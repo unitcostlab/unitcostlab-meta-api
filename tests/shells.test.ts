@@ -4,6 +4,9 @@ import { after, before, describe, it } from 'node:test';
 import type { FacilitatorClient } from '@x402/core/server';
 import { BudgetGuardError } from '../src/core/cost-guard.js';
 import { createAppRuntime, type AppRuntime } from '../src/core/runtime.js';
+import { getStudioToolCatalog } from '../src/core/catalog.js';
+import { RECIPE_INGREDIENTS } from '../src/core/monid-recipes.js';
+import { RECIPES, r05CollectibleLiveMarketBid } from '../src/recipes/index.js';
 import { products } from '../src/products/registry.js';
 import { createHttpApp } from '../src/shells/http-server.js';
 
@@ -18,6 +21,77 @@ function signStripeBody(rawBody: string, secret = STRIPE_SECRET): string {
 }
 
 describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE, Monid + Limiter)', () => {
+  it('shares one prepaid debit across REST, aggregate MCP and dedicated MCP, and releases failed recipe attempts', async () => {
+    const recipe = r05CollectibleLiveMarketBid;
+    let offline = true;
+    const runtime = createAppRuntime({
+      configOverrides: { htsDbPath: ':memory:', ledgerDbPath: ':memory:' },
+      recipeRunner: async ingredientId => {
+        if (offline) throw new Error('Simulated provider outage');
+        const spec = RECIPE_INGREDIENTS[ingredientId];
+        const items = [620, 640, 650, 660, 675, 690].map((price, i) => ({
+          title: '1999 Pokemon Base Set Charizard Holo PSA 8',
+          price, currency: 'USD', sold_date: '2026-12-' + (10 + i),
+        }));
+        return {
+          ingredientId, provider: spec.provider, endpoint: spec.endpoint, usd: spec.unitUsd,
+          fetchedAt: '2026-12-20T10:00:00.000Z', cached: false, value: { items },
+        };
+      },
+    });
+    try {
+      const app = createHttpApp(runtime);
+      const acct = runtime.creditLedger.createAccount({ label: 'test-recipe-retry', initialCredits: recipe.creditsPerCall * 2 });
+      const balance = () => runtime.creditLedger.getBalanceByRawKey(acct.rawKey).creditsRemaining;
+      const metrics = () => runtime.creditLedger.recipeMetrics.snapshot([recipe])[recipe.id]!;
+      const request = (key: string, mcp: boolean) => ({
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json', Accept: 'application/json, text/event-stream',
+          Authorization: 'Bearer ' + acct.rawKey, 'Idempotency-Key': key,
+        },
+        body: JSON.stringify(mcp ? {
+          jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: recipe.mcpName, arguments: recipe.inputExample },
+        } : recipe.inputExample),
+      });
+      const mcp = async (path: string, key: string) => {
+        const response = await app.request(path, request(key, true));
+        assert.equal(response.status, 200);
+        return (await response.json() as { result: { isError?: boolean; content: { text: string }[] } }).result;
+      };
+      const failure = await mcp('/mcp', 'first');
+      assert.equal(failure.isError, true);
+      assert.equal(JSON.parse(failure.content[0]!.text).charged, false);
+      assert.equal(metrics().errors_503, 1);
+      assert.equal(balance(), 30);
+      offline = false;
+      const success = await mcp('/mcp', 'first');
+      assert.notEqual(success.isError, true);
+      assert.equal(JSON.parse(success.content[0]!.text).meta.recipe_id, recipe.id);
+      assert.equal(balance(), 15);
+      assert.equal((await app.request(recipe.routePath, request('first', false))).status, 409);
+      for (const path of ['/mcp/recipes', '/mcp/recipes/' + recipe.slug]) {
+        const duplicate = await mcp(path, 'first');
+        assert.equal(duplicate.isError, true);
+        assert.equal(JSON.parse(duplicate.content[0]!.text).error, 'DUPLICATE_IDEMPOTENCY_KEY');
+      }
+      assert.equal(metrics().successes, 1);
+      assert.equal(balance(), 15);
+      const second = await app.request(recipe.routePath, request('second', false));
+      assert.equal(second.status, 200);
+      assert.equal(balance(), 0);
+      const duplicate = await mcp('/mcp', 'second');
+      assert.equal(duplicate.isError, true);
+      assert.equal(JSON.parse(duplicate.content[0]!.text).error, 'DUPLICATE_IDEMPOTENCY_KEY');
+      assert.equal(metrics().attempts, 3);
+      assert.equal(metrics().successes, 2);
+      assert.equal(metrics().external_paid_calls, 0);
+      assert.equal(balance(), 0);
+    } finally {
+      runtime.close();
+    }
+  });
+
   describe('Shell 1: x402 + Bazaar Discovery + Zero-Charge on 400/503', () => {
     let runtime: AppRuntime;
     let settleCalls = 0;
@@ -128,7 +202,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
         x402SyncOnStart: true,
       });
       const challenges = runtime.metrics.paymentRequired402;
-      for (const { catalog: tool } of products) {
+      for (const tool of [...RECIPES, ...getStudioToolCatalog(runtime.config)]) {
         const res = await app.request(tool.routePath, {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(tool.inputExample),
         });
@@ -140,7 +214,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
         assert.equal(offer.accepts[0].network, 'eip155:8453');
         assert.equal(offer.accepts[0].amount, String(tool.creditsPerCall * 10_000));
       }
-      assert.equal(runtime.metrics.paymentRequired402 - challenges, 18);
+      assert.equal(runtime.metrics.paymentRequired402 - challenges, 56);
       assert.equal(runtime.metrics.chargedByChannel.x402, undefined);
       assert.equal(settleCalls, 0);
     });
@@ -401,11 +475,17 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
         api_key: string;
         credits: number;
         pack_id: string;
+        endpoints: Record<string, string>;
       };
       assert.equal(claimData.status, 'claimed');
       assert.ok(claimData.api_key.startsWith('ama_live_'));
       assert.equal(claimData.credits, 5520);
       assert.equal(claimData.pack_id, 'growth_460');
+      assert.equal(claimData.endpoints.mcp_recipes, runtime.config.publicBaseUrl + '/mcp/recipes');
+      for (const recipe of RECIPES) {
+        assert.equal(claimData.endpoints[recipe.mcpName], runtime.config.publicBaseUrl + recipe.routePath);
+      }
+      assert.ok(!('packaging_cliff' in claimData.endpoints));
 
       // 5. Claimed key works immediately on /v1/account/balance and /v1/cn-us-landed-cost
       const balBefore = await app.request('/v1/account/balance', {
@@ -560,30 +640,22 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       });
       assert.equal(listRes.status, 200);
       const listJson = (await listRes.json()) as { result?: { tools?: Array<{ name: string }> } };
-      assert.equal(listJson.result?.tools?.length, 38);
+      assert.equal(listJson.result?.tools?.length, 56);
       assert.deepEqual(
         listJson.result?.tools?.map((t) => t.name),
         [
+          ...RECIPES.map(r => r.mcpName),
           'calculate_cn_us_landed_cost',
-          'check_packaging_fee_cliff',
           'check_us_product_compliance',
           'audit_china_supplier',
           'verify_product_cert_and_lab',
-          'check_us_job_posting_compliance',
-          'check_promo_price_compliance',
-          'check_app_sdk_privacy_diff',
-          'calculate_max_fob_reverse',
           'check_entity_domain_consistency',
           'audit_oss_package_health',
           'diff_shopify_catalog',
           'diff_saas_pricing',
           'verify_job_board_listing',
-          'check_ad_landing_drift',
-          'normalize_unit_prices',
           'check_citation_freshness',
           'check_local_hours_holiday',
-          'analyze_serp_intent_overlap',
-          'analyze_cross_platform_topics',
           ...products.map(p => p.catalog.mcpName),
         ],
       );
@@ -596,8 +668,8 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
           id: 2,
           method: 'tools/call',
           params: {
-            name: 'check_packaging_fee_cliff',
-            arguments: { length_cm: 46, width_cm: 35, height_cm: 20, unit_weight_kg: 1.5 },
+            name: RECIPES[0]!.mcpName,
+            arguments: RECIPES[0]!.inputExample,
           },
         }),
       });
@@ -793,18 +865,22 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
 
       const healthz = await app.request('/healthz');
       assert.equal(healthz.status, 200);
-      const healthJson = await healthz.json() as { version: string; tools_live: string[] };
-      assert.equal(healthJson.version, '1.6.0');
-      assert.equal(healthJson.tools_live.length, 38);
+      const healthJson = await healthz.json() as { version: string; tools_live: string[]; recipes_live: string[] };
+      assert.equal(healthJson.version, '2.0.0');
+      assert.equal(healthJson.tools_live.length, 16);
+      assert.equal(healthJson.recipes_live.length, 40);
+      assert.deepEqual(healthJson.recipes_live, RECIPES.map(r => r.routePath));
 
       const root = await app.request('/');
       assert.equal(root.status, 200);
       const rootJson = (await root.json()) as {
         version: string;
+        recipes: Array<{ path: string }>;
         endpoints: Array<{ path: string; title?: string; description?: string; tags?: string[] }>;
       };
-      assert.equal(rootJson.version, '1.6.0');
-      assert.equal(rootJson.endpoints.length, 38);
+      assert.equal(rootJson.version, '2.0.0');
+      assert.equal(rootJson.endpoints.length, 16);
+      assert.deepEqual(rootJson.recipes.map(ep => ep.path), healthJson.recipes_live);
       assert.deepEqual(rootJson.endpoints.map(ep => ep.path), healthJson.tools_live);
       assert.equal(rootJson.endpoints[0]?.path, '/v1/cn-us-landed-cost');
       for (const ep of rootJson.endpoints) {
@@ -821,76 +897,40 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       assert.equal(openapi.status, 200);
       const oaJson = (await openapi.json()) as { openapi: string; paths: Record<string, unknown> };
       assert.equal(oaJson.openapi, '3.1.0');
-      assert.ok('/v1/cn-us-landed-cost' in oaJson.paths);
-      assert.ok('/v1/packaging-fee-cliff' in oaJson.paths);
-      assert.ok('/v1/us-compliance-guard' in oaJson.paths);
-      assert.ok('/v1/china-supplier-audit' in oaJson.paths);
-      assert.ok('/v1/cert-lab-verify' in oaJson.paths);
-      assert.ok('/v1/us-job-posting-compliance' in oaJson.paths);
-      assert.ok('/v1/promo-price-compliance' in oaJson.paths);
-      assert.ok('/v1/app-sdk-privacy-diff' in oaJson.paths);
-      assert.ok('/v1/max-fob-reverse-calc' in oaJson.paths);
-      assert.ok('/v1/entity-domain-consistency' in oaJson.paths);
-      assert.ok('/v1/oss-package-health-audit' in oaJson.paths);
-      assert.ok('/v1/shopify-catalog-diff' in oaJson.paths);
-      assert.ok('/v1/saas-pricing-diff' in oaJson.paths);
-      assert.ok('/v1/job-board-verify' in oaJson.paths);
-      assert.ok('/v1/ad-landing-drift' in oaJson.paths);
-      assert.ok('/v1/unit-price-normalize' in oaJson.paths);
-      assert.ok('/v1/citation-freshness-check' in oaJson.paths);
-      assert.ok('/v1/local-hours-holiday-check' in oaJson.paths);
-      assert.ok('/v1/serp-intent-overlap' in oaJson.paths);
-      assert.ok('/v1/cross-platform-topic-echo' in oaJson.paths);
-      for (const { catalog } of products) assert.ok(catalog.routePath in oaJson.paths, catalog.routePath);
+      const operations = [...healthJson.recipes_live, ...healthJson.tools_live];
+      assert.deepEqual(Object.keys(oaJson.paths), [...operations, '/v1/account/balance', '/health']);
+      const live = await app.request('/openapi/live-data.json');
+      assert.equal(live.status, 200);
+      const liveDoc = await live.json() as typeof oaJson;
+      assert.deepEqual(Object.keys(liveDoc.paths), operations);
+      for (const path of operations) assert.deepEqual(liveDoc.paths[path], oaJson.paths[path], path);
 
       const monid = await app.request('/monid-connector.json');
       assert.equal(monid.status, 200);
       const mJson = (await monid.json()) as {
         endpoints: Array<{ price_usd: number; path: string; title?: string; description?: string }>;
       };
-      assert.equal(mJson.endpoints.length, 38);
-      assert.deepEqual(mJson.endpoints.map(ep => ep.path), healthJson.tools_live);
-      assert.deepEqual(mJson.endpoints.slice(20).map(ep => ep.price_usd), products.map(p => p.catalog.priceUsd));
+      assert.equal(mJson.endpoints.length, 56);
+      assert.deepEqual(mJson.endpoints.map(ep => ep.path), operations);
+      assert.deepEqual(mJson.endpoints.map(ep => [ep.path, ep.price_usd]), [
+        ...RECIPES.map(r => [r.routePath, r.priceUsd]),
+        ['/v1/cn-us-landed-cost', 0.12],
+        ['/v1/us-compliance-guard', 0.12],
+        ['/v1/china-supplier-audit', 0.24],
+        ['/v1/cert-lab-verify', 0.24],
+        ['/v1/entity-domain-consistency', 0.08],
+        ['/v1/oss-package-health-audit', 0.04],
+        ['/v1/shopify-catalog-diff', 0.05],
+        ['/v1/saas-pricing-diff', 0.05],
+        ['/v1/job-board-verify', 0.06],
+        ['/v1/citation-freshness-check', 0.05],
+        ['/v1/local-hours-holiday-check', 0.03],
+        ...products.map(({ catalog }) => [catalog.routePath, catalog.priceUsd]),
+      ]);
       for (const ep of mJson.endpoints) {
         assert.ok(ep.title && ep.title.length >= 10, `Monid endpoint ${ep.path} must include title`);
         assert.ok(ep.description && ep.description.length >= 60, `Monid endpoint ${ep.path} must include rich description`);
       }
-      assert.equal(mJson.endpoints[0]?.price_usd, 0.12);
-      assert.equal(mJson.endpoints[0]?.path, '/v1/cn-us-landed-cost');
-      assert.equal(mJson.endpoints[3]?.price_usd, 0.24);
-      assert.equal(mJson.endpoints[3]?.path, '/v1/china-supplier-audit');
-      assert.equal(mJson.endpoints[4]?.price_usd, 0.24);
-      assert.equal(mJson.endpoints[4]?.path, '/v1/cert-lab-verify');
-      assert.equal(mJson.endpoints[5]?.price_usd, 0.12);
-      assert.equal(mJson.endpoints[5]?.path, '/v1/us-job-posting-compliance');
-      assert.equal(mJson.endpoints[6]?.price_usd, 0.12);
-      assert.equal(mJson.endpoints[6]?.path, '/v1/promo-price-compliance');
-      assert.equal(mJson.endpoints[7]?.price_usd, 0.12);
-      assert.equal(mJson.endpoints[7]?.path, '/v1/app-sdk-privacy-diff');
-      assert.equal(mJson.endpoints[8]?.price_usd, 0.03);
-      assert.equal(mJson.endpoints[8]?.path, '/v1/max-fob-reverse-calc');
-      assert.equal(mJson.endpoints[9]?.price_usd, 0.08);
-      assert.equal(mJson.endpoints[9]?.path, '/v1/entity-domain-consistency');
-      assert.equal(mJson.endpoints[10]?.price_usd, 0.04);
-      assert.equal(mJson.endpoints[10]?.path, '/v1/oss-package-health-audit');
-      assert.equal(mJson.endpoints[11]?.price_usd, 0.05);
-      assert.equal(mJson.endpoints[11]?.path, '/v1/shopify-catalog-diff');
-      assert.equal(mJson.endpoints[12]?.price_usd, 0.05);
-      assert.equal(mJson.endpoints[12]?.path, '/v1/saas-pricing-diff');
-      assert.equal(mJson.endpoints[13]?.price_usd, 0.06);
-      assert.equal(mJson.endpoints[13]?.path, '/v1/job-board-verify');
-      assert.equal(mJson.endpoints[14]?.price_usd, 0.06);
-      assert.equal(mJson.endpoints[14]?.path, '/v1/ad-landing-drift');
-      assert.equal(mJson.endpoints[15]?.price_usd, 0.03);
-      assert.equal(mJson.endpoints[15]?.path, '/v1/unit-price-normalize');
-      assert.equal(mJson.endpoints[16]?.price_usd, 0.05);
-      assert.equal(mJson.endpoints[16]?.path, '/v1/citation-freshness-check');
-      assert.equal(mJson.endpoints[17]?.price_usd, 0.03);
-      assert.equal(mJson.endpoints[17]?.path, '/v1/local-hours-holiday-check');
-      assert.equal(mJson.endpoints[18]?.price_usd, 0.04);
-      assert.equal(mJson.endpoints[18]?.path, '/v1/serp-intent-overlap');
-      assert.equal(mJson.endpoints[19]?.price_usd, 0.04);
-      assert.equal(mJson.endpoints[19]?.path, '/v1/cross-platform-topic-echo');
 
       // Exhaust rate limit (maxHits=8) from a fresh IP
       let saw429 = false;

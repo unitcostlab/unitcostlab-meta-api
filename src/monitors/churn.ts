@@ -1,13 +1,15 @@
 import { z } from 'zod';
 import { boundedArray } from '../core/bounded-array.js';
 import { defineMonitor } from './types.js';
+import { assessLedger, experiment, ledger, trigger } from './churn-ledger.js';
+import { discussion, resolveDiscussion } from './churn-discussion.js';
 
 const product = z.string().trim().toLowerCase().min(1).max(48).regex(/^[^\p{Cc}]+$/u);
 const caseId = z.string().trim().regex(/^[\w.-]{1,64}$/);
-const triggers = boundedArray(z.enum([
-  'price', 'reliability', 'integration', 'export', 'features', 'support', 'usability', 'other',
-]), 8);
+const triggers = boundedArray(trigger, 8);
 const provenance = {
+  created_at: z.string().max(40).datetime({ offset: true }).refine(t => Number.isFinite(Date.parse(t))).optional()
+    .describe('Original report time. Undated legacy cases retain their first observation as an upper bound.'),
   origin_id: caseId.optional().describe('Original anonymous case ID, shared across verified copies. Never infer it from similar wording.'),
   incentivized: z.boolean().nullish(),
 };
@@ -39,24 +41,84 @@ const review = z.discriminatedUnion('source', [
 ]);
 const schema = z.strictObject({
   products: z.tuple([product, product]).refine(([a, b]) => a !== b, 'Supply two different products.'),
+  pilot: experiment.optional(),
+  lookback_days: z.number().int().min(1).max(90).optional().describe('Ledger event window, default 30 days.'),
+  join_days: z.number().int().min(0).max(30).optional().describe('Maximum ticket-to-termination distance, default 7 days.'),
   samples: boundedArray(z.strictObject({
     observed_at: z.string().max(40).datetime({ offset: true }).refine(value => Number.isFinite(Date.parse(value))),
     reports: boundedArray(report, 32).optional(),
     reviews: boundedArray(review, 50).optional().describe('Selected fields from G2 or Capterra items. Exclude raw comments and reviewer profiles.'),
-  }).refine(s => s.reports || s.reviews, 'Supply reports or reviews.'), 64, 1),
+    ledger: ledger.optional(), complete: z.boolean().optional(), discussion: discussion.optional(),
+  }).refine(s => s.ledger ? s.complete !== undefined : s.complete === undefined && !!(s.reports || s.reviews || s.discussion),
+    'Supply reports, reviews or an export with coverage.'), 64, 1),
 }).refine(({ products, samples }) => samples.every(s => (s.reports ?? []).every(r =>
-  products.includes(r.from) && (!r.to || products.includes(r.to)))), 'Reports must belong to the selected product pair.');
+  products.includes(r.from) && (!r.to || products.includes(r.to)))), 'Reports must belong to the selected product pair.')
+  .superRefine(({ products, samples, pilot, lookback_days, join_days }, ctx) => {
+    const dates = new Set<number>();
+    const invalid = (path: (string | number)[]) => ctx.addIssue({ code: 'custom', path, message: 'Check ledger source and time.' });
+    for (const [i, s] of samples.entries()) {
+      const at = Date.parse(s.observed_at);
+      if (s.discussion && (s.discussion.pair[0] !== products[0] || s.discussion.pair[1] !== products[1] ||
+        s.discussion.posts.some(post => Date.parse(post.created_at) > at))) invalid(['samples', i, 'discussion']);
+      if (s.reports?.some(r => r.created_at && Date.parse(r.created_at) > at) ||
+          s.reviews?.some(r => r.source === 'capterra' && r.created_at && Date.parse(r.created_at) > at)) invalid(['samples', i, 'observed_at']);
+      if (!s.ledger) continue;
+      const { subscriptions, tickets, pair } = s.ledger;
+      const allTickets = [...tickets, ...(s.ledger.pending ?? [])];
+      if (pair[0] !== products[0] || pair[1] !== products[1]) invalid(['samples', i, 'ledger', 'pair']);
+      if (dates.has(at) || new Set(subscriptions.map(r => r.subscription)).size !== subscriptions.length ||
+        allTickets.length > 96 || new Set(allTickets.map(r => r.ticket)).size !== allTickets.length ||
+        subscriptions.some(r => r.ended_at && Date.parse(r.ended_at) > at) || allTickets.some(t => Date.parse(t.created_at) > at)) {
+        invalid(['samples', i, 'ledger']);
+      }
+      dates.add(at);
+    }
+    if (!dates.size && (pilot || lookback_days !== undefined || join_days !== undefined)) invalid(['samples']);
+    if (samples.some(s => s.discussion) && samples.some(s => s.reports?.some(r =>
+      r.case_id.startsWith('native.') || r.origin_id?.startsWith('native.')) ||
+      s.reviews?.some(r => 'origin_id' in r && r.origin_id?.startsWith('native.')))) invalid(['samples']);
+    if (dates.size && samples.some(s => s.reports?.some(r => r.case_id.startsWith('workspace.') ||
+      r.origin_id?.startsWith('workspace.')) || s.reviews?.some(r => 'origin_id' in r && r.origin_id?.startsWith('workspace.')))) {
+      invalid(['samples']);
+    }
+  });
 
 type Report = z.infer<typeof report>;
 
-function groupCases({ products, samples }: z.output<typeof schema>) {
-  const reports: Report[] = [];
+function groupCases({ products, samples }: z.output<typeof schema>, reports: Report[] = [], horizon?: { start: number; end: number }) {
   const unmatched = new Set<string>();
   const unidentified = new Set<string>();
+  const stale = new Set<string>();
+  if (horizon) {
+    // Do this before joining reposts, so a later undated replay cannot
+    // rejuvenate a switch already known to predate the billing window.
+    for (const sample of samples) {
+      for (const r of sample.reviews ?? []) {
+        if (r.source === 'capterra' && Date.parse(r.created_at ?? sample.observed_at) < horizon.start) stale.add('capterra.' + r.id);
+      }
+      for (const r of sample.reports ?? []) {
+        if (r.status === 'switched' && Date.parse(r.created_at ?? sample.observed_at) < horizon.start) stale.add(r.case_id);
+      }
+    }
+  }
+  const omitted = new Set<string>();
+  function outside(id: string, timestamp: string) {
+    if (!horizon) return false;
+    const time = Date.parse(timestamp);
+    if (!stale.has(id) && time >= horizon.start && time <= horizon.end) return false;
+    omitted.add(id);
+    return true;
+  }
+  const forum = resolveDiscussion(samples.map(s => s.discussion), products);
+  for (const row of forum?.reports ?? []) if (!outside(row.case_id, row.created_at)) reports.push(row);
   for (const sample of samples) {
-    reports.push(...(sample.reports ?? []));
+    for (const r of sample.reports ?? []) {
+      if (outside(r.case_id, r.created_at ?? sample.observed_at)) continue;
+      reports.push(r);
+    }
     for (const r of sample.reviews ?? []) {
       const case_id = r.source + '.' + r.id;
+      if (outside(case_id, (r.source === 'capterra' && r.created_at) || sample.observed_at)) continue;
       if (r.source === 'g2') {
         if (r.switchedFrom && products.includes(r.productSlug)) unidentified.add(case_id);
         unmatched.add(case_id);
@@ -101,7 +163,7 @@ function groupCases({ products, samples }: z.output<typeof schema>) {
     unmatched.delete(row.case_id);
     unidentified.delete(row.case_id);
   }
-  return { cases, copies, repeat_reports: reports.length - cases.size, reviews_without_pair: unmatched.size,
+  return { cases, copies, discussion_check: forum?.check, outside_window: omitted.size, repeat_reports: reports.length - cases.size, reviews_without_pair: unmatched.size,
     g2_switches_without_origin: unidentified.size };
 }
 
@@ -133,7 +195,9 @@ export const churn = defineMonitor({
   }],
   analyze(input) {
     const { products, samples } = input;
-    const { cases, copies, repeat_reports, reviews_without_pair, g2_switches_without_origin } = groupCases(input);
+    const matched = assessLedger(samples, products, input.lookback_days ?? 30, input.join_days ?? 7);
+    const { cases, copies, discussion_check, outside_window, repeat_reports, reviews_without_pair, g2_switches_without_origin } =
+      groupCases(input, matched?.reports, matched?.horizon);
     const paths = products.map((from, i) => ({
       from, to: products[1 - i]!, cases: 0, triggers: new Map<string, number>(),
       flagged: new Map<string, number>(), pending: new Map<string, number>(),
@@ -158,7 +222,8 @@ export const churn = defineMonitor({
       }
       // Never infer a missing destination or borrow a reason from an earlier complaint.
       const moves = switched.filter(row => row.to && row.to !== row.from);
-      if (!moves.length) { excluded.incomplete_switches++; continue; }
+      const originals = moves.filter(row => !copies.has(row.case_id));
+      if (!originals.length) { excluded.incomplete_switches++; continue; }
       const from = moves[0]!.from;
       if (switched.some(row => row.from !== from || row.to === row.from)) {
         excluded.conflicting_paths++;
@@ -166,12 +231,11 @@ export const churn = defineMonitor({
       }
       const path = paths.find(p => p.from === from)!;
       path.cases++;
-      const originals = moves.filter(row => !copies.has(row.case_id));
       path.example_case_ids.push(originals.map(r => r.case_id).sort()[0] ?? id);
       for (const row of originals) path.sources.add(row.source);
       const flagged = rows.some(r => r.incentivized);
       if (flagged) incentivized_switches++;
-      const reasons = new Set((originals.length ? originals : moves).flatMap(row => row.triggers));
+      const reasons = new Set(originals.flatMap(row => row.triggers));
       if (!reasons.size) switches_without_reason++;
       for (const trigger of reasons) {
         path.triggers.set(trigger, (path.triggers.get(trigger) ?? 0) + 1);
@@ -209,11 +273,18 @@ export const churn = defineMonitor({
     // A path-level example may concern a different reason or an incentive.
     const examples = best && paths.find(p => p.from === best.from)?.channels.get(best.trigger);
     const reverseFlagged = best ? paths.find(p => p.from === best.to)?.flagged.get(best.trigger) ?? 0 : 0;
-    const action = !best ? 'VERIFY_SWITCH_REASON' : !best.unflagged_cases ? 'CHECK_INCENTIVES'
+    const reverse = input.pilot && paths[1 - input.pilot.from]!;
+    const opposing = reverse && input.pilot ? (reverse.triggers.get(input.pilot.trigger) ?? 0)
+      - (reverse.flagged.get(input.pilot.trigger) ?? 0) : 0;
+    const evidence = matched?.decision(input.pilot, opposing);
+    const action = evidence && 'pilot' in evidence ? (evidence.pilot.block ? 'HOLD_PILOT_SPEND' : 'PILOT_THRESHOLD_MET')
+      : !best ? 'VERIFY_SWITCH_REASON' : !best.unflagged_cases ? 'CHECK_INCENTIVES'
       : best.reverse_cases - reverseFlagged >= best.unflagged_cases ? 'COMPARE_DIRECTIONS'
         : best.single_source_channels >= 2 ? 'TEST_MIGRATION_MESSAGE' : 'SEEK_CORROBORATION';
     const digest = {
       action,
+      ...(discussion_check && { discussion_check }),
+      ...(evidence && { ledger_check: { ...evidence, outside_window } }),
       as_of: new Date(Math.max(...samples.map(s => Date.parse(s.observed_at)))).toISOString(),
       unique_cases: cases.size,
       repeat_reports, reviews_without_pair, g2_switches_without_origin, switches_without_reason, incentivized_switches,
@@ -230,10 +301,15 @@ export const churn = defineMonitor({
         sources: [...p.sources].sort(),
         example_case_ids: p.example_case_ids.sort().slice(0, 3),
       })),
-      limitation: 'Top reasons by cases without a reported incentive. Unflagged incentives may be unknown. Self-reports cannot establish churn rates.',
+      limitation: evidence ? 'Inbound claims plus same-workspace cancellations. Opposing reports are sample counterevidence. No independent proof of destination adoption, churn rate or expected return.'
+        : 'Top reasons by cases without a reported incentive. Unflagged incentives may be unknown. Self-reports cannot establish churn rates.',
     };
     while (digest.priorities.length > 1 && Buffer.byteLength(JSON.stringify(digest)) > 3072) digest.priorities.pop();
     while (digest.top_reason_examples.length && Buffer.byteLength(JSON.stringify(digest)) > 3072) digest.top_reason_examples.pop();
+    if (Buffer.byteLength(JSON.stringify(digest)) > 3072) {
+      for (const path of digest.paths) path.example_case_ids = [];
+      if (Buffer.byteLength(JSON.stringify(digest)) > 3072) digest.priorities = [];
+    }
     return digest;
   },
 });

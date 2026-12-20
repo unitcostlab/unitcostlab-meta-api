@@ -38,35 +38,14 @@
       "tool_count": 12
     }
   },
-  "task_count": 50,
+  "task_count": 24,
   "tasks": [
-    {
-      "group": "all",
-      "actor_slug": "unitcostlab-meta-api",
-      "tool": "calculate_max_fob_reverse",
-      "title": "Amazon FBA Target-Margin Max FOB Price Solver ($0.03)",
-      "url": "https://apify.com/unitcostlab/unitcostlab-meta-api/examples/amazon-fba-target-margin-max-fob-price-solver-0-03"
-    },
-    {
-      "group": "all",
-      "actor_slug": "unitcostlab-meta-api",
-      "tool": "check_packaging_fee_cliff",
-      "title": "Amazon FBA 2026 Size-Tier Millimeter Trim Optimizer",
-      "url": "https://apify.com/unitcostlab/unitcostlab-meta-api/examples/amazon-fba-2026-size-tier-millimeter-trim-optimizer"
-    },
     {
       "group": "all",
       "actor_slug": "unitcostlab-meta-api",
       "tool": "check_entity_domain_consistency",
       "title": "Pre-Contract Vendor DNS Mail Posture & DHS/OFAC Sanctions Check",
       "url": "https://apify.com/unitcostlab/unitcostlab-meta-api/examples/pre-contract-vendor-dns-mail-posture-dhs-ofac-sanctions-check"
-    },
-    {
-      "group": "all",
-      "actor_slug": "unitcostlab-meta-api",
-      "tool": "check_us_job_posting_compliance",
-      "title": "US Remote Job Posting Pay Transparency Audit (18 Jurisdictions)",
-      "url": "https://apify.com/unitcostlab/unitcostlab-meta-api/examples/us-remote-job-posting-pay-transparency-audit-18-jurisdictions"
     },
     {
       "group": "all",
@@ -85,13 +64,6 @@
     {
       "group": "all",
       "actor_slug": "unitcostlab-meta-api",
-      "tool": "place_dedupe_increment",
-      "title": "Place Deduplication & Enrichment Budget Audit ($0.04)",
-      "url": "https://apify.com/unitcostlab/unitcostlab-meta-api/examples/place-deduplication-enrichment-budget-audit"
-    },
-    {
-      "group": "all",
-      "actor_slug": "unitcostlab-meta-api",
       "tool": "diff_shopify_catalog",
       "title": "Shopify Competitor Price Drop, Promo & Stockout Diff ($0.05)",
       "url": "https://apify.com/unitcostlab/unitcostlab-meta-api/examples/shopify-competitor-price-drop-promo-stockout-diff-0-05"
@@ -102,13 +74,6 @@
       "tool": "audit_china_supplier",
       "title": "DHS UFLPA & OFAC SDN China Supplier Pre-Deposit Screen",
       "url": "https://apify.com/unitcostlab/unitcostlab-meta-api/examples/dhs-uflpa-ofac-sdn-china-supplier-pre-deposit-screen"
-    },
-    {
-      "group": "all",
-      "actor_slug": "unitcostlab-meta-api",
-      "tool": "music_catalog_split_audit",
-      "title": "Music Recording ISRC & Artist Split Audit ($0.05)",
-      "url": "https://apify.com/unitcostlab/unitcostlab-meta-api/examples/music-recording-isrc-artist-split-audit"
     },
     {
       "group": "ecommerce-intel",
@@ -139,60 +104,11 @@
       "url": "https://apify.com/unitcostlab/unitcostlab-ecommerce-intel-mcp/examples/official-store-hours-vs-map-listing-us-holiday-risk-check"
     },
     {
-      "group": "ecommerce-intel",
-      "actor_slug": "unitcostlab-ecommerce-intel-mcp",
-      "tool": "analyze_serp_intent_overlap",
-      "title": "Batch SERP URL Overlap & Merge vs. Split Page Clustering",
-      "url": "https://apify.com/unitcostlab/unitcostlab-ecommerce-intel-mcp/examples/batch-serp-url-overlap-merge-vs-split-page-clustering"
-    },
-    {
-      "group": "ecommerce-intel",
-      "actor_slug": "unitcostlab-ecommerce-intel-mcp",
-      "tool": "analyze_cross_platform_topics",
-      "title": "Reddit, YouTube and TikTok Topic Repetition Check ($0.04)",
-      "url": "https://apify.com/unitcostlab/unitcostlab-ecommerce-intel-mcp/examples/reddit-youtube-and-tiktok-topic-repetition-check-0-04"
-    },
-    {
-      "group": "ecommerce-intel",
-      "actor_slug": "unitcostlab-ecommerce-intel-mcp",
-      "tool": "return_vs_rewrite_triage",
-      "title": "Sort returns by listing or batch",
-      "url": "https://apify.com/unitcostlab/unitcostlab-ecommerce-intel-mcp/examples/sort-returns-by-listing-or-batch"
-    },
-    {
-      "group": "ecommerce-intel",
-      "actor_slug": "unitcostlab-ecommerce-intel-mcp",
-      "tool": "local_review_inflection",
-      "title": "Identify a branch rating drop",
-      "url": "https://apify.com/unitcostlab/unitcostlab-ecommerce-intel-mcp/examples/identify-a-branch-rating-drop"
-    },
-    {
-      "group": "ecommerce-intel",
-      "actor_slug": "unitcostlab-ecommerce-intel-mcp",
-      "tool": "tutorial_faq_gap_falsifier",
-      "title": "Retest a tutorial gap under alternate terminology",
-      "url": "https://apify.com/unitcostlab/unitcostlab-ecommerce-intel-mcp/examples/retest-a-tutorial-gap-under-alternate-terminology"
-    },
-    {
-      "group": "ecommerce-intel",
-      "actor_slug": "unitcostlab-ecommerce-intel-mcp",
-      "tool": "brand_channel_price_gap",
-      "title": "Compare a Shopify SKU with dealer checkout",
-      "url": "https://apify.com/unitcostlab/unitcostlab-ecommerce-intel-mcp/examples/compare-a-shopify-sku-with-dealer-checkout"
-    },
-    {
       "group": "trade-sourcing",
       "actor_slug": "unitcostlab-trade-sourcing-mcp",
       "tool": "calculate_cn_us_landed_cost",
       "title": "China to US Playing Cards Freight Quotes & Margin Compare",
       "url": "https://apify.com/unitcostlab/unitcostlab-trade-sourcing-mcp/examples/china-to-us-playing-cards-freight-quotes-margin-compare"
-    },
-    {
-      "group": "trade-sourcing",
-      "actor_slug": "unitcostlab-trade-sourcing-mcp",
-      "tool": "check_packaging_fee_cliff",
-      "title": "UPS & FedEx Ground 2026 AHS/LPS Surcharge Cliff Detector",
-      "url": "https://apify.com/unitcostlab/unitcostlab-trade-sourcing-mcp/examples/ups-fedex-ground-2026-ahs-lps-surcharge-cliff-detector"
     },
     {
       "group": "trade-sourcing",
@@ -209,67 +125,11 @@
       "url": "https://apify.com/unitcostlab/unitcostlab-trade-sourcing-mcp/examples/ul-1642-vs-ul-2056-fcc-lab-scope-mismatch-detector"
     },
     {
-      "group": "trade-sourcing",
-      "actor_slug": "unitcostlab-trade-sourcing-mcp",
-      "tool": "calculate_max_fob_reverse",
-      "title": "Supplier MOQ Quote Tier Benchmark & Counter-Offer Calculator",
-      "url": "https://apify.com/unitcostlab/unitcostlab-trade-sourcing-mcp/examples/supplier-moq-quote-tier-benchmark-counter-offer-calculator"
-    },
-    {
-      "group": "trade-sourcing",
-      "actor_slug": "unitcostlab-trade-sourcing-mcp",
-      "tool": "normalize_unit_prices",
-      "title": "Compare Multi-Pack oz / g / lb Coffee by Landed Unit Price",
-      "url": "https://apify.com/unitcostlab/unitcostlab-trade-sourcing-mcp/examples/compare-multi-pack-oz-g-lb-coffee-by-landed-unit-price"
-    },
-    {
-      "group": "trade-sourcing",
-      "actor_slug": "unitcostlab-trade-sourcing-mcp",
-      "tool": "wholesale_1688_moq_margin_room",
-      "title": "Compare three 1688 tiers",
-      "url": "https://apify.com/unitcostlab/unitcostlab-trade-sourcing-mcp/examples/compare-three-1688-tiers"
-    },
-    {
-      "group": "trade-sourcing",
-      "actor_slug": "unitcostlab-trade-sourcing-mcp",
-      "tool": "customs_bol_budget_probe",
-      "title": "Price shipment details before checkout",
-      "url": "https://apify.com/unitcostlab/unitcostlab-trade-sourcing-mcp/examples/price-shipment-details-before-checkout"
-    },
-    {
-      "group": "trade-sourcing",
-      "actor_slug": "unitcostlab-trade-sourcing-mcp",
-      "tool": "collectible_bid_grading_suite",
-      "title": "Estimate a PSA card bid after selling costs",
-      "url": "https://apify.com/unitcostlab/unitcostlab-trade-sourcing-mcp/examples/estimate-a-psa-card-bid-after-selling-costs"
-    },
-    {
-      "group": "trade-sourcing",
-      "actor_slug": "unitcostlab-trade-sourcing-mcp",
-      "tool": "overseas_pain_to_sourcing_brief",
-      "title": "Translate sleeve fit complaints into a factory check",
-      "url": "https://apify.com/unitcostlab/unitcostlab-trade-sourcing-mcp/examples/translate-sleeve-fit-complaints-into-a-factory-check"
-    },
-    {
       "group": "compliance-legal",
       "actor_slug": "unitcostlab-compliance-legal-mcp",
       "tool": "check_us_product_compliance",
       "title": "Amazon Listing Copy Linter (EPA FIFRA, FDA, FTC & CA Prop 65)",
       "url": "https://apify.com/unitcostlab/unitcostlab-compliance-legal-mcp/examples/amazon-listing-copy-linter-epa-fifra-fda-ftc-ca-prop-65"
-    },
-    {
-      "group": "compliance-legal",
-      "actor_slug": "unitcostlab-compliance-legal-mcp",
-      "tool": "check_us_job_posting_compliance",
-      "title": "Greenhouse vs. Job Board Salary Range Check",
-      "url": "https://apify.com/unitcostlab/unitcostlab-compliance-legal-mcp/examples/greenhouse-vs-job-board-salary-range-check"
-    },
-    {
-      "group": "compliance-legal",
-      "actor_slug": "unitcostlab-compliance-legal-mcp",
-      "tool": "check_promo_price_compliance",
-      "title": "EU Omnibus Art. 6a 30-Day Lowest Promo Price Calculator",
-      "url": "https://apify.com/unitcostlab/unitcostlab-compliance-legal-mcp/examples/eu-omnibus-art-6a-30-day-lowest-promo-price-calculator"
     },
     {
       "group": "compliance-legal",
@@ -281,30 +141,9 @@
     {
       "group": "compliance-legal",
       "actor_slug": "unitcostlab-compliance-legal-mcp",
-      "tool": "check_ad_landing_drift",
-      "title": "Meta & Google Ad Price, Stockout & Expired Promo Drift Audit",
-      "url": "https://apify.com/unitcostlab/unitcostlab-compliance-legal-mcp/examples/meta-google-ad-price-stockout-expired-promo-drift-audit"
-    },
-    {
-      "group": "compliance-legal",
-      "actor_slug": "unitcostlab-compliance-legal-mcp",
       "tool": "eu_global_entity_kyb_graph",
       "title": "Screen former names and a direct parent",
       "url": "https://apify.com/unitcostlab/unitcostlab-compliance-legal-mcp/examples/screen-former-names-and-a-direct-parent"
-    },
-    {
-      "group": "compliance-legal",
-      "actor_slug": "unitcostlab-compliance-legal-mcp",
-      "tool": "vehicle_recall_complaint_roi",
-      "title": "Prioritize a model-year safety review",
-      "url": "https://apify.com/unitcostlab/unitcostlab-compliance-legal-mcp/examples/prioritize-a-model-year-safety-review"
-    },
-    {
-      "group": "compliance-legal",
-      "actor_slug": "unitcostlab-compliance-legal-mcp",
-      "tool": "food_allergen_recall_qa",
-      "title": "Check allergen copy and a recall lot",
-      "url": "https://apify.com/unitcostlab/unitcostlab-compliance-legal-mcp/examples/check-allergen-copy-and-a-recall-lot"
     },
     {
       "group": "compliance-legal",
@@ -319,13 +158,6 @@
       "tool": "check_us_product_compliance",
       "title": "Screen active listings against a recalled model and lot",
       "url": "https://apify.com/unitcostlab/unitcostlab-compliance-legal-mcp/examples/screen-active-listings-against-a-recalled-model-and-lot"
-    },
-    {
-      "group": "devops-software",
-      "actor_slug": "unitcostlab-devops-software-mcp",
-      "tool": "check_app_sdk_privacy_diff",
-      "title": "Podfile.lock and PrivacyInfo.xcprivacy Release Check",
-      "url": "https://apify.com/unitcostlab/unitcostlab-devops-software-mcp/examples/podfile-lock-and-privacyinfo-xcprivacy-release-check"
     },
     {
       "group": "devops-software",
@@ -358,23 +190,9 @@
     {
       "group": "devops-software",
       "actor_slug": "unitcostlab-devops-software-mcp",
-      "tool": "oss_major_upgrade_risk",
-      "title": "Prioritize reproduced migration blockers",
-      "url": "https://apify.com/unitcostlab/unitcostlab-devops-software-mcp/examples/prioritize-reproduced-migration-blockers"
-    },
-    {
-      "group": "devops-software",
-      "actor_slug": "unitcostlab-devops-software-mcp",
       "tool": "ai_site_readiness_audit",
       "title": "Audit public files for AI crawler access",
       "url": "https://apify.com/unitcostlab/unitcostlab-devops-software-mcp/examples/audit-public-files-for-ai-crawler-access"
-    },
-    {
-      "group": "devops-software",
-      "actor_slug": "unitcostlab-devops-software-mcp",
-      "tool": "check_app_sdk_privacy_diff",
-      "title": "Android Gradle and Google Play Data Safety Diff",
-      "url": "https://apify.com/unitcostlab/unitcostlab-devops-software-mcp/examples/android-gradle-and-google-play-data-safety-diff"
     },
     {
       "group": "devops-software",
@@ -390,5 +208,6 @@
       "title": "Screen a mixed npm and PyPI SBOM before release",
       "url": "https://apify.com/unitcostlab/unitcostlab-devops-software-mcp/examples/screen-a-mixed-npm-and-pypi-sbom-before-release"
     }
-  ]
+  ],
+  "snapshot_scope": "Recorded official data examples only. Actor counts and titles refer to the earlier Store listings, not the v2 build. No v2 publication verified."
 }

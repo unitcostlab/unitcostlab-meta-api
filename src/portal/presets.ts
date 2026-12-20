@@ -1,15 +1,5 @@
 import type { AppRuntime } from '../core/runtime.js';
 import {
-  AD_LANDING_DRIFT_SEO_METADATA,
-  AdLandingDriftInputSchema,
-  type AdLandingDriftOutput,
-} from '../tools/ad-landing-drift/schema.js';
-import {
-  APP_SDK_PRIVACY_DIFF_SEO_METADATA,
-  AppSdkPrivacyDiffInputSchema,
-  type AppSdkPrivacyDiffOutput,
-} from '../tools/app-sdk-privacy-diff/schema.js';
-import {
   CERT_LAB_VERIFY_SEO_METADATA,
   CertLabVerifyInputSchema,
   type CertLabVerifyOutput,
@@ -31,11 +21,6 @@ import {
   type CnUsLandedCostOutput,
 } from '../tools/cn-us-landed-cost/schema.js';
 import {
-  CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA,
-  CrossPlatformTopicEchoInputSchema,
-  type CrossPlatformTopicEchoOutput,
-} from '../tools/cross-platform-topic-echo/schema.js';
-import {
   ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA,
   EntityDomainConsistencyInputSchema,
   type EntityDomainConsistencyOutput,
@@ -51,80 +36,40 @@ import {
   type LocalHoursHolidayOutput,
 } from '../tools/local-hours-holiday-check/schema.js';
 import {
-  MAX_FOB_REVERSE_SEO_METADATA,
-  MaxFobReverseCalcInputSchema,
-  type MaxFobReverseCalcOutput,
-} from '../tools/max-fob-reverse-calc/schema.js';
-import {
   OSS_PACKAGE_HEALTH_SEO_METADATA,
   OssPackageHealthInputSchema,
   type OssPackageHealthOutput,
 } from '../tools/oss-package-health-audit/schema.js';
-import {
-  PACKAGING_CLIFF_SEO_METADATA,
-  PackagingFeeCliffInputSchema,
-  type PackagingFeeCliffOutput,
-} from '../tools/packaging-fee-cliff/schema.js';
-import {
-  PROMO_PRICE_SEO_METADATA,
-  PromoPriceComplianceInputSchema,
-  type PromoPriceComplianceOutput,
-} from '../tools/promo-price-compliance/schema.js';
 import {
   SAAS_PRICING_DIFF_SEO_METADATA,
   SaasPricingDiffInputSchema,
   type SaasPricingDiffOutput,
 } from '../tools/saas-pricing-diff/schema.js';
 import {
-  SERP_INTENT_OVERLAP_SEO_METADATA,
-  SerpIntentOverlapInputSchema,
-  type SerpIntentOverlapOutput,
-} from '../tools/serp-intent-overlap/schema.js';
-import {
   SHOPIFY_CATALOG_DIFF_SEO_METADATA,
   ShopifyCatalogDiffInputSchema,
   type ShopifyCatalogDiffOutput,
 } from '../tools/shopify-catalog-diff/schema.js';
 import {
-  UNIT_PRICE_NORMALIZE_SEO_METADATA,
-  UnitPriceNormalizeInputSchema,
-  type UnitPriceNormalizeInput,
-  type UnitPriceNormalizeOutput,
-} from '../tools/unit-price-normalize/schema.js';
-import {
   COMPLIANCE_GUARD_SEO_METADATA,
   UsComplianceGuardInputSchema,
   type UsComplianceGuardOutput,
 } from '../tools/us-compliance-guard/schema.js';
-import {
-  US_JOB_POSTING_SEO_METADATA,
-  UsJobPostingComplianceInputSchema,
-  type UsJobPostingComplianceOutput,
-} from '../tools/us-job-posting-compliance/schema.js';
 
 export type PresetId = 'plush-toy' | 'carton-r01' | 'lithium-bank';
 
 export type WorkbenchPresetId =
   | PresetId
-  | 'packaging-cliff'
   | 'compliance-guard'
   | 'supplier-audit'
   | 'cert-lab-verify'
-  | 'job-posting'
-  | 'promo-price'
-  | 'app-sdk-privacy'
-  | 'max-fob'
   | 'entity-domain'
   | 'oss-health'
   | 'shopify-diff'
   | 'saas-pricing'
   | 'job-board'
-  | 'ad-drift'
-  | 'unit-price'
   | 'citation-check'
-  | 'local-hours'
-  | 'serp-overlap'
-  | 'topic-echo';
+  | 'local-hours';
 
 export interface PortalPresetDefinition {
   id: PresetId;
@@ -191,11 +136,6 @@ export interface WorkbenchPresetView {
 }
 
 export interface MatrixLiveSamples {
-  packaging: {
-    request: Record<string, unknown>;
-    output: PackagingFeeCliffOutput;
-    responseBytes: number;
-  };
   compliance: {
     request: Record<string, unknown>;
     output: UsComplianceGuardOutput;
@@ -209,26 +149,6 @@ export interface MatrixLiveSamples {
   certVerify: {
     request: Record<string, unknown>;
     output: CertLabVerifyOutput;
-    responseBytes: number;
-  };
-  jobPosting: {
-    request: Record<string, unknown>;
-    output: UsJobPostingComplianceOutput;
-    responseBytes: number;
-  };
-  promoPrice: {
-    request: Record<string, unknown>;
-    output: PromoPriceComplianceOutput;
-    responseBytes: number;
-  };
-  appSdkPrivacy: {
-    request: Record<string, unknown>;
-    output: AppSdkPrivacyDiffOutput;
-    responseBytes: number;
-  };
-  maxFob: {
-    request: Record<string, unknown>;
-    output: MaxFobReverseCalcOutput;
     responseBytes: number;
   };
   entityDomain: {
@@ -256,16 +176,6 @@ export interface MatrixLiveSamples {
     output: JobBoardVerifyOutput;
     responseBytes: number;
   };
-  adDrift: {
-    request: Record<string, unknown>;
-    output: AdLandingDriftOutput;
-    responseBytes: number;
-  };
-  unitPrice: {
-    request: Record<string, unknown>;
-    output: UnitPriceNormalizeOutput;
-    responseBytes: number;
-  };
   citationCheck: {
     request: Record<string, unknown>;
     output: CitationFreshnessOutput;
@@ -274,16 +184,6 @@ export interface MatrixLiveSamples {
   localHours: {
     request: Record<string, unknown>;
     output: LocalHoursHolidayOutput;
-    responseBytes: number;
-  };
-  serpOverlap: {
-    request: Record<string, unknown>;
-    output: SerpIntentOverlapOutput;
-    responseBytes: number;
-  };
-  topicEcho: {
-    request: Record<string, unknown>;
-    output: CrossPlatformTopicEchoOutput;
     responseBytes: number;
   };
 }
@@ -464,80 +364,6 @@ function buildLandedCostWorkbenchView(p: ComputedPortalPreset, priceUsd: number)
     responsePayload: out,
     responseBytes: p.responseBytes,
     responseBudgetLabel: `${p.responseBytes} B / 3072 B budget`,
-  };
-}
-
-function buildPackagingWorkbenchView(
-  req: Record<string, unknown>,
-  out: PackagingFeeCliffOutput,
-  responseBytes: number,
-  priceUsd: number,
-): WorkbenchPresetView {
-  const best = out.best_action;
-  const chosen = out.channels.find(c => c.channel === best.best_channel);
-  const units = Number(req.annual_units);
-  const carton = Number(req.carton_change_usd_per_unit ?? 0);
-  const tooling = Number(req.tooling_cost_usd ?? 0) / units;
-  const target = chosen?.target_fee_usd ?? 0;
-  const net = best.first_year_net_usd / units;
-  const [p0, p1, p2, p3] = computePct4(target, carton, tooling, net);
-  const lane = chosen?.channel === 'amazon_fba_us' ? 'FBA' : chosen?.channel ?? 'No drop';
-  const dimensions = (mm: number[] | null) => mm ? mm.join(' × ') + ' mm' : 'Recheck fit';
-
-  return {
-    id: 'packaging-cliff',
-    buttonId: 'preset-packaging-cliff',
-    shortLabel: '#2 Packaging Cliff',
-    label: 'Carton Fit & Payback',
-    endpointPath: PACKAGING_CLIFF_SEO_METADATA.routePath,
-    credits: PACKAGING_CLIFF_SEO_METADATA.creditsPerCall,
-    priceUsd,
-    metaRight: `${out.meta.rules_version} · ${out.channels.length} channels`,
-    summary: `A 1.4 kg carton with 2 mm walls. Compare the best single channel at ${units.toLocaleString('en-US')} units after tooling and carton costs.`,
-    kpis: [
-      {
-        label: 'First-year Net',
-        value: `$${best.first_year_net_usd.toLocaleString('en-US')}`,
-        sub: `${lane} · $${best.savings_per_unit_usd.toFixed(2)} gross per unit`,
-        tone: best.first_year_net_usd > 0 ? 'green' : 'default',
-      },
-      {
-        label: 'Break-even',
-        value: best.break_even_units === null ? 'None' : `${best.break_even_units} units`,
-        sub: `Need $${best.break_even_savings_usd_per_unit.toFixed(2)} saved per unit`,
-        tone: 'default',
-      },
-      {
-        label: 'Factory L × W × H',
-        value: dimensions(best.factory_outer_mm),
-        sub: 'Nominal outer dimensions',
-        tone: 'default',
-      },
-      {
-        label: 'Packed Limit',
-        value: dimensions(best.max_packed_mm),
-        sub: `Includes ${out.normalized_package.tolerance_mm_applied} mm tolerance per axis`,
-        tone: 'default',
-      },
-    ],
-    rulerTitle: `${lane} · Where the original $${chosen?.current_fee_usd.toFixed(2)} per unit goes`,
-    rulerMeta: `${chosen?.current_tier_label} → ${chosen?.target_tier_label}`,
-    rulerAriaLabel: `Per unit after resizing. Delivery $${target.toFixed(2)}, carton change $${carton.toFixed(2)}, tooling $${tooling.toFixed(2)}, net saving $${net.toFixed(2)}.`,
-    rulerSegments: [
-      { pct: p0, legend: `Delivery $${target.toFixed(2)}` },
-      { pct: p1, legend: `Carton change $${carton.toFixed(2)}` },
-      { pct: p2, legend: `Tooling $${tooling.toFixed(2)}` },
-      { pct: p3, legend: `Net saved $${net.toFixed(2)}` },
-    ],
-    calloutTitle: `${best.decision} · `,
-    calloutText: best.summary,
-    calloutAlert: best.decision !== 'PILOT',
-    stripTag: 'Compare gross savings per unit · ',
-    stripText: out.channels.map(c => `${c.channel} $${c.savings_per_unit_usd.toFixed(2)}`).join(' · '),
-    requestPayload: req,
-    responsePayload: out,
-    responseBytes,
-    responseBudgetLabel: `${responseBytes} B live JSON`,
   };
 }
 
@@ -778,17 +604,7 @@ function buildCertVerifyWorkbenchView(
   };
 }
 
-const releaseEvidence: Record<string, string> = {
-  'us-job-posting-compliance': 'Compare the same role and pay band. Use one Greenhouse pay_input_ranges set or one Ashby tier. Check each drift path before applying suggested_pay. An empty feed does not establish a missing disclosure.',
-  'promo-price-compliance': 'Supply the same seller, SKU, currency and channel. Use daily_lows or complete_changes for full coverage. Observations only flag risk. Apply either keep_price_patch or keep_discount_patch, then recheck the claim.',
-  'app-sdk-privacy-diff': 'Supply both build inventories and separate app and SDK manifests. Verify signing in Xcode. Confirm reportable behavior before changing labels. REST accepts up to 128 KiB and HTTP MCP accepts 64 KiB including the envelope.',
-};
-
 const purchaseGuidance: Record<string, string[]> = {
-  'packaging-fee-cliff': [
-    'Read best_action.decision first. CHECK_FIT needs interior dimensions. For PILOT, send factory_outer_mm in the original axis order and measure loaded samples against max_packed_mm.',
-    'Use merchant_quotes for two comparable all-in rates on the same lane. Otherwise ground_zone selects list rates before fuel and remote-area fees. Use first_year_net_usd for one channel at a time.',
-  ],
   'us-compliance-guard': [
     'Start with decision.action. For HOLD_RECALL, compare the CPSC notice with the label and lot_code. A partial or skipped search cannot rule out recalls.',
     'Report changes of manufacturer, materials or process in material_change. Check the new certificate before using old filing IDs. Include omitted codes when counting documents or listing warnings.',
@@ -808,335 +624,7 @@ export function releaseGuidance(slug: string): string[] {
     ...purchaseGuidance[slug]!,
     'For prepaid REST and MCP, reuse Idempotency-Key only for a retry of the same check. A duplicate returns HTTP 409 or an MCP error without another debit. Save the original result.',
   ];
-  const evidence = Object.hasOwn(releaseEvidence, slug) ? releaseEvidence[slug] : undefined;
-  return evidence ? [
-    'Read release_gate.decision before publishing. BLOCK requires a fix. REVIEW needs evidence or human review. PASS clears only the supplied checks. Inspect reason_codes for the cause.',
-    evidence,
-    'With prepaid credits, reuse Idempotency-Key only when retrying the same check. A duplicate returns HTTP 409 or an MCP error with no second debit. Use a fresh key for a corrected request.',
-  ] : [];
-}
-
-function buildJobPostingWorkbenchView(
-  req: Record<string, unknown>,
-  out: UsJobPostingComplianceOutput,
-  responseBytes: number,
-  priceUsd: number,
-): WorkbenchPresetView {
-  const covered = out.jurisdiction_matrix.filter((j) => j.coverage_status === 'COVERED');
-  const upcoming = out.jurisdiction_matrix.filter((j) => j.temporal_status === 'UPCOMING');
-  const allDrifts = out.channel_diffs.flatMap((c) => c.drifts);
-  const highDrifts = allDrifts.filter((d) => d.severity === 'HIGH').length;
-  const medDrifts = allDrifts.filter((d) => d.severity !== 'HIGH').length;
-  const sourceAndFacts = out.source_findings.length + out.missing_facts.length;
-  const upcomingOrAligned =
-    upcoming.length + out.channel_diffs.filter((c) => c.status === 'ALIGNED').length;
-  const [p0, p1, p2, p3] = computePct4(sourceAndFacts, medDrifts, highDrifts, upcomingOrAligned);
-
-  const upcomingFirst = upcoming[0];
-  const driftChannels = out.channel_diffs.filter((c) => c.status !== 'ALIGNED').length;
-  const primaryMsg =
-    allDrifts[0]?.message ||
-    out.source_findings[0]?.message ||
-    'Canonical ATS posting matches evaluated pay transparency mandates.';
-
-  return {
-    id: 'job-posting',
-    buttonId: 'preset-job-posting',
-    shortLabel: '#6 US Pay Law',
-    label: 'US Multi-State Pay & Board Drift',
-    endpointPath: US_JOB_POSTING_SEO_METADATA.routePath,
-    credits: US_JOB_POSTING_SEO_METADATA.creditsPerCall,
-    priceUsd,
-    metaRight: `${out.meta.rules_version} · ${out.jurisdiction_matrix.length} jurisdictions`,
-    summary:
-      'Remote Senior Backend Engineer ($180k–$225k base) across CA/CO/NY/WA/DE · Catches Greenhouse pay/benefits drop & LinkedIn OTE drift.',
-    kpis: [
-      {
-        label: 'Release Gate',
-        value: out.release_gate.decision,
-        sub: out.verdict,
-        tone: out.release_gate.decision === 'PASS' ? 'green' : 'claret',
-      },
-      {
-        label: 'Channel Drifts',
-        value: `${allDrifts.length} drifts`,
-        sub: `${driftChannels}/${out.channel_diffs.length} boards out of sync`,
-        tone: allDrifts.length > 0 ? 'claret' : 'green',
-      },
-      {
-        label: 'States Covered',
-        value: `${covered.length} / ${out.jurisdiction_matrix.length}`,
-        sub: upcomingFirst
-          ? `${upcomingFirst.code} eff. ${upcomingFirst.effective_from} (${upcomingFirst.days_until_effective}d)`
-          : 'All evaluated active',
-        tone: 'default',
-      },
-      {
-        label: 'Missing Facts',
-        value: `${out.missing_facts.length} fact`,
-        sub: `${out.source_findings.length} source note · ${out.action_checklist.length} actions`,
-        tone: 'default',
-      },
-    ],
-    rulerTitle: 'Pay-Transparency Findings & Board Drift Mix (100% Scale)',
-    rulerMeta: `As of ${out.meta.as_of_date} · ${covered.map((c) => c.code).join('/')}`,
-    rulerAriaLabel: `Job posting audit split: Source and fact notes ${p0}%, Medium drifts ${p1}%, High drifts ${p2}%, Upcoming or aligned ${p3}%`,
-    rulerSegments: [
-      { pct: p0, legend: `Source/Facts ${sourceAndFacts} (${p0}%)` },
-      { pct: p1, legend: `Medium Drifts ${medDrifts} (${p1}%)` },
-      { pct: p2, legend: `High Drifts ${highDrifts} (${p2}%)` },
-      { pct: p3, legend: `Upcoming/Aligned ${upcomingOrAligned} (${p3}%)` },
-    ],
-    calloutTitle: '[!] ATS-to-Board Drift Finding: ',
-    calloutText: primaryMsg,
-    calloutAlert: out.release_gate.decision !== 'PASS',
-    stripTag: `[!] ${out.risk_level} Drift Codes (${covered.map((c) => c.code).join(', ')}): `,
-    stripText: allDrifts.map((d) => d.code).join(' · ') || 'No channel drift detected',
-    requestPayload: req,
-    responsePayload: out,
-    responseBytes,
-    responseBudgetLabel: `${responseBytes} B live JSON`,
-  };
-}
-
-function buildPromoPriceWorkbenchView(
-  req: Record<string, unknown>,
-  out: PromoPriceComplianceOutput,
-  responseBytes: number,
-  priceUsd: number,
-): WorkbenchPresetView {
-  const pm = out.price_math;
-  const ca = out.channel_audit;
-  const reg = out.regime_summary;
-  const priorLow = pm.statutory_prior_lowest_price ?? pm.promo_price;
-  const claimedRef = pm.claimed_reference_price ?? priorLow;
-  const peakAboveRef = Math.max(0, round2((pm.highest_price_in_window ?? claimedRef) - claimedRef));
-  const invalidRefGap = Math.max(0, round2(claimedRef - priorLow));
-  const legalCut = Math.max(0, round2(pm.max_legal_discount_amount ?? 0));
-  const [p0, p1, p2, p3] = computePct4(pm.promo_price, peakAboveRef, invalidRefGap, legalCut);
-
-  return {
-    id: 'promo-price',
-    buttonId: 'preset-promo-price',
-    shortLabel: '#7 Promo Price',
-    label: 'EU Omnibus / Aldi Süd Promo Audit',
-    endpointPath: PROMO_PRICE_SEO_METADATA.routePath,
-    credits: PROMO_PRICE_SEO_METADATA.creditsPerCall,
-    priceUsd,
-    metaRight: `${reg.jurisdiction_name} · ${reg.lookback_days}d window`,
-    summary: `Germany (PAngV § 11) webshop promo at ${pm.currency} ${pm.promo_price} claiming ${pm.claimed_discount_pct}% off ${pm.currency} ${claimedRef} · Isolates fr_webshop & enforces 30d low (${pm.currency} ${priorLow}).`,
-    kpis: [
-      {
-        label: 'Release Gate',
-        value: out.release_gate.decision,
-        sub: out.verdict,
-        tone: out.release_gate.decision === 'PASS' ? 'green' : 'claret',
-      },
-      {
-        label: '30d Prior Low',
-        value: `${pm.currency} ${priorLow}`,
-        sub: `Recorded ${pm.statutory_prior_lowest_date ?? 'n/a'} (vs ${claimedRef})`,
-        tone: 'default',
-      },
-      {
-        label: 'Max Legal Off',
-        value: `${pm.max_legal_discount_pct ?? 0}%`,
-        sub: `Save ${pm.currency} ${legalCut} at ${pm.currency} ${pm.promo_price}`,
-        tone: 'green',
-      },
-      {
-        label: 'Overstatement',
-        value: `+${pm.discount_pct_overstatement ?? 0} pp`,
-        sub: `Claimed ${pm.claimed_discount_pct ?? 0}% · ${ca.ignored_other_channel_points} ch isolated`,
-        tone: (pm.discount_pct_overstatement ?? 0) > 0 ? 'claret' : 'green',
-      },
-    ],
-    rulerTitle: `Claimed Reference (${pm.currency} ${claimedRef}) Statutory Decomposition (100% Scale)`,
-    rulerMeta: `Channel: ${ca.channel_id} · ${ca.points_in_window} pts in window`,
-    rulerAriaLabel: `Promo reference decomposition: Promo price ${p0}%, Peak above ref ${p1}%, Invalid reference gap ${p2}%, Max legal cut ${p3}%`,
-    rulerSegments: [
-      { pct: p0, legend: `Promo ${pm.currency} ${pm.promo_price} (${p0}%)` },
-      { pct: p1, legend: `Peak Margin ${pm.currency} ${peakAboveRef} (${p1}%)` },
-      { pct: p2, legend: `Invalid Ref Gap ${pm.currency} ${invalidRefGap} (${p2}%)` },
-      { pct: p3, legend: `Legal Cut ${pm.currency} ${legalCut} (${p3}%)` },
-    ],
-    calloutTitle: 'Revised claim · ',
-    calloutText: out.compliant_display_payload.copy_guidance,
-    calloutAlert: out.release_gate.decision !== 'PASS',
-    stripTag: `[!] ${reg.citation}: `,
-    stripText: out.findings.map((f) => f.code).join(' · '),
-    requestPayload: req,
-    responsePayload: out,
-    responseBytes,
-    responseBudgetLabel: `${responseBytes} B live JSON`,
-  };
-}
-
-function buildAppSdkPrivacyWorkbenchView(
-  req: Record<string, unknown>,
-  out: AppSdkPrivacyDiffOutput,
-  responseBytes: number,
-  priceUsd: number,
-): WorkbenchPresetView {
-  const diff = out.dependency_diff;
-  const manifest = out.apple_manifest_audit;
-  const deltas = out.store_declaration_deltas;
-
-  const appleUnclaimed = deltas.apple_app_privacy_to_verify.filter((d) => !d.already_declared).length;
-  const playUnclaimed = deltas.google_play_data_safety_to_verify.filter((d) => !d.already_declared).length;
-  const alreadyDeclared =
-    deltas.apple_app_privacy_to_verify.filter((d) => d.already_declared).length +
-    deltas.google_play_data_safety_to_verify.filter((d) => d.already_declared).length;
-  const missingApis = manifest.missing_required_reason_apis.length;
-  const [p0, p1, p2, p3] = computePct4(playUnclaimed, appleUnclaimed, missingApis, alreadyDeclared);
-
-  return {
-    id: 'app-sdk-privacy',
-    buttonId: 'preset-app-sdk-privacy',
-    shortLabel: '#8 App Privacy',
-    label: 'iOS / Play SDK Privacy Diff',
-    endpointPath: APP_SDK_PRIVACY_DIFF_SEO_METADATA.routePath,
-    credits: APP_SDK_PRIVACY_DIFF_SEO_METADATA.creditsPerCall,
-    priceUsd,
-    metaRight: `${diff.detected_format} · ${out.meta.rules_version}`,
-    summary:
-      'Podfile.lock adds FirebaseCrashlytics and AppsFlyer. Confirmed UserDefaults access lacks a declared reason. Review ATT and both store labels.',
-    kpis: [
-      {
-        label: 'Release Gate',
-        value: out.release_gate.decision,
-        sub: `${out.risk_level} risk · ${out.findings.length} findings`,
-        tone: out.release_gate.decision === 'PASS' ? 'green' : 'claret',
-      },
-      {
-        label: 'SDK Diff',
-        value: `+${diff.added_sdks.length} / ^${diff.upgraded_sdks.length}`,
-        sub: `${diff.new_count} active · ${manifest.mandatory_manifest_sdks.length} manifest SDKs`,
-        tone: 'default',
-      },
-      {
-        label: 'Missing APIs',
-        value: `${missingApis} APIs`,
-        sub: `ITMS-91053 · ${manifest.att_tracking_review_sdks.length} ATT SDK`,
-        tone: missingApis > 0 ? 'claret' : 'green',
-      },
-      {
-        label: 'Store Deltas',
-        value: `${appleUnclaimed} iOS / ${playUnclaimed} GP`,
-        sub: `${alreadyDeclared} already declared`,
-        tone: appleUnclaimed + playUnclaimed > 0 ? 'claret' : 'green',
-      },
-    ],
-    rulerTitle: 'App Store / Play Console Privacy Declaration Audit (100% Scale)',
-    rulerMeta: `ATT Review: ${manifest.att_tracking_review_sdks.join(', ') || 'None'}`,
-    rulerAriaLabel: `Mobile SDK privacy audit split: Google Play gaps ${p0}%, Apple App Privacy gaps ${p1}%, Missing Required Reason APIs ${p2}%, Already declared ${p3}%`,
-    rulerSegments: [
-      { pct: p0, legend: `Play Gaps ${playUnclaimed} (${p0}%)` },
-      { pct: p1, legend: `Apple Gaps ${appleUnclaimed} (${p1}%)` },
-      { pct: p2, legend: `Missing APIs ${missingApis} (${p2}%)` },
-      { pct: p3, legend: `Declared ${alreadyDeclared} (${p3}%)` },
-    ],
-    calloutTitle: 'Release evidence · ',
-    calloutText:
-      out.findings.find((f) => f.severity === 'CRITICAL')?.message ||
-      out.findings[0]?.message ||
-      'No privacy manifest or store declaration deltas detected.',
-    calloutAlert: out.release_gate.decision !== 'PASS',
-    stripTag: `[!] ${out.verdict}: `,
-    stripText: out.findings.map((f) => f.code).join(' · '),
-    requestPayload: req,
-    responsePayload: out,
-    responseBytes,
-    responseBudgetLabel: `${responseBytes} B live JSON`,
-  };
-}
-
-function buildMaxFobWorkbenchView(
-  req: Record<string, unknown>,
-  out: MaxFobReverseCalcOutput,
-  responseBytes: number,
-  priceUsd: number,
-): WorkbenchPresetView {
-  const ue = out.unit_economics;
-  const maxRes = out.max_fob_result;
-  const duty = out.duty_and_clearance_basis;
-  const trim = out.packaging_headroom_opportunity;
-  const quote = out.decision.quote_index === undefined ? null : out.quote_tier_comparisons[out.decision.quote_index];
-
-  const [p0, p1, p2, p3] = computePct4(
-    Math.max(0, ue.max_landed_cost_usd),
-    ue.platform_referral_fee_usd,
-    ue.ads_budget_usd + ue.returns_allowance_usd + ue.fulfillment_fee_usd,
-    ue.target_net_profit_usd,
-  );
-
-  const passCount = out.quote_tier_comparisons.filter((q) => q.verdict === 'PASS').length;
-  const negCount = out.quote_tier_comparisons.filter((q) => q.verdict === 'NEGOTIATE').length;
-
-  return {
-    id: 'max-fob',
-    buttonId: 'preset-max-fob',
-    shortLabel: '#9 Max FOB Calc',
-    label: 'Reverse Target-Margin Max FOB',
-    endpointPath: MAX_FOB_REVERSE_SEO_METADATA.routePath,
-    credits: MAX_FOB_REVERSE_SEO_METADATA.creditsPerCall,
-    priceUsd,
-    metaRight: `HTS ${duty.hts_code ?? 'default'} · ${duty.effective_total_duty_pct}% duty`,
-    summary: `$${ue.retail_price_usd.toFixed(2)} US retail targeting ${ue.target_net_margin_pct}% net margin · Solves max FOB, FBA trim headroom & benchmarks ${out.quote_tier_comparisons.length} MOQ quotes.`,
-    kpis: [
-      {
-        label: 'Max Unit FOB',
-        value: `$${maxRes.max_unit_fob_usd.toFixed(2)}`,
-        sub: `Max landed $${ue.max_landed_cost_usd.toFixed(2)} (${out.verdict})`,
-        tone: out.verdict === 'FEASIBLE' ? 'green' : 'claret',
-      },
-      {
-        label: 'Target Profit',
-        value: `$${ue.target_net_profit_usd.toFixed(2)}`,
-        sub: `${ue.target_net_margin_pct}% net · ${ue.break_even_roas !== null ? `${ue.break_even_roas.toFixed(2)}x BE-ROAS` : 'n/a'}`,
-        tone: 'default',
-      },
-      {
-        label: 'FBA Trim Bonus',
-        value: trim.unlocked_extra_fob_usd > 0 ? `+$${trim.unlocked_extra_fob_usd.toFixed(2)}` : '$0.00',
-        sub: trim.max_fob_after_trim_usd !== null ? `Post-trim max $${trim.max_fob_after_trim_usd.toFixed(2)}` : 'No tier drop',
-        tone: trim.unlocked_extra_fob_usd > 0 ? 'green' : 'default',
-      },
-      {
-        label: 'MOQ Quotes',
-        value: `${passCount} PASS / ${negCount} NEG`,
-        sub: `${out.quote_tier_comparisons.length} factory tiers scored`,
-        tone: passCount > 0 ? 'green' : 'claret',
-      },
-    ],
-    rulerTitle: `US Retail Price ($${ue.retail_price_usd.toFixed(2)}) Reverse Unit Economics (100% Scale)`,
-    rulerMeta: `Fulfillment: $${ue.fulfillment_fee_usd.toFixed(2)} (${ue.fulfillment_source})`,
-    rulerAriaLabel: `Retail price split: Max landed cost ${p0}%, Platform referral ${p1}%, Fulfillment ads and returns ${p2}%, Target net profit ${p3}%`,
-    rulerSegments: [
-      { pct: p0, legend: `Max Landed $${ue.max_landed_cost_usd.toFixed(2)} (${p0}%)` },
-      { pct: p1, legend: `Referral $${ue.platform_referral_fee_usd.toFixed(2)} (${p1}%)` },
-      {
-        pct: p2,
-        legend: `FBA+Ads+Ret $${round2(ue.ads_budget_usd + ue.returns_allowance_usd + ue.fulfillment_fee_usd).toFixed(2)} (${p2}%)`,
-      },
-      { pct: p3, legend: `Net Profit $${ue.target_net_profit_usd.toFixed(2)} (${p3}%)` },
-    ],
-    calloutTitle: out.decision.action.replaceAll('_', ' ') + ' · ',
-    calloutText: quote && out.decision.counter_fob_usd !== undefined
-      ? `${quote.label} at $${quote.quoted_fob_usd.toFixed(2)} needs a ${quote.required_fob_discount_pct}% cut to $${out.decision.counter_fob_usd.toFixed(2)}. One cent more exceeds the order budget by $${maxRes.next_cent_over_budget_usd.toFixed(2)}. ${trim.summary}`
-      : trim.summary,
-    calloutAlert: out.decision.action !== 'SHORTLIST' || out.meta.status !== 'estimate',
-    stripTag: '[!] MOQ Quote Benchmarks: ',
-    stripText:
-      out.quote_tier_comparisons
-        .map((q) => `${q.label} $${q.quoted_fob_usd.toFixed(2)} → ${q.verdict} (${q.projected_net_margin_pct.toFixed(1)}%)` +
-          (q.min_units_to_sell ? ` · sell at least ${q.min_units_to_sell} of ${q.moq}` : ''))
-        .join(' · ') || 'No supplier quotes provided',
-    requestPayload: req,
-    responsePayload: out,
-    responseBytes,
-    responseBudgetLabel: `${responseBytes} B sample JSON`,
-  };
+  return [];
 }
 
 function buildEntityDomainWorkbenchView(
@@ -1544,145 +1032,6 @@ function buildJobBoardWorkbenchView(
   };
 }
 
-function buildAdDriftWorkbenchView(
-  req: Record<string, unknown>,
-  out: AdLandingDriftOutput,
-  responseBytes: number,
-  priceUsd: number,
-): WorkbenchPresetView {
-  const { summary: s, decision: d, observed_landing: page, extracted_ad_claims: ad } = out;
-  const priority = out.conflicts.find(c => c.code === d.priority_code);
-  const gap = s.price_gap;
-  const codeMissing = d.missing_evidence.includes('PROMO_CODE_NOT_VISIBLE_ON_LANDING');
-
-  return {
-    id: 'ad-drift',
-    buttonId: 'preset-ad-drift',
-    shortLabel: '#15 Ad Drift',
-    label: 'Ad Promise vs. Landing Page Audit',
-    endpointPath: AD_LANDING_DRIFT_SEO_METADATA.routePath,
-    credits: AD_LANDING_DRIFT_SEO_METADATA.creditsPerCall,
-    priceUsd,
-    metaRight: `Landing page · ${out.meta.as_of_date}`,
-    summary: 'The ad promises a $39 flash sale and free shipping. The page lists $64, a $75 shipping threshold and an automatic renewal.',
-    kpis: [
-      {
-        label: 'Action',
-        value: d.action === 'PAUSE_AD_IMMEDIATELY' ? 'Pause ad' : d.action.replaceAll('_', ' '),
-        sub: `${s.critical_count} critical conflicts`,
-        tone: s.critical_count ? 'claret' : 'default',
-      },
-      {
-        label: 'Price gap',
-        value: gap === null || !s.price_gap_currency ? 'Unknown' : `${gap > 0 ? '+' : ''}${sampleMoney(gap, s.price_gap_currency)}`,
-        sub: `Ad ${sampleMoney(ad.price, ad.currency ?? 'USD', 0)} · Page ${sampleMoney(page.price, page.currency ?? 'USD', 0)}`,
-        tone: (gap ?? 0) > 0 ? 'claret' : 'default',
-      },
-      {
-        label: 'Availability',
-        value: page.availability.replaceAll('_', ' '),
-        sub: 'Landing page',
-        tone: page.availability === 'out_of_stock' ? 'claret' : 'default',
-      },
-      {
-        label: 'Promo code',
-        value: ad.promo_code ?? 'None',
-        sub: codeMissing ? 'Missing from page' : 'Check at checkout',
-        tone: codeMissing ? 'claret' : 'default',
-      },
-    ],
-    ...sampleRuler('Conflicts by severity', `${s.conflict_count} conflicts · Missing evidence for ${d.missing_evidence.length}`, [
-      ['Critical', s.critical_count], ['High', s.high_count],
-      ['Medium', out.conflicts.filter(c => c.severity === 'MEDIUM').length],
-      ['Low', out.conflicts.filter(c => c.severity === 'LOW').length],
-    ]),
-    calloutTitle: 'Before spending · ',
-    calloutText: (priority?.summary ?? (d.action === 'KEEP_RUNNING' ? 'Checked claims match the page.' : 'Check the offer and gather missing evidence.'))
-      + (codeMissing ? ` Test ${ad.promo_code} at checkout before promising the discount.` : ''),
-    calloutAlert: d.action !== 'KEEP_RUNNING',
-    stripTag: 'Other urgent fixes · ',
-    stripText: out.conflicts.filter(c => c.severity === 'CRITICAL' && c !== priority).map(c => c.summary).join(' ') || 'None',
-    requestPayload: req,
-    responsePayload: out,
-    responseBytes,
-    responseBudgetLabel: `${responseBytes} B sample JSON`,
-  };
-}
-
-function buildUnitPriceWorkbenchView(
-  req: Record<string, unknown>,
-  items: UnitPriceNormalizeInput['items'],
-  out: UnitPriceNormalizeOutput,
-  responseBytes: number,
-  priceUsd: number,
-): WorkbenchPresetView {
-  const { summary: s, decision: d, ranked_items: rows, meta } = out;
-  const selected = rows.find(row => row.id === d.selected_id);
-  const runnerUp = rows.find(row => row.id === d.runner_up_id);
-  const offer = items.find(item => item.id === d.selected_id);
-  const money = (value: number | null | undefined) => sampleMoney(value, meta.target_currency);
-  const target = `${d.requested_quantity} ${d.quantity_unit}`;
-  const savings = d.savings_vs_runner_up_target;
-  const buy = d.action === 'BUY_WHOLE_PACKS' && selected && d.packs !== undefined;
-  const goods = (selected?.sticker_price_target ?? 0) * (d.packs ?? 0);
-  const tax = (offer?.tax_cost ?? 0) * (selected?.fx_to_target ?? 1) * (d.packs ?? 0);
-  const shipping = Math.max(0, (d.total_target ?? 0) - goods - tax);
-
-  return {
-    id: 'unit-price',
-    buttonId: 'preset-unit-price',
-    shortLabel: '#16 Unit Price',
-    label: 'Whole-Pack Cost and Unit Price',
-    endpointPath: UNIT_PRICE_NORMALIZE_SEO_METADATA.routePath,
-    credits: UNIT_PRICE_NORMALIZE_SEO_METADATA.creditsPerCall,
-    priceUsd,
-    metaRight: `${meta.target_currency} · ${s.comparable_items} offers`,
-    summary: `You need ${target} of coffee. Compare the smallest order that meets that target at each store, including shipping and tax.`,
-    kpis: [
-      {
-        label: 'Order total',
-        value: money(d.total_target),
-        sub: selected?.merchant ?? d.selected_id ?? 'Review offers',
-        tone: buy ? 'green' : 'default',
-      },
-      {
-        label: 'Packs to buy',
-        value: d.packs !== undefined ? String(d.packs) : '—',
-        sub: d.excess_quantity !== undefined ? `${d.excess_quantity.toFixed(2)} ${d.quantity_unit} extra` : 'Check units',
-        tone: 'default',
-      },
-      {
-        label: 'You save',
-        value: money(savings),
-        sub: `Next best · ${money(runnerUp?.order?.total_target)}`,
-        tone: savings ? 'green' : 'default',
-      },
-      {
-        label: `Lowest per ${meta.normalized_unit}`,
-        value: money(s.best_landed_unit_price),
-        sub: s.best_value_id ?? 'No unit comparison',
-        tone: 'default',
-      },
-    ],
-    ...sampleRuler('Order cost and savings', `Next best · ${money(runnerUp?.order?.total_target)}`, [
-      ['Coffee', goods], ['Shipping', shipping], ['Tax', tax], ['Saved', savings ?? 0],
-    ], money),
-    calloutTitle: buy ? `Buy ${d.packs} × ${d.selected_id} · ` : 'Review offers · ',
-    calloutText: buy
-      ? `${selected.title} covers ${target} for ${money(d.total_target)}.` +
-        (runnerUp && savings != null ? ` You save ${money(savings)} compared with ${runnerUp.merchant ?? runnerUp.id}.` : '') +
-        (d.unit_winner_differs ? ` The lowest unit price would cost more at checkout.` : '')
-      : 'Check ties, unit compatibility and exclusions before buying.',
-    calloutAlert: !buy,
-    stripTag: `Per ${meta.normalized_unit} · `,
-    stripText: rows.map(row => `${row.id} ${money(row.landed_unit_price_target)}`).join(' · '),
-    requestPayload: req,
-    responsePayload: out,
-    responseBytes,
-    responseBudgetLabel: `${responseBytes} B sample JSON`,
-  };
-}
-
 function buildCitationCheckWorkbenchView(
   req: Record<string, unknown>,
   out: CitationFreshnessOutput,
@@ -1786,122 +1135,6 @@ function buildLocalHoursWorkbenchView(
   };
 }
 
-function buildSerpOverlapWorkbenchView(
-  req: Record<string, unknown>,
-  out: SerpIntentOverlapOutput,
-  responseBytes: number,
-  priceUsd: number,
-): WorkbenchPresetView {
-  const { summary: s, decision: d } = out;
-  const advice = {
-    CONSOLIDATE: `Use ${s.recommended_page_clusters} pages for ${s.total_keywords} keywords. Group only the terms that agree with every other term on the same page.`,
-    KEEP_SEPARATE: 'Keep separate pages for distinct search intents.',
-    REVIEW_BOUNDARIES: 'Review conflicting rankings and page boundaries before merging any pages.',
-    COLLECT_MORE_RESULTS: 'Collect more distinct organic results for the held keywords before assigning pages.',
-  }[d.action];
-  const review = d.action === 'REVIEW_BOUNDARIES' || d.action === 'COLLECT_MORE_RESULTS';
-
-  return {
-    id: 'serp-overlap',
-    buttonId: 'preset-serp-overlap',
-    shortLabel: '#19 SERP Cluster',
-    label: 'SERP Intent Overlap & Keyword Clustering',
-    endpointPath: SERP_INTENT_OVERLAP_SEO_METADATA.routePath,
-    credits: SERP_INTENT_OVERLAP_SEO_METADATA.creditsPerCall,
-    priceUsd,
-    metaRight: `${s.total_keywords} keywords · ${d.comparison_used ? '2 samples' : '1 sample'}`,
-    summary: 'Should two duty calculator searches and one FBA box-size search share a page? Compare exact URLs and top results for every pair.',
-    kpis: [
-      {
-        label: 'Suggested pages',
-        value: String(s.recommended_page_clusters),
-        sub: `${d.held_keywords.length} keywords on hold`,
-        tone: review ? 'default' : 'green',
-      },
-      { label: 'Merge', value: String(s.merge_pairs_count), sub: 'Pairs with shared intent', tone: 'default' },
-      { label: 'Split', value: String(s.split_pairs_count), sub: 'Pairs with distinct intent', tone: 'default' },
-      {
-        label: 'Check again',
-        value: String(s.review_pairs_count + s.abstained_pairs_count),
-        sub: d.comparison_used ? `${d.unstable_pairs} unstable pairs` : 'No second sample',
-        tone: review ? 'claret' : 'default',
-      },
-    ],
-    ...sampleRuler('Keyword pairs', `Merge ≥ ${out.meta.merge_threshold} · Split ≤ ${out.meta.split_threshold}`, [
-      ['Merge', s.merge_pairs_count], ['Review', s.review_pairs_count], ['Split', s.split_pairs_count],
-      ['Too few results', s.abstained_pairs_count],
-    ]),
-    calloutTitle: 'Page plan · ',
-    calloutText: advice,
-    calloutAlert: review,
-    stripTag: 'Groups · ',
-    stripText: out.clusters.map(c => c.keywords.join(' + ')).join(' · ') || 'No supported groups',
-    requestPayload: req,
-    responsePayload: out,
-    responseBytes,
-    responseBudgetLabel: `${responseBytes} B sample JSON`,
-  };
-}
-
-function buildTopicEchoWorkbenchView(
-  req: Record<string, unknown>,
-  out: CrossPlatformTopicEchoOutput,
-  responseBytes: number,
-  priceUsd: number,
-): WorkbenchPresetView {
-  const { summary: s, decision: d } = out;
-  const top = out.topics.find(t => t.topic_id === d.topic_id);
-  const advice = {
-    SHORTLIST_FOR_RESEARCH: 'Shortlist this topic for interviews.',
-    VERIFY_REPETITION: 'Look for a second independent mention on each platform.',
-    EXPAND_SAMPLE: 'Collect more independent posts across platforms.',
-    REVIEW_SYNDICATION: 'Check whether several accounts reposted the same original.',
-    NO_MATCH: 'Check the topic aliases and sample window.',
-  }[d.action];
-
-  return {
-    id: 'topic-echo',
-    buttonId: 'preset-topic-echo',
-    shortLabel: '#20 Topic Echo',
-    label: 'Cross-Platform Topic Echo Analyzer',
-    endpointPath: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.routePath,
-    credits: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.creditsPerCall,
-    priceUsd,
-    metaRight: `${s.distinct_platforms.length} platforms · ${s.deduped_items_count} unique posts`,
-    summary: 'Do standing desk users keep mentioning wobble? Remove reposts, group synonyms and count separate observations on each platform.',
-    kpis: [
-      {
-        label: 'Next step',
-        value: d.action === 'VERIFY_REPETITION' ? 'Resample' : d.action.replaceAll('_', ' '),
-        sub: top?.topic_id ?? 'No leading topic',
-        tone: d.action === 'SHORTLIST_FOR_RESEARCH' ? 'green' : 'claret',
-      },
-      { label: 'Mentions', value: String(top?.matched_items_count ?? 0), sub: 'For the leading topic', tone: 'default' },
-      {
-        label: 'Repeat mentions',
-        value: `${d.repeated_platforms} / ${top?.platform_count ?? 0}`,
-        sub: 'Platforms with 2+ posts',
-        tone: d.action === 'VERIFY_REPETITION' ? 'claret' : 'default',
-      },
-      { label: 'Unique posts', value: `${s.deduped_items_count} / ${s.raw_items_count}`, sub: `Removed · ${s.duplicates_removed}`, tone: 'default' },
-    ],
-    ...sampleRuler('Topics by coverage', `${out.topics.length} topics checked`, [
-      ['Across platforms', s.confirmed_cross_platform_topics], ['One platform', s.single_platform_topics],
-      ['Below threshold', out.topics.filter(t => t.classification === 'BELOW_THRESHOLD').length],
-      ['No matches', out.topics.filter(t => t.classification === 'NO_SIGNAL').length],
-    ]),
-    calloutTitle: 'Research · ',
-    calloutText: `${advice} Mentions alone do not show purchase intent.`,
-    calloutAlert: d.action !== 'SHORTLIST_FOR_RESEARCH',
-    stripTag: 'Leading topic · ',
-    stripText: top ? [top.label, ...Object.entries(top.per_platform_counts).map(([name, count]) => `${name} ${count}`)].join(' · ') : 'No match',
-    requestPayload: req,
-    responsePayload: out,
-    responseBytes,
-    responseBudgetLabel: `${responseBytes} B sample JSON`,
-  };
-}
-
 export function findWorkbenchPresetForToolSlug(
   showcase: PortalShowcaseData,
   slug: string,
@@ -1954,23 +1187,6 @@ export async function computePortalPresets(runtime: AppRuntime): Promise<Compute
 export async function computePortalShowcase(runtime: AppRuntime): Promise<PortalShowcaseData> {
   const presets = await computePortalPresets(runtime);
 
-  const pkgReq: Record<string, unknown> = {
-    length_cm: 44.5,
-    width_cm: 34.0,
-    height_cm: 20.8,
-    unit_weight_kg: 1.4,
-    channels: ['amazon_fba_us', 'ups_ground', 'fedex_ground'],
-    unit_price_usd: 29.99,
-    zone: '5_6',
-    annual_units: 12000,
-    tolerance_mm: 2,
-    min_inner_mm: { length: 439, width: 334, height: 197 },
-    wall_thickness_mm: 2,
-    carton_change_usd_per_unit: 0.45,
-    tooling_cost_usd: 1200,
-  };
-  const pkgRes = runtime.packagingCliffService.evaluate(PackagingFeeCliffInputSchema.parse(pkgReq));
-
   const compReq: Record<string, unknown> = {
     product_description: '14+ collectible trading card booster box with acrylic deck holder and magnetic clasp',
     hts_code: '9504.40.0000',
@@ -2008,26 +1224,6 @@ export async function computePortalShowcase(runtime: AppRuntime): Promise<Portal
     include_live_fda_lookup: false,
   };
   const certRes = await runtime.certLabVerifyService.verify(CertLabVerifyInputSchema.parse(certReq));
-
-  const jobReq: Record<string, unknown> = JSON.parse(
-    JSON.stringify(US_JOB_POSTING_SEO_METADATA.inputExample),
-  ) as Record<string, unknown>;
-  const jobRes = runtime.jobPostingComplianceService.evaluate(UsJobPostingComplianceInputSchema.parse(jobReq));
-
-  const promoReq: Record<string, unknown> = JSON.parse(
-    JSON.stringify(PROMO_PRICE_SEO_METADATA.inputExample),
-  ) as Record<string, unknown>;
-  const promoRes = runtime.promoPriceComplianceService.evaluate(PromoPriceComplianceInputSchema.parse(promoReq));
-
-  const appSdkReq: Record<string, unknown> = JSON.parse(
-    JSON.stringify(APP_SDK_PRIVACY_DIFF_SEO_METADATA.inputExample),
-  ) as Record<string, unknown>;
-  const appSdkRes = runtime.appSdkPrivacyDiffService.evaluate(AppSdkPrivacyDiffInputSchema.parse(appSdkReq));
-
-  const maxFobReq: Record<string, unknown> = JSON.parse(
-    JSON.stringify(MAX_FOB_REVERSE_SEO_METADATA.inputExample),
-  ) as Record<string, unknown>;
-  const maxFobRes = runtime.maxFobReverseCalcService.evaluate(MaxFobReverseCalcInputSchema.parse(maxFobReq));
 
   const entityDomainReq: Record<string, unknown> = JSON.parse(
     JSON.stringify({
@@ -2074,19 +1270,6 @@ export async function computePortalShowcase(runtime: AppRuntime): Promise<Portal
     JobBoardVerifyInputSchema.parse(jobBoardReq),
   );
 
-  const adDriftReq: Record<string, unknown> = JSON.parse(
-    JSON.stringify(AD_LANDING_DRIFT_SEO_METADATA.inputExample),
-  ) as Record<string, unknown>;
-  const adDriftRes = await runtime.adLandingDriftService.check(
-    AdLandingDriftInputSchema.parse(adDriftReq),
-  );
-
-  const unitPriceReq: Record<string, unknown> = JSON.parse(
-    JSON.stringify(UNIT_PRICE_NORMALIZE_SEO_METADATA.inputExample),
-  ) as Record<string, unknown>;
-  const unitPriceInput = UnitPriceNormalizeInputSchema.parse(unitPriceReq);
-  const unitPriceRes = await runtime.unitPriceNormalizeService.normalize(unitPriceInput);
-
   const citationCheckReq: Record<string, unknown> = JSON.parse(
     JSON.stringify({
       ...CITATION_FRESHNESS_SEO_METADATA.inputExample,
@@ -2107,40 +1290,11 @@ export async function computePortalShowcase(runtime: AppRuntime): Promise<Portal
     LocalHoursHolidayInputSchema.parse(localHoursReq),
   );
 
-  const serpOverlapReq: Record<string, unknown> = JSON.parse(
-    JSON.stringify(SERP_INTENT_OVERLAP_SEO_METADATA.inputExample),
-  ) as Record<string, unknown>;
-  const serpOverlapRes = await runtime.serpIntentOverlapService.analyze(
-    SerpIntentOverlapInputSchema.parse(serpOverlapReq),
-  );
-
-  const topicEchoReq: Record<string, unknown> = JSON.parse(
-    JSON.stringify(CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.inputExample),
-  ) as Record<string, unknown>;
-  const topicEchoRes = await runtime.crossPlatformTopicEchoService.analyze(
-    CrossPlatformTopicEchoInputSchema.parse(topicEchoReq),
-  );
-
   const workbenchPresets: WorkbenchPresetView[] = [
     ...presets.map((p) => buildLandedCostWorkbenchView(p, runtime.config.endpointPriceUsd)),
-    buildPackagingWorkbenchView(pkgReq, pkgRes.output, pkgRes.responseBytes, PACKAGING_CLIFF_SEO_METADATA.priceUsd),
     buildComplianceWorkbenchView(compReq, compRes.output, compRes.responseBytes, COMPLIANCE_GUARD_SEO_METADATA.priceUsd),
     buildSupplierWorkbenchView(supReq, supRes.output, supRes.responseBytes, runtime.config.supplierAudit.priceUsd),
     buildCertVerifyWorkbenchView(certReq, certRes.output, certRes.responseBytes, runtime.config.certVerify.priceUsd),
-    buildJobPostingWorkbenchView(jobReq, jobRes.output, jobRes.responseBytes, US_JOB_POSTING_SEO_METADATA.priceUsd),
-    buildPromoPriceWorkbenchView(promoReq, promoRes.output, promoRes.responseBytes, PROMO_PRICE_SEO_METADATA.priceUsd),
-    buildAppSdkPrivacyWorkbenchView(
-      appSdkReq,
-      appSdkRes.output,
-      appSdkRes.responseBytes,
-      APP_SDK_PRIVACY_DIFF_SEO_METADATA.priceUsd,
-    ),
-    buildMaxFobWorkbenchView(
-      maxFobReq,
-      maxFobRes.output,
-      maxFobRes.responseBytes,
-      MAX_FOB_REVERSE_SEO_METADATA.priceUsd,
-    ),
     buildEntityDomainWorkbenchView(
       entityDomainReq,
       entityDomainRes.output,
@@ -2171,19 +1325,6 @@ export async function computePortalShowcase(runtime: AppRuntime): Promise<Portal
       jobBoardRes.responseBytes,
       JOB_BOARD_VERIFY_SEO_METADATA.priceUsd,
     ),
-    buildAdDriftWorkbenchView(
-      adDriftReq,
-      adDriftRes.output,
-      adDriftRes.responseBytes,
-      AD_LANDING_DRIFT_SEO_METADATA.priceUsd,
-    ),
-    buildUnitPriceWorkbenchView(
-      unitPriceReq,
-      unitPriceInput.items,
-      unitPriceRes.output,
-      unitPriceRes.responseBytes,
-      UNIT_PRICE_NORMALIZE_SEO_METADATA.priceUsd,
-    ),
     buildCitationCheckWorkbenchView(
       citationCheckReq,
       citationCheckRes.output,
@@ -2196,31 +1337,14 @@ export async function computePortalShowcase(runtime: AppRuntime): Promise<Portal
       localHoursRes.responseBytes,
       LOCAL_HOURS_HOLIDAY_SEO_METADATA.priceUsd,
     ),
-    buildSerpOverlapWorkbenchView(
-      serpOverlapReq,
-      serpOverlapRes.output,
-      serpOverlapRes.responseBytes,
-      SERP_INTENT_OVERLAP_SEO_METADATA.priceUsd,
-    ),
-    buildTopicEchoWorkbenchView(
-      topicEchoReq,
-      topicEchoRes.output,
-      topicEchoRes.responseBytes,
-      CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.priceUsd,
-    ),
   ];
 
   return {
     presets,
     matrix: {
-      packaging: { request: pkgReq, output: pkgRes.output, responseBytes: pkgRes.responseBytes },
       compliance: { request: compReq, output: compRes.output, responseBytes: compRes.responseBytes },
       supplier: { request: supReq, output: supRes.output, responseBytes: supRes.responseBytes },
       certVerify: { request: certReq, output: certRes.output, responseBytes: certRes.responseBytes },
-      jobPosting: { request: jobReq, output: jobRes.output, responseBytes: jobRes.responseBytes },
-      promoPrice: { request: promoReq, output: promoRes.output, responseBytes: promoRes.responseBytes },
-      appSdkPrivacy: { request: appSdkReq, output: appSdkRes.output, responseBytes: appSdkRes.responseBytes },
-      maxFob: { request: maxFobReq, output: maxFobRes.output, responseBytes: maxFobRes.responseBytes },
       entityDomain: {
         request: entityDomainReq,
         output: entityDomainRes.output,
@@ -2238,20 +1362,12 @@ export async function computePortalShowcase(runtime: AppRuntime): Promise<Portal
         responseBytes: saasPricingRes.responseBytes,
       },
       jobBoard: { request: jobBoardReq, output: jobBoardRes.output, responseBytes: jobBoardRes.responseBytes },
-      adDrift: { request: adDriftReq, output: adDriftRes.output, responseBytes: adDriftRes.responseBytes },
-      unitPrice: { request: unitPriceReq, output: unitPriceRes.output, responseBytes: unitPriceRes.responseBytes },
       citationCheck: {
         request: citationCheckReq,
         output: citationCheckRes.output,
         responseBytes: citationCheckRes.responseBytes,
       },
       localHours: { request: localHoursReq, output: localHoursRes.output, responseBytes: localHoursRes.responseBytes },
-      serpOverlap: {
-        request: serpOverlapReq,
-        output: serpOverlapRes.output,
-        responseBytes: serpOverlapRes.responseBytes,
-      },
-      topicEcho: { request: topicEchoReq, output: topicEchoRes.output, responseBytes: topicEchoRes.responseBytes },
     },
     workbenchPresets,
   };

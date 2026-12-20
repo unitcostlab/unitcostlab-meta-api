@@ -2,7 +2,9 @@ import type { BoundedTtlCache } from '../../core/cache.js';
 import { normalizePublicDomain, safePublicFetch, UnsafeTargetError, type SafeFetchResult } from '../../core/safe-http.js';
 import { assertHttpUrl } from '../../core/text-extract.js';
 import { DomainNotFoundError } from '../cn-us-landed-cost/service.js';
-import { diffSaasPricing, extractPlansFromPageText, normalizeStructuredPlan } from './engine.js';
+import { diffSaasPricing, extractPlansFromPageText, normalizeStructuredPlan, SAAS_PRICING_DIFF_RULES_VERSION } from './engine.js';
+import { stripeRenewal } from './stripe-renewal.js';
+import { compareEmailCards } from './email-meter.js';
 import type {
   NormalizedSaasPlan,
   SaasPricingDiffInput,
@@ -155,6 +157,12 @@ export class SaasPricingDiffService {
 
   async diff(input: SaasPricingDiffInput): Promise<SaasPricingDiffExecutionResult> {
     const start = Date.now();
+    const direct = input.current.stripe_invoice_json || input.current.billing_text
+      ? stripeRenewal(input, SAAS_PRICING_DIFF_RULES_VERSION) : compareEmailCards(input);
+    if (direct) {
+      direct.meta.latency_ms = Math.max(0, Date.now() - start);
+      return { output: direct, upstreamCostUsd: 0, responseBytes: Buffer.byteLength(JSON.stringify(direct)) };
+    }
     const [baseRes, currRes] = await Promise.all([
       input.baseline ? this.resolveSnapshot(input.baseline, 'baseline') : Promise.resolve(null),
       this.resolveSnapshot(input.current, 'current'),
@@ -171,10 +179,10 @@ export class SaasPricingDiffService {
       latencyMs: Math.max(0, Date.now() - start),
     });
     output.meta.latency_ms = Math.max(0, Date.now() - start);
-    return {
-      output,
-      upstreamCostUsd: 0,
-      responseBytes: Buffer.byteLength(JSON.stringify(output), 'utf8'),
-    };
+    const responseBytes = Buffer.byteLength(JSON.stringify(output), 'utf8');
+    if (input.seat_review && input.response_detail === 'auto' && responseBytes > 12288) {
+      throw new DomainNotFoundError('RESULT_TOO_LARGE', 'Use response_detail=full for this seat review.', 413);
+    }
+    return { output, upstreamCostUsd: 0, responseBytes };
   }
 }

@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Collectible Live eBay Accepted-Offer Comps & Max Safe Bid Recipe",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-collectible-live-market-bid",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/collectible-live-market-bid",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"collectible-live-market-bid-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"item_query\": \"1999 Pokemon Base Set Charizard Holo\",\n  \"grade\": \"PSA 8\",\n  \"asking_price_usd\": 540,\n  \"platform_fee_pct\": 13.25,\n  \"shipping_usd\": 12,\n  \"safety_margin_pct\": 15\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-collectible-live-market-bid",
+      "name": "R05 Collectible Live Comps & Bid",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Collectible Live eBay Accepted-Offer Comps & Max Safe Bid Recipe\n\nUse when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Does not guess comps or grade items; $0 HTTP 503 on outage.\n\n- **Pricing**: $0.15 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/collectible-live-market-bid",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-collectible-live-market-bid",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "R05 Collectible Live Comps & Bid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "collectible-live-market-bid",
+    "unitcostlab_mcp_tool": "price_collectible_live_market_bid",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/collectible-live-market-bid"
+  }
+}

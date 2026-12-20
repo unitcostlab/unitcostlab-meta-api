@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { AdLandingDriftInputSchema } from '../src/tools/ad-landing-drift/schema.js';
-import { AdLandingDriftService } from '../src/tools/ad-landing-drift/service.js';
+import { AdLandingDriftInputSchema } from '../src/tools/internal/landing/schema.js';
+import { AdLandingDriftService } from '../src/tools/internal/landing/service.js';
 import { CitationFreshnessInputSchema } from '../src/tools/citation-freshness-check/schema.js';
 import { CitationFreshnessService } from '../src/tools/citation-freshness-check/service.js';
 

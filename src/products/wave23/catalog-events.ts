@@ -1,101 +1,13 @@
 import { z } from 'zod';
+import { freshness, operations, planEvent, planSchema, pointRequestMatches, spans, timestamp, type Exposure } from './weather-operations.js';
+import { boundedArray } from '../../core/bounded-array.js';
 import { readBoundedText } from '../../core/safe-http.js';
 import { defineProduct, UnavailableError } from '../define.js';
-import { fitsResponse, key, normalize, rowIndices, unique } from './shared.js';
-
-const isrc = z.string().regex(/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/);
-const suppliedIsrc = z.string().trim().regex(/^(?:[A-Za-z]{2}[A-Za-z0-9]{3}\d{7}|[A-Za-z]{2}-[A-Za-z0-9]{3}-\d{2}-\d{5})$/)
-  .transform(v => v.replaceAll('-', '').toUpperCase());
-const platformKey = (s: string) => s.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ');
-const Track = z.object({
-  platform: key, track_id: key, title: key, version: key, artist_id: key.optional(), isrc: suppliedIsrc.optional(),
-}).strict();
-const music = {
-  release: { isrc: 'USABC2600001', title: 'River', version: 'Studio', artists: [
-    { platform: 'Stream A', artist_id: 'A1' }, { platform: 'Stream B', artist_id: 'B2' },
-  ] },
-  listings: [
-    { platform: 'Stream A', track_id: 't1', title: 'River', version: 'Studio', artist_id: 'A1', isrc: 'USABC2600001' },
-    { platform: 'Stream B', track_id: 't2', title: 'River', version: 'Live', artist_id: 'B4', isrc: 'USABC2600001' },
-    { platform: 'Stream B', track_id: 't3', title: 'River', version: 'Studio', artist_id: 'B2' },
-  ],
-};
-export const musicAudit = defineProduct({
-  index: 37, slug: 'music-catalog-split-audit', shortLabel: '#37 Music Catalog',
-  title: 'Music recording identity and artist page audit', domain: 'Music distribution',
-  audience: 'Record labels and digital distributors', matrixGroup: 'ecommerce-intel', creditsPerCall: 5,
-  tags: ['isrc', 'artist', 'metadata'],
-  description: 'Check release delivery by ISRC, track version and platform artist ID. Separate a possible second recording code from a remix, title-only candidate or duplicate delivery.',
-  inputSchema: z.object({
-    release: z.object({ isrc: suppliedIsrc, title: key, version: key, artists: z.array(z.object({ platform: key, artist_id: key }).strict())
-      .min(1).max(40).refine(rows => unique(rows.map(a => platformKey(a.platform))).length === rows.length, 'Duplicate platform mapping') }).strict(),
-    listings: z.array(Track).min(1).max(400).refine(rows =>
-      unique(rows.map(r => JSON.stringify([platformKey(r.platform), r.track_id]))).length === rows.length, 'Duplicate platform track'),
-  }).strict(),
-  outputSchema: z.object({
-    isrc, verdict: z.string(), unconfirmed_platforms: z.array(key).optional(),
-    corrections: z.object({
-      action: z.string(), possible_split_rows: z.number(), duplicate_rows: z.number(), artist_conflict_rows: z.number(),
-    }).describe('Counts may overlap. Verify the original recording with the distributor before changing an ISRC or merging tracks.'),
-    results: z.array(z.object({ platform: key, track_id: key, state: z.string(), flags: z.array(z.string()) })).optional(),
-    compact: z.object({
-      states: z.array(z.string()), flags: z.array(z.string()), codes: rowIndices, unconfirmed_artist_rows: rowIndices, decode: z.string(),
-    }).optional(),
-  }),
-  inputExample: music,
-  scenarios: [{ id: 'B053', title: 'Find misassigned artist pages and recording versions', summary: 'Check one recording against several streaming services using platform-specific identities.', payload: music }],
-  run({ release, listings }) {
-    const artists = new Map(release.artists.map(a => [platformKey(a.platform), a.artist_id]));
-    const counts = new Map<string, number>();
-    for (const r of listings) if (r.isrc === release.isrc) {
-      const platform = platformKey(r.platform);
-      counts.set(platform, (counts.get(platform) ?? 0) + 1);
-    }
-    const title = normalize(release.title), version = normalize(release.version);
-    const results = listings.map(r => {
-      const flags: string[] = [];
-      const platform = platformKey(r.platform);
-      const expected = artists.get(platform);
-      const sameTitle = Boolean(title) && normalize(r.title) === title;
-      const sameVersion = Boolean(version) && normalize(r.version) === version;
-      if (r.isrc === release.isrc) {
-        if (!sameTitle) flags.push('TITLE_CONFLICT');
-        if (!sameVersion) flags.push('VERSION_CONFLICT');
-        if (!expected || !r.artist_id) flags.push('UNVERIFIED_ARTIST');
-        else if (r.artist_id !== expected) flags.push('ARTIST_PAGE_CONFLICT');
-        if (counts.get(platform)! > 1) flags.push('MULTIPLE_TRACK_IDS');
-      } else if (r.isrc && sameTitle && sameVersion && expected && r.artist_id === expected) {
-        flags.push('POSSIBLE_ISRC_SPLIT');
-      }
-      const state = !r.isrc ? sameTitle ? 'TITLE_CANDIDATE' : 'NO_ID_MATCH' :
-        r.isrc !== release.isrc ? 'DIFFERENT_ISRC' : flags.length ? 'REVIEW' : 'MATCH';
-      return { platform: r.platform, track_id: r.track_id, state, flags };
-    });
-    const unconfirmed_artist_rows = release.artists.flatMap((a, i) => counts.has(platformKey(a.platform)) ? [] : [i]);
-    const unconfirmed_platforms = unconfirmed_artist_rows.map(i => release.artists[i]!.platform);
-    const flagged = (flag: string) => results.filter(r => r.flags.includes(flag)).length;
-    const possible_split_rows = flagged('POSSIBLE_ISRC_SPLIT');
-    const artist_conflict_rows = flagged('ARTIST_PAGE_CONFLICT');
-    const duplicate_rows = flagged('MULTIPLE_TRACK_IDS');
-    const verdict = possible_split_rows || results.some(r => r.state === 'REVIEW') ? 'REVIEW_METADATA' :
-      unconfirmed_platforms.length ? 'INCOMPLETE_MATCH' : 'MATCHED_MANIFEST';
-    const corrections = { possible_split_rows, artist_conflict_rows, duplicate_rows,
-      action: possible_split_rows ? 'VERIFY_MASTER_RECORDING' : artist_conflict_rows ? 'VERIFY_ARTIST_MAPPING' :
-        duplicate_rows ? 'RECONCILE_TRACK_IDS' : verdict === 'REVIEW_METADATA' ? 'VERIFY_RELEASE_METADATA' :
-        unconfirmed_platforms.length ? 'REQUEST_DELIVERY_RECEIPT' : 'NO_CONFLICT_OBSERVED' };
-    const expanded = { isrc: release.isrc, verdict, corrections, unconfirmed_platforms, results };
-    if (fitsResponse(expanded)) return expanded;
-    const states = unique(results.map(r => r.state));
-    const flags = ['TITLE_CONFLICT', 'VERSION_CONFLICT', 'UNVERIFIED_ARTIST', 'ARTIST_PAGE_CONFLICT', 'MULTIPLE_TRACK_IDS', 'POSSIBLE_ISRC_SPLIT'];
-    const codes = results.map(r => states.indexOf(r.state) + (r.flags.reduce((n, f) => n | (1 << flags.indexOf(f)), 0) << 3));
-    return { isrc: release.isrc, verdict, corrections, compact: { states, flags, codes, unconfirmed_artist_rows,
-      decode: 'For listing i, c=codes[i], state=states[c & 7]. Flag j applies if c & (1 << (j+3)). Artist rows index release.artists. All indices start at zero.' } };
-  },
-});
+import { fitsResponse, key, rowIndices, sourceFields } from './shared.js';
 
 const point = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]).describe('[longitude, latitude]');
 type Point = z.infer<typeof point>;
-const ring = z.array(point).min(4).max(1000).refine(points => {
+const ring = boundedArray(point, 1000, 4).refine(points => {
   const first = points[0], last = points.at(-1);
   return first && last && first[0] === last[0] && first[1] === last[1]
     && Math.abs(points.slice(1).reduce((area, [x, y], i) => {
@@ -104,33 +16,54 @@ const ring = z.array(point).min(4).max(1000).refine(points => {
     }, 0)) > 1e-12
     && points.every(([x], i) => i === 0 || Math.abs(x - points[i-1]![0]) <= 180);
 }, 'Supply closed, nonzero-area rings with no dateline crossing');
-const polygon = z.array(ring).min(1).max(10);
-const timestamp = z.string().datetime({ offset: true }).refine(s => Number.isFinite(Date.parse(s)));
+const polygon = boundedArray(ring, 10, 1);
 const severity = z.enum(['Extreme', 'Severe', 'Moderate', 'Minor', 'Unknown']);
+const geography = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('Polygon'), coordinates: polygon }),
+  z.object({ type: z.literal('MultiPolygon'), coordinates: boundedArray(polygon, 25, 1) }),
+]).nullable();
 const Alert = z.object({
-  id: key, event: key, severity,
-  onset: timestamp, expires: timestamp, ugc: z.array(key).max(250).default([]),
-  geometry: z.discriminatedUnion('type', [
-    z.object({ type: z.literal('Polygon'), coordinates: polygon }),
-    z.object({ type: z.literal('MultiPolygon'), coordinates: z.array(polygon).min(1).max(25) }),
-  ]).nullable(),
+  id: key, event: key, severity, onset: timestamp, expires: timestamp, ends: timestamp.nullable().optional(),
+  ugc: z.array(key).max(250).default([]),
+  geometry: z.preprocess((value, ctx) => {
+    if (value !== undefined) return value;
+    // Preserve the exact missing row in the array/GeoJSON union. Explicit null is allowed.
+    ctx.addIssue({ code: 'custom', message: 'Supply geometry or explicit null for unknown coverage.' });
+    return null;
+  }, geography),
 }).strict().refine(r => Date.parse(r.onset) < Date.parse(r.expires), 'Invalid alert period');
+const reference = sourceFields({ identifier: key, sent: timestamp.optional(), sender: key.optional() });
+type Notice = z.output<typeof Alert> & { effective?: string; sent?: string; sender?: string;
+  messageType?: 'Alert' | 'Update' | 'Cancel'; references?: z.output<typeof reference>[] };
 
-// The official point endpoint applies its own geographic filter, including
-// alerts without polygons. A partial page cannot establish negative coverage.
-const activeCollection = z.object({
-  type: z.literal('FeatureCollection'),
-  pagination: z.object({ next: z.null().optional() }).optional(),
-  features: z.array(z.object({
-    type: z.literal('Feature'),
-    properties: z.object({
+// Only the unfiltered point operation can supply coverage without a polygon.
+const activeCollection = sourceFields({
+  type: z.literal('FeatureCollection'), updated: timestamp.optional(), truncated: z.literal(false).optional(),
+  next: z.null().optional(), total: z.number().int().nonnegative().optional(),
+  pagination: sourceFields({ next: z.null().optional() }).optional(),
+  features: boundedArray(sourceFields({
+    type: z.literal('Feature'), geometry: z.union([
+      sourceFields({ type: z.literal('Polygon'), coordinates: polygon }),
+      sourceFields({ type: z.literal('MultiPolygon'), coordinates: boundedArray(polygon, 25, 1) }),
+    ]).nullish(),
+    properties: sourceFields({
       id: key, event: key, severity, effective: timestamp, onset: timestamp.nullable(), expires: timestamp,
-      status: z.literal('Actual'), messageType: z.enum(['Alert', 'Update']),
-    }),
-  })).max(100),
-});
+      status: z.literal('Actual'), messageType: z.enum(['Alert', 'Update', 'Cancel']), ends: timestamp.nullable().optional(),
+      sender: key.optional(), sent: timestamp.optional(), references: boundedArray(reference, 100).optional(),
+    }).refine(a => a.messageType === 'Cancel' || Date.parse(a.onset ?? a.effective) < Date.parse(a.expires), 'Invalid active period'),
+  }), 100),
+}).refine(d => d.total === undefined || d.total === d.features.length, 'Incomplete point response');
+const rawPoint = z.object({ request_url: z.string().max(512), response: activeCollection }).strict()
+  .describe('NWS active point request URL (status=actual and point=lat,lon) and complete raw GeoJSON response. No additional filters.');
+function fromCollection(data: z.output<typeof activeCollection>): Notice[] {
+  return data.features.map(({ properties: a, geometry }) => ({
+    id: a.id, event: a.event, severity: a.severity, onset: a.onset ?? a.effective, expires: a.expires, ends: a.ends,
+    effective: a.effective, sent: a.sent, sender: a.sender, messageType: a.messageType,
+    references: a.references, geometry: geometry ?? null, ugc: [],
+  }));
+}
 
-async function liveAlerts([lon, lat]: Point): Promise<z.output<typeof Alert>[]> {
+async function liveAlerts([lon, lat]: Point) {
   try {
     const response = await fetch('https://api.weather.gov/alerts/active?status=actual&point=' + lat + ',' + lon, {
       signal: AbortSignal.timeout(1600), redirect: 'error',
@@ -143,9 +76,12 @@ async function liveAlerts([lon, lat]: Point): Promise<z.output<typeof Alert>[]> 
     const { text, truncated } = await readBoundedText(response, 512 * 1024);
     if (truncated) throw new Error('Incomplete NWS response');
     const data = activeCollection.parse(JSON.parse(text));
-    return data.features.map(({ properties: a }) => Alert.parse({
-      id: a.id, event: a.event, severity: a.severity, onset: a.onset ?? a.effective, expires: a.expires, geometry: null,
-    }));
+    const age = response.headers.get('age'), date = response.headers.get('date');
+    const ageMs = age === null ? 0 : Number(age) * 1000;
+    const generated = date === null ? Date.now() : Date.parse(date);
+    if (!Number.isFinite(ageMs) || ageMs < 0 || ageMs >= freshness || !Number.isFinite(generated) ||
+        generated > Date.now() + 1000 || Date.now() - generated >= freshness) throw new Error('Stale NWS response');
+    return { alerts: fromCollection(data), updated: data.updated, received: Math.min(generated, Date.now() - ageMs) };
   } catch {
     throw new UnavailableError('No complete active NWS point response. Check official updates before making a decision.');
   }
@@ -189,21 +125,28 @@ export const outdoor = defineProduct({
   index: 38, slug: 'outdoor-event-weather-guard', title: 'Venue weather alert overlap',
   shortLabel: '#38 Event Weather', domain: 'Outdoor event planning', audience: 'US event operators and venue coordinators',
   matrixGroup: 'compliance-legal', creditsPerCall: 4, tags: ['weather', 'nws', 'events'],
-  description: 'Find the highest-priority overlap between an event and NWS alerts. Use a supplied snapshot or opt in to an official US point lookup. Missing coverage stays unknown.',
+  description: 'Check current US NWS notices against admission, clearance, event and departure times. Find a delay within venue hours for review only. No safety clearance.',
   openWorldHint: true,
   maxPayloadBytes: 512 * 1024,
   inputSchema: z.object({
     venue: point, country: z.string().regex(/^[A-Z]{2}$/), ugc: z.array(key).max(15).default([]),
     starts: timestamp, ends: timestamp, observed_at: timestamp.optional(),
     time_zone: key.refine(tz => { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; } }, 'Invalid time zone'),
-    nws_alerts: z.array(Alert).max(100).nullable().optional(),
+    operations: operations.optional(),
+    nws_alerts: z.union([boundedArray(Alert, 100), rawPoint]).nullable().optional(),
     live_nws: z.boolean().default(false).describe('Send the public US venue point to NWS once. Omit observed_at and nws_alerts. Only current alerts, not a forecast.'),
   }).strict().refine(s => Date.parse(s.starts) < Date.parse(s.ends), 'Invalid event period')
     .refine(s => s.live_nws ? s.country === 'US' && s.observed_at === undefined && s.nws_alerts === undefined
       && Date.parse(s.ends) > Date.now() : !!s.observed_at && s.nws_alerts !== undefined,
-    'Supply observed_at and nws_alerts, or use live_nws for a US event that has not ended'),
+    'Supply observed_at and nws_alerts, or use live_nws for a US event that has not ended')
+    .transform(({ nws_alerts, ...s }) => {
+      const collection = nws_alerts && !Array.isArray(nws_alerts) ? nws_alerts : undefined;
+      const rows: Notice[] | null | undefined = !nws_alerts || Array.isArray(nws_alerts) ? nws_alerts : fromCollection(nws_alerts.response);
+      return { ...s, nws_alerts: rows, ...(collection ? { point_response:
+        { url: collection.request_url, updated: collection.response.updated } } : {}) };
+    }),
   outputSchema: z.object({
-    observed_at: z.string(), local_start: z.string(), local_end: z.string(), verdict: z.string(),
+    plan: planSchema, observed_at: z.string(), local_start: z.string(), local_end: z.string(), verdict: z.string(),
     source: z.enum(['SNAPSHOT', 'NWS_POINT']), hit_count: z.number(), unresolved_count: z.number(),
     priority: z.object({ id: key, severity, from: timestamp, until: timestamp }).nullable()
       .describe('Highest severity first, then earliest overlap in UTC. End excluded. This is the alert window, not a safe reopening time.'),
@@ -213,42 +156,97 @@ export const outdoor = defineProduct({
   inputExample: weather,
   scenarios: [{ id: 'B025', title: 'Review severe weather near a venue', summary: 'Check actual location and event period across UTC midnight.', payload: weather }],
   async run(input) {
-    const alerts = input.live_nws ? await liveAlerts(input.venue) : input.nws_alerts;
-    const observed_at = input.live_nws ? new Date().toISOString() : input.observed_at!;
+    const live = input.live_nws ? await liveAlerts(input.venue) : undefined;
+    const alerts = live?.alerts ?? input.nws_alerts;
+    const observed_at = live ? new Date(live.received).toISOString() : input.observed_at!;
+    const observed = Date.parse(observed_at), now = Date.now();
     const start = Date.parse(input.starts), end = Date.parse(input.ends);
     const formatter = new Intl.DateTimeFormat('en-US', { dateStyle: 'short', timeStyle: 'long', timeZone: input.time_zone });
     const hits: { id: string; severity: string; event: string; match: string }[] = [], unresolved: string[] = [];
     const compact = { polygon: [] as number[], zone: [] as number[], unresolved: [] as number[],
-      decode: 'Zero-based nws_alerts indices for polygon and zone matches and unknown locations. Use the original severity, event, time and alert ID.' };
+      decode: 'Zero-based input indices. For a point response zone indexes the GeoJSON features. Use original event, severity and ID.' };
+    const pointQuery = !!live || !!input.point_response;
+    const updated = live?.updated ?? input.point_response?.updated;
+    const wrongPoint = !!input.point_response && !pointRequestMatches(input.point_response.url, input.venue);
+    const stale = observed > now || now - observed >= freshness;
+    const { first, last, horizon, lead, hold } = spans(start, end, input.operations);
+    let issue = input.country !== 'US' ? 'OUTSIDE_COVERAGE' : !alerts ? 'GET_CURRENT_NWS' :
+      wrongPoint ? 'POINT_OR_FILTER_MISMATCH' : input.point_response && !updated ? 'GET_COLLECTION_TIME' :
+      updated && (Date.parse(updated) > observed + (live ? 1000 : 0) ||
+      now - Date.parse(updated) >= freshness) ? 'STALE_OR_FUTURE_COLLECTION' : '';
+    let refresh = updated ? Date.parse(updated) + freshness : Infinity;
+    const exposures: Exposure[] = [];
+    const ids = new Set(alerts?.map(a => a.id)), seen = new Set<string>(), replaced = new Set<string>();
+    let cancelled = false;
     let priority: { id: string; severity: z.output<typeof severity>; from: string; until: string } | null = null;
-    if (input.country === 'US') for (const [i, a] of (alerts ?? []).entries()) {
-      const from = Math.max(start, Date.parse(a.onset)), until = Math.min(end, Date.parse(a.expires));
-      if (from >= until) continue;
+    if (input.country === 'US' && !wrongPoint) for (const [i, a] of (alerts ?? []).entries()) {
+      const onset = Date.parse(a.onset), expires = Date.parse(a.expires);
+      const untilHazard = a.ends ? Math.max(expires, Date.parse(a.ends)) : expires;
+      const urgent = a.severity === 'Extreme' || a.severity === 'Severe';
+      if (seen.has(a.id)) issue ||= 'DUPLICATE_ALERT:' + i;
+      if (a.messageType === 'Cancel') {
+        // A cancellation is not an all-clear. A new full active point response is required.
+        cancelled = true;
+        issue ||= 'REFETCH_AFTER_CANCEL:' + i;
+        continue;
+      }
+      if (a.references?.some(r => ids.has(r.identifier))) issue ||= 'SUPERSEDED_ALERT:' + i;
+      if (a.messageType === 'Update') {
+        if (!a.references?.length || !a.sender || !a.sent) issue ||= 'VERIFY_UPDATE_CHAIN:' + i;
+        for (const ref of a.references ?? []) {
+          if (!ref.sent || !ref.sender || ref.sender !== a.sender || Date.parse(ref.sent) >= Date.parse(a.sent ?? '') ||
+              replaced.has(ref.identifier)) issue ||= 'VERIFY_UPDATE_CHAIN:' + i;
+          replaced.add(ref.identifier);
+        }
+      } else if (a.references?.length) issue ||= 'VERIFY_ALERT_REFERENCES:' + i;
+      if (expires <= now && pointQuery || expires <= observed ||
+          a.sent && Date.parse(a.sent) > (updated ? Date.parse(updated) : observed) || a.effective && Date.parse(a.effective) > observed ||
+          a.ends && Date.parse(a.ends) <= onset) issue ||= 'ALERT_TIME_CONFLICT:' + i;
+      refresh = Math.min(refresh, expires, a.ends ? Date.parse(a.ends) : Infinity);
+      const duplicate = seen.has(a.id);
+      seen.add(a.id);
+      if (onset - lead >= Math.max(horizon, last) || untilHazard + hold <= first) continue;
+      const zone = zoneMatch(input.ugc, a.ugc);
       if (a.geometry) {
         const polygons = a.geometry.type === 'MultiPolygon' ? a.geometry.coordinates : [a.geometry.coordinates];
-        if (!polygons.some(rings => intersects(input.venue, rings))) continue;
-      } else if (!input.live_nws) {
-        const zone = zoneMatch(input.ugc, a.ugc);
+        if (!polygons.some(rings => intersects(input.venue, rings))) {
+          if (!pointQuery && zone !== 'MATCH') continue;
+          issue ||= 'GEOGRAPHY_CONFLICT:' + i;
+          unresolved.push(a.id); compact.unresolved.push(i); continue;
+        }
+      } else if (!pointQuery) {
         if (zone === 'UNKNOWN') { unresolved.push(a.id); compact.unresolved.push(i); continue; }
         if (zone === 'OTHER_ZONE') continue;
       }
+      if (a.severity === 'Unknown') issue ||= 'UNKNOWN_SEVERITY:' + i;
+      exposures.push({ row: i, onset, until: untilHazard, urgent });
+      const from = Math.max(start, onset), until = Math.min(end, expires);
+      if (from >= until || duplicate) continue;
       if (!priority || severity.options.indexOf(a.severity) < severity.options.indexOf(priority.severity) ||
           (a.severity === priority.severity && (from < Date.parse(priority.from) ||
           (from === Date.parse(priority.from) && a.id < priority.id)))) {
         priority = { id: a.id, severity: a.severity, from: new Date(from).toISOString(), until: new Date(until).toISOString() };
       }
-      (a.geometry ? compact.polygon : compact.zone).push(i);
-      hits.push({ id: a.id, severity: a.severity, event: a.event, match: input.live_nws ? 'NWS_POINT' : a.geometry ? 'POLYGON' : 'ZONE' });
+      (a.geometry && !pointQuery ? compact.polygon : compact.zone).push(i);
+      hits.push({ id: a.id, severity: a.severity, event: a.event, match: pointQuery ? 'NWS_POINT' : a.geometry ? 'POLYGON' : 'ZONE' });
     }
-    const verdict = input.country !== 'US' ? 'OUTSIDE_COVERAGE' : hits.some(h => ['Extreme', 'Severe'].includes(h.severity)) ?
-      'URGENT_REVIEW' : !alerts || unresolved.length ? 'UNKNOWN' : hits.length ? 'REVIEW_ALERTS' : 'NO_OVERLAP_IN_SNAPSHOT';
-    const summary = { observed_at, local_start: formatter.format(start), local_end: formatter.format(end),
+    if (unresolved.length) issue ||= 'RESOLVE_GEOGRAPHY:' + compact.unresolved[0];
+    if (pointQuery && stale || !pointQuery && !alerts?.length) issue ||= 'REFRESH_POINT_COVERAGE';
+    const problem = issue || (stale ? 'REFRESH_SNAPSHOT' : !pointQuery ? 'GET_COMPLETE_POINT_RESPONSE' :
+      refresh <= now ? 'REFRESH_EXPIRED_NOTICE' : '');
+    const { plan, urgent, conflict } = planEvent(start, end, observed, formatter, exposures, input.operations, problem, refresh);
+    if (cancelled && !urgent) plan.action = 'REQUERY_AFTER_CANCELLATION';
+    const verdict = input.country !== 'US' ? 'OUTSIDE_COVERAGE' : urgent ? 'URGENT_REVIEW' :
+      issue || input.operations && problem ? 'UNKNOWN' : conflict ? 'REVIEW_ALERTS' : 'NO_OVERLAP_IN_SNAPSHOT';
+    const summary = { observed_at, local_start: formatter.format(start), local_end: formatter.format(end), plan,
       source: input.live_nws ? 'NWS_POINT' : 'SNAPSHOT', priority, hit_count: hits.length, unresolved_count: unresolved.length,
-      verdict, boundary: 'Only active notices at the observation time. Conditions can change even if no alert matches. Recheck NWS before acting.' };
-    if (input.live_nws && !fitsResponse({ ...summary, hits, unresolved })) {
-      return { ...summary, hits: hits.filter(h => h.id === priority?.id).slice(0, 1), unresolved,
-        boundary: 'Only the priority hit is shown. Check the full active NWS alert list and updates before acting.' };
+      verdict, boundary: 'Priority covers public event time. Plan includes venue buffers. Recheck NWS and local conditions before acting. No safety clearance.' };
+    if (fitsResponse({ ...summary, hits, unresolved })) return { ...summary, hits, unresolved };
+    if (input.live_nws) {
+      const brief = { ...summary, hits: hits.filter(h => h.id === priority?.id).slice(0, 1), unresolved: [] as string[],
+        boundary: 'Abbreviated report. Recheck the full NWS list and local conditions. No safety clearance.' };
+      return fitsResponse(brief) ? brief : { ...brief, hits: [] };
     }
-    return fitsResponse({ ...summary, hits, unresolved }) ? { ...summary, hits, unresolved } : { ...summary, compact };
+    return { ...summary, compact };
   },
 });

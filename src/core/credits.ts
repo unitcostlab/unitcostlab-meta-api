@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { MonitorStore } from '../monitors/store.js';
+import { RecipeMetrics, type RecipeDebit, type VerifiedStripePayment } from './recipe-metrics.js';
 
 export interface CreditAccount {
   apiKeyHash: string;
@@ -116,12 +117,13 @@ export function generateApiKey(): { rawKey: string; keyHash: string; keyPrefix: 
  */
 export class CreditLedger {
   private readonly db: DatabaseSync;
+  readonly recipeMetrics: RecipeMetrics;
   private monitors?: MonitorStore;
 
   /** Lazy so tools that only need the synchronous ledger create no monitor tables. */
   getMonitorStore(Store: typeof MonitorStore): MonitorStore {
-    return this.monitors ??= new Store(this.db, (keyHash, credits, source, reference) =>
-      this.applyDebit(keyHash, credits, source, 'monitor:' + uniqueDebitId(keyHash, reference), true),
+    return this.monitors ??= new Store(this.db, (keyHash, credits, source, reference, recipe?: RecipeDebit) =>
+      this.applyDebit(keyHash, credits, source, 'monitor:' + uniqueDebitId(keyHash, reference), true, recipe),
     );
   }
 
@@ -180,6 +182,7 @@ export class CreditLedger {
     `);
 
     this.migrateToCentCreditsIfNeeded();
+    this.recipeMetrics = new RecipeMetrics(this.db);
   }
 
   private migrateToCentCreditsIfNeeded(): void {
@@ -331,6 +334,7 @@ export class CreditLedger {
   provisionFromStripeSession(params: {
     eventId: string;
     stripeSessionId: string;
+    verifiedStripePayment?: VerifiedStripePayment;
     label: string;
     packId: string;
     credits: number;
@@ -406,12 +410,15 @@ export class CreditLedger {
         )
         .run(generated.keyHash, generated.keyPrefix, params.label, credits, credits, now, now);
 
+      const paidUsd = params.verifiedStripePayment?.sessionId === params.stripeSessionId
+        ? this.recipeMetrics.registerStripeLot(generated.keyHash, 0, credits, params.verifiedStripePayment)
+        : undefined;
       this.db
         .prepare(
           `INSERT INTO credit_events (event_id, api_key_hash, delta_credits, source, amount_usd, created_at)
            VALUES (?, ?, ?, ?, ?, ?)`,
         )
-        .run(params.eventId, generated.keyHash, credits, `stripe_new:${params.orderNo}`, params.amountUsd, now);
+        .run(params.eventId, generated.keyHash, credits, `stripe_new:${params.orderNo}`, paidUsd ?? params.amountUsd, now);
 
       this.db
         .prepare(
@@ -567,6 +574,7 @@ export class CreditLedger {
   topupByKeyHash(params: {
     eventId: string;
     apiKeyHash: string;
+    verifiedStripePayment?: VerifiedStripePayment;
     credits: number;
     amountUsd: number;
     source: string;
@@ -579,7 +587,8 @@ export class CreditLedger {
       const dup = this.db
         .prepare('SELECT event_id FROM credit_events WHERE event_id = ?')
         .get(params.eventId);
-      if (dup) {
+      const payment = params.source.startsWith('stripe:') ? params.verifiedStripePayment : undefined;
+      if (dup || (payment && this.recipeMetrics.hasStripeLot(payment.sessionId))) {
         const cur = this.db
           .prepare('SELECT credits_remaining FROM api_accounts WHERE api_key_hash = ?')
           .get(params.apiKeyHash) as { credits_remaining: number } | undefined;
@@ -592,19 +601,20 @@ export class CreditLedger {
       }
 
       const acc = this.db
-        .prepare('SELECT credits_remaining FROM api_accounts WHERE api_key_hash = ?')
-        .get(params.apiKeyHash) as { credits_remaining: number } | undefined;
+        .prepare('SELECT total_purchased FROM api_accounts WHERE api_key_hash = ?')
+        .get(params.apiKeyHash) as { total_purchased: number } | undefined;
       if (!acc) {
         this.db.exec('ROLLBACK');
         throw new Error('ACCOUNT_NOT_FOUND');
       }
 
+      const paidUsd = payment && this.recipeMetrics.registerStripeLot(params.apiKeyHash, acc.total_purchased, credits, payment);
       this.db
         .prepare(
           `INSERT INTO credit_events (event_id, api_key_hash, delta_credits, source, amount_usd, created_at)
            VALUES (?, ?, ?, ?, ?, ?)`,
         )
-        .run(params.eventId, params.apiKeyHash, credits, params.source, params.amountUsd, now);
+        .run(params.eventId, params.apiKeyHash, credits, params.source, paidUsd ?? params.amountUsd, now);
 
       this.db
         .prepare(
@@ -655,9 +665,9 @@ export class CreditLedger {
 
   // Called only inside BEGIN IMMEDIATE. The caller commits both the debit
   // and any matching delivery record, or rolls back the entire operation.
-  private applyDebit(keyHash: string, amount: number, source: string, eventId: string, checkDuplicate: boolean): DebitResult {
-    const row = this.db.prepare('SELECT credits_remaining FROM api_accounts WHERE api_key_hash = ?')
-      .get(keyHash) as { credits_remaining: number } | undefined;
+  private applyDebit(keyHash: string, amount: number, source: string, eventId: string, checkDuplicate: boolean, recipe?: RecipeDebit): DebitResult {
+    const row = this.db.prepare('SELECT credits_remaining, total_consumed, label FROM api_accounts WHERE api_key_hash = ?')
+      .get(keyHash) as { credits_remaining: number; total_consumed: number; label: string } | undefined;
     if (!row) return { ok: false, creditsRemaining: 0, reason: 'INVALID_KEY' };
     const remaining = Number(row.credits_remaining);
     if (checkDuplicate && this.hasDebitEvent(keyHash, eventId)) {
@@ -676,20 +686,23 @@ export class CreditLedger {
       `INSERT INTO credit_events (event_id, api_key_hash, delta_credits, source, amount_usd, created_at)
        VALUES (?, ?, ?, ?, 0, ?)`,
     ).run(eventId, keyHash, -amount, source, now);
+    if (recipe) this.recipeMetrics.recordPrepaid(recipe, keyHash, row.label, row.total_consumed, amount);
     return { ok: true, creditsRemaining: remaining - amount };
   }
 
   /**
    * Atomically debit N credits AFTER a successful HTTP 200 / MCP response is built.
    */
-  debitCreditsByRawKey(rawKey: string, credits: number, requestId: string, source = 'api_debit', idempotencyKey?: string): DebitResult {
+  debitCreditsByRawKey(rawKey: string, credits: number, requestId: string, source = 'api_debit', idempotencyKey?: string, recipe?: RecipeDebit): DebitResult {
     const amount = Math.max(1, Math.floor(credits));
     const keyHash = hashApiKey(rawKey);
-    const eventId = idempotencyKey ? uniqueDebitId(keyHash, idempotencyKey) : `debit_${requestId}_${crypto.randomUUID().slice(0, 8)}`;
+    const eventId = idempotencyKey ? uniqueDebitId(keyHash, idempotencyKey)
+      : recipe ? `debit_recipe_${crypto.randomUUID()}`
+      : `debit_${requestId}_${crypto.randomUUID().slice(0, 8)}`;
 
     this.db.exec('BEGIN IMMEDIATE');
     try {
-      const result = this.applyDebit(keyHash, amount, source, eventId, Boolean(idempotencyKey));
+      const result = this.applyDebit(keyHash, amount, source, eventId, Boolean(idempotencyKey), recipe);
       this.db.exec(result.ok ? 'COMMIT' : 'ROLLBACK');
       return result;
     } catch (err) {

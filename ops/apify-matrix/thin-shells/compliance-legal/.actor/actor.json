@@ -1,0 +1,22 @@
+{
+  "actorSpecification": 1,
+  "name": "unitcostlab-compliance-legal-mcp",
+  "title": "UnitCostLab Compliance, Identity & Public Alerts $0.04–$0.12",
+  "description": "CPSC product checks, VAT and LEI records, employer ATS listings and US weather alerts Standby MCP (/mcp), REST and Dataset Runs. Pay $0.04–$0.12 per result. No charge on validation or upstream failure.",
+  "version": "2.0",
+  "buildTag": "latest",
+  "usesStandbyMode": true,
+  "webServerMcpPath": "/mcp",
+  "webServerSchema": "./web_server_openapi.json",
+  "input": "./input_schema.json",
+  "output": "./output_schema.json",
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  },
+  "dockerfile": "../Dockerfile",
+  "readme": "./README.md",
+  "environmentVariables": {
+    "UNITCOSTLAB_MATRIX_GROUP": "compliance-legal",
+    "UNITCOSTLAB_ENABLED_TOOLS": "check_us_product_compliance,verify_job_board_listing,eu_global_entity_kyb_graph,outdoor_event_weather_guard"
+  }
+}

@@ -15,7 +15,12 @@ import { loadConfig } from '../src/config.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const OUT_DIR = path.join(ROOT, 'docs', 'tools');
+import { API_VERSION } from '../src/core/version.js';
+import { RECIPES } from '../src/recipes/index.js';
+import { recipeDetails } from '../src/monitors/recipe.js';
+const stage = process.env.UNITCOSTLAB_RELEASE_DIR;
+if (process.env.UNITCOSTLAB_ENABLED_TOOLS) throw new Error('Generate docs without Actor filters');
+const OUT_DIR = path.join(stage ?? ROOT, 'docs', 'tools');
 
 interface LiveTaskEntry {
   group: string;
@@ -186,13 +191,7 @@ function renderSyncToolPage(
   const groupInfo = MATRIX_GROUP_LABELS[tool.matrixGroup];
   const groupLabel = groupInfo ? groupInfo.title : tool.matrixGroup;
   const verticalActor = liveManifest.actors[tool.matrixGroup];
-  const mainActor = liveManifest.actors.all ?? {
-    actor_slug: 'unitcostlab-meta-api',
-    actor_id: 'E7MyeeBoCc8zsjpLL',
-    title: 'UnitCostLab — 38 Trade, Compliance, Research & Market MCP APIs',
-    url: 'https://apify.com/unitcostlab/unitcostlab-meta-api',
-    tool_count: 38,
-  };
+  const mainActor = liveManifest.actors.all;
   const matchingTasks = liveManifest.tasks.filter((t) => t.tool === tool.mcpName);
 
   const exampleJson = JSON.stringify(tool.inputExample ?? {}, null, 2);
@@ -224,7 +223,7 @@ function renderSyncToolPage(
   const tasksSection =
     matchingTasks.length > 0
       ? matchingTasks.map((t) => `- [${t.title}](${t.url}) (\`${t.actor_slug}\`)`).join('\n')
-      : `- Run directly via [${verticalActor?.title ?? mainActor.title}](${verticalActor?.url ?? mainActor.url}) with \`"tool": "${tool.mcpName}"\`.`;
+      : '- Pending channel verification.';
 
   const relatedLinks = siblings
     .filter((s) => s.slug !== tool.slug)
@@ -239,15 +238,15 @@ function renderSyncToolPage(
   const lines = [
     `# #${tool.index} ${tool.title}`,
     '',
-    `[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/${tool.slug}) · [Single-Tool OpenAPI 3.1](${singleOpenApiUrl}) · [Official MCP Registry](${registryUrl})`,
+    `[← All UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/${tool.slug}) · [Single-Tool OpenAPI 3.1](${singleOpenApiUrl}) · [Official MCP Registry](${registryUrl})`,
     '',
     `> **REST:** \`POST https://api.unitcostlab.com${tool.routePath}\`  `,
-    `> **Dedicated Single-Tool MCP:** \`${singleMcpUrl}\` (\`${tool.mcpName}\`) · **Full 38-Tool Studio MCP:** \`https://api.unitcostlab.com/mcp\`  `,
-    `> **Official MCP Registry:** \`${registryName}\` (\`v1.6.1\`, \`status: active\`)  `,
+    `> **Dedicated Single-Tool MCP:** \`${singleMcpUrl}\` (\`${tool.mcpName}\`) · **Studio MCP:** \`https://api.unitcostlab.com/mcp\`  `,
+    `> **Official MCP Registry:** \`${registryName}\` (check current listing)  `,
     `> **Price:** \`${tool.creditsPerCall} credits\` (\`${formatPrice(tool.priceUsd)}\` per valid result; \`$0.00\` on \`400/401/402/413/429/503\` errors)  `,
     `> **Vertical:** ${groupLabel} · **Domain:** ${tool.domain}  `,
     `> **Target Audience:** ${tool.audience}  `,
-    `> **Latency Target:** ${tool.latencyTarget} · **Execution Mode:** ${tool.openWorldHint ? 'Deterministic rules + optional live zero-cost official APIs' : 'Pure deterministic local engine'}`,
+    `> **Latency Target:** ${tool.latencyTarget} · **Execution Mode:** ${tool.openWorldHint ? 'Deterministic checks and optional external observations' : 'Pure deterministic local engine'}`,
     '',
     '## Overview',
     '',
@@ -275,7 +274,7 @@ function renderSyncToolPage(
     '',
     `### 2. Streamable HTTP MCP (Dedicated Single-Tool \`/mcp/${tool.slug}\` or Full \`/mcp\`)`,
     '',
-    `Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server \`${singleMcpUrl}\` (or the full 38-tool gateway \`https://api.unitcostlab.com/mcp\`) and invoke \`${tool.mcpName}\`:`,
+    `Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to the isolated single-tool server \`${singleMcpUrl}\` (or the Studio gateway \`https://api.unitcostlab.com/mcp\`) and invoke \`${tool.mcpName}\`:`,
     '',
     '```json',
     mcpCallJson,
@@ -287,14 +286,10 @@ function renderSyncToolPage(
     '',
     '### 4. Run on Apify Store (Pay-Per-Event)',
     '',
-    ...(verticalActor
-      ? [
-          `- **Dedicated Vertical Actor:** [${verticalActor.title}](${verticalActor.url})`,
-          `- **Full 38-API Studio Actor:** [${mainActor.title}](${mainActor.url})`,
-        ]
-      : [`- **Apify Store Actor:** [${mainActor.title}](${mainActor.url})`]),
+    ...(matchingTasks.length && verticalActor ? [`- **Vertical Actor:** [${verticalActor.actor_slug}](${verticalActor.url})`] : []),
+    ...(matchingTasks.length && mainActor ? [`- **Studio Actor:** [${mainActor.actor_slug}](${mainActor.url})`] : []),
     '',
-    '**Ready-to-Run Apify Public Tasks:**',
+    '**Recorded Apify Public Tasks** (verify the deployed version before use)',
     '',
     tasksSection,
     '',
@@ -318,6 +313,8 @@ function renderMonitorPage(
   idx: number,
   allMonitors: typeof monitors,
 ): string {
+  const recipe = recipeDetails(mon.slug);
+  if (!recipe) throw Error('Missing scheduled recipe for ' + mon.slug);
   const jsonSchema = zodToJsonSchema(mon.schema, { $refStrategy: 'none', target: 'jsonSchema7' }) as Record<
     string,
     unknown
@@ -357,20 +354,35 @@ function renderMonitorPage(
   const lines = [
     `# Async Monitor #${idx + 1}: ${mon.title}`,
     '',
-    `[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Monitors Catalog](https://api.unitcostlab.com/v1/monitors)`,
+    `[← All UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Monitors Catalog](https://api.unitcostlab.com/v1/monitors)`,
     '',
     `> **Product Slug:** \`${mon.slug}\`  `,
     `> **Endpoints:** \`POST https://api.unitcostlab.com/v1/monitors/preview\` · \`POST https://api.unitcostlab.com/v1/monitors/jobs\`  `,
-    `> **Price:** \`${mon.credits} credits\` (\`${formatPrice(priceUsd)}\` per preview or first claim of each report version; repeat claims cost \`$0.00\`)  `,
+    `> **Recipe runs** ${recipe.credits_per_run} credits (${formatPrice(recipe.price_usd)}) per successful run. **Snapshot mode** ${mon.credits} credits (${formatPrice(priceUsd)}) per preview or first report claim.`,
     `> **Auth:** Prepaid Bearer API key only (\`Authorization: Bearer ama_live_...\`)  `,
     `> **Target Audience:** ${mon.audience}  `,
-    `> **Input Policy:** Authorized, de-identified caller-supplied snapshots only`,
     '',
     '## Overview',
     '',
     mon.description,
     '',
-    'Unlike synchronous single-shot endpoints (`#1–#38`), asynchronous monitors evaluate multi-day or multi-snapshot series over time, store versioned diff reports (`all_updates` or `changes_only`), accept incremental sample uploads (`POST /v1/monitors/jobs/:jobId/samples`), and let callers claim each report version on demand.',
+    `## Scheduled recipe · [${recipe.id} ${recipe.title}](../recipes/${recipe.route.split('/').at(-1)}.md)`,
+    '',
+    recipe.minimum_input,
+    '',
+    recipe.boundary,
+    '',
+    'Submit the following JSON to `POST /v1/monitors/jobs` with a prepaid Bearer key to authorize recurring charges. Check the deployed source configuration first.',
+    '',
+    '```json',
+    JSON.stringify(recipe.job_example, null, 2),
+    '```',
+    '',
+    `Successful runs cost ${recipe.credits_per_run} credits each, including runs with no changes. The job pauses at its credit limit. Creation, failed runs, status checks and report claims in recipe mode cost $0.00.`,
+    '',
+    '## Snapshot mode',
+    '',
+    'Use authorized, de-identified snapshots for the workflows below. These jobs analyze supplied samples only.',
     '',
     `## Supported Scenarios (${mon.scenarios.length} Built-In Presets)`,
     '',
@@ -380,7 +392,7 @@ function renderMonitorPage(
     '',
     renderSchemaTable(jsonSchema),
     '',
-    '## Workflow & Usage Examples',
+    '## Snapshot workflow and examples',
     '',
     '### 1. Run an Immediate Stateless Preview (`POST /v1/monitors/preview`)',
     '',
@@ -412,7 +424,7 @@ function renderMonitorPage(
     '- Pause, resume, or delete a job: `POST /v1/monitors/jobs/:jobId/pause` · `/resume` · `DELETE /v1/monitors/jobs/:jobId`',
     '- Claim a generated report version: `POST /v1/monitors/jobs/:jobId/reports/:version/claim` (**first claim charges credits; repeated claims of the same version cost `$0.00`**)',
     '',
-    '## Limits & Billing Contract',
+    '## Snapshot limits and billing',
     '',
     `- **Per Preview / First Report Claim:** \`${mon.credits} credits\` (\`${formatPrice(priceUsd)}\`).`,
     '- **Repeat Claims & Errors:** Re-reading an already-claimed report version and any `400/401/402/413/429` error cost **`$0.00`**.',
@@ -440,15 +452,21 @@ function renderIndexPage(
   ];
 
   const sections: string[] = [
-    '# UnitCostLab Tool Catalog — All 44 Standalone Tool Pages (v1.6.1)',
+    `# UnitCostLab Tool Catalog — ${RECIPES.length + tools.length + allMonitors.length} standalone pages (v${API_VERSION})`,
     '',
-    '[← Back to Main README](../../README.md) · [Live Interactive Portal](https://api.unitcostlab.com/tools) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json) · [Glama MCP](https://glama.ai/mcp/connectors?query=namespace%3Acom.unitcostlab.api) · [Official MCP Registry (38 Servers)](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.unitcostlab.api)',
+    '[← Back to Main README](../../README.md) · [Live Interactive Portal](https://api.unitcostlab.com/tools) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json) · [Glama MCP](https://glama.ai/mcp/connectors?query=namespace%3Acom.unitcostlab.api) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.unitcostlab.api)',
     '',
-    'Every UnitCostLab Meta-API has a dedicated documentation page below with full OpenAPI / JSON Schema parameters, dedicated single-tool `/mcp/:slug` and `/openapi/:slug.json` URLs, Official MCP Registry listings, scenarios, REST `curl` examples, x402 Base Mainnet USDC pricing, and direct Apify Public Task links.',
+    'This catalog describes local contracts. Verify deployment, upstream availability and directory acceptance before use. A missing required feed returns HTTP 503 at zero charge.',
     '',
-    '- **38 Synchronous REST & MCP APIs** (`160` scenarios, `$0.03–$0.24` per valid result, `$0.00` on errors; **38/38** isolated `/mcp/:slug` endpoints, **38/38** Official MCP Registry servers, **38/38** Apify Public Task landing pages)',
-    '- **6 Asynchronous Monitors** (`11` scenarios, `$0.06–$0.12` per preview or first report claim, prepaid Bearer key only)',
-    '- **Total:** **44 products · 171 scenarios** · **38 Official MCP Registry Servers** · **5 Apify Store Actors · 50 live Apify Public Tasks (100% sync tool coverage)**',
+    `## [Live-data recipes](../recipes/README.md) (${RECIPES.length})`,
+    '',
+    'Use [the recipe MCP bundle](https://api.unitcostlab.com/mcp/recipes) or [the live-data OpenAPI](https://api.unitcostlab.com/openapi/live-data.json).',
+    '',
+    ...RECIPES.map(r => `- [${r.id} ${r.title}](../recipes/${r.slug}.md) · ${formatPrice(r.priceUsd)} · ${r.discoverability.minimumInput}`),
+    '',
+    `## [Official data bases](https://api.unitcostlab.com/mcp/pack/data) (${tools.length})`,
+    '',
+    `${tools.reduce((n, t) => n + t.scenarios.length, 0)} built-in scenarios. These APIs use official data, versioned reference tables or public sources. Check the source and date in each result. Recorded Apify tasks for these tools: ${liveManifest.tasks.length}.`,
     '',
   ];
 
@@ -456,12 +474,12 @@ function renderIndexPage(
     const groupTools = tools.filter((t) => t.matrixGroup === g);
     const groupMeta = MATRIX_GROUP_LABELS[g];
     const actor = liveManifest.actors[g];
-    sections.push(`## ${groupMeta.title} (${groupTools.length} APIs)`);
+    sections.push(`### ${groupMeta.title} (${groupTools.length} APIs)`);
     sections.push('');
     sections.push(`_${groupMeta.subtitle}_`);
     sections.push('');
     if (actor) {
-      sections.push(`> **Dedicated Apify Store Actor:** [${actor.title}](${actor.url}) (10 ready-to-run Public Tasks)`);
+      sections.push(`> **Dedicated Apify Store Actor:** [${actor.actor_slug}](${actor.url})`);
       sections.push('');
     }
     sections.push('| # | Standalone Doc Page | REST Route | MCP Tool | Price | Target Audience |');
@@ -474,15 +492,17 @@ function renderIndexPage(
     sections.push('');
   }
 
-  sections.push(`## Asynchronous Scheduled Monitors (${allMonitors.length} Products · 11 Scenarios)`);
+  sections.push(`## Asynchronous Scheduled Monitors (${allMonitors.length} Products · ${allMonitors.reduce((n, m) => n + m.scenarios.length, 0)} Snapshot Scenarios)`);
   sections.push('');
   sections.push('> Mounted at [`GET https://api.unitcostlab.com/v1/monitors`](https://api.unitcostlab.com/v1/monitors) — prepaid Bearer API key only (`$0.00` on repeat claims and errors).');
   sections.push('');
-  sections.push('| # | Standalone Doc Page | Product Slug | Scenarios | Price | Target Audience |');
+  sections.push('| # | Standalone Doc Page | Product Slug | Scenarios | Recipe run / snapshot | Target Audience |');
   sections.push('| :-: | :--- | :--- | :---: | :---: | :--- |');
   allMonitors.forEach((m, i) => {
+    const recipe = recipeDetails(m.slug);
+    if (!recipe) throw Error('Missing recipe for ' + m.slug);
     sections.push(
-      `| **M${i + 1}** | [${escapePipe(m.title)}](./${m.slug}.md) | \`${m.slug}\` | ${m.scenarios.length} | \`${m.credits} cr\` (\`${formatPrice(m.credits * 0.01)}\`) | ${escapePipe(m.audience)} |`,
+      `| **M${i + 1}** | [${escapePipe(m.title)}](./${m.slug}.md) | \`${m.slug}\` | ${m.scenarios.length} | ${formatPrice(recipe.price_usd)} / ${formatPrice(m.credits * 0.01)} | ${escapePipe(m.audience)} |`,
     );
   });
   sections.push('');
@@ -491,14 +511,18 @@ function renderIndexPage(
 }
 
 function main() {
-  const tools = getStudioToolCatalog();
+  const config = loadConfig({ publicBaseUrl: 'https://api.unitcostlab.com' });
+  const tools = getStudioToolCatalog(config);
+  if (tools.length !== 16 || RECIPES.length < 12 || monitors.length !== 6) throw Error('Incomplete v2 catalog');
   const liveManifest: LiveTasksManifest = JSON.parse(
     fs.readFileSync(path.join(ROOT, 'ops', 'apify-matrix', 'live-public-tasks.json'), 'utf8'),
   );
 
+  const allowed = new Set(tools.map(t => t.mcpName));
+  liveManifest.tasks = liveManifest.tasks.filter(t => allowed.has(t.tool));
+
   // Build OpenAPI spec directly from source without starting HTTP server
-  const fakeConfig = loadConfig({ publicBaseUrl: 'https://api.unitcostlab.com' });
-  const openApi = buildOpenApiSpec(fakeConfig) as {
+  const openApi = buildOpenApiSpec(config) as {
     paths?: Record<
       string,
       {
@@ -517,12 +541,7 @@ function main() {
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
-  // Clean stale .md files in docs/tools first
-  for (const f of fs.readdirSync(OUT_DIR)) {
-    if (f.endsWith('.md')) fs.unlinkSync(path.join(OUT_DIR, f));
-  }
-
-  // Generate 38 sync tool pages
+  // Preserve unrelated or locally edited documents outside this export.
   for (const tool of tools) {
     const schema = openApi.paths?.[tool.routePath]?.post?.requestBody?.content?.['application/json']?.schema;
     const siblings = tools.filter((t) => t.matrixGroup === tool.matrixGroup);

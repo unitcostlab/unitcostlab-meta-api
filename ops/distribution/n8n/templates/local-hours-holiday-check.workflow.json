@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Local Business Hours vs. Map Conflict & Holiday Risk Checker",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-local-hours-holiday-check",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/local-hours-holiday-check",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"local-hours-holiday-check-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"business_name\": \"Harbor Hardware & Supply\",\n  \"country_code\": \"US\",\n  \"target_date\": \"2026-12-25\",\n  \"target_time\": \"17:45\",\n  \"visit_minutes\": 30,\n  \"time_zone\": \"America/New_York\",\n  \"official_hours\": {\n    \"mon\": \"08:00-18:00\",\n    \"tue\": \"08:00-18:00\",\n    \"wed\": \"08:00-18:00\",\n    \"thu\": \"08:00-18:00\",\n    \"fri\": \"08:00-18:00\",\n    \"sat\": \"09:00-16:00\",\n    \"sun\": \"closed\"\n  },\n  \"map_hours\": {\n    \"mon\": \"08:00-18:00\",\n    \"tue\": \"08:00-18:00\",\n    \"wed\": \"08:00-18:00\",\n    \"thu\": \"08:00-18:00\",\n    \"fri\": \"08:00-21:00\",\n    \"sat\": \"09:00-16:00\",\n    \"sun\": \"10:00-14:00\"\n  },\n  \"use_live_holiday_api\": false\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-local-hours-holiday-check",
+      "name": "#18 Store Hours",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Local Business Hours vs. Map Conflict & Holiday Risk Checker\n\nUse before dispatching a visit or delivery to reconcile official LocalBusiness JSON-LD hours, map conflicts, split shifts, DST, and CN/UK/US public holidays or makeup workdays. Send business_name, target_date and official_url or a schedule. Add target_time for a visit. Returns decision.action, remaining open minutes, next valid window, and source conflict flags. $0.03/call ($0 on errors). Check published exceptions before traveling. Entry is never guaranteed.\n\n- **Pricing**: $0.03 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/tools/local-hours-holiday-check",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-local-hours-holiday-check",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "#18 Store Hours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "local-hours-holiday-check",
+    "unitcostlab_mcp_tool": "check_local_hours_holiday",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/tools/local-hours-holiday-check"
+  }
+}

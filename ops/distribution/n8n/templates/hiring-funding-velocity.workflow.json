@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Hiring Velocity and SEC Form D Funding Signals",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-hiring-funding-velocity",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/hiring-funding-velocity",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"hiring-funding-velocity-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"domain\": \"cloudflare.com\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-hiring-funding-velocity",
+      "name": "R12 Hiring & Funding",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Hiring Velocity and SEC Form D Funding Signals\n\nUse when qualifying B2B leads by hiring velocity, job openings or recent US funding disclosures. Supply the company domain. Matches LinkedIn to the employer, compares two 30-day ATS posting windows and checks SEC Form D sales. $0.20/call ($0 on errors). Open jobs cannot prove hires. Form D cannot prove a closed round.\n\n- **Pricing**: $0.20 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/hiring-funding-velocity",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-hiring-funding-velocity",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "R12 Hiring & Funding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "hiring-funding-velocity",
+    "unitcostlab_mcp_tool": "hiring_funding_velocity",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/hiring-funding-velocity"
+  }
+}

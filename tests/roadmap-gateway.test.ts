@@ -5,6 +5,7 @@ import { after, before, describe, it } from 'node:test';
 import { serve } from '@hono/node-server';
 import { getStudioToolCatalog } from '../src/core/catalog.js';
 import { createAppRuntime, type RuntimeMetrics } from '../src/core/runtime.js';
+import { RECIPES } from '../src/recipes/index.js';
 import { products } from '../src/products/registry.js';
 import { executeStudioToolByName } from '../src/shells/apify-entry.js';
 import { createHttpApp } from '../src/shells/http-server.js';
@@ -21,6 +22,7 @@ const runtime = createAppRuntime({
 });
 const app = createHttpApp(runtime);
 const catalog = getStudioToolCatalog(runtime.config);
+const allTools = [...RECIPES, ...catalog];
 const product = (index: number) => products.find(p => p.catalog.index === index)!.catalog;
 const balance = (key: string) => runtime.creditLedger.getBalanceByRawKey(key).creditsRemaining;
 const auth = (key: string, id?: string) => ({
@@ -50,28 +52,7 @@ async function metrics() {
   return (await response.json() as { metrics: RuntimeMetrics }).metrics;
 }
 
-function assertPackedPlaces(output: unknown) {
-  const data = output as {
-    incoming_count: number; duplicate_count: number; new_count: number; review_count: number;
-    packed: { encoding: string; data: string; legend: string[]; decode: string };
-  };
-  assert.equal(data.incoming_count, 2_000);
-  assert.equal(data.new_count, 2_000);
-  assert.equal(data.duplicate_count, 0);
-  assert.equal(data.review_count, 0);
-  const { packed } = data;
-  assert.equal(packed.encoding, 'base64-3bit-msb');
-  assert.equal(packed.data.length, 1_000);
-  assert.ok(packed.decode.length > 0);
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  for (let row = 0; row < 2_000; row++) {
-    const value = alphabet.indexOf(packed.data[row >> 1]!);
-    assert.ok(value >= 0, 'Invalid base64 at row ' + row);
-    assert.equal(packed.legend[row % 2 ? value & 7 : value >> 3], 'NEW', 'row ' + row);
-  }
-}
-
-describe('UnitCostLab v1.6.0 synchronous gateway', () => {
+describe('UnitCostLab v2.0.0 synchronous gateway', () => {
   let server: ReturnType<typeof serve>;
   before(async () => {
     server = serve({ hostname: '127.0.0.1', port: 0, fetch: app.fetch });
@@ -85,39 +66,43 @@ describe('UnitCostLab v1.6.0 synchronous gateway', () => {
     runtime.close();
   });
 
-  it('discovers exactly 38 synchronous tools and advertises monitoring separately outside Apify', async () => {
-    assert.equal(products.length, 18);
-    assert.equal(catalog.length, 38);
-    assert.equal(catalog.flatMap(t => t.scenarios).length, 160);
-    assert.equal(products.flatMap(p => p.scenarios).length, 55);
+  it('discovers exactly 28 synchronous tools and advertises monitoring separately outside Apify', async () => {
+    assert.equal(products.length, 5);
+    assert.equal(catalog.length, 16);
+    assert.equal(catalog.flatMap(t => t.scenarios).length, 67);
+    assert.equal(products.flatMap(p => p.scenarios).length, 12);
     const root = await (await fetch(base + '/', { headers: { accept: 'application/json' } })).json() as {
       docs: { monitors?: string };
+      recipes: { path: string; mcp_tool: string; credits_per_call: number; price_usd: number }[];
       endpoints: { path: string; mcp_tool: string; credits_per_call: number; price_usd: number }[];
     };
     assert.equal(root.docs.monitors, runtime.config.publicBaseUrl + '/v1/monitors');
-    assert.deepEqual(root.endpoints.map(e => [e.path, e.mcp_tool, e.credits_per_call, e.price_usd]),
-      catalog.map(t => [t.routePath, t.mcpName, t.creditsPerCall, t.priceUsd]));
+    assert.equal(root.recipes.length, 40);
+    assert.equal(root.endpoints.length, 16);
+    assert.deepEqual([...root.recipes, ...root.endpoints].map(e => [e.path, e.mcp_tool, e.credits_per_call, e.price_usd]),
+      allTools.map(t => [t.routePath, t.mcpName, t.creditsPerCall, t.priceUsd]));
     const monitors = await fetch(base + '/v1/monitors');
     assert.equal(monitors.status, 200);
     const asyncList = await monitors.json() as { products: { scenarios: unknown[] }[] };
     assert.equal(asyncList.products.length, 6);
     assert.equal(asyncList.products.flatMap(m => m.scenarios).length, 11);
     const health = await (await fetch(base + '/healthz')).json() as {
-      channels: { monitors?: string }; tools_live: string[];
+      channels: { monitors?: string }; tools_live: string[]; recipes_live: string[];
     };
     assert.equal(health.channels.monitors, '/v1/monitors');
+    assert.deepEqual(health.recipes_live, RECIPES.map(r => r.routePath));
     assert.deepEqual(health.tools_live, catalog.map(t => t.routePath));
     const init = await post('/mcp', {
       jsonrpc: '2.0', id: 1, method: 'initialize',
       params: { protocolVersion: '2025-06-18', clientInfo: { name: 'gateway-test', version: '1' }, capabilities: {} },
     });
-    assert.equal((await init.json() as { result: { serverInfo: { version: string } } }).result.serverInfo.version, '1.6.0');
+    assert.equal((await init.json() as { result: { serverInfo: { version: string } } }).result.serverInfo.version, '2.0.0');
     const list = await post('/mcp', { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
     const { result } = await list.json() as {
       result: { tools: { name: string; inputSchema: { type: string }; outputSchema?: { type: string } }[] };
     };
-    assert.deepEqual(result.tools.map(t => t.name), catalog.map(t => t.mcpName));
-    for (const t of result.tools.slice(20)) {
+    assert.deepEqual(result.tools.map(t => t.name), allTools.map(t => t.mcpName));
+    for (const t of result.tools.filter(t => products.some(p => p.catalog.mcpName === t.name) || RECIPES.some(r => r.mcpName === t.name))) {
       assert.equal(t.inputSchema.type, 'object', t.name);
       assert.equal(t.outputSchema?.type, 'object', t.name);
     }
@@ -128,7 +113,7 @@ describe('UnitCostLab v1.6.0 synchronous gateway', () => {
   it('executes every new example through HTTP and MCP with exact per-call debits and metrics', async t => {
     t.mock.method(Date, 'now', () => Date.parse(runtime.sanctionsStore.syncedAt));
     let remaining = products.reduce((n, p) => n + 2 * p.catalog.creditsPerCall, 0);
-    const { rawKey } = runtime.creditLedger.createAccount({ label: 'all-18', initialCredits: remaining });
+    const { rawKey } = runtime.creditLedger.createAccount({ label: 'all-5', initialCredits: remaining });
     const before = await metrics();
     for (const { catalog: tool, outputSchema } of products) {
       const { routePath, mcpName, inputExample, creditsPerCall } = tool;
@@ -150,8 +135,8 @@ describe('UnitCostLab v1.6.0 synchronous gateway', () => {
     }
     assert.equal(remaining, 0);
     const after = await metrics();
-    assert.equal(after.success200 - before.success200, 36);
-    assert.equal(after.chargedByChannel.stripe_credit, 36);
+    assert.equal(after.success200 - before.success200, 10);
+    assert.equal(after.chargedByChannel.stripe_credit, 10);
     for (const { catalog: tool } of products) {
       assert.deepEqual(after.requestsByTool[tool.mcpName], { total: 2, success200: 2, charged: 2 }, tool.mcpName);
     }
@@ -208,7 +193,7 @@ describe('UnitCostLab v1.6.0 synchronous gateway', () => {
   });
 
   it('debits a concurrent retry once, even across protocols and at zero balance', async () => {
-    const { mcpName, routePath, inputExample, creditsPerCall } = product(21);
+    const { mcpName, routePath, inputExample, creditsPerCall } = product(23);
     const { rawKey } = runtime.creditLedger.createAccount({ label: 'concurrent', initialCredits: creditsPerCall * 2 });
     const first = auth(rawKey, 'one');
     const call = rpc(mcpName, inputExample);
@@ -228,9 +213,9 @@ describe('UnitCostLab v1.6.0 synchronous gateway', () => {
   });
 
   it('runs a prepaid operation once across overlapping REST and MCP retries, scoped to account and tool', async t => {
-    const target = products.find(p => p.catalog.index === 30)!;
+    const target = products.find(p => p.catalog.index === 32)!;
     const { mcpName, routePath, inputExample, creditsPerCall } = target.catalog;
-    const other = product(21);
+    const other = product(23);
     const { rawKey } = runtime.creditLedger.createAccount({
       label: 'in-flight', initialCredits: 2 * creditsPerCall + other.creditsPerCall,
     });
@@ -282,7 +267,7 @@ describe('UnitCostLab v1.6.0 synchronous gateway', () => {
   });
 
   it('never bills unreadable output, records one failure per call and lets the same key retry', async t => {
-    const target = products.find(p => p.catalog.index === 30)!;
+    const target = products.find(p => p.catalog.index === 32)!;
     const { mcpName, routePath, inputExample, creditsPerCall } = target.catalog;
     const { rawKey } = runtime.creditLedger.createAccount({ label: 'wire-error', initialCredits: 2 * creditsPerCall });
     const execute = target.execute;
@@ -308,12 +293,12 @@ describe('UnitCostLab v1.6.0 synchronous gateway', () => {
   });
 
   it('refuses an empty serialized report even on tools without a published output schema', async t => {
-    const { mcpName, routePath, inputExample, creditsPerCall } = catalog.find(tool => tool.index === 2)!;
+    const { mcpName, routePath, inputExample, creditsPerCall } = catalog.find(tool => tool.index === 3)!;
     const { rawKey } = runtime.creditLedger.createAccount({ label: 'empty', initialCredits: creditsPerCall * 2 });
-    const service = runtime.packagingCliffService;
-    const evaluate = service.evaluate.bind(service);
-    t.mock.method(service, 'evaluate', (...args: Parameters<typeof evaluate>) => {
-      const report = evaluate(...args);
+    const service = runtime.complianceGuardService;
+    const evaluate = service.check.bind(service);
+    t.mock.method(service, 'check', async (...args: Parameters<typeof evaluate>) => {
+      const report = await evaluate(...args);
       return { ...report, output: { ...report.output, toJSON: () => ({}) } };
     });
     const rest = await post(routePath, inputExample, auth(rawKey));
@@ -323,12 +308,12 @@ describe('UnitCostLab v1.6.0 synchronous gateway', () => {
     assert.equal(balance(rawKey), 2 * creditsPerCall);
   });
 
-  it('supports 2,000 places and enforces request limits before billing, including chunked bodies', async () => {
-    const { mcpName, routePath, maxPayloadBytes, creditsPerCall } = product(30);
-    const { rawKey } = runtime.creditLedger.createAccount({ label: 'places', initialCredits: 3 * creditsPerCall });
+  it('supports large site captures and enforces request limits before billing, including chunked bodies', async () => {
+    const { mcpName, routePath, maxPayloadBytes, creditsPerCall } = product(32);
+    const { rawKey } = runtime.creditLedger.createAccount({ label: 'site', initialCredits: 3 * creditsPerCall });
     const headers = auth(rawKey);
-    const incoming = Array.from({ length: 2_000 }, (_, i) => ({ source: 'maps', place_id: 'branch-' + i }));
-    const batch = { incoming, baseline: [], detail_cost_usd: 0.09 };
+    const batch = structuredClone(product(32).inputExample) as { snapshot: { home: { body: string } } };
+    batch.snapshot.home.body += '<!--' + 'x'.repeat(70 * 1024) + '-->';
     assert.ok(Buffer.byteLength(JSON.stringify(batch)) > 64 * 1024);
     const call = rpc(mcpName, batch);
     assert.equal((await post('/mcp', call)).status, 413);
@@ -336,21 +321,23 @@ describe('UnitCostLab v1.6.0 synchronous gateway', () => {
     assert.equal(res.status, 200);
     const raw = await res.text();
     assert.ok(Buffer.byteLength(raw) <= 3 * 1024, 'REST bytes: ' + Buffer.byteLength(raw));
-    assertPackedPlaces(JSON.parse(raw));
+    const body = JSON.parse(raw);
+    assert.deepEqual(body.json_ld_types, ['Organization']);
+    assert.equal(body.root_access.find((r: { bot: string }) => r.bot === 'GPTBot').signal, 'ROOT_BLOCKED');
     const reply = await post('/mcp', call, headers);
     const rpcBytes = (await reply.clone().arrayBuffer()).byteLength;
     assert.ok(rpcBytes <= 3 * 1024, 'MCP envelope bytes: ' + rpcBytes);
     const result = await mcp(reply);
     assert.ok(!result.isError);
-    assertPackedPlaces(result.structuredContent);
+    assert.deepEqual(result.structuredContent, body);
     assert.deepEqual(JSON.parse(result.content[0]!.text), result.structuredContent);
     assert.equal(balance(rawKey), creditsPerCall);
     const oversized = { data: 'x'.repeat(maxPayloadBytes) };
     assert.equal((await post(routePath, oversized, headers)).status, 413);
     assert.equal((await post('/mcp', rpc(mcpName, oversized), headers)).status, 413);
-    const tooBig = { data: 'x'.repeat(product(21).maxPayloadBytes) };
-    assert.equal((await post('/mcp', rpc(product(21).mcpName, tooBig), headers)).status, 413);
-    const chunked = await app.request(product(21).routePath, {
+    const tooBig = { data: 'x'.repeat(product(23).maxPayloadBytes) };
+    assert.equal((await post('/mcp', rpc(product(23).mcpName, tooBig), headers)).status, 413);
+    const chunked = await app.request(product(23).routePath, {
       method: 'POST', headers: { ...headers, ...jsonHeaders }, body: JSON.stringify(tooBig),
     });
     assert.equal(chunked.status, 413);
@@ -371,8 +358,8 @@ describe('UnitCostLab v1.6.0 synchronous gateway', () => {
     server.prependListener('request', observe);
     t.after(() => { server.off('request', observe); });
 
-    const places = product(30);
-    const payload = { data: 'x'.repeat(places.maxPayloadBytes + 64 * 1024) };
+    const site = product(32);
+    const payload = { data: 'x'.repeat(site.maxPayloadBytes + 64 * 1024) };
     const chunks = new ReadableStream<Uint8Array>({
       start(controller) {
         for (let i = 0; i < 24; i++) controller.enqueue(Buffer.alloc(16 * 1024, 120));
@@ -381,18 +368,18 @@ describe('UnitCostLab v1.6.0 synchronous gateway', () => {
     });
     const chunked: RequestInit & { duplex: 'half' } = { method: 'POST', headers, body: chunks, duplex: 'half' };
     const responses = await Promise.all([
-      post(places.routePath, payload, headers),
-      post('/mcp', rpc(places.mcpName, payload), headers),
-      post('/mcp', rpc(places.mcpName, { data: 'x'.repeat(96 * 1024) })),
-      fetch(base + product(21).routePath, chunked),
+      post(site.routePath, payload, headers),
+      post('/mcp', rpc(site.mcpName, payload), headers),
+      post('/mcp', rpc(site.mcpName, { data: 'x'.repeat(96 * 1024) })),
+      fetch(base + product(23).routePath, chunked),
     ]);
     for (const res of responses) {
       assert.equal(res.status, 413);
       assert.equal((await res.json() as { error: string }).error, 'PAYLOAD_TOO_LARGE');
     }
     assert.deepEqual(observed, Array(4).fill('drained'));
-    const next = await post(places.routePath, places.inputExample, headers);
+    const next = await post(site.routePath, site.inputExample, headers);
     assert.equal(next.status, 200);
-    assert.equal(balance(rawKey), 12 - places.creditsPerCall);
+    assert.equal(balance(rawKey), 12 - site.creditsPerCall);
   });
 });

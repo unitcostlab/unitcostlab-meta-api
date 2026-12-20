@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — US Property STR vs LTR Cash-Flow Underwriting",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-us-str-vs-ltr-property-underwrite",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/us-str-vs-ltr-property-underwrite",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"us-str-vs-ltr-property-underwrite-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"zpid\": \"29505949\",\n  \"location\": \"Austin, TX\",\n  \"down_payment_pct\": 20,\n  \"bedrooms\": 3\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-us-str-vs-ltr-property-underwrite",
+      "name": "US STR vs LTR Underwriter",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## US Property STR vs LTR Cash-Flow Underwriting\n\nUse when underwriting a US property purchase for Airbnb short-term rental versus long-term lease cash flow. Requires numeric Zillow zpid and location (city/state or ZIP). Fuses Zillow price, Zestimate, rent index, mortgage rates, Airbnb comps and Booking hotels into PITI, cash-on-cash yield and break-even occupancy. $0.75/call ($0 on errors). Not for non-US properties, HOA bylaws legal review, or generic mortgage theory.\n\n- **Pricing**: $0.75 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/us-str-vs-ltr-property-underwrite",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-us-str-vs-ltr-property-underwrite",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "US STR vs LTR Underwriter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "us-str-vs-ltr-property-underwrite",
+    "unitcostlab_mcp_tool": "underwrite_us_str_vs_ltr_property",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/us-str-vs-ltr-property-underwrite"
+  }
+}

@@ -1,17 +1,25 @@
+import { mcpRoute } from '../core/matrix.js';
+import { directoryPath, monitorInfo, monitorRecommendation, monitorRows, productMap, type ProductKind } from './monitor-directory.js';
+import { findMonitors, monitorCards, monitorCount, monitorScenarioCount } from './monitor-catalog.js';
 import { webGeo } from '../../workbench_kit/index.mjs';
 import {
   getStudioToolCatalog,
-  MATRIX_GROUP_LABELS,
   type MatrixGroupId,
   type StudioToolCatalogEntry,
 } from '../core/catalog.js';
 import type { AppRuntime } from '../core/runtime.js';
 import { STRIPE_CREDIT_PACKS } from '../shells/stripe-webhook.js';
 import { TOOL_SEO_METADATA } from '../tools/cn-us-landed-cost/schema.js';
-import { PROMO_PRICE_SEO_METADATA } from '../tools/promo-price-compliance/schema.js';
-import { PORTAL_ASSET_VERSION } from './assets.js';
-import { PORTAL_VERSION, curlBody, mcpRequest, routingTask, scenarioCount, scenarioInput, scenarioUrl } from './discovery.js';
-import { sampleFields, type DirectoryResult, type ScenarioSelection } from './finder.js';
+import { RECIPES, type RecipeDefinition } from '../recipes/index.js';
+import { offers } from '../core/data-products.js';
+import { recipeSourcePolicy } from '../core/monid-recipes.js';
+import { recipeText, sourceState } from './locales/recipes.js';
+import { alternateLanguages, languageMenu, messages, pagePath, scenarioText, toolText, type Locale } from './locales/index.js';
+import { localizeSample } from './locales/samples.js';
+import { clientStrings } from './locales/client.js';
+import { BRAND_MARK, PORTAL_ASSET_VERSION } from './assets.js';
+import { PORTAL_VERSION, mcpRequest, routingTask, scenarioCount, scenarioInput, scenarioUrl } from './discovery.js';
+import { findRecipes, sampleFields, type DirectoryResult, type ScenarioSelection } from './finder.js';
 import {
   findWorkbenchPresetForToolSlug,
   releaseGuidance,
@@ -41,12 +49,12 @@ const GROUP_ORDER: readonly MatrixGroupId[] = [
   'ecommerce-intel',
 ];
 
-const GROUP_SHORT_TITLE: Record<MatrixGroupId, string> = {
-  'trade-sourcing': 'Trade & Sourcing',
-  'compliance-legal': 'Cross-Domain Compliance',
-  'devops-software': 'DevSecOps & Mobile CI',
-  'ecommerce-intel': 'E-Commerce & Risk Intel',
-};
+const groupMessages = {
+  'trade-sourcing': 'trade',
+  'compliance-legal': 'compliance',
+  'devops-software': 'software',
+  'ecommerce-intel': 'commerce',
+} as const;
 
 interface ToolPortalCopy {
   displayH1: string;
@@ -60,13 +68,7 @@ const TOOL_PORTAL_COPY: Record<string, ToolPortalCopy> = {
     displayH1: 'CN-US Landed Cost API',
     cardHeading: '#1 CN-US Landed Cost',
     compactAudience: 'Sourcing agents, ERP pricing & US importers',
-    compactTask: 'USITC HTSUS 2026 tariffs, Sec 301/232, CBP MPF/HMF, AD/CVD radar & carton optimization.',
-  },
-  'packaging-fee-cliff': {
-    displayH1: 'Packaging Fee-Cliff API',
-    cardHeading: '#2 Packaging Fee Cliff',
-    compactAudience: 'Amazon FBA sellers, 3PLs & carton engineers',
-    compactTask: 'Compare carton trims using 2026 FBA, UPS and FedEx rates or your own all-in quotes.',
+    compactTask: 'Estimate US import costs from China or Hong Kong, including duties, fees and freight.',
   },
   'us-compliance-guard': {
     displayH1: 'US Compliance & Linter API',
@@ -78,37 +80,13 @@ const TOOL_PORTAL_COPY: Record<string, ToolPortalCopy> = {
     displayH1: 'China Supplier Audit API',
     cardHeading: '#4 China Supplier Audit',
     compactAudience: 'Procurement agents, risk teams & B2B buyers',
-    compactTask: 'Check payees, direct owners and USCCs against DHS, OFAC, BIS and optional GLEIF records.',
+    compactTask: 'Check supplier names, company IDs and payees against registration and sanctions records.',
   },
   'cert-lab-verify': {
     displayH1: 'Cert & Lab Forensics API',
     cardHeading: '#5 Cert & Lab Forensics',
     compactAudience: 'Marketplace QA, hardware importers & auditors',
     compactTask: 'Check FDA devices and recall lots, UL scope, FCC evidence and CPSC lab test clauses.',
-  },
-  'us-job-posting-compliance': {
-    displayH1: 'US Pay Transparency API',
-    cardHeading: '#6 US Job Pay Drift',
-    compactAudience: 'ATS pipelines, HR ops & job-board syndicators',
-    compactTask: 'Check 18 US jurisdictions and identify the exact board fields that differ from ATS pay.',
-  },
-  'promo-price-compliance': {
-    displayH1: 'Promo Price Compliance API',
-    cardHeading: '#7 Promo Price Audit',
-    compactAudience: 'DTC stores, ERP promo engines & retail agents',
-    compactTask: 'Check EU prior prices, correct the sale price or discount, and screen UK and US claims.',
-  },
-  'app-sdk-privacy-diff': {
-    displayH1: 'App SDK Privacy Diff API',
-    cardHeading: '#8 App SDK Privacy Diff',
-    compactAudience: 'iOS/Android/Flutter CI gates & release leads',
-    compactTask: 'Check lockfile changes, PrivacyInfo.xcprivacy reason codes, ATT and Play disclosures.',
-  },
-  'max-fob-reverse-calc': {
-    displayH1: 'Max FOB Reverse Calc API',
-    cardHeading: '#9 Max FOB Reverse Calc',
-    compactAudience: 'Amazon/Shopify sellers, buyers & ERP margins',
-    compactTask: 'Calculate the highest whole-cent FOB, compare MOQ and freight quotes, and set a counteroffer.',
   },
   'entity-domain-consistency': {
     displayH1: 'Entity & Domain Audit API',
@@ -120,7 +98,7 @@ const TOOL_PORTAL_COPY: Record<string, ToolPortalCopy> = {
     displayH1: 'OSS Package Health API',
     cardHeading: '#11 OSS Package Health',
     compactAudience: 'Coding agents, DevSecOps CI & legal reviewers',
-    compactTask: 'Check exact npm and PyPI releases against OSV, license policy and maintenance evidence before pinning.',
+    compactTask: 'Check npm and PyPI releases for known vulnerabilities, license conflicts and maintenance risks.',
   },
   'shopify-catalog-diff': {
     displayH1: 'Shopify Catalog Diff API',
@@ -138,16 +116,6 @@ const TOOL_PORTAL_COPY: Record<string, ToolPortalCopy> = {
     cardHeading: '#14 Job Board Verify',
     compactAudience: 'Job aggregators, recruiting ops & career agents',
   },
-  'ad-landing-drift': {
-    displayH1: 'Ad Landing Drift API',
-    cardHeading: '#15 Ad Landing Drift',
-    compactAudience: 'Paid-media teams, CRO tools & ad-compliance ops',
-  },
-  'unit-price-normalize': {
-    displayH1: 'Unit Price Normalize API',
-    cardHeading: '#16 Unit Price Normalize',
-    compactAudience: 'Price-comparison bots, buyers & grocery trackers',
-  },
   'citation-freshness-check': {
     displayH1: 'Citation Freshness API',
     cardHeading: '#17 Citation Freshness',
@@ -158,19 +126,14 @@ const TOOL_PORTAL_COPY: Record<string, ToolPortalCopy> = {
     cardHeading: '#18 Store Hours & Holiday',
     compactAudience: 'Travel agents, field ops & local-directory QA',
   },
-  'serp-intent-overlap': {
-    displayH1: 'SERP Intent Overlap API',
-    cardHeading: '#19 SERP Intent Overlap',
-    compactAudience: 'SEO teams, content strategists & growth agents',
-  },
-  'cross-platform-topic-echo': {
-    displayH1: 'Topic Echo Analyzer API',
-    cardHeading: '#20 Topic Echo Analyzer',
-    compactAudience: 'Editorial teams, product research & social bots',
-  },
 };
 
-function getToolPortalCopy(tool: StudioToolCatalogEntry): Required<ToolPortalCopy> {
+function getToolPortalCopy(tool: StudioToolCatalogEntry, locale: Locale): Required<ToolPortalCopy> {
+  const text = toolText(tool, locale);
+  if (text) return {
+    displayH1: text.name + ' API', cardHeading: text.name,
+    compactAudience: text.audience, compactTask: text.task,
+  };
   const copy = TOOL_PORTAL_COPY[tool.slug];
   return {
     ...(copy ?? {
@@ -184,46 +147,27 @@ function getToolPortalCopy(tool: StudioToolCatalogEntry): Required<ToolPortalCop
 
 const TOOL_SEO_TITLES: Record<string, string> = {
   'cn-us-landed-cost': 'CN-US Landed Cost & Tariff API — UnitCostLab',
-  'packaging-fee-cliff': 'FBA & Carrier Packaging Cliff API — UnitCostLab',
   'us-compliance-guard': 'US Product Compliance & Linter API — UnitCostLab',
   'china-supplier-audit': 'China Supplier UFLPA & USCC API — UnitCostLab',
   'cert-lab-verify': 'UL, FCC & openFDA Lab Forensics API — UnitCostLab',
-  'us-job-posting-compliance': 'US Job Pay Transparency Audit API — UnitCostLab',
-  'promo-price-compliance': 'EU Omnibus & US Promo Price API — UnitCostLab',
-  'app-sdk-privacy-diff': 'Mobile App SDK Privacy Diff API — UnitCostLab',
-  'max-fob-reverse-calc': 'Max FOB Reverse Margin & MOQ API — UnitCostLab',
   'entity-domain-consistency': 'B2B Entity & Domain RDAP Audit API — UnitCostLab',
   'oss-package-health-audit': 'npm & PyPI OSV License Audit API — UnitCostLab',
   'shopify-catalog-diff': 'Stateless Shopify Catalog Diff API — UnitCostLab',
   'saas-pricing-diff': 'SaaS Pricing & Tier Change Diff API — UnitCostLab',
   'job-board-verify': 'Job Board ATS & Remote Geo Verify API — UnitCostLab',
-  'ad-landing-drift': 'Ad Copy vs Landing Page Drift API — UnitCostLab',
-  'unit-price-normalize': 'Multi-Pack & FX Unit Price API — UnitCostLab',
   'citation-freshness-check': 'Web Citation Link & Quote Drift API — UnitCostLab',
   'local-hours-holiday-check': 'Store Hours & Holiday Conflict API — UnitCostLab',
-  'serp-intent-overlap': 'SERP Intent Overlap & Cluster API — UnitCostLab',
-  'cross-platform-topic-echo': 'Cross-Platform Topic Echo API — UnitCostLab',
 };
 
 const TOOL_SEO_DESCRIPTIONS: Record<string, string> = {
   'cn-us-landed-cost':
     'POST /v1/cn-us-landed-cost (12 cr / $0.12): Exact USITC HTSUS 2026 tariffs, Sec 301/232, CBP MPF/HMF, AD/CVD flags and margin math. REST/MCP. 400/503=$0.',
-  'packaging-fee-cliff':
-    'POST /v1/packaging-fee-cliff (12 cr / $0.12): Reverse-engineer 2026 Amazon FBA, UPS and FedEx carton trims, surcharge cliffs and net savings. 400/503=$0.',
   'us-compliance-guard':
     'POST /v1/us-compliance-guard (12 cr / $0.12): Screen US listings for CPSC eFiling, CPC triggers, GTIN/model recalls, FCC/UL flags and claims. 400/503=$0.',
   'china-supplier-audit':
     'POST /v1/china-supplier-audit (24 cr / $0.24): Screen Chinese factories, payees and owners against DHS UFLPA, OFAC SDN, BIS and USCC/GLEIF. 400/503=$0.',
   'cert-lab-verify':
     'POST /v1/cert-lab-verify (24 cr / $0.24): Forensically verify FDA 510(k)/recalls, UL certificate scope, FCC IDs and CPSC test-lab accreditation. 400/503=$0.',
-  'us-job-posting-compliance':
-    'POST /v1/us-job-posting-compliance (12 cr / $0.12): Audit 18 US state/local pay transparency laws and pinpoint ATS-to-job-board salary drift. 400/503=$0.',
-  'promo-price-compliance':
-    'POST /v1/promo-price-compliance (12 cr / $0.12): Compute legal EU Omnibus 30-day prior lowest price, max discount and UK DMCC/US FTC checks. 400/503=$0.',
-  'app-sdk-privacy-diff':
-    'POST /v1/app-sdk-privacy-diff (12 cr / $0.12): Diff Podfile, Gradle, pubspec and package.json for Apple PrivacyInfo.xcprivacy, ATT and Play Data Safety.',
-  'max-fob-reverse-calc':
-    'POST /v1/max-fob-reverse-calc (3 cr / $0.03): Invert US retail price, 2026 tariffs and FBA fees into max unit FOB, MOQ rank and counteroffer. 400/503=$0.',
   'entity-domain-consistency':
     'POST /v1/entity-domain-consistency (8 cr / $0.08): Catch BEC payee swaps, free webmail, DHS/OFAC hits and newly registered RDAP/DNS domains. 400/503=$0.',
   'oss-package-health-audit':
@@ -237,7 +181,6 @@ interface PackView {
   name: string;
   priceUsd: number;
   credits: number;
-  unitPrice: string;
   callsAtStandard: number;
   callsAtMin: number;
   href: string;
@@ -267,7 +210,6 @@ function resolvePacks(runtime: AppRuntime): PackView[] {
       name,
       priceUsd: pack.priceUsd,
       credits: pack.credits,
-      unitPrice: (pack.priceUsd / pack.credits).toFixed(4),
       callsAtStandard: Math.floor(pack.credits / 12),
       callsAtMin: Math.floor(pack.credits / 3),
       href: external ? link : '/pricing#packs',
@@ -285,25 +227,60 @@ function resolvePacks(runtime: AppRuntime): PackView[] {
   ];
 }
 
+function decimal(locale: Locale, amount: number, digits: number) {
+  const fixed = amount.toFixed(digits);
+  return locale === 'de' ? fixed.replace('.', ',') : fixed;
+}
+
 function renderLinkAttrs(href: string, external: boolean): string {
   return external
     ? `href="${escAttr(href)}" target="_blank" rel="noopener noreferrer"`
     : `href="${escAttr(href)}"`;
 }
 
-function renderSealSvg(lineText: string): string {
-  return `<svg class="seal-spec" data-look-ignore aria-hidden="true" width="268" height="32" viewBox="0 0 268 32" xmlns="http://www.w3.org/2000/svg">
-  <rect x="0.5" y="0.5" width="267" height="31" fill="#E8DFCF" stroke="#211C17" stroke-width="1"/>
-  <rect x="3.5" y="3.5" width="261" height="25" fill="none" stroke="#9E8F78" stroke-width="1"/>
-  <rect x="9" y="12" width="8" height="8" fill="#145E41"/>
-  <text x="22" y="19.5" fill="#1F1A15" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.6" font-weight="700" letter-spacing="0.12">${escHtml(lineText)}</text>
-</svg>`;
+const portalIcons = {
+  key: '<circle cx="8" cy="15" r="5"/><path d="M11.5 11.5 20 3l2 2m-5 1 2 2"/>',
+  search: '<circle cx="10.7" cy="10.7" r="7.1"/><path d="m16 16 5 5"/>',
+  arrow: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
+  external: '<path d="M5 19 19 5M6 5h13v13"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/>',
+  box: '<path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12l9-5M3 7l9 5M7.5 4.5l9 5V13"/>',
+  tag: '<path d="M3 4a1 1 0 0 1 1-1h8l9 9a1.6 1.6 0 0 1 0 2l-7 7a1.6 1.6 0 0 1-2 0l-9-9Z"/><circle cx="8" cy="8" r="1.4"/>',
+  shield: '<path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5l8-3Zm-4 9 3 3 5-5"/>',
+  bag: '<path d="M5 7h14l2 14H3L5 7Zm4 2V6a3 3 0 0 1 6 0v3"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  code: '<path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/>',
+  terminal: '<path d="m6 8 4 4-4 4m7 0h5"/><rect x="2" y="4" width="20" height="16" rx="3"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  notes: '<path d="M5 3h10l4 4v14H5zM9 9h2m-2 4h6m-6 4h4"/>',
+  layers: '<path d="m12 2 10 5-10 5L2 7l10-5ZM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+  scales: '<path d="M12 3v17M8 21h8M3 6h18M6 6l-4 9q4 4 8 0L6 6Zm12 0-4 9q4 4 8 0l-4-9Z"/>',
+  trend: '<path d="M3 3v17h18M7 14l5-5 3 3 6-7m-5 0h5v5"/>',
+};
+
+function icon(name: keyof typeof portalIcons): string {
+  return `<svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${portalIcons[name]}</svg>`;
 }
 
-function purchaseSnippets(base: string, tool: StudioToolCatalogEntry, input: Record<string, unknown>) {
+function renderSealSvg(lineText: string): string {
+  return `<svg class="seal-spec" data-look-ignore aria-hidden="true" width="236" height="24" viewBox="0 0 236 24" xmlns="http://www.w3.org/2000/svg">
+    <path stroke="currentColor" d="M1 6v12M4 6v12M9 6v12M11 6v12M15 6v12"/>
+    <text x="22" y="15.5" fill="currentColor" font-family="ui-monospace, Menlo, monospace" font-size="10">${escHtml(lineText)}</text>
+  </svg>`;
+}
+
+function purchaseSnippets(base: string, tool: StudioToolCatalogEntry | RecipeDefinition, input: Record<string, unknown>, locale: Locale) {
+  const msg = messages(locale);
+  const recipe = 'requiredIngredients' in tool;
+  const mcp = recipe ? '/mcp/recipes/' + tool.slug : mcpRoute(tool);
+  const request = recipe
+    ? { jsonrpc: '2.0', id: tool.id, method: 'tools/call', params: { name: tool.mcpName, arguments: input } }
+    : mcpRequest(tool, input);
+  const manifest = recipe ? '/monid-recipes-connector.json' : '/monid-connector.json';
   const url = base + tool.routePath;
   const body = JSON.stringify(input);
-  const label = tool.routePath + ' · ' + tool.creditsPerCall + ' credits';
+  const label = tool.routePath + ' · ' + msg('credits', tool.creditsPerCall);
   const auth = 'Authorization: Bearer ${UNITCOSTLAB_API_KEY:?Set UNITCOSTLAB_API_KEY}';
   const operation = 'Idempotency-Key: ${UNITCOSTLAB_REQUEST_ID:?Set a unique ID per operation}';
   return {
@@ -318,8 +295,9 @@ function purchaseSnippets(base: string, tool: StudioToolCatalogEntry, input: Rec
       ].join(' \\\n'),
     },
     mcp: {
-      title: 'POST /mcp · ' + tool.mcpName,
-      code: JSON.stringify(mcpRequest(tool, input), null, 2),
+      path: mcp,
+      title: 'POST ' + mcp + ' · ' + tool.mcpName,
+      code: JSON.stringify(request, null, 2),
     },
     ts: {
       title: 'TypeScript · ' + label,
@@ -338,13 +316,17 @@ function purchaseSnippets(base: string, tool: StudioToolCatalogEntry, input: Rec
       ].join('\n'),
     },
     monid: {
-      title: 'Monid manifest · Free schema lookup',
-      code: `curl -fsS ${base}/monid-connector.json | jq '.endpoints[] | select(.id == "${tool.mcpName}")'`,
+      title: msg('manifest'),
+      path: manifest,
+      code: `curl -fsS ${base}${manifest} | jq '.endpoints[] | select(.${recipe ? "mcp_name" : "id"} == "${tool.mcpName}")'`,
     },
   };
 }
 
-function renderShell(params: {
+export function renderShell(params: {
+  locale: Locale;
+  switchPath?: string;
+  filtered?: boolean;
   runtime: AppRuntime;
   title: string;
   description: string;
@@ -353,18 +335,22 @@ function renderShell(params: {
   jsonLdScript: string;
   mainHtml: string;
   extraScripts?: string;
+  extraStyles?: string;
+  showMonitors?: boolean;
   noIndex?: boolean;
 }): string {
   const { runtime, title, description, canonicalPath, activeNav, jsonLdScript, mainHtml, extraScripts, noIndex } = params;
   const origin = normalizeOrigin(runtime.config.publicBaseUrl);
-  const canonicalUrl = `${origin}${canonicalPath === '/' ? '/' : canonicalPath}`;
+  const locale = params.locale;
+  const msg = messages(locale);
+  const canonicalUrl = origin + pagePath(canonicalPath, locale);
+  const languageLinks = noIndex || params.filtered ? '' : alternateLanguages(origin, canonicalPath);
   const ogImageUrl = `${origin}/assets/og-card.svg?v=${PORTAL_VERSION}`;
-  const htsMeta = runtime.htsStore.meta;
-  const toolCount = getStudioToolCatalog(runtime.config).length;
+  const toolCount = RECIPES.length + getStudioToolCatalog(runtime.config).length;
   const navCls = (key: ActiveNav) => (activeNav === key ? 'nav-link is-current' : 'nav-link');
 
   return `<!doctype html>
-<html lang="en">
+<html lang="${locale}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -373,10 +359,10 @@ function renderShell(params: {
   ${
     noIndex
       ? '<meta name="robots" content="noindex, nofollow">'
-      : `<link rel="canonical" href="${escAttr(canonicalUrl)}">\n  <link rel="alternate" type="text/markdown" href="${escAttr(canonicalUrl)}">`
+      : `<link rel="canonical" href="${escAttr(canonicalUrl)}">\n  <link rel="alternate" type="text/markdown" href="${escAttr(origin + canonicalPath)}">\n  ${languageLinks}`
   }
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="UnitCostLab Meta-API Studio">
+  <meta property="og:site_name" content="${escAttr(msg('studioTitle'))}">
   <meta property="og:title" content="${escAttr(title)}">
   <meta property="og:description" content="${escAttr(description)}">
   <meta property="og:url" content="${escAttr(canonicalUrl)}">
@@ -385,25 +371,29 @@ function renderShell(params: {
   <meta name="twitter:title" content="${escAttr(title)}">
   <meta name="twitter:description" content="${escAttr(description)}">
   <meta name="twitter:image" content="${escAttr(ogImageUrl)}">
-  <link rel="icon" href="/favicon.ico" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico?v=${escAttr(PORTAL_ASSET_VERSION)}" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/portal.css?v=${escAttr(PORTAL_ASSET_VERSION)}">
+  ${params.extraStyles ?? ''}
   ${jsonLdScript}
 </head>
-<body>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
+<body class="page-${activeNav}">
+  <a class="skip-link" href="#main-content">${msg('skip')}</a>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand-link" href="/">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <span>UnitCostLab Meta-API</span>
-      </a>
-      <nav class="top-nav" aria-label="Primary navigation">
-        <a class="${navCls('home')}" href="/"${activeNav === 'home' ? ' aria-current="page"' : ''}>Studio</a>
-        <a class="${navCls('tools')}" href="/tools"${activeNav === 'tools' ? ' aria-current="page"' : ''}>Tools</a>
-        <a class="${navCls('docs')}" href="/docs"${activeNav === 'docs' ? ' aria-current="page"' : ''}>Docs</a>
-        <a class="${navCls('pricing')}" href="/pricing"${activeNav === 'pricing' ? ' aria-current="page"' : ''}>Pricing</a>
-        <a class="nav-link" href="/openapi.json">OpenAPI</a>
+      <a class="brand-link" href="${escAttr(pagePath('/', locale))}" aria-label="${msg('home')}">${BRAND_MARK}UnitCostLab</a>
+      <nav class="top-nav" aria-label="${msg('navigation')}">
+        <a class="${navCls('home')}" href="${escAttr(pagePath('/', locale))}"${activeNav === 'home' ? ' aria-current="page"' : ''}>${msg('studio')}</a>
+        <a class="${navCls('tools')}" href="${escAttr(pagePath('/tools', locale))}"${activeNav === 'tools' ? ' aria-current="page"' : ''}>${msg('catalog')}</a>
+        <a class="${navCls('docs')}" href="${escAttr(pagePath('/docs', locale))}"${activeNav === 'docs' ? ' aria-current="page"' : ''}>${msg('docs')}</a>
+        <a class="${navCls('pricing')}" href="${escAttr(pagePath('/pricing', locale))}"${activeNav === 'pricing' ? ' aria-current="page"' : ''}>${msg('pricing')}</a>
       </nav>
+      <div class="nav-actions">
+        <a class="spec-link" href="/openapi.json" target="_blank" rel="noopener">OpenAPI ${icon('external')}</a>
+        ${languageMenu(locale, params.switchPath ?? canonicalPath)}
+        ${activeNav === 'pricing' || activeNav === 'checkout'
+          ? `<a class="nav-action secondary" href="${escAttr(pagePath('/docs', locale))}">${msg('start')} ${icon('arrow')}</a>`
+          : `<a class="nav-action" href="${escAttr(pagePath('/pricing#packs', locale))}">${icon('key')}${msg('getKey')}</a>`}
+      </div>
     </div>
   </header>
 
@@ -413,47 +403,27 @@ function renderShell(params: {
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <p class="footer-note">UnitCostLab Meta-API Studio · Domain-agnostic brand for deterministic agent APIs · ${toolCount} Live APIs (v${PORTAL_VERSION}) · Reference feeds: USITC ${escHtml(htsMeta.releaseName)}, DHS/OFAC (${escHtml(runtime.sanctionsStore.totalEntries.toLocaleString('en-US'))} rows), openFDA, RDAP, OSV/OpenSSF, ATS, Shopify/SaaS Diff &amp; Citations · Informational output only; verify regulated filings with counsel.</p>
-      <nav class="footer-nav" aria-label="Footer discovery links">
-        <a href="/">Studio</a>
-        <a href="/tools">Tools</a>
-        <a href="/docs">Docs</a>
-        <a href="/pricing">Pricing</a>
+      <a class="brand-link" href="${escAttr(pagePath('/', locale))}" aria-label="${msg('home')}">${BRAND_MARK}UnitCostLab</a>
+      <nav class="footer-nav" aria-label="${msg('resources')}">
+        <a href="${escAttr(pagePath('/recipes', locale))}">${msg('recipeNav', RECIPES.length)}</a>
+        <a href="${escAttr(pagePath('/tools', locale))}">${msg('catalog')}</a>
+        <a href="${escAttr(pagePath('/docs', locale))}">${msg('docs')}</a>
+        <a href="${escAttr(pagePath('/pricing', locale))}">${msg('pricing')}</a>
+        ${params.showMonitors === false ? '' : `<a href="${escAttr(pagePath('/monitors', locale))}">${msg('monitorName')}</a>`}
         <a href="/openapi.json">OpenAPI</a>
         <a href="/monid-connector.json">Monid</a>
         <a href="/llms.txt">llms.txt</a>
         <a href="/.well-known/webmcp.json">WebMCP</a>
-        <a href="/healthz">Health</a>
-        <a href="https://unitcostlab.com/tariff-margin" target="_blank" rel="noopener noreferrer">unitcostlab.com</a>
+        <a href="/healthz">${msg('health')}</a>
+        <a href="https://unitcostlab.com/tariff-margin" target="_blank" rel="noopener noreferrer">unitcostlab.com ${icon('external')}</a>
       </nav>
+      <p class="footer-note">${msg('footer', PORTAL_VERSION, toolCount)}</p>
     </div>
   </footer>
-  ${extraScripts || ''}
+  <script type="application/json" id="portal-locale">${safeJsonForScript(clientStrings(locale, activeNav))}</script>
+  ${extraScripts || `<script src="/assets/portal.js?v=${escAttr(PORTAL_ASSET_VERSION)}" defer></script>`}
 </body>
 </html>`;
-}
-
-function renderWorkbenchRulerSvg(preset: WorkbenchPresetView): string {
-  const segs = preset.rulerSegments;
-  const totalW = 640;
-  const w0 = Math.max(0, Math.round((segs[0].pct / 100) * totalW));
-  const w1 = Math.max(0, Math.round((segs[1].pct / 100) * totalW));
-  const w2 = Math.max(0, Math.round((segs[2].pct / 100) * totalW));
-  const w3 = Math.max(0, totalW - w0 - w1 - w2);
-
-  return `<svg id="cost-ruler-svg" class="cost-ruler-svg" role="img" aria-label="${escAttr(preset.rulerAriaLabel)}" viewBox="0 0 640 36" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="0" y="2" width="640" height="22" fill="#E8DFCF"/>
-  <rect id="seg-fob" x="0" y="2" width="${w0}" height="22" fill="#52483D"/>
-  <rect id="seg-duty" x="${w0}" y="2" width="${w1}" height="22" fill="#A85305"/>
-  <rect id="seg-fees" x="${w0 + w1}" y="2" width="${w2}" height="22" fill="#8D173A"/>
-  <rect id="seg-freight" x="${w0 + w1 + w2}" y="2" width="${w3}" height="22" fill="#145E41"/>
-  <line x1="0" y1="28" x2="640" y2="28" stroke="#9E8F78" stroke-width="1"/>
-  <line x1="0" y1="24" x2="0" y2="34" stroke="#9E8F78" stroke-width="1"/>
-  <line x1="160" y1="24" x2="160" y2="32" stroke="#9E8F78" stroke-width="1"/>
-  <line x1="320" y1="24" x2="320" y2="34" stroke="#9E8F78" stroke-width="1"/>
-  <line x1="480" y1="24" x2="480" y2="32" stroke="#9E8F78" stroke-width="1"/>
-  <line x1="639" y1="24" x2="639" y2="34" stroke="#9E8F78" stroke-width="1"/>
-</svg>`;
 }
 
 function kpiToneClass(tone: 'default' | 'green' | 'claret'): string {
@@ -462,22 +432,158 @@ function kpiToneClass(tone: 'default' | 'green' | 'claret'): string {
   return '';
 }
 
-function renderCatalogCard(
-  tool: StudioToolCatalogEntry,
-  isLead: boolean,
+function sampleIntro(sample: WorkbenchPresetView): string {
+  const input = sample.requestPayload;
+  switch (sample.id) {
+    case 'plush-toy':
+      return `${input.quantity} units from China to the US by express air · $${Number(input.unit_fob_usd).toFixed(2)} FOB each`;
+    case 'carton-r01':
+      return 'Compare freight charges before and after reducing the carton height from 28 cm to 20 cm.';
+    case 'oss-health':
+      return 'Check two sample packages for license conflicts, security advisories and maintenance risks.';
+    case 'shopify-diff':
+      return 'Compare two store snapshots for new products, price changes, promotions and stockouts.';
+    case 'entity-domain':
+      return 'Compare the supplier’s registered name, payment recipient and email domain before wiring funds.';
+    default:
+      return sample.summary;
+  }
+}
+
+const sampleReviewNotes: Partial<Record<WorkbenchPresetView['id'], string>> = {
+  'plush-toy': 'Check the age classification and US toy safety requirements before ordering.',
+  'carton-r01': 'Check which US toy safety rules apply before shipping.',
+  'lithium-bank': 'Confirm the battery test report, carrier acceptance and any battery surcharges.',
+  'compliance-guard': 'Check the product certificate, filing requirements and the claims made in the listing.',
+  'entity-domain': 'Verify who can collect the payment through a trusted contact before sending funds.',
+  'oss-health': 'Review the security advisory, license terms and maintenance status before installing.',
+};
+
+// Derive both the visible key and the SVG geometry from the same sample. The
+// percentages are rounded upstream, so keep the separating gaps inside each arc.
+function studioSample(sample: WorkbenchPresetView) {
+  let offset = 0;
+  const breakdown = sample.rulerSegments.map((item) => {
+    const share = Math.max(0, Math.min(item.pct, 100 - offset));
+    const gap = Math.min(0.65, share * 0.3);
+    const start = offset + gap / 2;
+    offset += share;
+    const text = item.legend.replace(/\s*\([\d.]+%\)$/, '');
+    const parts = text.match(/^(.+?)\s+((?:[A-Z]{3} )?\$?[\d,.]+)$/);
+    const title = parts?.[1] ?? text;
+    return {
+      name: title === 'FOB' ? 'Goods (FOB)' : title === 'CBP' ? 'Customs fees' : title,
+      amount: parts?.[2] ?? '',
+      percent: item.pct + '%',
+      dash: `${share - gap} ${100 - share + gap}`,
+      offset: String(-start),
+    };
+  });
+  const titles: Partial<Record<WorkbenchPresetView['id'], string>> = {
+    'plush-toy': 'Plush toy keychain',
+    'oss-health': 'npm and PyPI packages',
+    'shopify-diff': 'Shopify catalog changes',
+    'carton-r01': 'Carton height and shipping costs',
+  };
+  const [primary, ...others] = sample.kpis;
+  const kpis: WorkbenchPresetView['kpis'] = primary.label === 'Landed / Unit'
+    ? [{ ...primary, label: 'Cost per unit' }, ...others]
+    : sample.kpis;
+  const review = sampleReviewNotes[sample.id] ?? '';
+  const rounding = sample.endpointPath === TOOL_SEO_METADATA.routePath
+    ? ' Individual costs are rounded separately and may differ from the total by a cent.' : '';
+  return {
+    ...sample, kpis, label: titles[sample.id] ?? sample.label, summary: sampleIntro(sample),
+    breakdown, review: review + rounding,
+  };
+}
+
+function renderInspector(sample: ReturnType<typeof studioSample>, locale: Locale): string {
+  const msg = messages(locale);
+  const segments = sample.breakdown.map((item, i) =>
+    `<circle class="slice slice-${i}" cx="110" cy="110" r="87" pathLength="100" stroke-dasharray="${item.dash}" stroke-dashoffset="${item.offset}"/>`
+  ).join('');
+  const legend = sample.breakdown.map((item, i) =>
+    `<li><span class="swatch slice-${i}" aria-hidden="true"></span><span class="legend-name">${escHtml(item.name)}</span><strong>${escHtml(item.amount)}</strong><span class="legend-share">${escHtml(item.percent)}</span></li>`
+  ).join('');
+  const kpiIds = ['unit-landed', 'duty-pct', 'cbp-fees', 'freight'];
+  const kpis = sample.kpis.map((kpi, i) =>
+    `<div class="kpi-cell">
+      <span id="kpi-label-${i}" class="kpi-label">${escHtml(kpi.label)}</span>
+      <span id="kpi-${kpiIds[i]}" class="kpi-val${kpiToneClass(kpi.tone)}"${i === 0 ? ' data-number' : ''}>${escHtml(kpi.value)}</span>
+      ${i ? `<span class="kpi-sub">${escHtml(kpi.sub)}</span>` : ''}
+    </div>`
+  );
+  return `<section id="inspector-panel" class="sample-report" hidden aria-labelledby="inspector-title">
+    <div class="report-heading">
+      <h2 id="inspector-title" aria-live="polite">${escHtml(sample.label)}</h2>
+      <span class="preview-note">${icon('check')}${msg('preview')}</span>
+    </div>
+    <p id="inspector-summary">${escHtml(sample.summary)}</p>
+    <figure class="breakdown">
+      <div class="dial">
+        <svg id="cost-ruler-svg" role="img" aria-label="${escAttr(sample.rulerAriaLabel)}" viewBox="0 0 220 220" width="220" height="220" fill="none">
+          <g transform="rotate(-90 110 110)">
+            <circle class="tick" cx="110" cy="110" r="105" pathLength="100" stroke-width="4" stroke-dasharray=".14 .86"/>
+            <circle class="tick long" cx="110" cy="110" r="105" pathLength="100" stroke-width="8" stroke-dasharray=".19 4.81"/>
+            ${segments}
+          </g>
+        </svg>
+        ${kpis[0]}
+      </div>
+      <ul class="breakdown-key" aria-label="${msg('breakdown')}">${legend}</ul>
+    </figure>
+    <div class="report-actions">
+      <details class="report-notes">
+        <summary>${icon('notes')}${msg('resultDetails')} ${icon('down')}</summary>
+        <p id="primary-detail">${escHtml(sample.kpis[0].sub)}</p>
+        <p id="inspector-callout" class="proof-callout${sample.calloutAlert ? ' is-alert' : ''}"><strong>${escHtml(sample.calloutTitle)}</strong>${escHtml(sample.calloutText)}</p>
+        <div class="kpi-strip">${kpis.slice(1).join('')}</div>
+        <p id="review-note" class="sample-source">${escHtml(sample.review)}</p>
+        <details class="sample-references">
+          <summary>${msg('sourceNotes')}</summary>
+          <p id="inspector-compliance" class="compliance-strip"><span class="flag-tag">${escHtml(sample.stripTag)}</span>${escHtml(sample.stripText)}</p>
+          <p class="sample-source"><span id="inspector-hts">${escHtml(sample.metaRight)}</span> · <span id="ruler-title">${escHtml(sample.rulerTitle)}</span> · <span id="ruler-meta">${escHtml(sample.rulerMeta)}</span></p>
+        </details>
+      </details>
+      <a id="report-docs" href="${escAttr(pagePath(`/tools/${sample.endpointPath.slice('/v1/'.length)}`, locale))}">${msg('apiDetails')} ${icon('arrow')}</a>
+    </div>
+  </section>`;
+}
+
+function renderCodeViewer(
+  path: string,
+  snippets: ReturnType<typeof purchaseSnippets>,
+  locale: Locale,
+  preview?: Record<string, unknown>,
 ): string {
-  const copy = getToolPortalCopy(tool);
-  return `<article class="endpoint-card${isLead ? ' endpoint-lead' : ''}">
-            <div class="endpoint-top">
-              <h4>${escHtml(copy.cardHeading)}</h4>
-              <span class="status-live">■ ${tool.creditsPerCall} cr ($${escHtml(tool.priceUsd.toFixed(2))})</span>
-            </div>
-            <p class="endpoint-summary-line">${escHtml(copy.compactTask)}</p>
-            <div class="endpoint-foot">
-              <span class="endpoint-route">POST ${escHtml(tool.routePath)}</span>
-              <a class="endpoint-action" href="/tools/${escAttr(tool.slug)}">Details →</a>
-            </div>
-          </article>`;
+  const msg = messages(locale);
+  const defaultTab = preview ? 'request' : 'code';
+  const tabs = (['request', 'response', 'code'] as const).map((key) =>
+    `<button id="view-${key}" type="button" role="tab" aria-controls="pane-${key}" aria-selected="${key === defaultTab}" tabindex="${key === defaultTab ? '0' : '-1'}" data-view="${key}"${key === 'response' ? ' hidden' : ''}>${key === 'code' ? icon('code') : ''}${msg(key)}</button>`
+  ).join('');
+  const languages = [['curl', 'cURL'], ['ts', 'TypeScript'], ['mcp', 'MCP'], ['monid', 'Monid']].map(([key, label]) =>
+    `<button id="tab-${key}" type="button" role="tab" aria-controls="snippet-code" aria-selected="${key === 'curl'}" tabindex="${key === 'curl' ? '0' : '-1'}" data-snippet-tab="${key}">${label}</button>`
+  ).join('');
+  return `<section class="code-viewer" id="snippet-panel" data-tab="curl" aria-label="${msg('requestCode')}">
+    <div class="viewer-bar">
+      ${preview ? `<div class="viewer-tabs interactive" role="tablist" aria-label="${msg('sampleData')}">${tabs}</div>` : `<h3>${icon('code')}${msg('integration')}</h3>`}
+      <button id="copy-snippet-btn" type="button" class="copy-code interactive" data-copy-btn data-copy-target="${preview ? 'req-json' : 'snippet-code'}">${icon('copy')}<span aria-live="polite">${msg('copy')}</span></button>
+    </div>
+    <div class="method-line"><span id="inspector-method">POST</span> <code id="inspector-endpoint">${escHtml(path)}</code></div>
+    ${preview ? `<div id="pane-request" role="tabpanel" aria-labelledby="view-request">
+      <pre id="req-json" tabindex="0" aria-label="${msg('requestJson')}">${escHtml(JSON.stringify(preview, null, 2))}</pre>
+    </div>
+    <div id="pane-response" hidden role="tabpanel" aria-labelledby="view-response">
+      <div class="response-meta"><strong>200 OK</strong><span id="res-bytes"></span></div>
+      <pre id="res-json" tabindex="0" aria-label="${msg('responseJson')}"></pre>
+    </div>` : ''}
+    <div id="pane-code"${preview ? ' role="tabpanel" aria-labelledby="view-code"' : ''}>
+      <div class="language-tabs interactive" role="tablist" aria-label="${msg('codeFormat')}">${languages}</div>
+      <pre id="snippet-code" role="tabpanel" tabindex="0" aria-labelledby="tab-curl">${escHtml(snippets.curl.code)}</pre>
+      <p id="snippet-label">${escHtml(snippets.curl.title)}</p>
+    </div>
+  </section>`;
 }
 
 function quoteNumber(name: string, label: string, value?: number, constraints = 'min="0" step="0.01"'): string {
@@ -487,39 +593,77 @@ function quoteNumber(name: string, label: string, value?: number, constraints = 
   </div>`;
 }
 
-const LANDED_COST_GUIDE_HTML = `
-            <p><a href="/#shipment" class="btn-secondary btn-inline">Compare carrier quotes →</a></p>
-            <p>Use <code class="inline-code">calculate_cn_us_landed_cost</code> with a known HTS code for local lookup. A description returns a candidate to confirm. Check R03 disambiguation, R04 transit alerts, CBP FY2027 fees, ITA AD/CVD and UFLPA flags before ordering.</p>
+function landedCostGuide(locale: Locale) {
+  const msg = messages(locale);
+  return `
+            <p><a href="${escAttr(pagePath('/#shipment', locale))}" class="btn-secondary btn-inline">${msg('compareCarrier')}</a></p>
+            <p>${msg('lookup')}</p>
             <details class="sample-details" open>
-              <summary><span>Parameters &amp; Constraints (#1)</span><span>Shipment, freight &amp; pricing</span></summary>
+              <summary><span>${msg('parameters')}</span><span>${msg('pricingGuide')}</span></summary>
               <div class="table-wrap">
                 <table class="ledger-table">
                   <thead>
-                    <tr><th>Field</th><th>Type</th><th>Req</th><th>Default / Constraints</th></tr>
+                    <tr><th>${msg('field')}</th><th>${msg('type')}</th><th>${msg('req')}</th><th>${msg('defaults')}</th></tr>
                   </thead>
                   <tbody>
-                    <tr><td data-label="Field">hts_code / product_description</td><td class="is-half-mobile" data-label="Type">string</td><td class="is-half-mobile" data-label="Req">Cond.</td><td class="is-block-mobile" data-label="Notes">Prefer 10-digit HTS. Short codes with divergent rates return 400. English (5+) or Chinese (2+) descriptions up to 400 characters.</td></tr>
-                    <tr><td data-label="Field">unit_fob_usd / quantity</td><td class="is-half-mobile" data-label="Type">num / int</td><td class="is-half-mobile" data-label="Req">Yes</td><td class="is-block-mobile" data-label="Notes">Positive unit FOB USD and integer quantity (1–10M)</td></tr>
-                    <tr><td data-label="Field">origin_country / shipping_mode</td><td class="is-half-mobile" data-label="Type">enum</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">CN | HK → US; express_air | air_freight | ocean_lcl | ocean_fcl</td></tr>
-                    <tr><td data-label="Field">freight_usd / other_costs_usd</td><td class="is-half-mobile" data-label="Type">USD</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Total carrier quote for the selected mode and other non-dutiable costs for this shipment. Explicit zero means free freight.</td></tr>
-                    <tr><td data-label="Field">freight_quotes_usd</td><td class="is-half-mobile" data-label="Type">object</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Compare 2–4 carrier totals by mode. Include the selected mode and omit freight_usd. Ocean HMF is added where applicable.</td></tr>
-                    <tr><td data-label="Field">informational_material</td><td class="is-half-mobile" data-label="Type">boolean</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Chapter 49 only. Confirm 9903.05.92 eligibility. Defaults to true for 4901–4905 only.</td></tr>
-                    <tr><td data-label="Field">compare_shipping</td><td class="is-half-mobile" data-label="Type">boolean</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Reprice all four modes with applicable HMF. Requires packed unit_weight_kg, carton_cm (length, width, height) and units_per_carton.</td></tr>
-                    <tr><td data-label="Field">net_weight_kg / metal_weight_pct</td><td class="is-half-mobile" data-label="Type">number</td><td class="is-half-mobile" data-label="Req">Cond.</td><td class="is-block-mobile" data-label="Notes">Net shipment kg for per-kg rates. Combined weight share of covered metals per article for note 16(c).</td></tr>
-                    <tr><td data-label="Field">pricing</td><td class="is-half-mobile" data-label="Type">object</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Set target_margin_pct, selling_fee_pct, fulfillment_per_unit_usd and sellable_units. Add sale_price_usd for contribution, max FOB and freight budget. Apply the two limits separately.</td></tr>
-                    <tr><td data-label="Field">target_audience / material_flags</td><td class="is-half-mobile" data-label="Type">str / arr</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Age and hazard screening. include_cpsc_recalls defaults to true. Inspect recall_status before interpreting counts.</td></tr>
-                    <tr><td data-label="Field">etd_date / entry_date</td><td class="is-half-mobile" data-label="Type">YYYY-MM-DD</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">R04 19 CFR 141.68 transit tariff cutover &amp; exclusion window alerts</td></tr>
-                    <tr><td data-label="Field">transshipment_country / supplier_name</td><td class="is-half-mobile" data-label="Type">ISO2 / str</td><td class="is-half-mobile" data-label="Req">No</td><td class="is-block-mobile" data-label="Notes">Unlocks ITA AD/CVD anti-circumvention corridor &amp; live DHS UFLPA/OFAC supplier cross-screen</td></tr>
+                    <tr><td data-label="${msg('field')}">hts_code / product_description</td><td class="is-half-mobile" data-label="${msg('type')}">string</td><td class="is-half-mobile" data-label="${msg('req')}">${msg('conditional')}</td><td class="is-block-mobile" data-label="${msg('notes')}">${msg('htsRule')}</td></tr>
+                    <tr><td data-label="${msg('field')}">unit_fob_usd / quantity</td><td class="is-half-mobile" data-label="${msg('type')}">num / int</td><td class="is-half-mobile" data-label="${msg('req')}">${msg('yes')}</td><td class="is-block-mobile" data-label="${msg('notes')}">${msg('fobRule')}</td></tr>
+                    <tr><td data-label="${msg('field')}">origin_country / shipping_mode</td><td class="is-half-mobile" data-label="${msg('type')}">enum</td><td class="is-half-mobile" data-label="${msg('req')}">${msg('no')}</td><td class="is-block-mobile" data-label="${msg('notes')}">CN | HK → US; express_air | air_freight | ocean_lcl | ocean_fcl</td></tr>
+                    <tr><td data-label="${msg('field')}">freight_usd / other_costs_usd</td><td class="is-half-mobile" data-label="${msg('type')}">USD</td><td class="is-half-mobile" data-label="${msg('req')}">${msg('no')}</td><td class="is-block-mobile" data-label="${msg('notes')}">${msg('freightRule')}</td></tr>
+                    <tr><td data-label="${msg('field')}">freight_quotes_usd</td><td class="is-half-mobile" data-label="${msg('type')}">object</td><td class="is-half-mobile" data-label="${msg('req')}">${msg('no')}</td><td class="is-block-mobile" data-label="${msg('notes')}">${msg('comparisonRule')}</td></tr>
+                    <tr><td data-label="${msg('field')}">informational_material</td><td class="is-half-mobile" data-label="${msg('type')}">boolean</td><td class="is-half-mobile" data-label="${msg('req')}">${msg('no')}</td><td class="is-block-mobile" data-label="${msg('notes')}">${msg('chapter')}</td></tr>
+                    <tr><td data-label="${msg('field')}">compare_shipping</td><td class="is-half-mobile" data-label="${msg('type')}">boolean</td><td class="is-half-mobile" data-label="${msg('req')}">${msg('no')}</td><td class="is-block-mobile" data-label="${msg('notes')}">${msg('reprice')}</td></tr>
+                    <tr><td data-label="${msg('field')}">net_weight_kg / metal_weight_pct</td><td class="is-half-mobile" data-label="${msg('type')}">number</td><td class="is-half-mobile" data-label="${msg('req')}">${msg('conditional')}</td><td class="is-block-mobile" data-label="${msg('notes')}">${msg('netRule')}</td></tr>
+                    <tr><td data-label="${msg('field')}">pricing</td><td class="is-half-mobile" data-label="${msg('type')}">object</td><td class="is-half-mobile" data-label="${msg('req')}">${msg('no')}</td><td class="is-block-mobile" data-label="${msg('notes')}">${msg('marginRule')}</td></tr>
+                    <tr><td data-label="${msg('field')}">target_audience / material_flags</td><td class="is-half-mobile" data-label="${msg('type')}">str / arr</td><td class="is-half-mobile" data-label="${msg('req')}">${msg('no')}</td><td class="is-block-mobile" data-label="${msg('notes')}">${msg('ageRule')}</td></tr>
+                    <tr><td data-label="${msg('field')}">etd_date / entry_date</td><td class="is-half-mobile" data-label="${msg('type')}">YYYY-MM-DD</td><td class="is-half-mobile" data-label="${msg('req')}">${msg('no')}</td><td class="is-block-mobile" data-label="${msg('notes')}">${msg('transitRule')}</td></tr>
+                    <tr><td data-label="${msg('field')}">transshipment_country / supplier_name</td><td class="is-half-mobile" data-label="${msg('type')}">ISO2 / str</td><td class="is-half-mobile" data-label="${msg('req')}">${msg('no')}</td><td class="is-block-mobile" data-label="${msg('notes')}">${msg('supplierRule')}</td></tr>
                   </tbody>
                 </table>
               </div>
             </details>
-            <p>Read <code class="inline-code">meta.quote_status</code> first. An <strong>estimate</strong> uses the stated schedule. <strong>Review</strong> means check warnings. A <strong>partial</strong> response excludes freight from its numeric subtotal and is still a paid quote. Individual AD/CVD deposits are excluded.</p>
-            <p>For prepaid REST or MCP calls to this endpoint, reuse <code class="inline-code">Idempotency-Key</code> only on retries. A duplicate returns a conflict without a new debit. <code class="inline-code">X-Request-Id</code> only traces calls.</p>
-            <p>Use <code class="inline-code">pricing</code> for the selected route. With a sale price, <code class="inline-code">shipping_comparison</code> also reports <code class="inline-code">lowest_margin_pct</code> and <code class="inline-code">lowest_max_unit_fob_usd</code> for the cheapest landed route. Change one cost at a time.</p>
-            <p>For compact responses, read <code class="inline-code">additional_flag_codes</code> and <code class="inline-code">additional_alert_codes</code> alongside the detailed items. See <a href="/openapi.json">OpenAPI</a> for a complete pricing example.</p>`;
+            <p>${msg('quoteStatus')}</p>
+            <p>${msg('idemRule')}</p>
+            <p>${msg('pricingRule')}</p>
+            <p>${msg('compactRule')}</p>`;
+}
 
-export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData, selection?: ScenarioSelection): string {
+export function recipeNav(locale: Locale, count: number, showMonitors: boolean, current: ProductKind | 'recipes', search?: DirectoryResult) {
+  const msg = messages(locale);
+  const links: [string, string, string][] = [
+    ['recipes', '/recipes', msg('recipeNav', RECIPES.length)],
+    ['all', directoryPath('all', search?.query, search?.maxCredits), msg('products', RECIPES.length + count + (showMonitors ? monitorCount : 0))],
+    ['sync', directoryPath('sync', search?.query, search?.maxCredits), msg('officialNav', count)],
+  ];
+  if (showMonitors) links.push(['monitors', directoryPath('monitors', search?.query, search?.maxCredits), msg('monitorTab', monitorCount)]);
+  return `<nav class="product-nav" aria-label="${msg('productsHeading')}">${links.map(([kind, path, label]) =>
+    `<a href="${escAttr(pagePath(path, locale))}"${kind === current ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`;
+}
+
+export function recipeRows(recipes: readonly RecipeDefinition[], locale: Locale) {
+  const policy = recipeSourcePolicy();
+  const msg = messages(locale);
+  return `<div class="guide-panel guide-list">${recipes.map(recipe => {
+    const copy = recipeText(recipe, locale);
+    const state = sourceState(recipe, policy, locale);
+    return `<article class="api-row recipe-row">
+      <div class="guide-title"><h3><a href="${escAttr(pagePath('/recipes/' + recipe.slug, locale))}">${recipe.id} · ${escHtml(copy.name)}</a></h3>
+        <div class="api-price">$${decimal(locale, recipe.priceUsd, 2)} <span>${msg('creditShort', recipe.creditsPerCall)}</span></div>
+      </div>
+      <p>${escHtml(copy.task)}</p>
+      <div class="guide-actions"><span class="guide-note">${state.label}</span>
+        <a href="${escAttr(pagePath('/?sample=' + recipe.id, locale))}">${msg('recipePreview')} →</a></div>
+      <details class="api-examples"><summary>${msg('recipeLink')}</summary>
+        <p><code>POST ${escHtml(recipe.routePath)}</code> · MCP <code>${escHtml(recipe.mcpName)}</code></p>
+        <p class="guide-note">${msg('requiredSources')} · ${escHtml(recipe.requiredIngredients.join(', '))}</p>
+        <p class="guide-note">${msg('otherSources')} · ${escHtml(recipe.freeSources.join(' · '))}</p>
+      </details>
+    </article>`;
+  }).join('')}</div>`;
+}
+
+export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData, selection?: ScenarioSelection, locale: Locale = 'en', showMonitors = true, initialRecipe = RECIPES[0]!): string {
+  const msg = messages(locale);
   const { config, htsStore, sanctionsStore } = runtime;
   const base = config.publicBaseUrl;
   const origin = normalizeOrigin(base);
@@ -527,7 +671,10 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
   const packs = resolvePacks(runtime);
   const starterPack = packs[0]!;
   const scalePack = packs[2]!;
-  const workbenchPresets = showcase.workbenchPresets;
+  const workbenchPresets = showcase.workbenchPresets.map(sample => {
+    const view = studioSample(sample);
+    return locale === 'en' ? view : localizeSample(view, locale);
+  });
   const sampledTools = new Set(workbenchPresets.map(p => p.endpointPath)).size;
   const example = TOOL_SEO_METADATA.inputExample;
   const firstWb = workbenchPresets[0];
@@ -535,10 +682,22 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
     throw new Error('renderHomePage requires at least one computed workbench preset');
   }
 
-  const selectedTool = selection?.tool ?? catalog.find(t => t.routePath === firstWb.endpointPath)!;
-  const selectedInput = selection ? scenarioInput(selection.tool, selection.scenario) : firstWb.requestPayload;
-  const snippets = purchaseSnippets(base, selectedTool, selectedInput);
-  const x402Status = config.x402.enabled ? `Live (${config.x402.network})` : 'Pending Base Payout Wallet';
+  const policy = recipeSourcePolicy();
+  const recipes = RECIPES.map(recipe => {
+    const state = sourceState(recipe, policy, locale);
+    const { name, task } = recipeText(recipe, locale);
+    return {
+      id: recipe.id, endpointPath: recipe.routePath, shortLabel: name, task,
+      status: state.label, configured: state.configured, sources: recipe.requiredIngredients.join(' · '),
+      price: msg('rate', msg('credits', recipe.creditsPerCall), decimal(locale, recipe.priceUsd, 2)),
+      page: pagePath('/recipes/' + recipe.slug, locale),
+    };
+  });
+  const current = recipes.find(r => r.id === initialRecipe.id)!;
+  const selectedTool = selection?.tool ?? initialRecipe;
+  const selectedInput = selection ? scenarioInput(selection.tool, selection.scenario) : selectedTool.inputExample;
+  const snippets = purchaseSnippets(base, selectedTool, selectedInput, locale);
+  const x402Status = config.x402.enabled ? msg('enabled', config.x402.network) : msg('wallet');
 
   const jsonLdScript = renderJsonLdScript([
     buildOrganizationJsonLd({
@@ -550,35 +709,29 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
     }),
     buildWebSiteJsonLd({
       origin,
-      name: 'UnitCostLab Meta-API Studio',
-      inLanguage: 'en',
+      name: msg('studioTitle'),
+      inLanguage: locale,
     }),
     buildWebAppJsonLd({
       origin,
-      pageUrl: '/',
-      name: 'UnitCostLab Meta-API Studio',
-      description:
-        `UnitCostLab v${PORTAL_VERSION} offers ${catalog.length} synchronous REST and Remote MCP APIs with ${scenarioCount(catalog)} automation scenarios. One API key covers trade, safety, software, research and market data ($0.03-$0.24 per call).`,
+      pageUrl: pagePath('/', locale),
+      name: msg('studioTitle'),
+      description: msg('recipeDescription', RECIPES.length, catalog.length),
       applicationCategory: 'DeveloperApplication',
       operatingSystem: 'Any',
-      inLanguage: 'en',
+      inLanguage: locale,
       isAccessibleForFree: false,
     }),
     buildBreadcrumbJsonLd({
       origin,
-      pageUrl: '/',
-      items: [{ name: 'Meta-API Studio', path: '/' }],
+      pageUrl: pagePath('/', locale),
+      items: [{ name: locale === 'en' ? 'Meta-API Studio' : msg('studio'), path: pagePath('/', locale) }],
     }),
   ]);
 
-  const quickPresetIds = new Set(['plush-toy', 'promo-price', 'oss-health', 'shopify-diff']);
-  const quickPresetButtonsHtml = workbenchPresets
-    .filter((p) => quickPresetIds.has(p.id))
-    .map(
-      (p) =>
-        `<button id="${escAttr(p.buttonId)}" type="button" class="preset-btn${p.id === firstWb.id ? ' is-active' : ''}" data-preset-btn="${escAttr(p.id)}" aria-pressed="${p.id === firstWb.id ? 'true' : 'false'}">${escHtml(p.shortLabel)}</button>`,
-    )
-    .join('\n                ');
+  const quickPresetButtonsHtml = recipes.slice(0, 3).map(r =>
+    `<button id="preset-${r.id}" type="button" class="preset-btn" data-preset-btn="${r.id}" aria-pressed="${r.id === current.id}">${r.id} · ${escHtml(r.shortLabel)}</button>`
+  ).join('');
 
   const routeToGroup = new Map(catalog.map((t) => [t.routePath, t.matrixGroup]));
   const presetOptGroupsHtml = GROUP_ORDER.map((groupId) => {
@@ -586,378 +739,268 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
     const options = items
       .map(
         (p) =>
-          `<option value="${escAttr(p.id)}"${p.id === firstWb.id ? ' selected' : ''}>${escHtml(p.shortLabel)} · ${p.credits} cr ($${p.priceUsd.toFixed(2)})</option>`,
+          `<option value="${escAttr(p.id)}">${escHtml(p.label)}</option>`,
       )
       .join('\n                  ');
-    return `<optgroup label="${escAttr(`${GROUP_SHORT_TITLE[groupId]} (${items.length})`)}">\n                  ${options}\n                </optgroup>`;
+    return `<optgroup label="${escAttr(`${msg(groupMessages[groupId])} (${items.length})`)}">\n                  ${options}\n                </optgroup>`;
   }).join('\n                ');
 
-  const kpiIds: ReadonlyArray<{ val: string; sub: string }> = [
-    { val: 'kpi-unit-landed', sub: 'kpi-unit-sub' },
-    { val: 'kpi-duty-pct', sub: 'kpi-duty-sub' },
-    { val: 'kpi-cbp-fees', sub: 'kpi-cbp-sub' },
-    { val: 'kpi-freight', sub: 'kpi-freight-sub' },
-  ];
-
-  const kpiStripHtml = firstWb.kpis
-    .map((kpi, idx) => {
-      const ids = kpiIds[idx]!;
-      return `<div class="kpi-cell">
-                  <span id="kpi-label-${idx}" class="kpi-label">${escHtml(kpi.label)}</span>
-                  <span id="${ids.val}" class="kpi-val${kpiToneClass(kpi.tone)}">${escHtml(kpi.value)}</span>
-                  <span id="${ids.sub}" class="kpi-sub">${escHtml(kpi.sub)}</span>
-                </div>`;
-    })
-    .join('\n                ');
-
-  const availableTools = selection ? [selectedTool] : catalog;
+  const availableTools = selection ? [selection.tool] : [...RECIPES, ...catalog];
   const liveOptionsHtml = availableTools
     .map(
-      (t, idx) =>
-        `<option value="${escAttr(t.routePath)}"${idx === 0 ? ' selected' : ''}>#${t.index} POST ${escHtml(t.routePath)} (${t.creditsPerCall} cr / $${t.priceUsd.toFixed(2)})</option>`,
+      (t) =>
+        `<option value="${escAttr(t.routePath)}"${t.routePath === selectedTool.routePath ? ' selected' : ''}>${escHtml('requiredIngredients' in t ? t.id + ' · ' + recipeText(t, locale).name : getToolPortalCopy(t, locale).cardHeading.replace(/^#\d+\s*/, ''))}</option>`,
     )
     .join('\n                        ');
 
   const liveDefaults: Record<string, { credits: number; payload: Record<string, unknown> }> = {};
   for (const t of availableTools) {
-    const wb = findWorkbenchPresetForToolSlug(showcase, t.slug);
+    const wb = 'requiredIngredients' in t ? undefined : findWorkbenchPresetForToolSlug(showcase, t.slug);
     liveDefaults[t.routePath] = {
       credits: t.creditsPerCall,
       payload: selection ? selectedInput : t.routePath === TOOL_SEO_METADATA.routePath ? example : wb ? wb.requestPayload : t.inputExample,
     };
   }
 
-  const catalogGroupBlocksHtml = GROUP_ORDER.map((groupId, gIdx) => {
-    const tools = catalog.filter((t) => t.matrixGroup === groupId);
-    const hasOdd = tools.length % 2 === 1;
-    const cardsHtml = tools
-      .map((t, idx) => renderCatalogCard(t, hasOdd && idx === 0))
-      .join('\n          ');
-    return `<details class="catalog-group" open>
-        <summary><h3 class="catalog-group-heading${gIdx === 0 ? ' is-first' : ''}">${escHtml(GROUP_SHORT_TITLE[groupId])} (${tools.length} APIs)</h3></summary>
-        <div class="registry-matrix-grid">
-          ${cardsHtml}
-        </div></details>`;
-  }).join('\n\n        ');
+  const groupIcons = ['box', 'scales', 'code', 'trend'] as const;
+  const catalogGroupBlocksHtml = GROUP_ORDER.map((groupId, i) => {
+    const tools = catalog.filter(t => t.matrixGroup === groupId);
+    const links = tools.map(t =>
+      `<a href="${escAttr(pagePath(`/tools/${t.slug}`, locale))}"><span>${escHtml(getToolPortalCopy(t, locale).cardHeading.replace(/^#\d+\s*/, ''))}</span><span>$${decimal(locale, t.priceUsd, 2)} ${icon('arrow')}</span></a>`
+    ).join('');
+    return `<details class="api-group">
+      <summary>${icon(groupIcons[i]!)}<span>${escHtml(msg(groupMessages[groupId]))} (${msg('apiCount', tools.length)})</span>${icon('down')}</summary>
+      <div>${links}</div>
+    </details>`;
+  }).join('');
 
-  const firstCrLabel = selectedTool.creditsPerCall === 1 ? '1 credit' : `${selectedTool.creditsPerCall} credits`;
-
-  const mainHtml = `<div class="layout-grid">
-      <section class="stage-col ledger-stage" data-subject aria-labelledby="page-h1">
-        ${renderSealSvg(`UCL-SPEC · ${catalog.length} LIVE APIS · 400/503=$0`)}
-        <div class="ledger-inner">
-          <div class="stage-head">
-            <h1 id="page-h1">UnitCostLab Meta-API Studio</h1>
-            <p class="stage-lead">REST &amp; Remote MCP APIs for agents · $0.03–$0.24 per success · $0.00 on HTTP 400/429/503. <a href="/tools">Search ${scenarioCount(catalog)} tasks by keyword or budget</a>.</p>
-          </div>
-
-          <div class="inspector-section">
-            <div class="section-bar">
-              <h2>${selection ? escHtml(selection.scenario.title) : 'Unified Multi-API Live Workbench'}</h2>
-              <span id="inspector-endpoint" class="mono-meta">POST ${escHtml(selectedTool.routePath)} · ${escHtml(firstCrLabel)} ($${escHtml(selectedTool.priceUsd.toFixed(2))})</span>
-            </div>
-
-            ${selection ? `<p class="inspector-summary">${escHtml(selection.scenario.summary)}</p>
-            <p class="meta-text">Free request preview · No tool has run. <a href="/tools/${escAttr(selectedTool.slug)}#${escAttr(selection.scenario.taskSlug)}">See scenario and scope</a> · <a href="${escAttr(scenarioUrl(selection.scenario, true))}">Request JSON</a></p>` : `
-            <div class="preset-picker-bar">
-              <div class="preset-quick-group" role="group" aria-label="Featured live API samples">
-                ${quickPresetButtonsHtml}
-              </div>
-              <div class="preset-select-wrap">
-                <label class="sr-only" for="preset-select">Select a computed workbench sample</label>
-                <select id="preset-select" class="preset-select" aria-label="Select any of ${workbenchPresets.length} computed samples for ${sampledTools} APIs">
-                  ${presetOptGroupsHtml}
-                </select>
-              </div>
-            </div>
-
-            <p id="request-only" class="meta-text" hidden>No computed sample for this endpoint. <a id="request-examples" href="/tools">View request examples</a></p>
-            <div id="inspector-panel" class="inspector-box" data-preset="${escAttr(firstWb.id)}">
-              <div class="inspector-head">
-                <h3 id="inspector-title">${escHtml(firstWb.label)}</h3>
-                <span id="inspector-hts" class="mono-meta">${escHtml(firstWb.metaRight)}</span>
-              </div>
-              <p id="inspector-summary" class="inspector-summary">${escHtml(firstWb.summary)}</p>
-
-              <div class="kpi-strip">
-                ${kpiStripHtml}
-              </div>
-
-              <div class="ruler-box">
-                <div class="ruler-head">
-                  <span id="ruler-title" class="mono-meta">${escHtml(firstWb.rulerTitle)}</span>
-                  <span id="ruler-meta" class="mono-meta">${escHtml(firstWb.rulerMeta)}</span>
-                </div>
-                ${renderWorkbenchRulerSvg(firstWb)}
-                <ul class="ruler-legend">
-                  <li><span class="swatch swatch-fob" aria-hidden="true"></span><span id="leg-fob">${escHtml(firstWb.rulerSegments[0].legend)}</span></li>
-                  <li><span class="swatch swatch-duty" aria-hidden="true"></span><span id="leg-duty">${escHtml(firstWb.rulerSegments[1].legend)}</span></li>
-                  <li><span class="swatch swatch-fees" aria-hidden="true"></span><span id="leg-fees">${escHtml(firstWb.rulerSegments[2].legend)}</span></li>
-                  <li><span class="swatch swatch-freight" aria-hidden="true"></span><span id="leg-freight">${escHtml(firstWb.rulerSegments[3].legend)}</span></li>
-                </ul>
-              </div>
-
-              <div id="inspector-callout" class="proof-callout${firstWb.calloutAlert ? ' is-alert' : ''}">
-                <strong>${escHtml(firstWb.calloutTitle)}</strong>${escHtml(firstWb.calloutText)}
-              </div>
-
-              <p id="inspector-compliance" class="compliance-strip">
-                <span class="flag-tag">${escHtml(firstWb.stripTag)}</span>${escHtml(firstWb.stripText)}
-              </p>
-
-              <div class="payload-grid">
-                <div class="dark-slot">
-                  <div class="dark-slot-bar">
-                    <span class="slot-accent">REQUEST JSON</span>
-                    <span id="req-endpoint">POST ${escHtml(firstWb.endpointPath)}</span>
-                  </div>
-                  <pre id="req-json">${escHtml(JSON.stringify(firstWb.requestPayload, null, 2))}</pre>
-                </div>
-                <div class="dark-slot">
-                  <div class="dark-slot-bar">
-                    <span class="slot-accent">HTTP 200 RESPONSE</span>
-                    <span id="res-bytes">${escHtml(firstWb.responseBudgetLabel)}</span>
-                  </div>
-                  <pre id="res-json">${escHtml(JSON.stringify(firstWb.responsePayload, null, 2))}</pre>
-                </div>
-              </div>
-            </div>`}
-
-            <div id="snippet-panel" class="snippet-block" data-tab="curl">
-              <div class="tab-bar">
-                <div class="tab-group" role="tablist" aria-label="Integration code snippets">
-                  <button id="tab-curl" type="button" role="tab" aria-selected="true" class="tab-btn is-active" data-snippet-tab="curl">cURL</button>
-                  <button id="tab-mcp" type="button" role="tab" aria-selected="false" class="tab-btn" data-snippet-tab="mcp">MCP</button>
-                  <button id="tab-ts" type="button" role="tab" aria-selected="false" class="tab-btn" data-snippet-tab="ts">TypeScript</button>
-                  <button id="tab-monid" type="button" role="tab" aria-selected="false" class="tab-btn" data-snippet-tab="monid">Monid</button>
-                </div>
-                <button id="copy-snippet-btn" type="button" class="btn-copy" data-copy-btn data-copy-target="snippet-code">Copy Snippet</button>
-              </div>
-              <div class="dark-slot">
-                <div class="dark-slot-bar">
-                  <span id="snippet-label" class="slot-accent">${escHtml(snippets.curl!.title)}</span>
-                  <span>UTF-8</span>
-                </div>
-                <pre id="snippet-code" class="is-compact">${escHtml(snippets.curl!.code)}</pre>
-              </div>
-            </div>
-
-            <details class="try-panel" id="shipment"${selection ? ' open' : ''}>
-              <summary>
-                <span>${selection ? 'Review and edit this request' : 'Try a shipment or test an API endpoint'}</span>
-                <span class="mono-meta">Charged on success · 400/401 free</span>
-              </summary>
-              <div class="try-body">
-                <form id="live-try-form" method="post" autocomplete="off">
-                  <div class="form-grid">
-                    <div class="field">
-                      <label for="live-endpoint">Endpoint</label>
-                      <select id="live-endpoint" name="endpoint">
-                        ${liveOptionsHtml}
-                      </select>
-                    </div>
-                    <div class="field">
-                      <label for="live-api-key">Bearer API Key (required in production — ama_live_...)</label>
-                      <input id="live-api-key" type="password" autocomplete="off" placeholder="ama_live_..."${config.auth.required ? ' required' : ''}>
-                    </div>
-                    ${selection ? '<input type="hidden" name="editor" value="json">' : `<div class="field is-wide" id="live-editor-wrap">
-                      <label for="live-editor">Input method</label>
-                      <select id="live-editor" name="editor">
-                        <option value="guide">Shipment form · Card deck example</option>
-                        <option value="json">JSON request · All fields</option>
-                      </select>
-                    </div>`}
-                    <div class="field is-wide${selection ? '' : ' is-hidden'}" id="live-payload-wrap">
-                      <label for="live-payload">JSON request · Edits apply to this form only</label>
-                      <textarea id="live-payload" name="payload" rows="6" spellcheck="false">${escHtml(JSON.stringify(selection ? selectedInput : example, null, 2))}</textarea>
-                    </div>
-                  </div>
-                  ${selection ? '' : `<div id="live-quote-fields">
-                  <div class="form-grid">
-                    <div class="field">
-                      <label for="live-hts-code">USITC HTS Code</label>
-                      <input id="live-hts-code" name="hts_code" type="text" maxlength="16" value="${example.hts_code}" placeholder="Leave blank to infer from description">
-                    </div>
-                    <div class="field">
-                      <label for="live-origin">Origin country</label>
-                      <select id="live-origin" name="origin_country">
-                        <option value="CN" selected>CN (China)</option>
-                        <option value="HK">HK (Hong Kong)</option>
-                      </select>
-                    </div>
-                    <div class="field is-wide">
-                      <label for="live-description">Product description · Needed if HTS is blank</label>
-                      <input id="live-description" name="product_description" type="text" maxlength="400" placeholder="Material, use and age grade · English or Chinese">
-                    </div>
-                    <div class="field">
-                      <label for="live-mode">Shipping mode</label>
-                      <select id="live-mode" name="shipping_mode">
-                        <option value="express_air" selected>express_air</option>
-                        <option value="air_freight">air_freight</option>
-                        <option value="ocean_lcl">ocean_lcl</option>
-                        <option value="ocean_fcl">ocean_fcl</option>
-                      </select>
-                    </div>
-                    <div class="field">
-                      <label for="live-audience">Intended audience</label>
-                      <select id="live-audience" name="target_audience">
-                        <option value="general">General use</option>
-                        <option value="children_under_12">Children under 12</option>
-                        <option value="adult_collectible_14plus" selected>Collectors 14+</option>
-                      </select>
-                    </div>
-                    <div class="field">
-                      <label for="live-fob">Unit FOB (USD)</label>
-                      <input id="live-fob" name="unit_fob_usd" type="number" step="any" min="0" max="1000000" value="${example.unit_fob_usd}" required>
-                    </div>
-                    <div class="field">
-                      <label for="live-qty">Quantity</label>
-                      <input id="live-qty" name="quantity" type="number" step="1" min="1" max="10000000" value="${example.quantity}" required>
-                    </div>
-                    ${quoteNumber('other_costs_usd', 'Other costs / shipment', example.other_costs_usd)}
-                    <div class="field">
-                      <label for="live-basis">Freight calculation</label>
-                      <select id="live-basis" name="basis">
-                        <option value="compare">Compare all four modes</option>
-                        <option value="quote">One carrier quote</option>
-                        <option value="carriers">Compare carrier quotes</option>
-                        <option value="partial">Subtotal without freight</option>
-                      </select>
-                    </div>
-                    ${quoteNumber('freight_usd', 'Carrier quote / shipment')}
-                    ${quoteNumber('express_air', 'Express quote (USD)')}
-                    ${quoteNumber('air_freight', 'Air freight quote (USD)')}
-                    ${quoteNumber('ocean_lcl', 'Ocean LCL quote (USD)')}
-                    ${quoteNumber('ocean_fcl', 'Ocean FCL quote (USD)')}
-                    ${quoteNumber('unit_weight_kg', 'Packed kg / unit', example.unit_weight_kg, 'step="any" min="0" max="10000"')}
-                    ${quoteNumber('length', 'Carton length (cm)', example.carton_cm.length, 'step="any" min="0" max="1500"')}
-                    ${quoteNumber('width', 'Carton width (cm)', example.carton_cm.width, 'step="any" min="0" max="1500"')}
-                    ${quoteNumber('height', 'Carton height (cm)', example.carton_cm.height, 'step="any" min="0" max="1500"')}
-                    ${quoteNumber('units_per_carton', 'Units per carton', example.units_per_carton, 'step="1" min="1" max="100000"')}
-                    ${quoteNumber('net_weight_kg', 'Net kg / shipment', undefined, 'step="any" min="0"')}
-                    ${quoteNumber('metal_weight_pct', 'Applicable metal (%)', undefined, 'step="any" min="0" max="100"')}
-                  </div>
-                  <p class="inspector-summary" id="freight-note">Leave the carrier quote blank for benchmark rates. A quote applies only to your selected mode.</p>
-                  <details class="quote-pricing" open>
-                    <summary>Pricing &amp; sellable units</summary>
-                    <div class="form-grid">
-                      ${quoteNumber('sale_price_usd', 'Sale price / unit', example.pricing.sale_price_usd)}
-                      ${quoteNumber('target_margin_pct', 'Target margin (%)', example.pricing.target_margin_pct)}
-                      ${quoteNumber('selling_fee_pct', 'Selling fee (%)', example.pricing.selling_fee_pct)}
-                      ${quoteNumber('fulfillment_per_unit_usd', 'Fulfillment / sale', example.pricing.fulfillment_per_unit_usd)}
-                      ${quoteNumber('sellable_units', 'Sellable units', example.pricing.sellable_units, 'step="1" min="1"')}
-                    </div>
-                  </details>
-                  </div>`}
-                  <div class="try-actions">
-                    <button id="live-run" type="submit" class="btn-secondary btn-inline" disabled>${selection ? 'Send request' : 'Run quote'} · ${escHtml(firstCrLabel)}</button>
-                    <span id="live-try-status" class="try-status" role="status">Ready · Same-origin POST ${escHtml(selectedTool.routePath)}</span>
-                  </div>
-                </form>
-                <div id="live-decision" class="quote-decision" aria-live="polite"></div>
-                <div id="live-try-output-wrap" class="try-output dark-slot is-hidden">
-                  <div class="dark-slot-bar">
-                    <span class="slot-accent">LIVE RESPONSE</span>
-                    <span id="live-limit">≤ 3 KB</span>
-                  </div>
-                  <pre id="live-try-output" class="is-compact"></pre>
-                </div>
-              </div>
-            </details>
-          </div>
-        </div>
-      </section>
-
-      <aside class="rail-col" aria-label="API key purchase, MCP endpoint and discovery specs">
-        <section class="rail-card" aria-labelledby="rail-packs-heading">
-          <div class="rail-card-head">
-            <h2 id="rail-packs-heading">Start with One API Key</h2>
-            <p>Shared across all ${catalog.length} APIs &amp; /mcp · Instant key</p>
-          </div>
-          <div class="pack-row is-primary-pack">
-            <div class="pack-top">
-              <span class="pack-name">${escHtml(starterPack.name)}</span>
-              <span class="price-val">$${escHtml(String(starterPack.priceUsd))}</span>
-            </div>
-            <p class="pack-meta">${escHtml(starterPack.credits.toLocaleString('en-US'))} cr · $${escHtml(starterPack.unitPrice)}/cr (up to ${escHtml(starterPack.callsAtMin.toLocaleString('en-US'))} calls)</p>
-            <a class="btn-primary" ${renderLinkAttrs(starterPack.href, starterPack.external)}>${escHtml(starterPack.ctaLabel)}</a>
-          </div>
-          <div class="contract-list">
-            <div class="contract-row">
-              <span>HTTP 200 Success</span>
-              <span class="contract-ok">3–24 cr ($0.03–$0.24)</span>
-            </div>
-            <div class="contract-row">
-              <span>HTTP 400 / 429 / 503</span>
-              <span class="contract-zero">$0.00 (zero debit)</span>
-            </div>
-          </div>
-          <a class="rail-link" href="/pricing">Growth $49 · Scale $199<span>Compare</span></a>
-          <p class="rail-footnote">1 cr = $0.01 list ($${escHtml(scalePack.unitPrice)}–$${escHtml(starterPack.unitPrice)} prepaid). <code class="inline-code">/v1/account/balance</code> &amp; <code class="inline-code">tools/list</code> are free.</p>
-        </section>
-
-        <section class="rail-card" aria-labelledby="rail-mcp-heading">
-          <div class="rail-card-head">
-            <h2 id="rail-mcp-heading">Remote MCP &amp; Specs</h2>
-            <p>All ${catalog.length} tools over Streamable HTTP</p>
-          </div>
-          <div class="mcp-url-box">
-            <code id="mcp-endpoint-url">${escHtml(base)}/mcp</code>
-            <button id="copy-mcp-url" type="button" class="btn-copy-dark" data-copy-btn data-copy="${escAttr(`${base}/mcp`)}" aria-label="Copy Remote MCP endpoint URL">Copy</button>
-          </div>
-          <p class="inspector-summary">Connect Claude, Cursor, or custom agents to <code class="inline-code">/mcp</code> with one Bearer key.</p>
-          <ul class="rail-links">
-            <li><a class="rail-link" href="/tools">All ${catalog.length} Tools<span>Directory</span></a></li>
-            <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1<span>${catalog.length} APIs</span></a></li>
-            <li><a class="rail-link" href="/monid-connector.json">Monid Spec<span>${catalog.length} Tools</span></a></li>
-            <li><a class="rail-link" href="/llms.txt">LLMs Index<span>Routing</span></a></li>
-          </ul>
-        </section>
-      </aside>
+  const firstCrLabel = selectedTool.creditsPerCall === 1 ? msg('credit') : msg('credits', selectedTool.creditsPerCall);
+  const mainHtml = `<div class="studio" data-subject>
+    <div class="studio-head">
+      <div>
+        <h1 id="page-h1">${msg(selection ? 'studioTitle' : 'flagship')}</h1>
+        <p>${selection ? msg('requestPreview') : msg('recipeLead')}</p>
+      </div>
+      <form class="studio-search" role="search" action="/tools" method="get">${locale === 'en' ? '' : `<input type="hidden" name="lang" value="${locale}">`}
+        <input id="studio-query" name="q" type="search" placeholder="${showMonitors ? msg('searchProducts') : msg('searchPlaceholder', catalog.length, scenarioCount(catalog))}" maxlength="200" aria-label="${msg('searchApis')}">
+        <button type="submit" aria-label="${msg('search')}">${icon('search')}</button>
+      </form>
     </div>
 
-    <section class="ledger-stage registry-band" aria-labelledby="registry-heading">
-      <div class="ledger-inner">
-        <div class="section-bar">
-          <h2 id="registry-heading">Active API Matrix (${catalog.length} Live APIs)</h2>
-          <span class="mono-meta">4 Groups · $0.01/Credit · Dedicated /tools/&lt;slug&gt; Pages</span>
-        </div>
-
-        <p class="geo-summary">UnitCostLab Meta-API Studio offers ${catalog.length} synchronous REST and Remote MCP (<code class="inline-code">/mcp</code>) endpoints on one prepaid balance. Calls cost $0.03 to $0.24 at the list price of $0.01 per credit. The directory covers ${scenarioCount(catalog)} scenarios in sourcing, compliance, software and market research. Each tool page identifies the intended users, request fields and price. The workbench shows ${workbenchPresets.length} computed samples for ${sampledTools} APIs. Other tools include example requests for your own checks. Sources include caller-supplied snapshots, USITC <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code> (${escHtml(htsStore.meta.recordCount.toLocaleString('en-US'))} HTS rows), ${escHtml(sanctionsStore.totalEntries.toLocaleString('en-US'))} U.S. DHS UFLPA and OFAC SDN records, live openFDA, RDAP/DNS, Google OSV.dev, official ATS feeds, Shopify/SaaS pricing diffs, and citation checks. Settlement options include Stripe Credits and x402 Base USDC. Check individual Apify and Monid listings for availability. Every endpoint validates input before auth or payment and guarantees <code class="inline-code">$0.00</code> on <code class="inline-code">HTTP 400/401/402/413/429/503</code>.</p>
-
-        ${catalogGroupBlocksHtml}
-
-        <div class="channel-strip">
-          <div class="channel-chip">
-            <strong>Stripe Credits</strong>
-            <span class="is-live-txt">■ Live ($${escHtml(scalePack.unitPrice)}–$${escHtml(starterPack.unitPrice)}/cr)</span>
-          </div>
-          <div class="channel-chip">
-            <strong>Remote MCP</strong>
-            <span class="is-live-txt">■ Live (${catalog.length} tools on /mcp)</span>
-          </div>
-          <div class="channel-chip">
-            <strong>Apify PPE &amp; Monid</strong>
-            <span>Check individual listings</span>
-          </div>
-          <div class="channel-chip">
-            <strong>x402 Base USDC</strong>
-            <span class="${config.x402.enabled ? 'is-live-txt' : ''}">${config.x402.enabled ? '■ ' : ''}${escHtml(x402Status)}</span>
-          </div>
-        </div>
+    ${recipeNav(locale, catalog.length, showMonitors, selection ? 'sync' : 'recipes')}
+    <div class="workbench">
+      ${selection ? '' : `<div class="sample-picker interactive">
+        <div class="preset-quick-group" role="group" aria-label="${msg('featured')}">${quickPresetButtonsHtml}</div>
+        <label class="more-samples" for="preset-select">
+          <span class="all-label">${msg('recipeSamples', workbenchPresets.length + recipes.length)}</span>
+          <span class="mobile-sample">${icon('grid')}${msg('sample')} <strong id="sample-choice">${escHtml(current.shortLabel)}</strong></span>
+          ${icon('down')}
+          <select id="preset-select" aria-label="${msg('recipeSamples', workbenchPresets.length + recipes.length)}">
+            <optgroup label="${msg('flagship')}">${recipes.map(r =>
+              `<option value="${r.id}"${r.id === current.id ? ' selected' : ''}>${r.id} · ${escHtml(r.shortLabel)}</option>`).join('')}</optgroup>
+            ${presetOptGroupsHtml}
+          </select>
+        </label>
+      </div>`}
+      <div class="sample-pair">
+        ${selection ? `<section class="scenario-brief">
+          <span class="preview-note">${icon('check')}${msg('requestPreview')}</span>
+          <h2>${escHtml(scenarioText(selection.scenario, locale).title)}</h2>
+          <p>${escHtml(scenarioText(selection.scenario, locale).summary)}</p>
+          <p>${msg('unsent')}</p>
+          <a href="${escAttr(pagePath(`/tools/${selectedTool.slug}#${escAttr(selection.scenario.taskSlug)}`, locale))}">${msg('scenario')} ${icon('arrow')}</a>
+          <a href="${escAttr(scenarioUrl(selection.scenario, true))}">${msg('requestJson')} ${icon('arrow')}</a>
+        </section>` : `<section id="recipe-preview" class="sample-report recipe-preview" aria-labelledby="recipe-title">
+            <span class="preview-note">${icon('check')}${msg('requestPreview')}</span>
+            <h2 id="recipe-title" aria-live="polite">${current.id} · ${escHtml(current.shortLabel)}</h2>
+            <p id="recipe-task">${escHtml(current.task)}</p>
+            <div class="recipe-rate"><strong id="recipe-price">${current.price}</strong>
+              <span>${msg('sourceCount', recipes.filter(r => r.configured).length, recipes.length)}</span></div>
+            <strong id="recipe-status">${current.status}</strong>
+            <p>${msg('requiredSources')} · <code id="recipe-sources">${escHtml(current.sources)}</code></p>
+            <p class="sample-source">${msg('sourceNote')}</p>
+            <a id="recipe-link" href="${escAttr(current.page)}">${msg('recipeLink')} ${icon('arrow')}</a>
+          </section>
+          ${renderInspector(firstWb, locale)}
+          <div id="request-only" hidden>
+            <h2>${msg('only')}</h2>
+            <p>${msg('noResult')}</p>
+            <a id="request-examples" href="${escAttr(pagePath('/tools', locale))}">${msg('apiExamples')} ${icon('arrow')}</a>
+          </div>`}
+        ${renderCodeViewer(selectedTool.routePath, snippets, locale, selection ? undefined : selectedInput)}
       </div>
-    </section>`;
+      <noscript><p>${msg('noJs')} <a href="${escAttr(pagePath('/tools', locale))}">${msg('browse')}</a></p></noscript>
+      <details class="try-panel" id="shipment"${selection ? ' open' : ''}>
+        <summary>
+          ${icon('terminal')}<strong>${msg('setup')}</strong>
+          <span id="live-price">${msg('rate', escHtml(firstCrLabel), decimal(locale, selectedTool.priceUsd, 2))}</span>
+          ${icon('down')}
+        </summary>
+        <div class="try-body">
+          <p class="live-note">${msg('reviewRequest')} <a href="${escAttr(pagePath('/pricing#packs', locale))}">${msg('getApiKey')}</a></p>
+          <form id="live-try-form" method="post" autocomplete="off">
+            <div class="form-grid">
+              <div class="field">
+                <label for="live-endpoint">${msg('endpoint')}</label>
+                <select id="live-endpoint" name="endpoint">
+                  ${liveOptionsHtml}
+                </select>
+              </div>
+              <div class="field">
+                <label for="live-api-key">${msg('key')}</label>
+                <input id="live-api-key" type="password" autocomplete="off" placeholder="ama_live_..."${config.auth.required ? ' required' : ''}>
+              </div>
+              ${selection ? '<input type="hidden" name="editor" value="json">' : `<div class="field is-wide is-hidden" id="live-editor-wrap">
+                <label for="live-editor">${msg('input')}</label>
+                <select id="live-editor" name="editor">
+                  <option value="guide">${msg('form')}</option>
+                  <option value="json">${msg('edit')}</option>
+                </select>
+              </div>`}
+              <div class="field is-wide" id="live-payload-wrap">
+                <label for="live-payload">${msg('editOnly')}</label>
+                <textarea id="live-payload" name="payload" rows="6" spellcheck="false">${escHtml(JSON.stringify(selectedInput, null, 2))}</textarea>
+              </div>
+            </div>
+            ${selection ? '' : `<div id="live-quote-fields" class="is-hidden">
+            <div class="form-grid">
+              <div class="field">
+                <label for="live-hts-code">${msg('hts')}</label>
+                <input id="live-hts-code" name="hts_code" type="text" maxlength="16" value="${example.hts_code}" placeholder="${msg('infer')}">
+              </div>
+              <div class="field">
+                <label for="live-origin">${msg('origin')}</label>
+                <select id="live-origin" name="origin_country">
+                  <option value="CN" selected>${msg('china')}</option>
+                  <option value="HK">${msg('hongKong')}</option>
+                </select>
+              </div>
+              <div class="field is-wide">
+                <label for="live-description">${msg('product')}</label>
+                <input id="live-description" name="product_description" type="text" maxlength="400" placeholder="${msg('material')}">
+              </div>
+              <div class="field">
+                <label for="live-mode">${msg('mode')}</label>
+                <select id="live-mode" name="shipping_mode">
+                  <option value="express_air" selected>${msg('expressAir')}</option>
+                  <option value="air_freight">${msg('airFreight')}</option>
+                  <option value="ocean_lcl">${msg('oceanLcl')}</option>
+                  <option value="ocean_fcl">${msg('oceanFcl')}</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="live-audience">${msg('intended')}</label>
+                <select id="live-audience" name="target_audience">
+                  <option value="general">${msg('general')}</option>
+                  <option value="children_under_12">${msg('children')}</option>
+                  <option value="adult_collectible_14plus" selected>${msg('collectors')}</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="live-fob">${msg('unitFob')}</label>
+                <input id="live-fob" name="unit_fob_usd" type="number" step="any" min="0" max="1000000" value="${example.unit_fob_usd}" required>
+              </div>
+              <div class="field">
+                <label for="live-qty">${msg('qty')}</label>
+                <input id="live-qty" name="quantity" type="number" step="1" min="1" max="10000000" value="${example.quantity}" required>
+              </div>
+              ${quoteNumber('other_costs_usd', msg('otherCost'), example.other_costs_usd)}
+              <div class="field">
+                <label for="live-basis">${msg('basis')}</label>
+                <select id="live-basis" name="basis">
+                  <option value="compare">${msg('compareFour')}</option>
+                  <option value="quote">${msg('singleQuote')}</option>
+                  <option value="carriers">${msg('compareQuotes')}</option>
+                  <option value="partial">${msg('subtotal')}</option>
+                </select>
+              </div>
+              ${quoteNumber('freight_usd', msg('freight'))}
+              ${quoteNumber('express_air', msg('express'))}
+              ${quoteNumber('air_freight', msg('air'))}
+              ${quoteNumber('ocean_lcl', msg('lcl'))}
+              ${quoteNumber('ocean_fcl', msg('fcl'))}
+              ${quoteNumber('unit_weight_kg', msg('weight'), example.unit_weight_kg, 'step="any" min="0" max="10000"')}
+              ${quoteNumber('length', msg('length'), example.carton_cm.length, 'step="any" min="0" max="1500"')}
+              ${quoteNumber('width', msg('width'), example.carton_cm.width, 'step="any" min="0" max="1500"')}
+              ${quoteNumber('height', msg('height'), example.carton_cm.height, 'step="any" min="0" max="1500"')}
+              ${quoteNumber('units_per_carton', msg('perCarton'), example.units_per_carton, 'step="1" min="1" max="100000"')}
+              ${quoteNumber('net_weight_kg', msg('net'), undefined, 'step="any" min="0"')}
+              ${quoteNumber('metal_weight_pct', msg('metal'), undefined, 'step="any" min="0" max="100"')}
+            </div>
+            <p class="inspector-summary" id="freight-note">${msg('freightNote')}</p>
+            <details class="quote-pricing" open>
+              <summary>${msg('sale')}</summary>
+              <div class="form-grid">
+                ${quoteNumber('sale_price_usd', msg('salePrice'), example.pricing.sale_price_usd)}
+                ${quoteNumber('target_margin_pct', msg('margin'), example.pricing.target_margin_pct)}
+                ${quoteNumber('selling_fee_pct', msg('fee'), example.pricing.selling_fee_pct)}
+                ${quoteNumber('fulfillment_per_unit_usd', msg('fulfillment'), example.pricing.fulfillment_per_unit_usd)}
+                ${quoteNumber('sellable_units', msg('sellable'), example.pricing.sellable_units, 'step="1" min="1"')}
+              </div>
+            </details>
+            </div>`}
+            <div class="try-actions">
+              <button id="live-run" type="submit" class="btn-secondary btn-inline" disabled>${selection ? msg('send') : msg('quote')} · ${escHtml(firstCrLabel)}</button>
+              <span id="live-try-status" class="try-status" role="status">${msg('ready')} ${escHtml(selectedTool.routePath)}</span>
+            </div>
+          </form>
+          <div id="live-decision" class="quote-decision" aria-live="polite"></div>
+          <p class="monitor-next" id="live-monitor" hidden><a></a></p>
+          <div id="live-try-output-wrap" class="try-output dark-slot is-hidden">
+            <div class="dark-slot-bar">
+              <span class="slot-accent">${msg('live')}</span>
+              <span id="live-limit">≤ 3 KB</span>
+            </div>
+            <pre id="live-try-output" class="is-compact"></pre>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <section class="studio-directory" aria-labelledby="registry-heading">
+    ${showMonitors ? `<p id="sample-monitor" class="monitor-next" hidden><a></a></p>` : ''}
+    <div class="directory-head">
+      <h2 id="registry-heading">${msg('catalog')}</h2>
+      <a href="${escAttr(pagePath('/tools', locale))}">${msg('browseCount', RECIPES.length + catalog.length)} ${icon('arrow')}</a>
+    </div>
+    <div class="api-groups recipe-groups">${recipes.map(r =>
+      `<a href="${escAttr(r.page)}"><span>${r.id} · ${escHtml(r.shortLabel)}</span>${icon('arrow')}</a>`).join('')}</div>
+    <h3>${msg('official')}</h3>
+    <div class="api-groups">${catalogGroupBlocksHtml}</div>
+  </section>
+
+  <section class="connect-strip" aria-labelledby="connect-heading">
+    <div>
+      <h2 id="connect-heading">${msg('sharedKey')}</h2>
+      <p>${msg('packRange', starterPack.credits.toLocaleString(locale === 'de' ? 'de-DE' : 'en-US'), starterPack.priceUsd)}</p>
+      <a ${renderLinkAttrs(starterPack.external ? starterPack.href : pagePath(starterPack.href, locale), starterPack.external)}>${starterPack.external ? `${msg('buyStarter', starterPack.priceUsd)} ${icon('external')}` : `${msg('compare')} ${icon('arrow')}`}</a>
+    </div>
+    <div>
+      <h3>${msg('remote')}</h3>
+      <div class="server-url">
+        <code id="mcp-endpoint-url">${escHtml(base + (selection ? mcpRoute(selection.tool) : '/mcp/recipes'))}</code>
+        <button id="copy-mcp-url" type="button" class="interactive" data-copy-btn data-copy-target="mcp-endpoint-url" aria-label="${msg('copyMcp')}">${icon('copy')}<span aria-live="polite">${msg('copy')}</span></button>
+      </div>
+    </div>
+  </section>
+  <details class="studio-info">
+    <summary>${msg('scope')} ${icon('down')}</summary>
+    <p class="geo-summary">${msg('homeOverview', RECIPES.length + catalog.length, scenarioCount(catalog), workbenchPresets.length, sampledTools, escHtml(htsStore.meta.releaseName), sanctionsStore.totalEntries.toLocaleString(locale === 'de' ? 'de-DE' : 'en-US'), decimal(locale, scalePack.priceUsd / scalePack.credits, 4), decimal(locale, starterPack.priceUsd / starterPack.credits, 4))}</p>
+    <p>${msg('availability', escHtml(x402Status))}</p>
+    ${renderSealSvg(`UCL-SPEC · ${RECIPES.length + catalog.length} APIS · 400/503=$0`)}
+  </details>`;
 
   const embeddedData = safeJsonForScript({
+    monitorSuggestions: showMonitors ? productMap(locale, catalog.map(t => t.slug)) : {},
+    mcpBase: base,
     presets: selection ? [] : workbenchPresets,
     snippets,
-    // Three landed-cost presets share a route, but each requires its own arguments.
-    presetSnippets: selection ? {} : Object.fromEntries(workbenchPresets
-      .filter(p => p.endpointPath === firstWb.endpointPath && p !== firstWb)
-      .map(p => [p.id, purchaseSnippets(base, selectedTool, p.requestPayload)])),
-    purchaseSnippets: selection ? {} : Object.fromEntries(workbenchPresets
-      .filter(p => p.endpointPath !== firstWb.endpointPath)
-      .map(p => [p.endpointPath, purchaseSnippets(base, catalog.find(t => t.routePath === p.endpointPath)!, p.requestPayload)])),
+    recipes: selection ? [] : recipes,
+    presetSnippets: selection ? {} : Object.fromEntries(workbenchPresets.map(p =>
+      [p.id, purchaseSnippets(base, catalog.find(t => t.routePath === p.endpointPath)!, p.requestPayload, locale)])),
+    purchaseSnippets: selection ? {} : Object.fromEntries(RECIPES.filter(r => r !== initialRecipe)
+      .map(r => [r.routePath, purchaseSnippets(base, r, r.inputExample, locale)])),
     liveDefaults,
   });
 
@@ -965,10 +1008,12 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
   <script src="/assets/portal.js?v=${escAttr(PORTAL_ASSET_VERSION)}" defer></script>`;
 
   return renderShell({
-    runtime,
-    title: `UnitCostLab Meta-API Studio — ${catalog.length} Live APIs & Remote MCP`,
-    description:
-      `Explore ${catalog.length} REST and Remote MCP APIs for AI agents ($0.03-$0.24) with ${scenarioCount(catalog)} scenarios in trade, compliance, software, research and retail. 400/503=$0.`,
+    showMonitors,
+    runtime, locale,
+    title: msg('flagship') + ' · UnitCostLab',
+    description: msg('recipeDescription', RECIPES.length, catalog.length),
+    switchPath: selection ? scenarioUrl(selection.scenario) : initialRecipe === RECIPES[0] ? '/' : '/?sample=' + initialRecipe.id,
+    filtered: !!selection,
     canonicalPath: selection ? scenarioUrl(selection.scenario) : '/',
     activeNav: 'home',
     jsonLdScript,
@@ -977,190 +1022,187 @@ export function renderHomePage(runtime: AppRuntime, showcase: PortalShowcaseData
   });
 }
 
-export function renderToolsDirectoryPage(runtime: AppRuntime, showcase: PortalShowcaseData, search?: DirectoryResult): string {
+export function renderToolsDirectoryPage(runtime: AppRuntime, showcase: PortalShowcaseData, search?: DirectoryResult, locale: Locale = 'en', kind: ProductKind = 'all', showMonitors = true): string {
+  const msg = messages(locale);
   const { config } = runtime;
   const origin = normalizeOrigin(config.publicBaseUrl);
   const catalog = getStudioToolCatalog(config);
-  const starter = resolvePacks(runtime)[0]!;
-
+  const isMonitor = kind === 'monitors';
+  const include = showMonitors && kind !== 'sync';
+  const path = isMonitor ? '/monitors' : '/tools';
+  const monitorHits = findMonitors(locale, search?.query, search?.maxCredits);
+  const cards = include ? monitorHits.cards : [];
+  const recipes = kind === 'all' ? findRecipes(search?.query, search?.maxCredits) : undefined;
+  const recipeCount = recipes ? RECIPES.length : 0;
+  const count = recipeCount + (isMonitor ? 0 : catalog.length) + (include ? monitorCount : 0);
+  const heading = isMonitor ? msg('monitorName') : recipes ? msg('productsHeading') : msg('official');
+  const intro = isMonitor ? msg('monitorLead') : recipes ? msg('recipeLead') : msg('catalogIntro', catalog.length, scenarioCount(catalog));
   const jsonLdScript = renderJsonLdScript([
     buildOrganizationJsonLd({ origin, name: 'UnitCostLab', email: 'support@unitcostlab.com' }),
-    buildWebSiteJsonLd({ origin, name: 'UnitCostLab Meta-API Studio', inLanguage: 'en' }),
+    buildWebSiteJsonLd({ origin, name: msg('studioTitle'), inLanguage: locale }),
     {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
-      name: `UnitCostLab ${catalog.length}-API Directory`,
-      description: `Directory of all ${catalog.length} deterministic REST and Remote MCP APIs operated by UnitCostLab Meta-API Studio across trade, compliance, DevSecOps, and web intelligence.`,
-      url: `${origin}/tools`,
-      inLanguage: 'en',
+      name: heading,
+      description: intro,
+      url: origin + pagePath(path, locale),
+      inLanguage: locale,
     },
     {
       '@context': 'https://schema.org',
       '@type': 'ItemList',
-      name: `UnitCostLab ${catalog.length} Live Meta-APIs`,
-      url: `${origin}/tools`,
-      numberOfItems: catalog.length,
-      itemListElement: catalog.map((t, idx) => ({
+      name: heading,
+      url: origin + pagePath(path, locale),
+      numberOfItems: count,
+      itemListElement: [...(recipes ? RECIPES : []).map((r, idx) => ({
+        '@type': 'ListItem', position: idx + 1, name: recipeText(r, locale).name,
+        url: origin + pagePath('/recipes/' + r.slug, locale),
+      })), ...(isMonitor ? [] : catalog).map((t, idx) => ({
         '@type': 'ListItem',
-        position: idx + 1,
-        name: `#${t.index} ${t.title}`,
-        url: `${origin}/tools/${t.slug}`,
-      })),
+        position: recipeCount + idx + 1,
+        name: `#${t.index} ${toolText(t, locale)?.name ?? t.title}`,
+        url: origin + pagePath(`/tools/${t.slug}`, locale),
+      })), ...(include ? monitorCards(locale) : []).map((m,i) => ({
+        '@type':'ListItem', position:recipeCount+(isMonitor ? 0 : catalog.length)+i+1, name:m.title,
+        url:origin+pagePath('/monitors/'+m.slug,locale),
+      }))],
     },
     buildBreadcrumbJsonLd({
       origin,
-      pageUrl: '/tools',
+      pageUrl: pagePath(path, locale),
       items: [
-        { name: 'Meta-API Studio', path: '/' },
-        { name: `All ${catalog.length} Tools`, path: '/tools' },
+        { name: locale === 'en' ? 'Meta-API Studio' : msg('studio'), path: pagePath('/', locale) },
+        { name: heading, path: pagePath(path, locale) },
       ],
     }),
   ]);
 
-  function renderCards(tools: DirectoryResult['matches']) {
-    const hasOdd = tools.length % 2 === 1;
-    return tools
-      .map(({ tool: t, scenarios }, tIdx) => {
-        const copy = getToolPortalCopy(t);
-        const sample = scenarios[0];
-        const fields = sample && search?.query ? sampleFields(scenarioInput(t, sample)) : [];
-        const query = search?.query.toLowerCase() ?? '';
-        if (fields.includes(query)) fields.unshift(query);
-        const inputs = [...new Set(fields)].slice(0, 5).map(key => escHtml(key)).join(', ');
-        return `<article class="endpoint-card${hasOdd && tIdx === 0 ? ' endpoint-lead' : ''}">
-            <div class="endpoint-top">
-              <h3>${escHtml(copy.cardHeading)}</h3>
-              <span class="status-live">■ ${t.creditsPerCall} cr ($${escHtml(t.priceUsd.toFixed(2))})</span>
-            </div>
-            <div class="endpoint-path"><span>POST ${escHtml(t.routePath)}</span><span class="endpoint-mcp">MCP: ${escHtml(t.mcpName)}</span></div>
-            <p class="endpoint-summary-line">${escHtml(copy.compactTask)}</p>
-            <p class="meta-text">Built for: ${escHtml(copy.compactAudience)}</p>
-            <details class="sample-details"${search?.query ? ' open' : ''}>
-              <summary>${scenarios.length} request ${scenarios.length === 1 ? 'example' : 'examples'}</summary>
-              <div class="sample-details-body">
-                ${scenarios.map((s, i) => `<div class="task-link">
-                  <a href="/tools/${escAttr(t.slug)}#${escAttr(s.taskSlug)}">${escHtml(s.title)}</a>
-                  ${i === 0 && inputs ? `<p>${escHtml(s.summary)}</p>
-                  <p class="meta-text">Sample fields · <code>${inputs}</code></p>` : ''}
-                  <a href="${escAttr(scenarioUrl(s))}" aria-label="Preview request for ${escAttr(s.title)}">Preview request →</a>
-                </div>`).join('')}
+  const samples = showcase.workbenchPresets;
+  const sampledTools = new Set(samples.map(p => p.endpointPath)).size;
+
+  function renderRows(matches: DirectoryResult['matches']) {
+    return matches.map(({ tool: t, scenarios }) => {
+      const copy = getToolPortalCopy(t, locale);
+      const source = offers.get('#' + t.index);
+      const sample = scenarios[0];
+      const fields = sample && search?.query ? sampleFields(scenarioInput(t, sample)) : [];
+      const query = search?.query.toLowerCase() ?? '';
+      if (fields.includes(query)) fields.unshift(query);
+      const inputs = [...new Set(fields)].slice(0, 5).map(key => escHtml(key)).join(', ');
+      const label = copy.cardHeading.replace(/^#\d+\s*/, '');
+      return `<article class="api-row">
+          <div class="guide-title">
+            <h3><a href="${escAttr(pagePath(`/tools/${t.slug}`, locale))}">${escHtml(label)}</a></h3>
+            <div class="api-price">$${decimal(locale, t.priceUsd, 2)} <span>${msg('creditShort', t.creditsPerCall)}</span></div>
+          </div>
+          <p class="guide-note">${escHtml(copy.compactTask)}</p>
+          <details class="api-examples"${search?.query && matches.length <= 3 ? ' open' : ''}>
+            <summary>${scenarios.length === 1 ? msg('reqOne') : msg('reqMany', scenarios.length)}</summary>
+            ${source ? `<p class="guide-note" lang="en">${escHtml(source.source)} · ${escHtml(source.input)}. ${escHtml(source.coverage)}</p>` : ''}
+            <p class="guide-note">${msg('for', escHtml(copy.compactAudience))} <code>POST ${escHtml(t.routePath)}</code> · MCP <code>${escHtml(t.mcpName)}</code></p>
+            ${scenarios.map((s, i) => `<div class="api-example">
+              <div>
+                <a href="${escAttr(pagePath(`/tools/${t.slug}#${escAttr(s.taskSlug)}`, locale))}">${escHtml(scenarioText(s, locale).title)}</a>
+                ${i === 0 && inputs ? `<p class="guide-note">${escHtml(scenarioText(s, locale).summary)}</p>
+                <p class="guide-note">${msg('fields')} <code>${inputs}</code></p>` : ''}
               </div>
-            </details>
-            <div class="endpoint-links">
-              <a href="/tools/${escAttr(t.slug)}">Open Tool Page →</a>
-              <a href="/docs#${escAttr(t.slug)}">Schema</a>
+              <a href="${escAttr(pagePath(scenarioUrl(s), locale))}" aria-label="${msg('previewFor', escAttr(scenarioText(s, locale).title))}">${msg('openPreview')}</a>
+            </div>`).join('')}
+            <div class="guide-actions">
+              <a href="${escAttr(pagePath(`/tools/${t.slug}`, locale))}">${msg('apiDetails')}</a>
+              <a href="${escAttr(pagePath(`/docs#${t.slug}`, locale))}">${msg('requestFields')}</a>
             </div>
-          </article>`;
-      })
-      .join('\n          ');
+          </details>
+        </article>`;
+    }).join('\n');
   }
 
-  const emptyState = search && !search.matches.length ? `
-        <p>${search.minimumCredits !== undefined
-          ? `No matching API fits this credit limit. The lowest match costs ${search.minimumCredits} credits per successful call.`
-          : 'No task matched. Try a shorter phrase, a tool name or a field from a sample request.'}</p>
-        <div class="doc-block">
-          <h3>Ways to narrow a search</h3>
-          <dl class="faq-list">
-            <div class="faq-item"><dt>Start with the decision</dt>
-              <dd>Use “target margin” to price a purchase or “landed cost” to evaluate a quote.</dd></div>
-            <div class="faq-item"><dt>Identify the evidence</dt>
-              <dd>Search for “DOI” to review papers or “RAG” to check claims against linked pages.</dd></div>
-            <div class="faq-item"><dt>Use an exact identifier</dt>
-              <dd>Try a sample field such as <code>target_net_margin_pct</code>, an MCP tool name or a route.</dd></div>
-          </dl>
-          <div class="endpoint-links"><a href="/tools">Browse all ${catalog.length} APIs</a><a href="/docs">See request fields</a></div>
-        </div>` : '';
-
-  const groupsHtml = search ? `<section class="doc-block" aria-labelledby="match-heading">
-        <h2 id="match-heading">${search.matches.length} matching ${search.matches.length === 1 ? 'API' : 'APIs'}${search.overBudget ? ' · ' + search.overBudget + ' over budget' : ''}</h2>
-        ${emptyState}
-        <div class="registry-matrix-grid">${renderCards(search.matches)}</div>
-      </section>` : GROUP_ORDER.map((groupId, idx) => {
-    const meta = MATRIX_GROUP_LABELS[groupId];
-    const tools = catalog.filter(t => t.matrixGroup === groupId);
-    return `<details id="group-${escAttr(groupId)}" class="doc-block catalog-group" open>
-          <summary><h2 id="h-grp-${idx}">${escHtml(GROUP_SHORT_TITLE[groupId])} (${tools.length} APIs)</h2></summary>
-          <p>${escHtml(meta.subtitle)}</p>
-          <div class="registry-matrix-grid">
-            ${renderCards(tools.map(tool => ({ tool, scenarios: tool.scenarios })))}
-          </div>
-        </details>`;
-  }).join('\n\n        ');
-
-  const mainHtml = `<div class="layout-grid">
-      <section class="stage-col ledger-stage" data-subject aria-labelledby="page-h1">
-        ${renderSealSvg(`UCL-SPEC · ${catalog.length}-TOOL MATRIX`)}
-        <div class="ledger-inner">
-          <div class="stage-head">
-            <h1 id="page-h1">UnitCostLab ${catalog.length}-API Directory</h1>
-            <nav class="breadcrumb-nav" aria-label="Breadcrumb">
-              <a href="/">Studio</a>
-              <span aria-hidden="true">/</span>
-              <span>Tools</span>
-            </nav>
-            <p class="stage-lead">${scenarioCount(catalog)} scenarios with JSON inputs, cURL and Remote MCP examples. The <a href="/#preset-select">workbench</a> offers ${showcase.workbenchPresets.length} computed samples for ${new Set(showcase.workbenchPresets.map(p => p.endpointPath)).size} APIs.</p>
-          </div>
-          <form class="task-finder" role="search" action="/tools" method="get">
-            <div class="field">
-              <label for="task-query">Task, field or tool · English / 中文</label>
-              <input id="task-query" type="search" name="q" maxlength="200" value="${escAttr(search?.query ?? '')}" placeholder="e.g. card grading, 提单预算, FOB" autocomplete="off">
+  const groups = GROUP_ORDER.map((id) => ({
+    id, name: msg(groupMessages[id]), tools: catalog.filter(t => t.matrixGroup === id),
+  }));
+  const recipeList = !recipes || (!recipes.matches.length && !recipes.overBudget) ? '' : `
+    <section class="guide-section" id="recipe-results">
+      <h2>${search ? msg('recipeMatches', recipes.matches.length) : msg('flagship')}${recipes.overBudget ? msg('over', recipes.overBudget) : ''}</h2>
+      ${recipes.matches.length ? recipeRows(recipes.matches, locale) :
+        `<p class="guide-panel">${msg('recipeBudget', recipes.minimumCredits!)}</p>`}
+    </section>`;
+  const noSync = isMonitor || (search && !search.matches.length && !search.overBudget && (cards.length > 0 || recipeList));
+  const monitorList = !include || (!isMonitor && !cards.length && !monitorHits.overBudget) ? '' : `
+    <section class="guide-section" id="monitor-results">
+      <h2>${search ? msg('monitorResults',cards.length) : msg(isMonitor ? 'monitorCases' : 'monitorName')}</h2>
+      ${cards.length ? monitorRows(locale,cards) :
+        `<p class="guide-panel">${monitorHits.minimumCredits ? msg('monitorBudget',monitorHits.minimumCredits) : msg('none')}</p>`}
+    </section>`;
+  const groupsHtml = noSync ? '' : search ? `<section class="guide-section" aria-labelledby="match-heading">
+        <h2 id="match-heading">${search.matches.length === 1 ? msg('matchOne') : msg('matchMany', search.matches.length)}${search.overBudget ? msg('over', search.overBudget) : ''}</h2>
+        ${search.matches.length ? `<div class="guide-panel guide-list">${renderRows(search.matches)}</div>` : `
+          <div class="guide-panel">
+            <p>${search.minimumCredits !== undefined
+              ? msg('budget', search.minimumCredits)
+              : msg('none')}</p>
+            <div class="guide-actions">
+              ${search.minimumCredits !== undefined ? `<a href="${escAttr(pagePath('/tools?q=' + encodeURIComponent(search.query), locale))}">${msg('remove')}</a>` : ''}
+              <a href="${escAttr(pagePath('/tools', locale))}">${msg('browseCount', RECIPES.length + catalog.length)}</a>
             </div>
-            <div class="field">
-              <label for="credit-limit">Max credits / call</label>
-              <input id="credit-limit" type="number" name="max_credits" inputmode="numeric" min="0" max="9999" placeholder="Any" value="${search?.maxCredits ?? ''}">
-            </div>
-            <button class="btn-secondary" type="submit">Find API</button>
-            <p class="meta-text">Free search and previews · Use keywords only, no keys or private data. ${search ? '<a href="/tools">Clear filters</a>' : ''}</p>
-          </form>
-          ${groupsHtml}
+          </div>`}
+      </section>` : groups.map(({ id, name, tools }) => `
+        <details id="group-${escAttr(id)}" class="catalog-group guide-section" open>
+          <summary><h2>${escHtml(name)}</h2><span class="guide-group-count">${msg('apiCount', tools.length)}</span></summary>
+          <div class="guide-panel guide-list">
+            ${renderRows(tools.map(tool => ({ tool, scenarios: tool.scenarios })))}
+          </div>
+        </details>`).join('');
+
+  const mainHtml = `<section class="guide" data-subject aria-labelledby="page-h1">
+      <header class="guide-header">
+        <h1 id="page-h1">${heading}</h1>
+        <p>${intro}</p>
+      </header>
+      ${recipeNav(locale, catalog.length, showMonitors, kind, search)}
+      <form class="guide-panel task-finder" role="search" action="${path}" method="get">${kind === 'sync' ? '<input type="hidden" name="kind" value="sync">' : ''}${locale === 'en' ? '' : `<input type="hidden" name="lang" value="${locale}">`}
+        <div class="field">
+          <label for="task-query">${msg('task')}</label>
+          <input id="task-query" type="search" name="q" maxlength="200" value="${escAttr(search?.query ?? '')}" placeholder="${msg(isMonitor ? 'monitorTry' : 'try')}" autocomplete="off">
         </div>
-      </section>
-
-      <aside class="rail-col" aria-label="Directory groups and quick start">
-        <section class="rail-card" aria-labelledby="dir-groups-heading">
-          <div class="rail-card-head">
-            <h2 id="dir-groups-heading">4 Matrix Groups</h2>
-            <p>Jump directly to a vertical group</p>
+        <div class="field">
+          <label for="credit-limit">${msg('max')}</label>
+          <input id="credit-limit" type="number" name="max_credits" inputmode="numeric" min="0" max="9999" placeholder="${msg('any')}" value="${search?.maxCredits ?? ''}">
+        </div>
+        <button class="btn-secondary" type="submit">${icon('search')}${msg('search')}</button>
+        <p class="guide-note">${msg('searchHelp')} ${search ? `<a href="${escAttr(pagePath(directoryPath(kind), locale))}">${msg('clear')}</a>` : ''}</p>
+      </form>
+      <div class="guide-columns">
+        <nav class="guide-nav catalog-nav" aria-label="${msg('browseBy')}">
+          ${isMonitor ? `<h2>${msg('monitorConnect')}</h2>
+          <p class="guide-note">${msg('monitorData')}</p>
+          <p class="guide-note">${msg('monitorBilling')}</p>
+          <div class="guide-links">
+            <a href="${escAttr(pagePath('/docs#monitors',locale))}">${msg('monitorContract')}</a>
+            <a href="${escAttr(pagePath('/pricing#monitors',locale))}">${msg('monitorPrices')}</a>
+            <a href="/openapi/monitors.json">OpenAPI</a>
+          </div>` : `<h2>${msg('categories')}</h2>
+          <div class="guide-links">
+            ${recipeList ? `<a href="#recipe-results">${msg('flagship')}<span>${recipes!.matches.length}</span></a>` : ''}
+            ${groups.map(({ id, name, tools }) => `<a href="${search ? pagePath('/tools', locale) : ''}#group-${escAttr(id)}">${escHtml(name)}<span>${tools.length}</span></a>`).join('')}
           </div>
-          <ul class="rail-links">
-            ${GROUP_ORDER.map((g) => {
-              const cnt = catalog.filter((t) => t.matrixGroup === g).length;
-              return `<li><a class="rail-link" href="${search ? '/tools' : ''}#group-${escAttr(g)}">${escHtml(GROUP_SHORT_TITLE[g])}<span>${cnt} APIs</span></a></li>`;
-            }).join('\n            ')}
-          </ul>
-        </section>
-
-        <section class="rail-card" aria-labelledby="dir-key-heading">
-          <div class="rail-card-head">
-            <h2 id="dir-key-heading">One Shared Ledger</h2>
-            <p>$0.01/credit · 3–24 cr per HTTP 200</p>
-          </div>
-          <div class="pack-row is-primary-pack">
-            <div class="pack-top">
-              <span class="pack-name">${escHtml(starter.name)}</span>
-              <span class="price-val">$${escHtml(String(starter.priceUsd))}</span>
-            </div>
-            <p class="pack-meta">${escHtml(starter.credits.toLocaleString('en-US'))} credits · up to ${escHtml(starter.callsAtMin.toLocaleString('en-US'))} calls</p>
-            <a class="btn-primary" ${renderLinkAttrs(starter.href, starter.external)}>${escHtml(starter.ctaLabel)}</a>
-          </div>
-          <a class="btn-secondary" href="/pricing">Compare All 3 Credit Packs</a>
-          <ul class="rail-links">
-            <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1<span>${catalog.length} APIs</span></a></li>
-            <li><a class="rail-link" href="/monid-connector.json">Monid Spec<span>${catalog.length} Tools</span></a></li>
-            <li><a class="rail-link" href="/.well-known/webmcp.json">WebMCP<span>${catalog.length + 2} Tools</span></a></li>
-            <li><a class="rail-link" href="/llms.txt">LLMs Index<span>Routing</span></a></li>
-          </ul>
-        </section>
-      </aside>
-    </div>`;
+          ${include && monitorList ? `<a class="monitor-jump" href="#monitor-results">${msg('monitorTab',cards.length)} ↓</a>` : ''}
+          <h2>${msg('perCall')}</h2>
+          <p class="guide-note">${msg('listHint')} <a href="${escAttr(pagePath('/pricing#endpoint-rates', locale))}">${msg('compareRates')}</a>.</p>
+          <p class="guide-note">${msg('byTool', `<a href="${escAttr(pagePath('/#preset-select', locale))}">${msg('studioLink')}</a>`, samples.length, sampledTools)}</p>`}
+        </nav>
+        <div>${recipeList}${recipes && !search ? `<h2 class="official-title">${msg('official')}</h2>` : ''}${groupsHtml}${monitorList}</div>
+      </div>
+      ${renderSealSvg(`UCL-SPEC · ${count}-TOOL MATRIX`)}
+    </section>`;
 
   return renderShell({
-    runtime,
-    title: `${catalog.length} Deterministic Agent APIs — UnitCostLab Matrix`,
-    description:
-      `Browse ${catalog.length} REST and Remote MCP APIs ($0.03-$0.24) with ${scenarioCount(catalog)} examples for sourcing, safety, developer tools, research, local businesses and retail.`,
-    canonicalPath: '/tools',
+    showMonitors,
+    runtime, locale,
+    title: isMonitor ? heading + ' · UnitCostLab' : recipes ? msg('productsTitle', count)+' · UnitCostLab' : msg('catalogTitle', catalog.length),
+    description: isMonitor ? intro : recipes ? msg('recipeDescription', RECIPES.length, catalog.length) : msg('catalogDescription', catalog.length, scenarioCount(catalog)),
+    canonicalPath: path,
+    filtered: !!search || kind === 'sync',
+    switchPath: directoryPath(kind,search?.query,search?.maxCredits),
     activeNav: 'tools',
     jsonLdScript,
     mainHtml,
@@ -1168,26 +1210,43 @@ export function renderToolsDirectoryPage(runtime: AppRuntime, showcase: PortalSh
   });
 }
 
-function buildToolFaqs(tool: StudioToolCatalogEntry, base: string): ReadonlyArray<{ question: string; answer: string }> {
+function guideCode(locale: Locale, id: string, title: string, code: string): string {
+  const msg = messages(locale);
+  return `<div class="dark-slot">
+    <div class="dark-slot-bar">
+      <span class="slot-accent">${escHtml(title)}</span>
+      <button type="button" class="btn-copy-dark" data-copy-btn data-copy-target="${escAttr(id)}" aria-label="${msg('copy')} ${escAttr(title)}">${icon('copy')}<span aria-live="polite">${msg('copy')}</span></button>
+    </div>
+    <pre id="${escAttr(id)}">${escHtml(code)}</pre>
+  </div>`;
+}
+
+function guideFaqs(faqs: ReadonlyArray<{ question: string; answer: string }>): string {
+  return `<div class="guide-panel guide-list">${faqs.map(f => `<details class="guide-disclosure">
+      <summary>${escHtml(f.question)}</summary>
+      <p>${escHtml(f.answer)}</p>
+    </details>`).join('')}</div>`;
+}
+
+function balanceCommand(base: string): string {
+  return `curl -fsS ${base}/v1/account/balance \\\n  -H "Authorization: Bearer $UNITCOSTLAB_API_KEY"`;
+}
+
+function buildToolFaqs(tool: StudioToolCatalogEntry, base: string, locale: Locale): ReadonlyArray<{ question: string; answer: string }> {
+  const msg = messages(locale);
   const scale = STRIPE_CREDIT_PACKS.scale_2100!;
-  const scaleEffective = ((scale.priceUsd / scale.credits) * tool.creditsPerCall).toFixed(4);
+  const scaleEffective = decimal(locale, (scale.priceUsd / scale.credits) * tool.creditsPerCall, 4);
   return [
+    { question: msg('when'), answer: toolText(tool, locale)?.description ?? tool.description },
     {
-      question: `When should an AI agent call ${tool.mcpName} instead of related tools?`,
-      answer: tool.description,
+      question: msg('howMuch'),
+      answer: msg('callCost', tool.creditsPerCall, decimal(locale, tool.priceUsd, 2), scaleEffective),
     },
     {
-      question: `How much does POST ${tool.routePath} cost per call?`,
-      answer: `${tool.creditsPerCall} credits ($${tool.priceUsd.toFixed(2)} list at $0.01/credit, or ~$${scaleEffective} effective on the Scale prepaid pack). HTTP 400, 401, 402, 413, 429, and 503 responses are always $0.00.`,
+      question: msg('connectClient'),
+      answer: msg('clientAnswer', base + mcpRoute(tool), tool.mcpName),
     },
-    {
-      question: `Can AI agents invoke ${tool.mcpName} over Remote MCP?`,
-      answer: `Yes. Connect any Streamable HTTP MCP client to ${base}/mcp with Authorization: Bearer ama_live_... and call tools/call with name "${tool.mcpName}". tools/list and initialize are always free.`,
-    },
-    {
-      question: `What is the latency and billing guarantee for ${tool.shortLabel}?`,
-      answer: `Target latency is ${tool.latencyTarget}. Strict Zod validation executes before authentication or credit deduction, and credits are debited atomically only after a verified HTTP 200 payload is built.`,
-    },
+    { question: msg('howLong'), answer: msg('latency', tool.latencyTarget) },
   ];
 }
 
@@ -1195,37 +1254,38 @@ export function renderToolDetailPage(
   runtime: AppRuntime,
   tool: StudioToolCatalogEntry,
   showcase: PortalShowcaseData,
+  locale: Locale = 'en',
+  showMonitors = true,
 ): string {
+  const msg = messages(locale);
+  const text = toolText(tool, locale);
   const { config } = runtime;
   const base = config.publicBaseUrl;
   const origin = normalizeOrigin(base);
   const catalog = getStudioToolCatalog(config);
-  const wb = findWorkbenchPresetForToolSlug(showcase, tool.slug);
-  const packs = resolvePacks(runtime);
-  const starter = packs[0]!;
-  const scale = STRIPE_CREDIT_PACKS.scale_2100!;
-  const scaleEffective = ((scale.priceUsd / scale.credits) * tool.creditsPerCall).toFixed(4);
+  const source = findWorkbenchPresetForToolSlug(showcase, tool.slug);
+  const wb = source && locale !== 'en' ? localizeSample(studioSample(source), locale) : source;
   const related = catalog.filter((t) => t.matrixGroup === tool.matrixGroup && t.slug !== tool.slug);
   const reqObj = wb ? wb.requestPayload : tool.inputExample;
-  const faqs = buildToolFaqs(tool, base);
+  const faqs = buildToolFaqs(tool, base, locale);
 
-  const copy = getToolPortalCopy(tool);
-  const seoTitle = TOOL_SEO_TITLES[tool.slug] ?? `${copy.displayH1} — UnitCostLab Meta-API Studio`;
-  const seoDesc =
+  const copy = getToolPortalCopy(tool, locale);
+  const seoTitle = text ? copy.displayH1 + ' — UnitCostLab' : TOOL_SEO_TITLES[tool.slug] ?? `${copy.displayH1} — UnitCostLab Meta-API Studio`;
+  const seoDesc = text ? copy.compactTask + ' · ' + msg('perSuccess', decimal(locale, tool.priceUsd, 2)) :
     TOOL_SEO_DESCRIPTIONS[tool.slug] ??
-    `POST ${tool.routePath} (${tool.creditsPerCall} cr / $${tool.priceUsd.toFixed(2)}): ${copy.compactTask} 400/503=$0.`;
+    `POST ${tool.routePath} (${msg('creditShort', tool.creditsPerCall)} / $${decimal(locale, tool.priceUsd, 2)}): ${copy.compactTask} 400/503=$0.`;
 
   const jsonLdScript = renderJsonLdScript([
     buildOrganizationJsonLd({ origin, name: 'UnitCostLab', email: 'support@unitcostlab.com' }),
-    buildWebSiteJsonLd({ origin, name: 'UnitCostLab Meta-API Studio', inLanguage: 'en' }),
+    buildWebSiteJsonLd({ origin, name: msg('studioTitle'), inLanguage: locale }),
     {
       '@context': 'https://schema.org',
       '@type': 'WebAPI',
-      name: `${tool.title} — UnitCostLab API`,
+      name: `${text?.name ?? tool.title} — UnitCostLab API`,
       description: seoDesc,
-      url: `${origin}/tools/${tool.slug}`,
-      documentation: `${origin}/docs#${tool.slug}`,
-      termsOfService: `${origin}/pricing`,
+      url: origin + pagePath(`/tools/${tool.slug}`, locale),
+      documentation: origin + pagePath(`/docs#${tool.slug}`, locale),
+      termsOfService: origin + pagePath(`/pricing`, locale),
       provider: {
         '@type': 'Organization',
         name: 'UnitCostLab',
@@ -1236,232 +1296,138 @@ export function renderToolDetailPage(
         price: tool.priceUsd.toFixed(2),
         priceCurrency: 'USD',
         availability: 'https://schema.org/InStock',
-        url: `${origin}/pricing`,
+        url: origin + pagePath(`/pricing`, locale),
       },
     },
     buildBreadcrumbJsonLd({
       origin,
-      pageUrl: `/tools/${tool.slug}`,
+      pageUrl: pagePath(`/tools/${tool.slug}`, locale),
       items: [
-        { name: 'Meta-API Studio', path: '/' },
-        { name: 'Tools', path: '/tools' },
-        { name: tool.shortLabel, path: `/tools/${tool.slug}` },
+        { name: locale === 'en' ? 'Meta-API Studio' : msg('studio'), path: pagePath('/', locale) },
+        { name: locale === 'en' ? 'Tools' : msg('catalog'), path: pagePath('/tools', locale) },
+        { name: text?.name ?? tool.shortLabel, path: pagePath(`/tools/${tool.slug}`, locale) },
       ],
     }),
     buildFaqJsonLd(faqs),
   ]);
 
-  const curlSnippet = [
-    `curl -X POST ${base}${tool.routePath} \\`,
-    `  -H "Authorization: Bearer ama_live_YOUR_KEY" \\`,
-    `  -H "Content-Type: application/json" \\`,
-    `  -d '${curlBody(reqObj)}'`,
-  ].join('\n');
-
-  const mcpSnippet = JSON.stringify(mcpRequest(tool, reqObj), null, 2);
+  const snippets = purchaseSnippets(base, tool, reqObj, locale);
 
   const liveProofHtml = wb
-    ? `<section class="doc-block" aria-labelledby="h-live-proof">
-          <h2 id="h-live-proof">Live Server-Computed Output</h2>
-          <p>${escHtml(wb.summary)}</p>
-          <div class="kpi-strip">
-            ${wb.kpis
-              .map(
-                (kpi) => `<div class="kpi-cell">
-                <span class="kpi-label">${escHtml(kpi.label)}</span>
-                <span class="kpi-val${kpiToneClass(kpi.tone)}">${escHtml(kpi.value)}</span>
-                <span class="kpi-sub">${escHtml(kpi.sub)}</span>
-              </div>`,
-              )
-              .join('\n            ')}
-          </div>
-          <div class="proof-callout${wb.calloutAlert ? ' is-alert' : ''}">
-            <strong>${escHtml(wb.calloutTitle)}</strong>${escHtml(wb.calloutText)}
-          </div>
-          <div class="payload-grid">
-            <div class="dark-slot">
-              <div class="dark-slot-bar">
-                <span class="slot-accent">REQUEST JSON</span>
-                <span>POST ${escHtml(tool.routePath)}</span>
-              </div>
-              <pre>${escHtml(JSON.stringify(wb.requestPayload, null, 2))}</pre>
-            </div>
-            <div class="dark-slot">
-              <div class="dark-slot-bar">
-                <span class="slot-accent">HTTP 200 RESPONSE</span>
-                <span>${escHtml(wb.responseBudgetLabel)}</span>
-              </div>
-              <pre>${escHtml(JSON.stringify(wb.responsePayload, null, 2))}</pre>
-            </div>
-          </div>
-        </section>`
+    ? `<section class="guide-section guide-panel sample-output" aria-labelledby="h-live-proof">
+        <h2 id="h-live-proof">${msg('sampleResult')}</h2>
+        <p class="guide-note">${escHtml(locale === 'en' ? sampleIntro(wb) : wb.summary)}</p>
+        <div class="kpi-strip">
+          ${wb.kpis.map(kpi => `<div class="kpi-cell">
+              <span class="kpi-label">${escHtml(kpi.label)}</span>
+              <span class="kpi-val${kpiToneClass(kpi.tone)}">${escHtml(kpi.value)}</span>
+              <span class="kpi-sub">${escHtml(kpi.sub)}</span>
+            </div>`).join('')}
+        </div>
+        <div class="proof-callout${wb.calloutAlert ? ' is-alert' : ''}">
+          <strong>${escHtml(wb.calloutTitle)}</strong> ${escHtml(wb.calloutText)}
+        </div>
+        <details class="guide-disclosure">
+          <summary>${msg('bothJson')}</summary>
+          ${guideCode(locale, 'tool-sample-input', msg('body'), JSON.stringify(wb.requestPayload, null, 2))}
+          ${guideCode(locale, 'tool-sample-response', `HTTP 200 · ${wb.responseBudgetLabel}`, JSON.stringify(wb.responsePayload, null, 2))}
+        </details>
+      </section>`
     : '';
 
-  const scenariosHtml = tool.scenarios
-    .map(
-      (s) => `<article id="${escAttr(s.taskSlug)}" class="scenario-card">
-            <p class="scenario-title">${escHtml(s.title)}</p>
-            <p class="meta-text">${escHtml(s.summary)}</p>
-            <div class="scenario-query">Query: ${escHtml(s.searchIntentQuery)}</div>
-            <details class="sample-details">
-              <summary>Request JSON</summary>
-              <div class="dark-slot">
-                <div class="dark-slot-bar"><span>JSON</span><button type="button" class="btn-copy-dark" data-copy-btn data-copy-target="input-${escAttr(s.taskSlug)}">Copy JSON</button></div>
-                <pre id="input-${escAttr(s.taskSlug)}" class="is-compact">${escHtml(JSON.stringify(scenarioInput(tool, s), null, 2))}</pre>
-              </div>
-            </details>
-            <div class="endpoint-links"><a href="${escAttr(scenarioUrl(s))}">Preview &amp; edit request →</a></div>
-          </article>`,
-    )
-    .join('\n          ');
+  const guidance = text?.guidance ?? releaseGuidance(tool.slug);
+  const scenariosHtml = tool.scenarios.map(s => `<article id="${escAttr(s.taskSlug)}" class="scenario-card">
+      <h3>${escHtml(scenarioText(s, locale).title)}</h3>
+      <p class="guide-note">${escHtml(scenarioText(s, locale).summary)}</p>
+      <a href="${escAttr(pagePath(scenarioUrl(s), locale))}" aria-label="${msg('previewEdit', escAttr(scenarioText(s, locale).title))}">${msg('openPreview')} ${icon('arrow')}</a>
+      <details class="api-examples">
+        <summary>${msg('requestJson')}</summary>
+        ${guideCode(locale, `input-${s.taskSlug}`, 'JSON', JSON.stringify(scenarioInput(tool, s), null, 2))}
+      </details>
+    </article>`).join('');
 
-  const faqHtml = faqs
-    .map(
-      (f) => `<div class="faq-item">
-            <dt>${escHtml(f.question)}</dt>
-            <dd>${escHtml(f.answer)}</dd>
-          </div>`,
-    )
-    .join('\n          ');
-
-  const topicTagsText = tool.tags
-    .slice(0, 4)
-    .map((tag) => `#${tag}`)
-    .join(' · ');
-
-  const mainHtml = `<div class="layout-grid">
-      <section class="stage-col ledger-stage" data-subject aria-labelledby="page-h1">
-        ${renderSealSvg(`UCL-SPEC · #${tool.index} · ${tool.creditsPerCall} CR`)}
-        <div class="ledger-inner">
-          <div class="stage-head">
-            <h1 id="page-h1">${escHtml(copy.displayH1)}</h1>
-            <nav class="breadcrumb-nav" aria-label="Breadcrumb">
-              <a href="/">Studio</a>
-              <span aria-hidden="true">/</span>
-              <a href="/tools">Tools</a>
-              <span aria-hidden="true">/</span>
-              <span>#${tool.index}</span>
-            </nav>
-            <p class="stage-lead"><strong>${escHtml(tool.title)}</strong> — ${escHtml(tool.description)}</p>
-            <div class="tool-meta-bar">
-              <span class="tag-pill">POST ${escHtml(tool.routePath)}</span>
-              <span class="tag-pill">MCP: ${escHtml(tool.mcpName)}</span>
-              <span class="tag-pill">${tool.creditsPerCall} credits ($${escHtml(tool.priceUsd.toFixed(2))})</span>
-              <span class="tag-pill">${escHtml(tool.latencyTarget)}</span>
-            </div>
-          </div>
-
+  const mainHtml = `<section class="guide" data-subject aria-labelledby="page-h1">
+      <header class="guide-header">
+        <h1 id="page-h1">${escHtml(copy.displayH1)}</h1>
+        <p>${escHtml(copy.compactTask)}</p>
+        ${showMonitors ? monitorRecommendation(locale,tool.slug) : ''}
+        <div class="guide-actions">
+          <code>POST ${escHtml(tool.routePath)}</code>
+          <button type="button" class="guide-plain" data-copy-btn data-copy="${escAttr(base + tool.routePath)}">${icon('copy')}<span aria-live="polite">${msg('copyUrl')}</span></button>
+        </div>
+        <nav class="guide-quick" aria-label="${msg('shortcuts')}">
+          <a href="#h-scenarios">${msg('examples')}</a>
+          <a href="#h-code">${msg('code')}</a>
+          <span>${msg('perSuccess', decimal(locale, tool.priceUsd, 2))}</span>
+        </nav>
+      </header>
+      <div class="guide-detail">
+        <div>
           ${liveProofHtml}
-
-          <section class="doc-block" aria-labelledby="h-code">
-            <h2 id="h-code">REST &amp; Remote MCP Integration</h2>
-            <div class="payload-grid is-equal">
-              <div class="dark-slot">
-                <div class="dark-slot-bar">
-                  <span class="slot-accent">cURL REST</span>
-                  <span class="slot-copy-row">
-                    <span>POST ${escHtml(tool.routePath)}</span>
-                    <button type="button" class="btn-copy-dark" data-copy-btn data-copy-target="tool-curl-code">Copy</button>
-                  </span>
-                </div>
-                <pre id="tool-curl-code" class="is-compact">${escHtml(curlSnippet)}</pre>
-              </div>
-              <div class="dark-slot">
-                <div class="dark-slot-bar">
-                  <span class="slot-accent">REMOTE MCP</span>
-                  <span class="slot-copy-row">
-                    <span>POST /mcp</span>
-                    <button type="button" class="btn-copy-dark" data-copy-btn data-copy-target="tool-mcp-code">Copy</button>
-                  </span>
-                </div>
-                <pre id="tool-mcp-code" class="is-compact">${escHtml(mcpSnippet)}</pre>
-              </div>
-            </div>
-          </section>
-
-          <section class="doc-block" aria-labelledby="h-scenarios">
-            <h2 id="h-scenarios">Automation &amp; Search Scenarios</h2>
-            <p>Preview any request for free. Sending it costs ${tool.creditsPerCall} credits on success.</p>
-            <div class="scenario-grid">
+          <section class="guide-section" aria-labelledby="h-scenarios">
+            <h2 id="h-scenarios">${msg('requests')}</h2>
+            <p class="guide-note">${msg('requestRate', tool.creditsPerCall)}</p>
+            <div class="guide-panel guide-list">
               ${scenariosHtml}
             </div>
           </section>
-
-          <section class="doc-block" aria-labelledby="h-spec">
-            <h2 id="h-spec">Specification &amp; Scope</h2>
-            <div class="table-wrap">
-              <table class="ledger-table">
-                <thead>
-                  <tr><th>Property</th><th>Value</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td data-label="Property">Domain &amp; Group</td><td class="is-block-mobile" data-label="Value">${escHtml(tool.domain)} · ${escHtml(GROUP_SHORT_TITLE[tool.matrixGroup])}</td></tr>
-                  <tr><td data-label="Property">Built For</td><td class="is-block-mobile" data-label="Value">${escHtml(tool.audience)}</td></tr>
-                  <tr><td data-label="Property">Pricing</td><td class="is-block-mobile" data-label="Value">${tool.creditsPerCall} credits ($${escHtml(tool.priceUsd.toFixed(2))} list · ~$${escHtml(scaleEffective)} Scale prepaid)</td></tr>
-                  <tr><td data-label="Property">Zero-Charge</td><td class="is-block-mobile" data-label="Value">HTTP 400 / 401 / 402 / 413 / 429 / 503 = $0.00 (post-200 debit only)</td></tr>
-                  <tr><td data-label="Property">Topics</td><td class="is-block-mobile" data-label="Value">${escHtml(topicTagsText)}</td></tr>
-                </tbody>
-              </table>
-            </div>
-            ${releaseGuidance(tool.slug).map((line) => `<p>${escHtml(line)}</p>`).join('')}
+          <section class="guide-section" aria-labelledby="h-code">
+            <h2 id="h-code">${msg('callApi')}</h2>
+            <p class="guide-note">${msg('unique')}</p>
+            ${guideCode(locale, 'tool-curl-code', 'REST · cURL', snippets.curl.code)}
+            <details class="guide-disclosure">
+              <summary>${msg('useMcp')}</summary>
+              <p>${msg('sendBody', escHtml(base + mcpRoute(tool)))}</p>
+              ${guideCode(locale, 'tool-mcp-code', 'MCP · JSON-RPC', snippets.mcp.code)}
+            </details>
           </section>
-          ${tool.slug === 'cn-us-landed-cost' ? `<section class="doc-block" aria-label="Shipment guide">${LANDED_COST_GUIDE_HTML}</section>` : ''}
-
-          <section class="doc-block" aria-labelledby="h-tool-faq">
-            <h2 id="h-tool-faq">Frequently Asked Questions</h2>
-            <dl class="faq-list">
-              ${faqHtml}
-            </dl>
+          <section class="guide-section" aria-labelledby="h-spec">
+            <h2 id="h-spec">${msg('limits')}</h2>
+            <div class="guide-panel guide-list">
+              <details class="guide-disclosure">
+                <summary>${msg('audience')}</summary>
+                <p>${escHtml(text?.audience ?? tool.audience)}</p>
+                <p class="guide-note">${escHtml(text?.topics ?? [tool.domain, ...tool.tags.slice(0, 4)].join(' · '))}</p>
+              </details>
+              ${guidance.length ? `<details class="guide-disclosure">
+                <summary>${msg('interpretation')}</summary>
+                ${guidance.map(line => `<p>${escHtml(line)}</p>`).join('')}
+              </details>` : ''}
+              ${tool.slug === 'cn-us-landed-cost' ? `<details class="guide-disclosure"><summary>${msg('shipment')}</summary>${landedCostGuide(locale)}</details>` : ''}
+            </div>
+          </section>
+          <section class="guide-section" aria-labelledby="h-tool-faq">
+            <h2 id="h-tool-faq">${msg('faq')}</h2>
+            ${guideFaqs(faqs)}
           </section>
         </div>
-      </section>
-
-      <aside class="rail-col" aria-label="Tool billing, key purchase and related endpoints">
-        <section class="rail-card" aria-labelledby="tool-price-heading">
-          <div class="rail-card-head">
-            <h2 id="tool-price-heading">Call Rate &amp; Guarantee</h2>
-            <p>1 credit = $0.01 list · Shared across ${catalog.length} APIs</p>
-          </div>
-          <div class="contract-list">
-            <div class="contract-row">
-              <span>HTTP 200 Success</span>
-              <span class="contract-ok">${tool.creditsPerCall} cr ($${escHtml(tool.priceUsd.toFixed(2))})</span>
-            </div>
-            <div class="contract-row">
-              <span>Scale Pack Effective</span>
-              <span class="contract-ok">$${escHtml(scaleEffective)}</span>
-            </div>
-            <div class="contract-row">
-              <span>HTTP 400 / 429 / 503</span>
-              <span class="contract-zero">$0.00</span>
+        <aside class="guide-nav" aria-label="${msg('callPrice')}">
+          <div class="guide-panel call-rate">
+            <h2>${msg('perCall')}</h2>
+            <p><strong>$${decimal(locale, tool.priceUsd, 2)}</strong> · ${msg('credits', tool.creditsPerCall)}</p>
+            <p class="guide-note">${msg('listRate')}</p>
+            <a class="btn-secondary" href="#h-scenarios">${tool.scenarios.length === 1 ? msg('seeOne') : msg('seeMany', tool.scenarios.length)}</a>
+            <div class="guide-links">
+              <a href="#h-code">${msg('integration')}</a>
+              <a href="${escAttr(pagePath(`/docs#${tool.slug}`, locale))}">${msg('requestFields')}</a>
+              <a href="${escAttr(pagePath('/pricing#packs', locale))}">${msg('creditPacks')}</a>
             </div>
           </div>
-          <a class="btn-primary" ${renderLinkAttrs(starter.href, starter.external)}>${escHtml(starter.ctaLabel)}</a>
-          <a class="btn-secondary" href="/pricing">Compare Credit Packs</a>
-        </section>
-
-        <section class="rail-card" aria-labelledby="tool-related-heading">
-          <div class="rail-card-head">
-            <h2 id="tool-related-heading">Related APIs &amp; Specs</h2>
-            <p>${escHtml(GROUP_SHORT_TITLE[tool.matrixGroup])} · Markdown supported</p>
-          </div>
-          <ul class="rail-links">
-            ${related
-              .map(
-                (r) =>
-                  `<li><a class="rail-link" href="/tools/${escAttr(r.slug)}">${escHtml(r.shortLabel)}<span>${r.creditsPerCall} cr</span></a></li>`,
-              )
-              .join('\n            ')}
-            <li><a class="rail-link" href="/docs#${escAttr(tool.slug)}">Full Reference<span>/docs</span></a></li>
-            <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1<span>JSON</span></a></li>
-            <li><a class="rail-link" href="/tools">All ${catalog.length} Tools<span>Directory</span></a></li>
-          </ul>
-        </section>
-      </aside>
-    </div>`;
+          <details class="guide-disclosure">
+            <summary>${msg('related')}</summary>
+            <div class="guide-links">
+              ${related.map(r => `<a href="${escAttr(pagePath(`/tools/${r.slug}`, locale))}">${escHtml(toolText(r, locale)?.name ?? r.shortLabel.replace(/^#\d+\s*/, ''))}<span>${msg('creditShort', r.creditsPerCall)}</span></a>`).join('')}
+            </div>
+          </details>
+          <a href="${escAttr(pagePath('/tools', locale))}">${msg('allApis', RECIPES.length + catalog.length)}</a>
+        </aside>
+      </div>
+      ${renderSealSvg(`UCL-SPEC · #${tool.index} · ${tool.creditsPerCall} CR`)}
+    </section>`;
 
   return renderShell({
-    runtime,
+    showMonitors,
+    runtime, locale,
     title: seoTitle,
     description: seoDesc,
     canonicalPath: `/tools/${tool.slug}`,
@@ -1472,22 +1438,21 @@ export function renderToolDetailPage(
   });
 }
 
-export function renderDocsPage(runtime: AppRuntime): string {
+export function renderDocsPage(runtime: AppRuntime, locale: Locale = 'en', showMonitors = true): string {
+  const msg = messages(locale);
   const { config, htsStore, sanctionsStore } = runtime;
   const base = config.publicBaseUrl;
   const origin = normalizeOrigin(base);
   const catalog = getStudioToolCatalog(config);
-  const starter = resolvePacks(runtime)[0]!;
-
   const jsonLdScript = renderJsonLdScript([
     buildOrganizationJsonLd({ origin, name: 'UnitCostLab', email: 'support@unitcostlab.com' }),
-    buildWebSiteJsonLd({ origin, name: 'UnitCostLab Meta-API Studio', inLanguage: 'en' }),
+    buildWebSiteJsonLd({ origin, name: msg('studioTitle'), inLanguage: locale }),
     buildBreadcrumbJsonLd({
       origin,
-      pageUrl: '/docs',
+      pageUrl: pagePath('/docs', locale),
       items: [
-        { name: 'Meta-API Studio', path: '/' },
-        { name: 'API Reference', path: '/docs' },
+        { name: locale === 'en' ? 'Meta-API Studio' : msg('studio'), path: pagePath('/', locale) },
+        { name: locale === 'en' ? 'API Reference' : msg('reference'), path: pagePath('/docs', locale) },
       ],
     }),
   ]);
@@ -1498,16 +1463,8 @@ export function renderDocsPage(runtime: AppRuntime): string {
       id: 2,
       method: 'tools/call',
       params: {
-        name: PROMO_PRICE_SEO_METADATA.mcpName,
-        arguments: {
-          jurisdiction: 'EU_DE',
-          channel_id: 'de_webshop',
-          promo_start_date: '2026-12-20',
-          promo_price: 72,
-          claimed_reference_price: 100,
-          claimed_discount_pct: 28,
-          price_history: [{ date: '2026-12-02', price: 80, channel_id: 'de_webshop' }],
-        },
+        name: RECIPES[0]!.mcpName,
+        arguments: RECIPES[0]!.inputExample,
       },
     },
     null,
@@ -1516,374 +1473,294 @@ export function renderDocsPage(runtime: AppRuntime): string {
 
   const toolSectionsHtml = catalog
     .map((t) => {
-      const copy = getToolPortalCopy(t);
+      const copy = getToolPortalCopy(t, locale);
       const exampleKeys = Object.entries(t.inputExample).slice(0, 6);
       const paramRows = exampleKeys
         .map(([k, v]) => {
           const valType = Array.isArray(v) ? 'array' : typeof v;
-          const preview =
-            typeof v === 'object' && v !== null ? JSON.stringify(v).slice(0, 88) : String(v).slice(0, 88);
-          return `<tr><td data-label="Field">${escHtml(k)}</td><td class="is-half-mobile" data-label="Type">${escHtml(valType)}</td><td class="is-block-mobile" data-label="Example">${escHtml(preview)}</td></tr>`;
+          const value = typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v);
+          const preview = value.length > 88 ? value.slice(0, 87) + '…' : value;
+          return `<tr><td data-label="${msg('field')}">${escHtml(k)}</td><td class="is-half-mobile" data-label="${msg('type')}">${escHtml(valType)}</td><td class="is-block-mobile" data-label="${msg('example')}">${escHtml(preview)}</td></tr>`;
         })
         .join('\n                      ');
 
-      return `<section id="${escAttr(t.slug)}" class="doc-block" aria-labelledby="tool-${escAttr(t.slug)}">
-            <h2 id="tool-${escAttr(t.slug)}">${t.index}. ${escHtml(copy.cardHeading.replace(/^#\d+\s*/, ''))} (${t.creditsPerCall} cr)</h2>
-            <p class="doc-domain-meta">POST ${escHtml(t.routePath)} · ${t.creditsPerCall} cr ($${escHtml(t.priceUsd.toFixed(2))}) · ${escHtml(t.domain)} · MCP: ${escHtml(t.mcpName)}</p>
-            <p>${escHtml(copy.compactTask)} <a href="/tools/${escAttr(t.slug)}">Tool page</a></p>
-            <details class="sample-details">
-              <summary><span>Schema Fields &amp; Notes (#${t.index})</span><span>${escHtml(t.latencyTarget.split('/')[0]!.trim())}</span></summary>
-              <div class="sample-details-body">
-                <p class="meta-text">${escHtml(t.description)}</p>
-                ${releaseGuidance(t.slug).map(line => `<p>${escHtml(line)}</p>`).join('')}
-                <div class="table-wrap">
-                  <table class="ledger-table">
-                    <thead>
-                      <tr><th>Field</th><th>Type</th><th>Golden Example</th></tr>
-                    </thead>
-                    <tbody>
-                      ${paramRows}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </details>
-            ${t.slug === 'cn-us-landed-cost' ? LANDED_COST_GUIDE_HTML : ''}
-          </section>`;
-    })
-    .join('\n\n          ');
-
-  const mainHtml = `<div class="layout-grid">
-      <section class="stage-col ledger-stage" data-subject aria-labelledby="page-h1">
-        ${renderSealSvg(`UCL-SPEC · ${catalog.length}-API REF · v${PORTAL_VERSION}`)}
-        <div class="ledger-inner">
-          <div class="stage-head">
-            <h1 id="page-h1">Meta-API Reference (v${PORTAL_VERSION})</h1>
-            <p class="stage-lead">Production specification for all ${catalog.length} live UnitCostLab REST endpoints, Streamable HTTP <code class="inline-code">/mcp</code>, and <code class="inline-code">GET /v1/account/balance</code> ($0.01/credit list; calls priced $0.03–$0.24).</p>
-          </div>
-
-          <p class="geo-summary">Every UnitCostLab Meta-API Studio endpoint executes the same deterministic four-stage pipeline across REST and stateless Streamable HTTP Remote MCP (<code class="inline-code">/mcp</code>). First, strict Zod schema validation runs before authentication or payment gates so malformed requests always return <code class="inline-code">HTTP 400</code> at $0.00. Second, eligible callers authenticate via prepaid Stripe Bearer keys (<code class="inline-code">ama_live_...</code>), Apify Standby &amp; Dataset PPE, Monid Broker, or optional x402 Base USDC. Third, computation runs against versioned rule snapshots and $0 public datasets: USITC <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code> (${escHtml(htsStore.meta.recordCount.toLocaleString('en-US'))} rows), DHS/OFAC <code class="inline-code">${escHtml(sanctionsStore.version)}</code> (${escHtml(sanctionsStore.totalEntries.toLocaleString('en-US'))} records), live openFDA, RDAP/DNS, Google OSV.dev, official ATS feeds, Shopify/SaaS diffs, and live citation checks. Fourth, atomic credit debiting occurs only after verified <code class="inline-code">HTTP 200</code> output (3–24 credits = $0.03–$0.24), while <code class="inline-code">/healthz</code>, <code class="inline-code">/openapi.json</code>, <code class="inline-code">/v1/account/balance</code>, and MCP <code class="inline-code">tools/list</code> remain permanently free.</p>
-
-          ${toolSectionsHtml}
-
-          <section id="error-contract" class="doc-block" aria-labelledby="h-errors">
-            <h2 id="h-errors">${catalog.length + 1}. Zero-Charge Contract &amp; MCP</h2>
-            <p>Connect any MCP client to <code class="inline-code">${escHtml(base)}/mcp</code> with <code class="inline-code">Authorization: Bearer ama_live_...</code>. <code class="inline-code">initialize</code>, <code class="inline-code">tools/list</code>, and <code class="inline-code">GET /v1/account/balance</code> are always $0.00.</p>
+      const name = copy.cardHeading.replace(/^#\d+\s*/, '');
+      return `<details class="guide-disclosure reference-row">
+          <summary><span>${escHtml(name)}<code>POST ${escHtml(t.routePath)}</code></span><span class="guide-group-count">${msg('creditShort', t.creditsPerCall)}</span></summary>
+          <div id="${escAttr(t.slug)}">
+            <h3 id="tool-${escAttr(t.slug)}">${escHtml(name)}</h3>
+            <p>${escHtml(copy.compactTask)}</p>
+            <p class="guide-note">MCP <code>${escHtml(t.mcpName)}</code> ${msg('target', escHtml(t.latencyTarget), decimal(locale, t.priceUsd, 2))}</p>
+            <div class="guide-actions">
+              <a href="${escAttr(pagePath(`/tools/${t.slug}`, locale))}">${msg('viewExamples')}</a>
+              <button type="button" class="guide-plain" data-copy-btn data-copy="${escAttr(base + t.routePath)}">${icon('copy')}<span aria-live="polite">${msg('copyUrl')}</span></button>
+            </div>
+            <p class="guide-note">${msg('schema')}</p>
             <div class="table-wrap">
               <table class="ledger-table">
                 <thead>
-                  <tr><th>Status</th><th>Error Codes</th><th>Charge</th><th>Behavior</th></tr>
+                  <tr><th>${msg('field')}</th><th>${msg('type')}</th><th>${msg('example')}</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td data-label="Status">200 OK</td><td class="is-block-mobile" data-label="Error Codes">—</td><td data-label="Charge" class="num-col">3–24 cr</td><td class="is-block-mobile" data-label="Behavior">Post-200 debit ($0.03–$0.24 at $0.01/credit list)</td></tr>
-                  <tr><td data-label="Status">400 / 401 / 402</td><td class="is-block-mobile" data-label="Error Codes">VALIDATION_ERROR, HTS_NOT_FOUND, AUTH_REQUIRED, INSUFFICIENT_CREDITS</td><td data-label="Charge" class="num-col">$0.00</td><td class="is-block-mobile" data-label="Behavior">Rejected before or without credit debit</td></tr>
-                  <tr><td data-label="Status">413 / 429 / 503</td><td class="is-block-mobile" data-label="Error Codes">PAYLOAD_TOO_LARGE, RATE_LIMIT_EXCEEDED, UPSTREAM_UNAVAILABLE</td><td data-label="Charge" class="num-col">$0.00</td><td class="is-block-mobile" data-label="Behavior">Zero charge; includes Retry-After on 429</td></tr>
+                  ${paramRows}
                 </tbody>
               </table>
             </div>
-            <details class="sample-details">
-              <summary><span>Inspect /mcp JSON-RPC &amp; Free Balance Examples</span><span>${catalog.length} Live Tools</span></summary>
-              <div class="sample-details-body">
-                <div class="payload-grid">
-                  <div class="dark-slot">
-                    <div class="dark-slot-bar"><span class="slot-accent">POST /mcp · JSON-RPC 2.0</span><span>${catalog.length} Live Tools</span></div>
-                    <pre class="is-compact">${escHtml(mcpCallJson)}</pre>
-                  </div>
-                  <div class="dark-slot">
-                    <div class="dark-slot-bar"><span class="slot-accent">GET /v1/account/balance</span><span>Always $0.00</span></div>
-                    <pre class="is-compact">${escHtml(`curl -s ${base}/v1/account/balance \\\n  -H "Authorization: Bearer ama_live_YOUR_KEY"\n\n# Response:\n{\n  "key_prefix": "ama_live_...",\n  "credits_remaining": ${starter.credits - 3},\n  "total_purchased": ${starter.credits},\n  "total_consumed": 3\n}`)}</pre>
-                  </div>
-                </div>
-              </div>
+            ${(toolText(t, locale)?.guidance ?? releaseGuidance(t.slug)).map(line => `<p>${escHtml(line)}</p>`).join('')}
+            ${t.slug === 'cn-us-landed-cost' ? landedCostGuide(locale) : ''}
+          </div>
+        </details>`;
+    }).join('');
+
+  const mainHtml = `<section class="guide" data-subject aria-labelledby="page-h1">
+      <header class="guide-header">
+        <h1 id="page-h1">${msg('reference')}</h1>
+        <p>${msg('refIntro', RECIPES.length + catalog.length)}</p>
+        <nav class="guide-quick" aria-label="${msg('refLinks')}">
+          <a href="#endpoints">${msg('endpoints')}</a>
+          <a href="#docs-mcp">MCP</a>
+          <a href="#error-contract">${msg('errors')}</a>
+        </nav>
+      </header>
+      <div class="guide-columns">
+        <nav class="guide-nav docs-nav" aria-label="${msg('onPage')}">
+          <h2>${msg('gettingStarted')}</h2>
+          <div class="guide-links">
+            <a href="#quick-start">${msg('checkKey')}</a>
+            <a href="#docs-mcp">${msg('connect')}</a>
+            <a href="#error-contract">${msg('errorsBilling')}</a>
+            ${showMonitors ? `<a href="#monitors">${msg('monitorTab',monitorCount)}</a>` : ''}
+            <a href="#endpoints">${msg('allEndpoints')}<span>${RECIPES.length + catalog.length}</span></a>
+          </div>
+          <h2>${msg('find')}</h2>
+          ${GROUP_ORDER.map(id => `<details>
+            <summary>${escHtml(msg(groupMessages[id]))}</summary>
+            ${catalog.filter(t => t.matrixGroup === id).map(t =>
+              `<a href="#${escAttr(t.slug)}">${escHtml(toolText(t, locale)?.name ?? t.shortLabel.replace(/^#\d+\s*/, ''))}</a>`).join('')}
+          </details>`).join('')}
+          <h2>${msg('specs')}</h2>
+          <div class="guide-links">
+            <a href="/openapi.json">OpenAPI 3.1<span>JSON</span></a>
+            <a href="/monid-connector.json">Monid<span>JSON</span></a>
+            <a href="/llms.txt">${msg('agents')}<span>TXT</span></a>
+          </div>
+        </nav>
+        <div>
+          <section class="guide-section guide-panel" id="quick-start" aria-labelledby="h-check-key">
+            <h2 id="h-check-key">${msg('checkFree')}</h2>
+            <p>${msg('terminal')}</p>
+            ${guideCode(locale, 'docs-balance', 'GET /v1/account/balance', balanceCommand(base))}
+            <p class="guide-note">${msg('remaining')}</p>
+            <div class="guide-actions">
+              <a href="${escAttr(pagePath('/tools', locale))}">${msg('browseRequests')}</a>
+              <a href="${escAttr(pagePath('/checkout/success', locale))}">${msg('claimPurchased')}</a>
+            </div>
+          </section>
+          <section class="guide-section" id="docs-mcp" aria-labelledby="h-mcp">
+            <h2 id="h-mcp">${msg('connectRemote')}</h2>
+            <p>${msg('streamable')}</p>
+            <div class="guide-actions">
+              <code>${escHtml(base)}/mcp/recipes</code>
+              <button type="button" class="guide-plain" data-copy-btn data-copy="${escAttr(base)}/mcp/recipes">${icon('copy')}<span aria-live="polite">${msg('copyUrl')}</span></button>
+            </div>
+            <details class="guide-disclosure">
+              <summary>${msg('mcpExample')}</summary>
+              <p>${msg('recipeMcp')}</p>
+              ${guideCode(locale, 'docs-mcp-call', 'POST /mcp/recipes · JSON-RPC', mcpCallJson)}
             </details>
           </section>
-        </div>
-      </section>
-
-      <aside class="rail-col" aria-label="Documentation navigation and quick actions">
-        <section class="rail-card" aria-labelledby="docs-buy-heading">
-          <div class="rail-card-head">
-            <h2 id="docs-buy-heading">Get an API Key &amp; Specs</h2>
-            <p>One key across all ${catalog.length} APIs &amp; /mcp</p>
-          </div>
-          <div class="pack-row is-primary-pack">
-            <div class="pack-top">
-              <span class="pack-name">${escHtml(starter.name)}</span>
-              <span class="price-val">$${escHtml(String(starter.priceUsd))}</span>
+          <section id="error-contract" class="guide-section" aria-labelledby="h-errors">
+            <h2 id="h-errors">${msg('errorsBilling')}</h2>
+            <p>${msg('freeErrors')}</p>
+            <div class="table-wrap">
+              <table class="ledger-table">
+                <thead><tr><th>${msg('status')}</th><th>${msg('next')}</th></tr></thead>
+                <tbody>
+                  <tr><td data-label="${msg('status')}">400 / 413</td><td data-label="${msg('next')}">${msg('badInput')}</td></tr>
+                  <tr><td data-label="${msg('status')}">401 / 402</td><td data-label="${msg('next')}">${msg('badKey')}</td></tr>
+                  <tr><td data-label="${msg('status')}">429</td><td data-label="${msg('next')}">${msg('retry')}</td></tr>
+                  <tr><td data-label="${msg('status')}">503</td><td data-label="${msg('next')}">${msg('down')}</td></tr>
+                </tbody>
+              </table>
             </div>
-            <p class="pack-meta">${escHtml(starter.credits.toLocaleString('en-US'))} credits · $${escHtml(starter.unitPrice)}/cr (up to ${escHtml(starter.callsAtMin.toLocaleString('en-US'))} calls)</p>
-            <a class="btn-primary" ${renderLinkAttrs(starter.href, starter.external)}>${escHtml(starter.ctaLabel)}</a>
-          </div>
-          <a class="btn-secondary" href="/pricing">Compare All 3 Credit Packs</a>
-          <ul class="rail-links">
-            <li><a class="rail-link" href="/tools">All ${catalog.length} Tools<span>Pages</span></a></li>
-            <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1<span>${catalog.length} APIs</span></a></li>
-            <li><a class="rail-link" href="/monid-connector.json">Monid Spec<span>${catalog.length} Tools</span></a></li>
-            <li><a class="rail-link" href="/llms.txt">LLMs Index<span>Routing</span></a></li>
-          </ul>
-        </section>
-
-        <section class="rail-card" aria-labelledby="docs-toc-heading">
-          <div class="rail-card-head">
-            <h2 id="docs-toc-heading">Jump to Endpoint</h2>
-            <p>Markdown via <code class="inline-code">Accept: text/markdown</code></p>
-          </div>
-          <ul class="rail-links">
-            ${catalog
-              .map(
-                (t) =>
-                  `<li><a class="rail-link" href="#${escAttr(t.slug)}">${escHtml(t.shortLabel)}<span>${t.creditsPerCall} cr</span></a></li>`,
-              )
-              .join('\n            ')}
-            <li><a class="rail-link" href="#error-contract">${catalog.length + 1}. Zero-Charge<span>/mcp</span></a></li>
-          </ul>
-        </section>
-      </aside>
-    </div>`;
+            <details class="guide-disclosure">
+              <summary>${msg('validation')}</summary>
+              <p class="geo-summary">${msg('checksOverview', escHtml(htsStore.meta.releaseName), escHtml(sanctionsStore.version))}</p>
+            </details>
+          </section>
+          <section class="guide-section" id="endpoints" aria-labelledby="h-endpoints">
+            <h2 id="h-endpoints">${msg('endpoints')}</h2>
+            <h3>${msg('flagship')}</h3>
+            ${recipeRows(RECIPES, locale)}
+            <h3 class="official-title">${msg('official')}</h3>
+            <div class="guide-panel guide-list">${toolSectionsHtml}</div>
+          </section>
+          ${showMonitors ? monitorInfo(locale, origin, false) : ''}
+        </div>
+      </div>
+      ${renderSealSvg(`UCL-SPEC · ${RECIPES.length + catalog.length}-API REF · v${PORTAL_VERSION}`)}
+    </section>`;
 
   return renderShell({
-    runtime,
-    title: `API Reference (v${PORTAL_VERSION}) — UnitCostLab Meta-API Studio`,
+    showMonitors,
+    runtime, locale,
+    title: msg('docsTitle', PORTAL_VERSION),
     description:
-      `REST & Remote MCP docs for ${catalog.length} UnitCostLab APIs ($0.03-$0.24): Zod schemas, USITC/DHS/OSV datasets, cURL/MCP snippets & $0.00 on HTTP 400/429/503.`,
+      msg('docsDescription', RECIPES.length + catalog.length),
     canonicalPath: '/docs',
     activeNav: 'docs',
     jsonLdScript,
     mainHtml,
+    extraScripts: `<script src="/assets/portal.js?v=${escAttr(PORTAL_ASSET_VERSION)}" defer></script>`,
   });
 }
 
-function buildPricingFaqs(toolCount: number): ReadonlyArray<{ question: string; answer: string }> {
-  const starter = STRIPE_CREDIT_PACKS.starter_85!;
-  const growth = STRIPE_CREDIT_PACKS.growth_460!;
-  const scale = STRIPE_CREDIT_PACKS.scale_2100!;
+function buildPricingFaqs(toolCount: number, x402Enabled: boolean, locale: Locale): ReadonlyArray<{ question: string; answer: string }> {
+  const msg = messages(locale);
   return [
     {
-      question: 'Am I ever charged for HTTP 400 validation errors, 429 rate limits, or 503 faults?',
-      answer:
-        'No. Input validation runs before auth and payment gates on all UnitCostLab endpoints, and credit debiting is strictly post-200. Every 400, 401, 402, 413, 429, and 503 response costs $0.00.',
+      question: msg('freeFAQ'),
+      answer: msg('freeAnswer'),
     },
     {
-      question: 'How many credits does each endpoint consume?',
-      answer:
-        `At $0.01 per credit, tools #9–#${toolCount} cost 3–8 credits, #1–#3 and #6–#8 cost 12 credits, and #4–#5 cost 24 credits. See the rate table for each REST endpoint and its MCP name.`,
+      question: msg('oneFAQ'),
+      answer: msg('oneAnswer', toolCount),
     },
     {
-      question: `Does one API key work across all ${toolCount} cross-industry APIs and Remote MCP (/mcp)?`,
-      answer:
-        'Yes. UnitCostLab is a unified, domain-agnostic Meta-API studio. Pass Authorization: Bearer ama_live_... to any of the /v1/* endpoints, future studio APIs, or POST /mcp. Checking initialize, tools/list, and GET /v1/account/balance is always free.',
+      question: msg('subscription'),
+      answer: msg('noSub'),
     },
     {
-      question: 'Do prepaid credits expire or require a monthly subscription?',
-      answer: `No subscription and no forced monthly expiry. Buy a one-time pack ($${starter.priceUsd} = ${starter.credits.toLocaleString('en-US')} credits, $${growth.priceUsd} = ${growth.credits.toLocaleString('en-US')} credits, or $${scale.priceUsd} = ${scale.credits.toLocaleString('en-US')} credits) and claim your sealed key immediately at /checkout/success.`,
+      question: msg('afterPay'),
+      answer: msg('keyWindow'),
     },
     {
-      question: 'What is the status of x402 Base USDC per-call payment?',
-      answer:
-        'The x402 HTTP 402 middleware (eip155:8453 USDC $0.03–$0.24 per endpoint with Bazaar discovery) is built in and activates automatically whenever X402_ENABLED=true and a Base payout wallet is configured.',
+      question: msg('x402FAQ'),
+      answer: x402Enabled ? msg('x402Yes') : msg('x402No'),
     },
   ];
 }
 
-export function renderPricingPage(runtime: AppRuntime): string {
-  const { config, htsStore } = runtime;
-  const base = config.publicBaseUrl;
-  const origin = normalizeOrigin(base);
+export function renderPricingPage(runtime: AppRuntime, locale: Locale = 'en', showMonitors = true): string {
+  const msg = messages(locale);
+  const { config } = runtime;
+  const origin = normalizeOrigin(config.publicBaseUrl);
   const catalog = getStudioToolCatalog(config);
   const packs = resolvePacks(runtime);
   const starterPack = packs[0]!;
   const growthPack = packs[1]!;
   const scalePack = packs[2]!;
-  const scalePerCredit = STRIPE_CREDIT_PACKS.scale_2100!.priceUsd / STRIPE_CREDIT_PACKS.scale_2100!.credits;
-  const x402Status = config.x402.enabled ? `Live (${config.x402.network})` : 'Pending Base Payout Wallet';
-  const faqs = buildPricingFaqs(catalog.length);
+  const scalePerCredit = scalePack.priceUsd / scalePack.credits;
+  const faqs = buildPricingFaqs(RECIPES.length + catalog.length, config.x402.enabled, locale);
 
   const jsonLdScript = renderJsonLdScript([
     buildOrganizationJsonLd({ origin, name: 'UnitCostLab', email: 'support@unitcostlab.com' }),
-    buildWebSiteJsonLd({ origin, name: 'UnitCostLab Meta-API Studio', inLanguage: 'en' }),
+    buildWebSiteJsonLd({ origin, name: msg('studioTitle'), inLanguage: locale }),
     buildBreadcrumbJsonLd({
       origin,
-      pageUrl: '/pricing',
+      pageUrl: pagePath('/pricing', locale),
       items: [
-        { name: 'Meta-API Studio', path: '/' },
-        { name: 'Pricing', path: '/pricing' },
+        { name: locale === 'en' ? 'Meta-API Studio' : msg('studio'), path: pagePath('/', locale) },
+        { name: msg('pricing'), path: pagePath('/pricing', locale) },
       ],
     }),
     buildFaqJsonLd(faqs),
   ]);
 
-  const packCardsHtml = packs
-    .map(
-      (pk) => `<article class="pricing-card${pk.isPrimary ? ' is-starter' : ''}">
-          <div class="pack-top">
-            <h3>${escHtml(pk.name)}</h3>
-            <span class="price-val">$${escHtml(String(pk.priceUsd))}</span>
+  const packCardsHtml = packs.map(pk => {
+    const name = pk.name.replace(' Pack', '');
+    return `<article class="guide-panel credit-pack${pk.isPrimary ? ' starter-pack' : ''}">
+        <h2>${escHtml(name)}</h2>
+        <p class="pack-amount">$${pk.priceUsd}</p>
+        <p><strong>${msg('credits', pk.credits.toLocaleString(locale === 'de' ? 'de-DE' : 'en-US'))}</strong></p>
+        <p class="guide-note">${msg('perCredit', decimal(locale, pk.priceUsd / pk.credits, 4))}</p>
+        <p class="pack-capacity">${msg('calls', pk.callsAtStandard.toLocaleString(locale === 'de' ? 'de-DE' : 'en-US'))}</p>
+        ${pk.external
+          ? `<a class="${pk.isPrimary ? 'btn-primary' : 'btn-secondary'}" ${renderLinkAttrs(pk.href, true)}>${msg('buy', escHtml(name))}</a>`
+          : `<a class="btn-secondary" href="mailto:support@unitcostlab.com?subject=${encodeURIComponent(pk.name)}" aria-label="${msg('contact', escAttr(pk.name))}">${msg('support')}</a>`}
+      </article>`;
+  }).join('');
+
+  const ratesHtml = [ { label: msg('flagship'), tools: RECIPES },
+    ...GROUP_ORDER.map(id => ({ label: msg(groupMessages[id]), tools: catalog.filter(t => t.matrixGroup === id) })),
+  ].map(({ label, tools }, index) => {
+    return `<details class="guide-disclosure"${index === 0 ? ' open' : ''}>
+        <summary>${escHtml(label)}<span class="guide-group-count">${msg('apiCount', tools.length)}</span></summary>
+        <div class="table-wrap">
+          <table class="ledger-table">
+            <thead><tr><th>${msg('rest')}</th><th>${msg('mcp')}</th><th class="num-col">${msg('unit')}</th><th class="num-col">${msg('list')}</th><th class="num-col">${msg('scale')}</th></tr></thead>
+            <tbody>
+              ${tools.map(t => `<tr>
+                  <td data-label="${msg('rest')}"><a href="${escAttr(pagePath(`/${index === 0 ? "recipes" : "tools"}/${t.slug}`, locale))}">${escHtml(t.routePath)}</a></td>
+                  <td class="is-block-mobile" data-label="${msg('mcp')}">${escHtml(t.mcpName)}</td>
+                  <td data-label="${msg('unit')}" class="num-col">${t.creditsPerCall}</td>
+                  <td data-label="${msg('list')}" class="num-col">$${decimal(locale, t.priceUsd, 2)}</td>
+                  <td data-label="${msg('scale')}" class="num-col">$${decimal(locale, scalePerCredit * t.creditsPerCall, 4)}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </details>`;
+  }).join('');
+
+  const mainHtml = `<section class="guide" data-subject aria-labelledby="page-h1">
+      <header class="guide-header" id="packs">
+        <h1 id="page-h1">${msg('prepaid')}</h1>
+        <p>${msg('prepaidIntro', RECIPES.length + catalog.length)} ${showMonitors ? `<a href="#monitors">${msg('monitorPricingNote',monitorCount)}</a>` : ''}</p>
+      </header>
+      <div class="credit-packs">${packCardsHtml}</div>
+      <div class="credit-help">
+        <p class="guide-note">${packs.every(pk => pk.external)
+          ? msg('stripe')
+          : msg('offline')}</p>
+        <a href="${escAttr(pagePath('/checkout/success', locale))}">${msg('already')}</a>
+      </div>
+      <div class="guide-columns">
+        <nav class="guide-nav" aria-label="${msg('pricing')}">
+          <h2>${msg('billing')}</h2>
+          <div class="guide-links">
+            <a href="#endpoint-rates">${msg('rates')}</a>
+            ${showMonitors ? `<a href="#monitors">${msg('monitorPrices')}</a>` : ''}
+            <a href="#channels">${msg('other')}</a>
+            <a href="#faq">${msg('faq')}</a>
           </div>
-          <p class="pack-meta">${escHtml(pk.credits.toLocaleString('en-US'))} credits · $${escHtml(pk.unitPrice)}/cr (up to ${escHtml(pk.callsAtMin.toLocaleString('en-US'))} calls)</p>
-          <ul>
-            <li>${escHtml(pk.note)}</li>
-            <li>All ${catalog.length} UnitCostLab REST APIs &amp; Remote MCP (<code class="inline-code">/mcp</code>)</li>
-            <li>Instant <code class="inline-code">ama_live_</code> key</li>
-            <li>$0.00 on 400 / 429 / 503</li>
-          </ul>
-          <a class="${pk.isPrimary ? 'btn-primary' : 'btn-secondary'}" ${renderLinkAttrs(pk.href, pk.external)}>${escHtml(`Buy ${pk.name.replace(' Pack', '')} — $${pk.priceUsd}`)}</a>
-        </article>`,
-    )
-    .join('\n        ');
-
-  const rateRowsHtml = catalog
-    .map((t) => {
-      const scaleEff = (scalePerCredit * t.creditsPerCall).toFixed(4);
-      return `<tr><td data-label="Endpoint"><a href="/tools/${escAttr(t.slug)}">POST ${escHtml(t.routePath)}</a></td><td class="is-block-mobile" data-label="MCP Tool">${escHtml(t.mcpName)}</td><td data-label="Credits" class="num-col">${t.creditsPerCall}</td><td data-label="List Rate" class="num-col">$${escHtml(t.priceUsd.toFixed(2))}</td><td data-label="Scale Effective" class="num-col">$${escHtml(scaleEff)}</td></tr>`;
-    })
-    .join('\n                  ');
-
-  const faqHtml = faqs
-    .map(
-      (item) => `<div class="faq-item">
-          <dt>${escHtml(item.question)}</dt>
-          <dd>${escHtml(item.answer)}</dd>
-        </div>`,
-    )
-    .join('\n        ');
-
-  const mainHtml = `<div class="layout-grid">
-      <section class="stage-col ledger-stage" data-subject aria-labelledby="page-h1">
-        ${renderSealSvg(`UCL-SPEC · $0.01/CR · 400/503=$0`)}
-        <div class="ledger-inner">
-          <div class="stage-head">
-            <h1 id="page-h1">Meta-API Pricing</h1>
-            <p class="stage-lead">One fine-grained prepaid credit balance ($0.01/credit list) covers all ${catalog.length} live cross-industry UnitCostLab Meta-APIs ($0.03–$0.24 per call), future studio releases, and Remote MCP. Zero subscriptions and <code class="inline-code">400/429/503 = $0.00</code>.</p>
-          </div>
-
-          <p class="geo-summary">UnitCostLab bills deterministically at $0.01 per credit list price across all ${catalog.length} synchronous endpoints and four settlement channels: Stripe Prepaid Credit Packs ($${starterPack.priceUsd} for ${starterPack.credits.toLocaleString('en-US')} credits at $${starterPack.unitPrice}/cr, $${growthPack.priceUsd} for ${growthPack.credits.toLocaleString('en-US')} credits at $${growthPack.unitPrice}/cr, and $${scalePack.priceUsd} for ${scalePack.credits.toLocaleString('en-US')} credits at $${scalePack.unitPrice}/cr), Apify Standby &amp; Dataset Pay-Per-Event (unitcost-credit), Monid Broker, and optional x402 Base USDC. Check the table for each endpoint’s price. The list rate is 3–8 credits ($0.03–$0.08) for tools #9–#${catalog.length}, 12 credits ($0.12) for standard multi-rule APIs (#1–#3, #6–#8), and 24 credits ($0.24) for deep multi-source forensics (#4–#5). Every prepaid pack issues an instant <code class="inline-code">ama_live_</code> Bearer key with zero monthly subscription, zero forced credit expiry, free <code class="inline-code">/v1/account/balance</code> and MCP <code class="inline-code">tools/list</code> checks, and an enforced <code class="inline-code">$0.00</code> guarantee on HTTP 400, 401, 402, 413, 429, and 503 responses.</p>
-
-          <section id="packs" class="doc-block" aria-labelledby="h-packs">
-            <div class="section-bar">
-              <h2 id="h-packs">1. Prepaid Credit Packs</h2>
-              <span class="mono-meta">List Rate $0.01 / credit · Save up to 21%</span>
-            </div>
-            <div class="pricing-packs-grid">
-              ${packCardsHtml}
+        </nav>
+        <div>
+          <section id="endpoint-rates" class="guide-section" aria-labelledby="h-rates">
+            <h2 id="h-rates">${msg('ratesFull')}</h2>
+            <p class="guide-note">${msg('rateInfo')}</p>
+            <div class="guide-panel guide-list">${ratesHtml}</div>
+          </section>
+          ${showMonitors ? monitorInfo(locale, origin, true) : ''}
+          <section id="channels" class="guide-section" aria-labelledby="h-channels">
+            <h2 id="h-channels">${msg('other')}</h2>
+            <div class="guide-panel guide-list">
+              <details class="guide-disclosure">
+                <summary>${msg('channels')}</summary>
+                <p>${msg('apify')}</p>
+                <p>${config.x402.enabled ? msg('x402Live', escHtml(config.x402.network)) : msg('x402No')}</p>
+              </details>
+              <details class="guide-disclosure">
+                <summary>${msg('estimate')}</summary>
+                <p class="geo-summary">${msg('costOverview', starterPack.credits.toLocaleString(locale === 'de' ? 'de-DE' : 'en-US'), starterPack.priceUsd, growthPack.credits.toLocaleString(locale === 'de' ? 'de-DE' : 'en-US'), growthPack.priceUsd, scalePack.credits.toLocaleString(locale === 'de' ? 'de-DE' : 'en-US'), scalePack.priceUsd)}</p>
+              </details>
             </div>
           </section>
-
-          <section id="endpoint-rates" class="doc-block" aria-labelledby="h-rates">
-            <h2 id="h-rates">2. Credit Rates Across All ${catalog.length} APIs</h2>
-            <p>Shared ledger across REST and <code class="inline-code">/mcp</code> backed by USITC <code class="inline-code">${escHtml(htsStore.meta.releaseName)}</code>, DHS/OFAC snapshots, live openFDA, RDAP/DNS, Google OSV.dev + deps.dev, and stateless Shopify catalog diffs.</p>
-            <div class="table-wrap">
-              <table class="ledger-table">
-                <thead>
-                  <tr><th>Endpoint</th><th>MCP Tool</th><th>Credits</th><th>List Rate</th><th>Scale Effective</th></tr>
-                </thead>
-                <tbody>
-                  ${rateRowsHtml}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section id="channels" class="doc-block" aria-labelledby="h-channels">
-            <h2 id="h-channels">3. Four Settlement Channels</h2>
-            <div class="table-wrap">
-              <table class="ledger-table">
-                <thead>
-                  <tr><th>Channel</th><th>Status</th><th>Rate</th><th>Auth / Discovery</th><th>Best Fit</th></tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td data-label="Channel">Stripe Prepaid Credits</td>
-                    <td data-label="Status"><span class="status-live">■ Live</span></td>
-                    <td data-label="Rate" class="num-col">$${escHtml(scalePack.unitPrice)}–$${escHtml(starterPack.unitPrice)}/cr</td>
-                    <td class="is-block-mobile" data-label="Auth / Discovery">Bearer ama_live_...</td>
-                    <td class="is-block-mobile" data-label="Best Fit">Developers, SaaS backends, Claude/Cursor MCP</td>
-                  </tr>
-                  <tr>
-                    <td data-label="Channel">Apify Standby &amp; Dataset PPE</td>
-                    <td data-label="Status">Check Actor listing</td>
-                    <td data-label="Rate" class="num-col">$0.03–$0.24</td>
-                    <td class="is-block-mobile" data-label="Auth / Discovery">Apify Actor &amp; Public Tasks</td>
-                    <td class="is-block-mobile" data-label="Best Fit">Apify Store workflows &amp; pay-per-event agents</td>
-                  </tr>
-                  <tr>
-                    <td data-label="Channel">Monid Broker</td>
-                    <td data-label="Status">Provider manifest</td>
-                    <td data-label="Rate" class="num-col">$0.03–$0.24</td>
-                    <td class="is-block-mobile" data-label="Auth / Discovery">/monid-connector.json</td>
-                    <td class="is-block-mobile" data-label="Best Fit">Managed agent tool discovery &amp; settlement</td>
-                  </tr>
-                  <tr>
-                    <td data-label="Channel">x402 Base USDC</td>
-                    <td data-label="Status">${config.x402.enabled ? '<span class="status-live">■ Live</span>' : escHtml(x402Status)}</td>
-                    <td data-label="Rate" class="num-col">$0.03–$0.24 USDC</td>
-                    <td class="is-block-mobile" data-label="Auth / Discovery">HTTP 402 (${escHtml(config.x402.network)})</td>
-                    <td class="is-block-mobile" data-label="Best Fit">Zero-signup autonomous crypto-wallet agents</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section id="faq" class="doc-block" aria-labelledby="h-faq">
-            <h2 id="h-faq">4. Billing &amp; Key Claim FAQ</h2>
-            <dl class="faq-list">
-              ${faqHtml}
-            </dl>
+          <section id="faq" class="guide-section" aria-labelledby="h-faq">
+            <h2 id="h-faq">${msg('faq')}</h2>
+            ${guideFaqs(faqs)}
           </section>
         </div>
-      </section>
-
-      <aside class="rail-col" aria-label="Zero-charge policy and free endpoints">
-        <section class="rail-card" aria-labelledby="pricing-guarantee-heading">
-          <div class="rail-card-head">
-            <h2 id="pricing-guarantee-heading">Zero-Charge Guarantee</h2>
-            <p>Built into server middleware &amp; test suite</p>
-          </div>
-          <div class="contract-list">
-            <div class="contract-row">
-              <span>#9–#${catalog.length} (200)</span>
-              <span class="contract-ok">3–8 cr ($0.03–$0.08)</span>
-            </div>
-            <div class="contract-row">
-              <span>#1–#3, #6–#8 Std (200)</span>
-              <span class="contract-ok">12 cr ($0.12)</span>
-            </div>
-            <div class="contract-row">
-              <span>#4–#5 Audit / Verify (200)</span>
-              <span class="contract-ok">24 cr ($0.24)</span>
-            </div>
-            <div class="contract-row">
-              <span>400 / 401 / 402 / 429 / 503</span>
-              <span class="contract-zero">$0.00</span>
-            </div>
-            <div class="contract-row">
-              <span>Balance &amp; MCP tools/list</span>
-              <span class="contract-zero">$0.00</span>
-            </div>
-          </div>
-        </section>
-
-        <section class="rail-card" aria-labelledby="pricing-claim-heading">
-          <div class="rail-card-head">
-            <h2 id="pricing-claim-heading">Claim Key &amp; Explore</h2>
-            <p>Self-serve Stripe receipt &amp; studio links</p>
-          </div>
-          <p class="meta-text">Stripe redirects automatically after payment. You can also claim with your <code class="inline-code">cs_live_...</code> session ID within 15 minutes.</p>
-          <a class="btn-secondary" href="/checkout/success">Open Key Claim Receipt</a>
-          <ul class="rail-links">
-            <li><a class="rail-link" href="/tools">All ${catalog.length} Tools<span>/tools</span></a></li>
-            <li><a class="rail-link" href="/docs">Full API Docs<span>/docs</span></a></li>
-            <li><a class="rail-link" href="/">Workbench<span>/</span></a></li>
-          </ul>
-        </section>
-      </aside>
-    </div>`;
+      </div>
+      ${renderSealSvg('UCL-SPEC · $0.01/CR · 400/503=$0')}
+    </section>`;
 
   return renderShell({
-    runtime,
-    title: 'Pricing & Credits — UnitCostLab Meta-API Studio',
+    showMonitors,
+    runtime, locale,
+    title: msg('pricingTitle'),
     description:
-      `Pay-as-you-go credit packs ($10/$49/$199, $0.01/cr list), Remote MCP, Apify PPE, Monid & x402 rates for ${catalog.length} live APIs ($0.03-$0.24). 400/503=$0.`,
+      msg('pricingDescription', RECIPES.length + catalog.length),
     canonicalPath: '/pricing',
     activeNav: 'pricing',
     jsonLdScript,
@@ -1891,11 +1768,12 @@ export function renderPricingPage(runtime: AppRuntime): string {
   });
 }
 
-export function renderCheckoutSuccessPage(runtime: AppRuntime, sessionIdParam = ''): string {
+export function renderCheckoutSuccessPage(runtime: AppRuntime, sessionIdParam = '', locale: Locale = 'en'): string {
+  const msg = messages(locale);
   const { config } = runtime;
   const base = config.publicBaseUrl;
   const origin = normalizeOrigin(base);
-  const toolCount = getStudioToolCatalog(config).length;
+  const toolCount = RECIPES.length + getStudioToolCatalog(config).length;
   const hasSession = Boolean(sessionIdParam.trim());
 
   const jsonLdScript = renderJsonLdScript([
@@ -1903,28 +1781,14 @@ export function renderCheckoutSuccessPage(runtime: AppRuntime, sessionIdParam = 
   ]);
 
   const initialStatus = hasSession
-    ? 'Confirming your Stripe Checkout session and retrieving your sealed API key...'
-    : 'Enter your Stripe Checkout session_id (cs_live_... or cs_test_...) from your confirmation redirect to claim your API key.';
-
-  const sampleCurl = [
-    `curl -X POST ${base}/v1/cn-us-landed-cost \\`,
-    `  -H "Authorization: Bearer ama_live_YOUR_KEY" \\`,
-    `  -H "Content-Type: application/json" \\`,
-    `  -d '{`,
-    `    "hts_code": "9504.40.0000",`,
-    `    "origin_country": "CN",`,
-    `    "unit_fob_usd": 2.4,`,
-    `    "quantity": 500,`,
-    `    "freight_usd": 381,`,
-    `    "include_cpsc_recalls": false`,
-    `  }'`,
-  ].join('\n');
+    ? msg('checking')
+    : msg('paste');
 
   const sampleMcp = JSON.stringify(
     {
       mcpServers: {
         unitcostlab: {
-          url: `${base}/mcp`,
+          url: `${base}/mcp/recipes`,
           headers: { Authorization: 'Bearer ama_live_YOUR_KEY' },
         },
       },
@@ -1933,121 +1797,72 @@ export function renderCheckoutSuccessPage(runtime: AppRuntime, sessionIdParam = 
     2,
   );
 
-  const mainHtml = `<div class="layout-grid">
-      <section id="checkout-claim-root" class="stage-col ledger-stage" data-subject data-claim-url="/v1/checkout/claim" data-base-url="${escAttr(base)}" aria-labelledby="page-h1">
-        ${renderSealSvg(`UCL-SPEC · RECEIPT · NO-STORE`)}
-        <div class="ledger-inner">
-          <div class="stage-head">
-            <h1 id="page-h1">API Key Order Receipt</h1>
-            <p class="stage-lead">Self-serve credential claim for UnitCostLab Meta-API Studio — one prepaid balance works across all ${toolCount} live cross-industry REST endpoints and Remote MCP (<code class="inline-code">/mcp</code>). Served with <code class="inline-code">Cache-Control: no-store</code>.</p>
-          </div>
-
-          <div id="claim-status" class="receipt-status" role="status" aria-live="polite">${escHtml(initialStatus)}</div>
-
-          <form id="manual-claim-form" class="claim-form-box">
-            <label for="manual-session-id">Stripe Checkout Session ID</label>
-            <div class="claim-inline">
-              <input id="manual-session-id" name="session_id" type="text" autocomplete="off" value="${escAttr(sessionIdParam.trim())}" placeholder="cs_live_...">
-              <button type="submit" class="btn-primary btn-inline">Claim API Key</button>
-            </div>
-          </form>
-
-          <div id="claim-result" class="is-hidden">
-            <div class="key-reveal-box">
-              <div id="claim-meta" class="mono-meta"></div>
-              <div class="key-reveal-row">
-                <code id="claim-apikey"></code>
-                <button id="claim-copy-btn" type="button" class="btn-primary btn-inline">Copy API Key</button>
+  const mainHtml = `<section id="checkout-claim-root" class="guide" data-subject data-claim-url="/v1/checkout/claim" data-base-url="${escAttr(base)}" aria-labelledby="page-h1">
+      <header class="guide-header">
+        <h1 id="page-h1">${msg('claim')}</h1>
+        <p>${msg('oneKey', toolCount)}</p>
+      </header>
+      <div class="guide-detail">
+        <div>
+          <section class="guide-panel guide-section" aria-labelledby="h-claim-payment">
+            <h2 id="h-claim-payment">${msg('confirm')}</h2>
+            <div id="claim-status" class="receipt-status" role="status" aria-live="polite">${escHtml(initialStatus)}</div>
+            <noscript><p>${msg('enable')}</p></noscript>
+            <form id="manual-claim-form" method="post" autocomplete="off">
+              <label for="manual-session-id">${msg('session')}</label>
+              <div class="claim-inline">
+                <input id="manual-session-id" type="password" required autocomplete="off" spellcheck="false" value="${escAttr(sessionIdParam.trim())}" placeholder="cs_live_...">
+                <button type="submit" class="btn-primary btn-inline">${msg('claimKey')}</button>
               </div>
-            </div>
-            <div class="receipt-warn">[!] Save this API key now. For security, the sealed claim is permanently wiped after the 15-minute grace window closes.</div>
-          </div>
-
-          <section class="doc-block" aria-labelledby="h-claim-quick">
-            <h2 id="h-claim-quick">Immediate Verification Commands</h2>
-            <p>Once claimed, your key is active immediately across all ${toolCount} cross-industry UnitCostLab REST endpoints and Streamable HTTP <code class="inline-code">/mcp</code>.</p>
-            <div class="payload-grid is-receipt">
-              <div class="dark-slot">
-                <div class="dark-slot-bar">
-                  <span class="slot-accent">REST QUICK TEST</span>
-                  <span>/v1/cn-us-landed-cost</span>
+            </form>
+            <div id="claim-result" class="is-hidden">
+              <div class="key-reveal-box">
+                <div id="claim-meta" class="mono-meta"></div>
+                <div class="key-reveal-row">
+                  <code id="claim-apikey"></code>
+                  <button id="claim-copy-btn" type="button" class="btn-primary btn-inline">${msg('copyKey')}</button>
                 </div>
-                <pre id="claim-curl" class="is-compact">${escHtml(sampleCurl)}</pre>
               </div>
-              <div class="dark-slot">
-                <div class="dark-slot-bar">
-                  <span class="slot-accent">REMOTE MCP CONFIG</span>
-                  <span>POST /mcp (${toolCount} tools)</span>
-                </div>
-                <pre id="claim-mcp" class="is-compact">${escHtml(sampleMcp)}</pre>
-              </div>
+              <p class="receipt-warn">${msg('saveNow')}</p>
             </div>
           </section>
-
-          <section class="doc-block" aria-labelledby="h-claim-lifecycle">
-            <h2 id="h-claim-lifecycle">Claim Lifecycle &amp; Free Balance</h2>
-            <p>Verify remaining credits at any time with <code class="inline-code">GET ${escHtml(base)}/v1/account/balance</code> ($0.00 charge).</p>
-            <div class="table-wrap">
-              <table class="ledger-table">
-                <thead>
-                  <tr><th>Stage</th><th>HTTP Response</th><th>What Happens</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td data-label="Stage">1. Webhook Settling</td><td data-label="HTTP Response">202 pending</td><td class="is-block-mobile" data-label="What Happens">Page automatically retries POST /v1/checkout/claim up to 6 times</td></tr>
-                  <tr><td data-label="Stage">2. Sealed Reveal</td><td data-label="HTTP Response">200 claimed</td><td class="is-block-mobile" data-label="What Happens">Returns your ama_live_... key once; grace window stays open 15 minutes</td></tr>
-                  <tr><td data-label="Stage">3. Post-Grace Wipe</td><td data-label="HTTP Response">410 already_claimed</td><td class="is-block-mobile" data-label="What Happens">Plaintext seal is purged from SQLite; only SHA-256 hash remains</td></tr>
-                </tbody>
-              </table>
+          <section class="guide-section" aria-labelledby="h-claim-quick">
+            <h2 id="h-claim-quick">${msg('checkBalance')}</h2>
+            <p class="guide-note">${msg('serverKey')}</p>
+            <div class="dark-slot">
+              <div class="dark-slot-bar"><span class="slot-accent">GET /v1/account/balance</span></div>
+              <pre id="claim-curl">${escHtml(balanceCommand(base))}</pre>
             </div>
+            <details class="guide-disclosure">
+              <summary>${msg('mcpConfig')}</summary>
+              <p>${msg('replaceKey')}</p>
+              <div class="dark-slot"><pre id="claim-mcp">${escHtml(sampleMcp)}</pre></div>
+            </details>
           </section>
         </div>
-      </section>
-
-      <aside class="rail-col" aria-label="Credential security and support">
-        <section class="rail-card" aria-labelledby="receipt-sec-heading">
-          <div class="rail-card-head">
-            <h2 id="receipt-sec-heading">Credential Security</h2>
-            <p>Sealed delivery with strict CSP &amp; zero browser storage</p>
+        <aside class="guide-nav" aria-label="${msg('claimHelp')}">
+          <h2>${msg('saveKey')}</h2>
+          <p>${msg('saveTime')}</p>
+          <p class="guide-note">${msg('pending')}</p>
+          <div class="guide-links">
+            <a href="${escAttr(pagePath('/docs', locale))}">${msg('readDocs')}</a>
+            <a href="${escAttr(pagePath('/tools', locale))}">${msg('browseApis')}</a>
           </div>
-          <div class="contract-list">
-            <div class="contract-row">
-              <span>Claim Grace Window</span>
-              <span class="contract-ok">15 minutes</span>
-            </div>
-            <div class="contract-row">
-              <span>Cache Policy</span>
-              <span class="contract-zero">no-store</span>
-            </div>
-          </div>
-          <p class="meta-text">Lost your key after the grace window expired? Email <a href="mailto:support@unitcostlab.com">support@unitcostlab.com</a> with your <code class="inline-code">order_no</code> for a key rotation.</p>
-        </section>
-
-        <section class="rail-card" aria-labelledby="receipt-next-heading">
-          <div class="rail-card-head">
-            <h2 id="receipt-next-heading">Next Steps</h2>
-            <p>Check balance free anytime</p>
-          </div>
-          <ul class="rail-links">
-            <li><a class="rail-link" href="/tools">All ${toolCount} Tools<span>/tools</span></a></li>
-            <li><a class="rail-link" href="/docs">Full API Docs<span>/docs</span></a></li>
-            <li><a class="rail-link" href="/pricing">Buy Credits<span>/pricing</span></a></li>
-            <li><a class="rail-link" href="/openapi.json">OpenAPI 3.1<span>${toolCount} APIs</span></a></li>
-            <li><a class="rail-link" href="/">Back to Studio<span>/</span></a></li>
-          </ul>
-        </section>
-      </aside>
-    </div>`;
+        </aside>
+      </div>
+      ${renderSealSvg('UCL-SPEC · RECEIPT · NO-STORE')}
+    </section>`;
 
   return renderShell({
-    runtime,
-    title: 'Claim API Key — UnitCostLab Meta-API Studio',
+    runtime, locale,
+    title: msg('claimTitle'),
     description:
-      `Claim your sealed UnitCostLab Meta-API key after Stripe Checkout to access all ${toolCount} live cross-industry REST endpoints and Remote MCP tools.`,
+      msg('claimDescription', toolCount),
     canonicalPath: '/checkout/success',
     activeNav: 'checkout',
     jsonLdScript,
     mainHtml,
-    extraScripts: `<script src="/assets/checkout.js?v=${escAttr(PORTAL_VERSION)}" defer></script>`,
+    extraScripts: `<script src="/assets/checkout.js?v=${escAttr(PORTAL_ASSET_VERSION)}" defer></script>`,
     noIndex: true,
   });
 }

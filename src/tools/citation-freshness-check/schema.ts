@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CREDIT_UNIT_USD } from '../../core/credits.js';
+import { bindDraft } from './citation-scope.js';
 
 const doi = z.string().trim().max(160).regex(/^10\.\d{4,9}\/[-._;()/:A-Z0-9]+$/i)
   .refine(s => !s.split('/').some(part => !part || part === '.' || part === '..'), 'Invalid DOI path');
@@ -33,8 +34,19 @@ export const DoiCheckSchema = z.strictObject({
   notice_doi: z.string().optional(),
 });
 export type DoiCheck = z.infer<typeof DoiCheckSchema>;
+const instant = z.string().datetime({ offset: true }).refine(value => Number.isFinite(Date.parse(value)), 'Invalid UTC offset.');
+const minor = z.number().int().nonnegative().max(100_000_000);
+const printOrder = z.strictObject({
+  draft_sha256: z.string().trim().toLowerCase().regex(/^[0-9a-f]{64}$/),
+  captured_at: instant, lock_at: instant, cancel_before: instant,
+  proof_lead_minutes: z.number().int().min(0).max(10080),
+  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/),
+  units: z.number().int().positive().max(1000000), unit_cost_minor: minor,
+  setup_minor: minor, cancel_fee_minor: minor,
+});
 
 export const CitationCheckItemSchema = z.strictObject({
+  captured_at: instant.optional().describe('Observation time of the offline page, including UTC offset.'),
   sentence_ref: z.string().trim().min(1).max(120).optional().describe('Opaque editor locator (document, paragraph, sentence). One claim per citation.'),
   id: z.string().trim().min(1).max(80).optional(),
   url: z.string().trim().url().max(600).describe('Public citation URL to verify.'),
@@ -57,6 +69,11 @@ export const CitationCheckItemSchema = z.strictObject({
 });
 
 export const CitationFreshnessInputBaseSchema = z.strictObject({
+  print_order: printOrder.optional().describe('Auto-release print order. Exact UTF-8 Markdown SHA-256, inclusive proof completion at lock, exclusive cancellation deadline. Flat setup plus units, one currency. No action is sent.'),
+  draft_markdown: z.string().min(1).max(24_000).optional()
+    .describe('Excerpt with one literal [quoted claim](https://source#section) per supplied URL. Only URLs listed in citations are checked.'),
+  as_of: instant.optional().describe('Fixed editorial cutoff for replay. Omit for server time after live checks. Undated, future and expired snapshots are held.'),
+  max_age_hours: z.number().int().min(1).max(720).optional().describe('Maximum page age at cutoff. Defaults to 24 hours.'),
   include_doi_checks: z.boolean().optional().default(false).describe(
     'Opt in to two public registry queries per batch. Only DOIs are sent to Crossref and Europe PMC. Requires include_live_fetch=true.',
   ),
@@ -68,7 +85,19 @@ export const CitationFreshnessInputBaseSchema = z.strictObject({
   citations: z.array(CitationCheckItemSchema).min(1).max(10),
 });
 
-export const CitationFreshnessInputSchema = CitationFreshnessInputBaseSchema.superRefine((input, ctx) => {
+export const CitationFreshnessInputSchema = CitationFreshnessInputBaseSchema.transform((input, ctx) => {
+  if (input.print_order && !input.draft_markdown) {
+    ctx.addIssue({ code: 'custom', path: ['print_order'], message: 'Supply the exact draft_markdown before checking a print order.' });
+    return z.NEVER;
+  }
+  if (!input.draft_markdown) return input;
+  const citations = bindDraft(input);
+  if (!citations) {
+    ctx.addIssue({ code: 'custom', path: ['draft_markdown'], message: 'Provide exactly one matching literal quote per citation URL and fragment.' });
+    return z.NEVER;
+  }
+  return { ...input, citations };
+}).superRefine((input, ctx) => {
   if (!input.include_doi_checks) return;
   if (!input.include_live_fetch || !input.citations.some(citationDoi)) {
     ctx.addIssue({ code: 'custom', path: ['include_doi_checks'], message: 'DOI checks require live mode and at least one canonical DOI or doi.org URL.' });
@@ -89,6 +118,8 @@ export function citationDoi(item: CitationCheckItemInput): string | undefined {
 }
 
 export interface CitationCheckResultRow {
+  observed_at_utc?: string;
+  figure_change?: { basis: 'expected_quote' | 'expected_figures'; index: number; observed: string; source_line: number };
   sentence_ref?: string;
   id: string;
   url: string;
@@ -109,6 +140,24 @@ export interface CitationCheckResultRow {
 }
 
 export interface CitationFreshnessOutput {
+  print_check?: {
+    evaluated_at_utc: string;
+    action: 'VERIFY_ORDER' | 'CITATIONS_CLEAR_AT_LOCK' | 'REPROOF' | 'CANCEL_BEFORE_LOCK' | 'CONTACT_PRINTER';
+    reason: string;
+    currency: string;
+    order_minor?: number;
+    avoidable_minor?: number;
+    start_reproof_by_utc?: string;
+    cancel_before_utc?: string;
+    refresh_from_utc?: string;
+    refresh_indexes?: number[];
+  };
+  publication: {
+    action: 'HOLD' | 'TEXT_MATCHED_AS_OF';
+    blocked_indexes: number[];
+    unscoped_indexes: number[];
+    undated_indexes: number[];
+  };
   meta: {
     rules_version: string;
     latency_ms: number;
@@ -123,6 +172,7 @@ export interface CitationFreshnessOutput {
   next_action: string;
   summary: {
     total_citations: number;
+    link_only?: number;
     verified_fresh: number;
     drift_detected: number;
     link_broken: number;

@@ -6,6 +6,8 @@ import {
   normalizeHtsDigits,
 } from '../cn-us-landed-cost/schema.js';
 import type { ListingCopyAuditOutput } from './listing-linter.js';
+import { excerpt } from '../cert-lab-verify/certificate-excerpts.js';
+import type { ChangeDocumentCheck } from './change-documents.js';
 
 export const COMPLIANCE_MATERIAL_FLAGS = [...MATERIAL_FLAGS, 'magnets'] as const;
 export type ComplianceMaterialFlag = (typeof COMPLIANCE_MATERIAL_FLAGS)[number];
@@ -13,7 +15,7 @@ export type ComplianceMaterialFlag = (typeof COMPLIANCE_MATERIAL_FLAGS)[number];
 export const SALES_CHANNELS = ['amazon_us', 'shopify_us', 'tiktok_shop_us', 'general_import'] as const;
 export type SalesChannel = (typeof SALES_CHANNELS)[number];
 
-// Presence only. Never request contact details, certificate contents or broker credentials.
+// For PGA presence checks never request contact details or broker credentials.
 export const FULL_PGA_FIELDS = [
   'product_id', 'citation_codes', 'manufacture_date', 'manufacture_place', 'test_date', 'testing_lab', 'contact',
 ] as const;
@@ -26,6 +28,14 @@ export const CHANGE_EVIDENCE = [
 ] as const;
 
 export const UsComplianceGuardInputSchema = z.strictObject({
+  change_documents: z.strictObject({
+    previous_cpc: excerpt.optional().describe('Prior CPC excerpt with certificate number, manufacturer, model, citations and prior Version ID for reference filing.'),
+    order: excerpt.optional().describe('Production/lot record with model, lot, manufacturer and date of manufacture.'),
+    report: excerpt.optional().describe('Retest with report number, manufacturer, model, lot, sample, result, test date, CPSC Lab ID and clauses. Optional lab name, country and accreditation dates. Up to 8 clause rows for one finished-product report.'),
+    lab_accreditation: excerpt.optional().describe('Dated laboratory scope supplied by the caller. Include issuer, accreditation number, issue date, CPSC Lab ID, lab name and country, as of date, exact approved testing scope, status and validity per clause. Match any scope revision on the report. No authentication or historical CPSC approval is inferred.'),
+    cpc: excerpt.optional().describe('Replacement CPC with certificate and report numbers, model, lot, manufacturer, manufacture/test/issue dates, CPSC lab ID or unique branch name and country, and citations.'),
+    registry: excerpt.optional().describe('Product Registry excerpt with certifier, product and version IDs, certificate number, status and as of date.'),
+  }).optional().describe('Compare a children’s product factory change from redacted fields, CSV/TSV or one table. Dates YYYY-MM-DD, clauses separated by semicolons. Include Product ID and Certifier ID on the new CPC for reference filing. Directory scope is dated, not historical approval. No personal data.'),
   recall_watch: z.strictObject({
     notice_ref: z.string().trim().min(1).max(64),
     listings: z.array(z.strictObject({
@@ -148,6 +158,7 @@ export interface UsComplianceGuardOutput {
     test_scope: 'FINISHED_PRODUCT' | 'AFFECTED_COMPONENT' | 'ASSESS_AFFECTED_RULES' | 'CONFIRM_CERTIFICATE_TYPE';
     missing: (typeof CHANGE_EVIDENCE)[number][];
     reference: string;
+    documents?: ChangeDocumentCheck;
   };
   omitted?: { documents: string[]; warnings: string[]; claims: string[]; material_labels?: number };
   pga_agencies: string[];

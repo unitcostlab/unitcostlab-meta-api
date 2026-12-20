@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — B2B Agency & Outsourcing Vendor Credibility Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-agency-vendor-credibility-audit",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/agency-vendor-credibility-audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"agency-vendor-credibility-audit-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"clutch_slug\": \"simform\",\n  \"domain\": \"simform.com\",\n  \"quoted_hourly_rate_usd\": 85\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-agency-vendor-credibility-audit",
+      "name": "Agency Credibility Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## B2B Agency & Outsourcing Vendor Credibility Audit\n\nUse before signing a dev-shop or marketing agency retainer to cross-check Clutch vs Trustpilot and domain age. Requires clutch_slug and domain (optional linkedin_url, quoted_hourly_rate_usd). Fuses Clutch reviews, Trustpilot summary, Ahrefs DR and RDAP age into divergence flags and a vendor verdict. $0.50/call ($0 on errors). Not for SaaS renewals, factory audits, or contract law.\n\n- **Pricing**: $0.50 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/agency-vendor-credibility-audit",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-agency-vendor-credibility-audit",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Agency Credibility Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "agency-vendor-credibility-audit",
+    "unitcostlab_mcp_tool": "audit_b2b_agency_credibility",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/agency-vendor-credibility-audit"
+  }
+}

@@ -28,19 +28,39 @@ export function parse<I extends z.ZodTypeAny>(schema: I, value: unknown): z.outp
   return result.data;
 }
 
-export const previewSchema = z.strictObject({ product: z.string().min(1).max(100), input: z.unknown() });
-export const jobSchema = previewSchema.extend({
-  interval_hours: z.number().int().min(limits.min_interval_hours).max(limits.max_interval_hours).default(24),
-  retention_days: z.number().int().min(1).max(limits.max_retention_days).default(14),
-  report_mode: z.enum(['all_updates', 'changes_only']).optional(),
-  max_credits: z.number().int().positive().max(limits.max_credits_per_job),
+export const previewSchema = z.strictObject({
+  product: z.string().min(1).max(100).describe('Monitor slug from GET /v1/monitors.'),
+  input: z.unknown().describe('Authorized snapshot input for this product.'),
 });
-export type JobSpec = z.output<typeof jobSchema>;
+export const jobSchema = previewSchema.extend({
+  interval_hours: z.number().int().min(limits.min_interval_hours).max(limits.max_interval_hours).default(24)
+    .describe('Hours between checks (1–168). The first check is due immediately.'),
+  retention_days: z.number().int().min(1).max(limits.max_retention_days).default(14)
+    .describe('Days from creation until job and reports expire, including time paused.'),
+  report_mode: z.enum(['all_updates', 'changes_only']).optional()
+    .describe('all_updates reports every update. changes_only reports the baseline and changes. Each successful recipe check still costs credits.'),
+  max_credits: z.number().int().positive().max(limits.max_credits_per_job)
+    .describe('Total credits authorized for this job. Must cover at least one check or upload report.'),
+});
+export const recipeJobSchema = jobSchema.extend({
+  source: z.literal('recipe').describe('Schedule automatic server-side collection using this product’s recipe.'),
+  input: z.record(z.unknown()).describe('Recipe target and optional filters. No uploaded samples.'),
+  confirm_credits: z.number().int().positive().max(limits.max_credits_per_job)
+    .describe('User-approved price in credits per successful check, including checks with no change.'),
+});
+export const createJobSchema = z.union([recipeJobSchema, jobSchema]);
+export type JobSpec = z.output<typeof createJobSchema>;
 
 const samples = boundedArray(z.object({
   observed_at: z.string().max(40).datetime({ offset: true }).refine(s => Number.isFinite(Date.parse(s))),
 }).passthrough(), limits.max_samples, 1);
-export const appendSchema = z.strictObject({ samples });
+// A complete prepared envelope binds a later upload to the original task.
+// Keep the old form for clients already emitting scoped samples.
+export const appendSchema = z.union([
+  z.strictObject({ samples }),
+  previewSchema.extend({ input: z.object({ samples }).passthrough() }),
+]);
+export type AppendSpec = z.output<typeof appendSchema>;
 type Sample = z.output<typeof samples>[number];
 
 export function productBySlug(products: readonly MonitorDefinition[], slug: string) {
@@ -64,6 +84,11 @@ function ordered(value: unknown, depth = 0): unknown {
   return value;
 }
 
+export function configurationKey(input: Record<string, unknown>) {
+  const { samples: _samples, ...config } = input;
+  return JSON.stringify(ordered(config));
+}
+
 // Only called after validating the product schema. A replayed posting is
 // different from distinct postings for the same internal job.
 export function incomplete(s: Sample): boolean {
@@ -83,14 +108,38 @@ export function incomplete(s: Sample): boolean {
   return false;
 }
 
-export function snapshot(product: MonitorDefinition, input: unknown, extra: Sample[] = []) {
+export function snapshot(product: MonitorDefinition, input: unknown, extra: Sample[] = [], now = Date.now(),
+  preparedAppend = false) {
   if (!input || Array.isArray(input) || typeof input !== 'object' || !('samples' in input)) {
     throw new MonitorError(400, 'INVALID_MONITOR_INPUT');
   }
   const unique = new Map<string, Sample>();
+  const slots = new Set<string>();
+  let boardKey: string | undefined;
   for (const s of [...parse(samples, input.samples), ...extra]) {
-    const key = JSON.stringify(ordered({ ...s, observed_at: new Date(s.observed_at).toISOString() }));
-    if (!unique.has(key)) unique.set(key, s);
+    const time = Date.parse(s.observed_at);
+    if (!Number.isFinite(time)) throw new MonitorError(400, 'VALIDATION_ERROR');
+    if (time > now) throw new MonitorError(400, 'FUTURE_CAPTURE');
+    const key = JSON.stringify(ordered({ ...s, observed_at: new Date(time).toISOString() }));
+    if (unique.has(key)) continue;
+    // Board filters are projected into the board ID, not the job's event.
+    // Do not silently switch board or target locations between prepared files.
+    if (preparedAppend) {
+      const board = (s.board ?? s.posting_history) as { provider?: unknown; board_id?: unknown } | undefined;
+      if (board) {
+        const current = JSON.stringify([board.provider ?? 'history', board.board_id]);
+        if (boardKey !== undefined && boardKey !== current) throw new MonitorError(400, 'MONITOR_SCOPE_MISMATCH');
+        boardKey = current;
+      }
+      // Multiple disclosures, patent records or customer stories can be
+      // observed simultaneously. Only full snapshots have unique slots.
+      if (board || s.scope_id || s.ledger || s.query_id) {
+        const slot = JSON.stringify([time, s.scope_id, s.query_id, s.model, s.market, s.source_id]);
+        if (slots.has(slot)) throw new MonitorError(400, 'CONFLICTING_CAPTURE');
+        slots.add(slot);
+      }
+    }
+    unique.set(key, s);
   }
   if (unique.size > limits.max_samples) throw new MonitorError(400, 'SAMPLE_LIMIT');
   const rows = [...unique.values()];

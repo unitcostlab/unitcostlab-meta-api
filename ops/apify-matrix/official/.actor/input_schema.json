@@ -1,0 +1,297 @@
+{
+  "title": "UnitCostLab Dataset Run",
+  "description": "Select a tool and supply one request as payload. Standby reads request bodies directly. Only the landed-cost tool accepts the shipment form below.",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "tool": {
+      "title": "MCP tool",
+      "type": "string",
+      "editor": "select",
+      "description": "Run one check. Each option lists the price per delivered result.",
+      "enum": [
+        "calculate_cn_us_landed_cost",
+        "check_us_product_compliance",
+        "audit_china_supplier",
+        "verify_product_cert_and_lab",
+        "check_entity_domain_consistency",
+        "audit_oss_package_health",
+        "diff_shopify_catalog",
+        "diff_saas_pricing",
+        "verify_job_board_listing",
+        "check_citation_freshness",
+        "check_local_hours_holiday",
+        "academic_citation_integrity",
+        "eu_global_entity_kyb_graph",
+        "app_market_review_triage",
+        "ai_site_readiness_audit",
+        "outdoor_event_weather_guard"
+      ],
+      "enumTitles": [
+        "#1 China to US Landed Cost, Tariff, Freight & Margin Calculator ($0.12 / 12 units)",
+        "#3 US Product Compliance, CPSC eFiling & Listing Copy Linter ($0.12 / 12 units)",
+        "#4 China & HK Supplier Due Diligence, USCC, UFLPA & OFAC Screener ($0.24 / 24 units)",
+        "#5 UL, FCC, FDA 510(k)/UDI & CPSC Lab Certificate Verifier ($0.24 / 24 units)",
+        "#10 B2B Vendor Payee, Email Domain, RDAP Age & Sanctions Check ($0.08 / 8 units)",
+        "#11 npm & PyPI Package Security (OSV), License & Health Gate ($0.04 / 4 units)",
+        "#12 Shopify Store Catalog Price, Promo & Stockout Diff API ($0.05 / 5 units)",
+        "#13 SaaS Pricing Hike, Per-Seat Shift & Shrinkflation Detector ($0.05 / 5 units)",
+        "#14 Job Listing Official ATS & Remote Geo-Limit Verifier ($0.06 / 6 units)",
+        "#17 RAG & Web Citation Link-Rot, Quote & Number Drift Verifier ($0.05 / 5 units)",
+        "#18 Local Business Hours vs. Map Conflict & Holiday Risk Checker ($0.03 / 3 units)",
+        "#23 Academic DOI Retraction & Study Lineage Audit ($0.05 / 5 units)",
+        "#25 LEI, EU VAT & Corporate Lineage Screening ($0.08 / 8 units)",
+        "#26 App release review triage by region and platform ($0.05 / 5 units)",
+        "#32 AI crawler and structured data readiness ($0.05 / 5 units)",
+        "#38 Venue weather alert overlap ($0.04 / 4 units)"
+      ],
+      "default": "calculate_cn_us_landed_cost"
+    },
+    "payload": {
+      "title": "Tool input (JSON)",
+      "type": "object",
+      "editor": "json",
+      "description": "Use the request fields for the selected tool. See the examples in the Actor README."
+    },
+    "hts_code": {
+      "title": "Legacy Flat Field: USITC HTSUS Code (6, 8, or 10 digits)",
+      "type": "string",
+      "description": "Prefer the exact 10-digit HTSUS code. Provide hts_code or product_description.",
+      "editor": "textfield",
+      "prefill": "9504.40.0000"
+    },
+    "product_description": {
+      "title": "Legacy Flat Field: Product Description",
+      "type": "string",
+      "description": "English (5+ characters) or common Chinese sourcing terms (2+), up to 400 characters. Confirm inferred classifications.",
+      "editor": "textfield",
+      "prefill": "Trading card game decks"
+    },
+    "origin_country": {
+      "title": "Legacy Flat Field: Origin Country",
+      "type": "string",
+      "description": "Country of origin (v1.0 supports China CN and Hong Kong HK).",
+      "editor": "select",
+      "enum": [
+        "CN",
+        "HK"
+      ],
+      "enumTitles": [
+        "China (CN)",
+        "Hong Kong (HK)"
+      ],
+      "default": "CN"
+    },
+    "destination_country": {
+      "title": "Legacy Flat Field: Destination Country",
+      "type": "string",
+      "description": "Destination customs territory (v1.0 supports United States US).",
+      "editor": "select",
+      "enum": [
+        "US"
+      ],
+      "enumTitles": [
+        "United States (US)"
+      ],
+      "default": "US"
+    },
+    "unit_fob_usd": {
+      "title": "Legacy Flat Field: Unit FOB Value (USD)",
+      "type": "number",
+      "description": "Per-unit Free On Board (FOB) customs value in USD.",
+      "editor": "number",
+      "default": 2.4,
+      "minimum": 0.01,
+      "maximum": 1000000,
+      "unit": "USD"
+    },
+    "quantity": {
+      "title": "Legacy Flat Field: Order Quantity",
+      "type": "integer",
+      "description": "Total number of units in the shipment.",
+      "editor": "number",
+      "default": 500,
+      "minimum": 1,
+      "maximum": 10000000,
+      "unit": "units"
+    },
+    "shipping_mode": {
+      "title": "Legacy Flat Field: Shipping Mode",
+      "type": "string",
+      "description": "Freight mode used to determine volumetric divisor, ocean HMF applicability, and benchmark freight estimation.",
+      "editor": "select",
+      "enum": [
+        "express_air",
+        "air_freight",
+        "ocean_lcl",
+        "ocean_fcl"
+      ],
+      "enumTitles": [
+        "Express Air (DHL/FedEx/UPS)",
+        "Air Freight",
+        "Ocean LCL",
+        "Ocean FCL"
+      ],
+      "default": "express_air"
+    },
+    "freight_usd": {
+      "title": "Legacy Flat Field: Quoted freight for selected mode (USD)",
+      "description": "Total freight for this shipment. Leave blank for the benchmark. Zero means free freight.",
+      "type": "number",
+      "editor": "number",
+      "minimum": 0,
+      "maximum": 5000000
+    },
+    "freight_quotes_usd": {
+      "title": "Legacy Flat Field: Compare carrier quotes (USD)",
+      "description": "2–4 shipment totals including shipping_mode, e.g. express_air and ocean_lcl. Leave freight_usd blank. No packing data required.",
+      "type": "object",
+      "editor": "json"
+    },
+    "other_costs_usd": {
+      "title": "Legacy Flat Field: Other non-dutiable costs (USD)",
+      "description": "Shipment total for insurance, broker and local delivery outside freight.",
+      "type": "number",
+      "editor": "number",
+      "minimum": 0,
+      "maximum": 5000000
+    },
+    "net_weight_kg": {
+      "title": "Legacy Flat Field: Net shipment weight (kg)",
+      "description": "Exclude packaging. Required for per-kg duties.",
+      "type": "number",
+      "editor": "number",
+      "maximum": 100000000000
+    },
+    "metal_weight_pct": {
+      "title": "Legacy Flat Field: Applicable metals by weight (%)",
+      "description": "Weight percentage per article for the Chapter 99 note 16(c) threshold.",
+      "type": "number",
+      "editor": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "informational_material": {
+      "title": "Legacy Flat Field: Chapter 49 informational material",
+      "description": "For Chapter 49 only. Confirm eligibility for the 9903.05.92 exception.",
+      "type": "boolean",
+      "editor": "checkbox"
+    },
+    "compare_shipping": {
+      "title": "Legacy Flat Field: Compare four shipping modes",
+      "description": "Use packed weight and carton data for benchmarks or freight_quotes_usd for carrier-only comparisons. Includes applicable HMF.",
+      "type": "boolean",
+      "editor": "checkbox"
+    },
+    "pricing": {
+      "title": "Legacy Flat Field: Target margin and purchase limits",
+      "description": "Optional sale_price_usd, selling_fee_pct, target_margin_pct, fulfillment_per_unit_usd and sellable_units. Fees and target must add to less than 100%.",
+      "type": "object",
+      "editor": "json",
+      "prefill": {
+        "sale_price_usd": 12.99,
+        "selling_fee_pct": 15,
+        "target_margin_pct": 30,
+        "fulfillment_per_unit_usd": 2.5,
+        "sellable_units": 480
+      }
+    },
+    "include_trade_remedy_radar": {
+      "title": "Legacy Flat Field: Screen trade remedies",
+      "description": "Screen the local AD/CVD and UFLPA snapshot. Any additional deposits are outside the quote.",
+      "type": "boolean",
+      "editor": "checkbox",
+      "default": true
+    },
+    "supplier_name": {
+      "title": "Legacy Flat Field: Supplier name",
+      "description": "Optional company name for supplier screening.",
+      "type": "string",
+      "editor": "textfield",
+      "minLength": 2,
+      "maxLength": 200
+    },
+    "transshipment_country": {
+      "title": "Legacy Flat Field: Transshipment country",
+      "description": "Two-letter country code for route risk. Does not change origin.",
+      "type": "string",
+      "editor": "textfield",
+      "minLength": 2,
+      "maxLength": 2
+    },
+    "etd_date": {
+      "title": "Legacy Flat Field: Departure date",
+      "description": "YYYY-MM-DD. Enables transit alerts.",
+      "type": "string",
+      "editor": "textfield"
+    },
+    "entry_date": {
+      "title": "Legacy Flat Field: Expected CBP entry date",
+      "description": "YYYY-MM-DD. Rates remain on the stated snapshot.",
+      "type": "string",
+      "editor": "textfield"
+    },
+    "unit_weight_kg": {
+      "title": "Legacy Flat Field: Unit Weight (kg)",
+      "type": "number",
+      "description": "Optional actual weight per unit in kilograms for volumetric vs. actual weight comparison.",
+      "editor": "number",
+      "default": 0.08,
+      "minimum": 0.001,
+      "maximum": 10000,
+      "unit": "kg"
+    },
+    "carton_cm": {
+      "title": "Legacy Flat Field: Master Carton Dimensions (cm)",
+      "type": "object",
+      "description": "Optional carton dimensions { length, width, height } in centimeters for volumetric weight calculation.",
+      "editor": "json",
+      "default": {
+        "length": 50,
+        "width": 40,
+        "height": 30
+      }
+    },
+    "units_per_carton": {
+      "title": "Legacy Flat Field: Units per Carton",
+      "type": "integer",
+      "description": "Optional number of units packed in each master carton.",
+      "editor": "number",
+      "default": 100,
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "target_audience": {
+      "title": "Legacy Flat Field: Target Audience",
+      "type": "string",
+      "description": "Determines CPSC/CPSIA children's product compliance triggers (age grading, CPC, third-party lab testing).",
+      "editor": "select",
+      "enum": [
+        "general",
+        "children_under_12",
+        "adult_collectible_14plus"
+      ],
+      "enumTitles": [
+        "General Consumer",
+        "Children Under 12 (CPC/CPSIA)",
+        "Adult Collectible 14+"
+      ],
+      "default": "adult_collectible_14plus"
+    },
+    "material_flags": {
+      "title": "Legacy Flat Field: Material & Regulatory Flags",
+      "type": "array",
+      "description": "Material flags for regulatory screening. Metal duties use HTS scope and applicable weight share.",
+      "editor": "stringList",
+      "default": []
+    },
+    "include_cpsc_recalls": {
+      "title": "Legacy Flat Field: Include Live CPSC Recall Screening",
+      "type": "boolean",
+      "description": "Query official CPSC SaferProducts recall API for matching product hazard signals.",
+      "editor": "checkbox",
+      "default": true
+    }
+  },
+  "required": []
+}

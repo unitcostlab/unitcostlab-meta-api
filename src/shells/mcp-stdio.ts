@@ -1,10 +1,20 @@
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { createAppRuntime } from '../core/runtime.js';
+import { RECIPES } from '../recipes/index.js';
 import { createStudioMcpServer } from './mcp-server.js';
 
 async function main(): Promise<void> {
+  // stdout belongs to the JSON-RPC transport, including during successful paid calls.
+  process.env.LOG_SILENT = '1';
   const runtime = createAppRuntime();
-  const mcpServer = createStudioMcpServer(runtime, { channel: 'open_dev' });
+  const recipesOnly = process.argv.includes('--recipes');
+  const mcpServer = createStudioMcpServer(runtime, {
+    channel: 'open_dev',
+    ...(recipesOnly && {
+      enabledTools: new Set(RECIPES.map(recipe => recipe.mcpName)),
+      serverName: 'unitcostlab-recipes-studio',
+    }),
+  });
   const transport = new StdioServerTransport();
 
   const shutdown = async () => {

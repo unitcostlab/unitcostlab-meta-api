@@ -11,7 +11,6 @@ import { getStudioToolCatalog } from '../src/core/catalog.js';
 import { createAppRuntime } from '../src/core/runtime.js';
 import { executeStudioToolByName } from '../src/shells/apify-entry.js';
 import { createHttpApp } from '../src/shells/http-server.js';
-import { MaxFobReverseCalcInputSchema } from '../src/tools/max-fob-reverse-calc/schema.js';
 import { EntityDomainConsistencyInputSchema } from '../src/tools/entity-domain-consistency/schema.js';
 import { OssPackageHealthInputSchema } from '../src/tools/oss-package-health-audit/schema.js';
 import { ShopifyCatalogDiffInputSchema } from '../src/tools/shopify-catalog-diff/schema.js';
@@ -31,10 +30,10 @@ const runtime = createAppRuntime({
 const app = createHttpApp(runtime);
 const charges: number[] = [];
 const standby = createHttpApp(runtime, { apifyChargeFn: async event => { charges.push(event.count ?? 1); } });
-const tools = getStudioToolCatalog(runtime.config).filter(t => t.index >= 9 && t.index <= 12);
-const prices = [3, 8, 4, 5];
-const fields = ['decision', 'payment_review', 'packages', 'coverage'];
-const inputs = [MaxFobReverseCalcInputSchema, EntityDomainConsistencyInputSchema, OssPackageHealthInputSchema, ShopifyCatalogDiffInputSchema];
+const tools = getStudioToolCatalog(runtime.config).filter(t => t.index >= 10 && t.index <= 12);
+const prices = [8, 4, 5];
+const fields = ['payment_review', 'packages', 'coverage'];
+const inputs = [EntityDomainConsistencyInputSchema, OssPackageHealthInputSchema, ShopifyCatalogDiffInputSchema];
 type Schema = { properties: Record<string, unknown>; required: string[]; additionalProperties: boolean };
 type Media = { content: { 'application/json': { schema: Schema; example: unknown } } };
 type Operation = { operationId: string; requestBody: Media; responses: Record<'200', Media> };
@@ -75,10 +74,10 @@ function checkExample(actual: unknown, expected: unknown, path = 'response'): vo
   }
 }
 
-describe('UnitCostLab #9–12 decisions across REST, MCP, Monid and Apify', () => {
+describe('UnitCostLab #10–12 decisions across REST, MCP, Monid and Apify', () => {
   after(() => runtime.close());
 
-  it('makes all four decisions discoverable, validates the published examples and runs the sample payloads', async () => {
+  it('makes all three decisions discoverable, validates the published examples and runs the sample payloads', async () => {
     const spec = await (await app.request('/openapi.json')).json() as Spec;
     const manifest = await (await app.request('/monid-connector.json')).json() as Discovery;
     const actor: Spec = localFile('.actor/web_server_openapi.json');
@@ -134,7 +133,6 @@ describe('UnitCostLab #9–12 decisions across REST, MCP, Monid and Apify', () =
 
   it('keeps both original tasks per tool and checks every additional scenario against the catalog', () => {
     const originals = [
-      ['amazon-fba-target-margin-max-fob-solver', 'china-supplier-moq-quote-negotiation-benchmark'],
       ['b2b-payee-email-rdap-domain-age-audit', 'vendor-dns-spf-dmarc-sanctions-precheck'],
       ['coding-agent-npm-slopsquat-osv-license-gate', 'pypi-dependency-cve-copyleft-ci-audit'],
       ['shopify-competitor-price-promo-stockout-diff', 'shopify-live-catalog-snapshot-extractor'],
@@ -157,7 +155,7 @@ describe('UnitCostLab #9–12 decisions across REST, MCP, Monid and Apify', () =
     }
   });
 
-  it('rejects excess array lengths before visiting items or charging for any of the four requests', async () => {
+  it('rejects excess array lengths before visiting items or charging for any of the three requests', async () => {
     let visited = 0;
     const small = boundedArray(z.number().transform(v => { visited++; return v; }), 2);
     assert.equal(small.safeParse([1, 2, 3]).success, false);
@@ -168,21 +166,20 @@ describe('UnitCostLab #9–12 decisions across REST, MCP, Monid and Apify', () =
       get() { return assert.fail('Oversized nested array accessed before the length check'); },
     });
     assert.equal(EntityDomainConsistencyInputSchema.safeParse({
-      ...tools[1]!.inputExample, spf_snapshot: neverVisit(17),
+      ...tools[0]!.inputExample, spf_snapshot: neverVisit(17),
     }).success, false);
     assert.equal(EntityDomainConsistencyInputSchema.safeParse({
-      ...tools[1]!.inputExample, brand_watch: { authorized: [], observed: neverVisit(11) },
+      ...tools[0]!.inputExample, brand_watch: { authorized: [], observed: neverVisit(11) },
     }).success, false);
     for (const languages of [[], [{ name: 'JS', version: '1', official_notes: true }], neverVisit(3)]) {
       assert.equal(OssPackageHealthInputSchema.safeParse({
-        ...tools[2]!.inputExample, release_checks: { as_of: '2026-12-18', sdk_feature: { feature: 'bulk', languages } },
+        ...tools[1]!.inputExample, release_checks: { as_of: '2026-12-18', sdk_feature: { feature: 'bulk', languages } },
       }).success, false);
     }
     const { rawKey } = runtime.creditLedger.createAccount({ label: 'size-guard', initialCredits: 20 });
     const tooMany = [
-      { supplier_quotes: Array(7).fill({ moq: 1000, quoted_fob_usd: 5 }) },
       { claimed_certifications: Array(11).fill('ISO') },
-      { packages: Array(11).fill((tools[2]!.inputExample.packages as object[])[0]) },
+      { packages: Array(11).fill((tools[1]!.inputExample.packages as object[])[0]) },
       { current_products: [{ handle: 'lamp', title: 'Lamp', variants: Array(51).fill({ price: 20 }) }] },
     ];
     for (const [i, t] of tools.entries()) {
@@ -194,7 +191,7 @@ describe('UnitCostLab #9–12 decisions across REST, MCP, Monid and Apify', () =
   });
 
   it('accepts real Storefront cursors and replays decimal prices through public schemas and MCP', async () => {
-    const t = tools[3]!;
+    const t = tools[2]!;
     const schema = (await rpc(app)).tools.find(e => e.name === t.mcpName)!.inputSchema;
     const api: Spec = localFile('.actor/web_server_openapi.json');
     const request = api.paths[t.routePath]!.post.requestBody.content['application/json'].schema;
@@ -233,7 +230,7 @@ describe('UnitCostLab #9–12 decisions across REST, MCP, Monid and Apify', () =
   });
 
   it('uses one prepaid operation per tool across transports in both directions', async () => {
-    const { rawKey } = runtime.creditLedger.createAccount({ label: 'roundtrip', initialCredits: 40 });
+    const { rawKey } = runtime.creditLedger.createAccount({ label: 'roundtrip', initialCredits: 34 });
     for (const [i, t] of tools.entries()) {
       const first = auth(rawKey, 'one-order');
       const res = await post(app, t.routePath, t.inputExample, first);
@@ -246,7 +243,7 @@ describe('UnitCostLab #9–12 decisions across REST, MCP, Monid and Apify', () =
       assert.equal((await post(app, t.routePath, t.inputExample, second)).status, 409);
     }
     const summary = runtime.creditLedger.getAccountSummaryByRawKey(rawKey)!;
-    assert.equal(summary.totalConsumed, 40);
+    assert.equal(summary.totalConsumed, 34);
     assert.equal(runtime.creditLedger.getBalanceByRawKey(rawKey).creditsRemaining, 0);
   });
 
@@ -325,16 +322,16 @@ describe('UnitCostLab #9–12 decisions across REST, MCP, Monid and Apify', () =
       assert.equal((await rpc(standby, t.mcpName, invalid)).isError, true);
     }
     for (const [index, data] of [
-      [1, { website_domain: 'example.com', claimed_entity_name: 'Example Ltd', require_live_evidence: true }],
-      [2, { packages: [{ name: 'pydantic', ecosystem: 'pypi' }] }],
-      [3, { store_domain: 'store.example' }],
+      [0, { website_domain: 'example.com', claimed_entity_name: 'Example Ltd', require_live_evidence: true }],
+      [1, { packages: [{ name: 'pydantic', ecosystem: 'pypi' }] }],
+      [2, { store_domain: 'store.example' }],
     ] as const) {
       const t = tools[index]!;
       assert.equal((await post(app, t.routePath, data, headers)).status, 503);
       assert.equal((await post(standby, t.routePath, data)).status, 503);
       assert.equal((await rpc(standby, t.mcpName, data)).isError, true);
     }
-    assert.equal((await post(app, tools[3]!.routePath, { data: 'x'.repeat(128 * 1024) }, headers)).status, 413);
+    assert.equal((await post(app, tools[2]!.routePath, { data: 'x'.repeat(128 * 1024) }, headers)).status, 413);
     assert.equal(charges.length, start);
     assert.equal(runtime.creditLedger.getBalanceByRawKey(rawKey).creditsRemaining, 50);
     for (const t of tools) assert.ok(!(await rpc(standby, t.mcpName, t.inputExample)).isError);
@@ -344,7 +341,7 @@ describe('UnitCostLab #9–12 decisions across REST, MCP, Monid and Apify', () =
   it('keeps the original 6 KiB OSS limit and only bills an explicitly extended batch after success', async () => {
     const { rawKey } = runtime.creditLedger.createAccount({ label: 'large-batch', initialCredits: 4 });
     const headers = auth(rawKey, 'dependency-batch');
-    const tool = tools[2]!;
+    const tool = tools[1]!;
     const risk = (tool.inputExample.packages as Record<string, unknown>[])[1]!;
     const input = { include_live_lookup: false, packages: Array.from({ length: 10 }, (_, i) => ({
       ...risk, name: 'synthetic-deprecated-release-' + i,
@@ -365,7 +362,6 @@ describe('UnitCostLab #9–12 decisions across REST, MCP, Monid and Apify', () =
     const { rawKey } = runtime.creditLedger.createAccount({ label: 'broken-output', initialCredits: 20 });
     const start = charges.length;
     const broken = async () => ({ output: { meta: { latency_ms: 1 } }, responseBytes: 25, upstreamCostUsd: 0 });
-    t.mock.method(runtime.maxFobReverseCalcService, 'evaluate', broken);
     t.mock.method(runtime.entityDomainConsistencyService, 'check', broken);
     t.mock.method(runtime.ossPackageHealthAuditService, 'audit', broken);
     t.mock.method(runtime.shopifyCatalogDiffService, 'diff', broken);

@@ -2,19 +2,17 @@
 
 [← All UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Monitors Catalog](https://api.unitcostlab.com/v1/monitors)
 
-> **Product Slug:** `funded-hiring-velocity-monitor`
-> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`
+> **Product Slug:** `funded-hiring-velocity-monitor`  
+> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`  
 > **Recipe runs** 20 credits ($0.20) per successful run. **Snapshot mode** 8 credits ($0.08) per preview or first report claim.
-> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ${UNITCOSTLAB_API_KEY}`)
-> **Target Audience:** Sales intelligence and government contracting teams
+> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ama_live_...`)  
+> **Target Audience:** Sales intelligence and government contracting teams  
 
 ## Overview
 
 Track net openings, returning roles, regional moves and sustained additions after funding or an award. Supply authorized Greenhouse or Ashby field projections or stable scoped job IDs.
 
 ## Scheduled recipe · [R12 Hiring Velocity and SEC Form D Funding Signals](../recipes/hiring-funding-velocity.md)
-
-**Verified call**. SEC Form D records are optional and may be unavailable. Required source failures may return HTTP 503 at no charge. Optional evidence can be missing.
 
 Supply the company domain.
 
@@ -63,7 +61,7 @@ Evaluates your snapshot series immediately and charges `8 credits` (`$0.08`) on 
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/preview" \
-  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
+  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "funded-hiring-velocity-monitor",
@@ -130,7 +128,7 @@ Creates a persistent monitor job with an explicit `max_credits` hard ceiling (`1
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
-  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
+  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "funded-hiring-velocity-monitor",

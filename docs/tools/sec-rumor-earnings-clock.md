@@ -2,19 +2,17 @@
 
 [← All UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Monitors Catalog](https://api.unitcostlab.com/v1/monitors)
 
-> **Product Slug:** `sec-rumor-earnings-clock`
-> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`
+> **Product Slug:** `sec-rumor-earnings-clock`  
+> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`  
 > **Recipe runs** 25 credits ($0.25) per successful run. **Snapshot mode** 6 credits ($0.06) per preview or first report claim.
-> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ${UNITCOSTLAB_API_KEY}`)
-> **Target Audience:** Financial news desks, corporate researchers and investor relations teams
+> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ama_live_...`)  
+> **Target Audience:** Financial news desks, corporate researchers and investor relations teams  
 
 ## Overview
 
 Match SEC acceptance times by CIK, event or fiscal quarter. Flag corrections, reposts and stale alerts. Compare issuer guidance and model estimates with first eligible filings.
 
 ## Scheduled recipe · [R08 SEC Insider Trading, Filings & Sentiment Audit](../recipes/sec-insider-filings-audit.md)
-
-**Verified call**. Reddit sentiment is optional and may be unavailable. Required source failures may return HTTP 503 at no charge. Optional evidence can be missing.
 
 Supply one ticker or SEC CIK.
 
@@ -67,7 +65,7 @@ Evaluates your snapshot series immediately and charges `6 credits` (`$0.06`) on 
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/preview" \
-  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
+  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "sec-rumor-earnings-clock",
@@ -151,7 +149,7 @@ Creates a persistent monitor job with an explicit `max_credits` hard ceiling (`1
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
-  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
+  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "sec-rumor-earnings-clock",

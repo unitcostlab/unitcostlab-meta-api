@@ -1,32 +1,20 @@
 import {
-  AdLandingDriftDecisionSchema,
   CitationFreshnessDecisionSchema,
-  CrossPlatformTopicEchoDecisionSchema,
   EntityDomainDecisionSchema,
   JobBoardVerifyDecisionSchema,
   LocalHoursHolidayDecisionSchema,
-  MaxFobDecisionSchema,
   OssPackageDecisionSchema,
   SaasPricingDiffDecisionSchema,
-  SerpIntentOverlapDecisionSchema,
   ShopifyDecisionSchema,
-  UnitPriceNormalizeDecisionSchema,
 } from '../core/decision-schemas.js';
 import { serve } from '@hono/node-server';
 import type { z } from 'zod';
 import { APIFY_PPE_EVENT_NAME, CREDIT_UNIT_USD } from '../core/credits.js';
 import { logEvent } from '../core/logger.js';
 import { createAppRuntime, type AppRuntime } from '../core/runtime.js';
+import { readBoundedText } from '../core/safe-http.js';
 import { products } from '../products/registry.js';
-import {
-  AD_LANDING_DRIFT_SEO_METADATA,
-  AdLandingDriftInputSchema,
-} from '../tools/ad-landing-drift/schema.js';
-import {
-  APP_SDK_PRIVACY_DIFF_SEO_METADATA,
-  SdkPrivacyDecisionSchema,
-  AppSdkPrivacyDiffInputSchema,
-} from '../tools/app-sdk-privacy-diff/schema.js';
+import { RECIPES, RECIPE_BY_MCP_NAME } from '../recipes/index.js';
 import {
   CERT_LAB_VERIFY_SEO_METADATA,
   CertLabVerifyInputSchema,
@@ -46,10 +34,6 @@ import {
 import type { LandedFormDefaults } from '../tools/cn-us-landed-cost/service.js';
 import { DomainNotFoundError } from '../tools/cn-us-landed-cost/service.js';
 import {
-  CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA,
-  CrossPlatformTopicEchoInputSchema,
-} from '../tools/cross-platform-topic-echo/schema.js';
-import {
   ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA,
   EntityDomainConsistencyInputSchema,
 } from '../tools/entity-domain-consistency/schema.js';
@@ -62,47 +46,21 @@ import {
   LocalHoursHolidayInputSchema,
 } from '../tools/local-hours-holiday-check/schema.js';
 import {
-  MAX_FOB_REVERSE_SEO_METADATA,
-  MaxFobReverseCalcInputSchema,
-} from '../tools/max-fob-reverse-calc/schema.js';
-import {
   OSS_PACKAGE_HEALTH_SEO_METADATA,
   OssPackageHealthInputSchema,
 } from '../tools/oss-package-health-audit/schema.js';
-import {
-  PACKAGING_CLIFF_SEO_METADATA,
-  PackagingFeeCliffInputSchema,
-} from '../tools/packaging-fee-cliff/schema.js';
-import {
-  PROMO_PRICE_SEO_METADATA,
-  PromoPriceDecisionSchema,
-  PromoPriceComplianceInputSchema,
-} from '../tools/promo-price-compliance/schema.js';
 import {
   SAAS_PRICING_DIFF_SEO_METADATA,
   SaasPricingDiffInputSchema,
 } from '../tools/saas-pricing-diff/schema.js';
 import {
-  SERP_INTENT_OVERLAP_SEO_METADATA,
-  SerpIntentOverlapInputSchema,
-} from '../tools/serp-intent-overlap/schema.js';
-import {
   SHOPIFY_CATALOG_DIFF_SEO_METADATA,
   ShopifyCatalogDiffInputSchema,
 } from '../tools/shopify-catalog-diff/schema.js';
 import {
-  UNIT_PRICE_NORMALIZE_SEO_METADATA,
-  UnitPriceNormalizeInputSchema,
-} from '../tools/unit-price-normalize/schema.js';
-import {
   COMPLIANCE_GUARD_SEO_METADATA,
   UsComplianceGuardInputSchema,
 } from '../tools/us-compliance-guard/schema.js';
-import {
-  US_JOB_POSTING_SEO_METADATA,
-  JobPostingDecisionSchema,
-  UsJobPostingComplianceInputSchema,
-} from '../tools/us-job-posting-compliance/schema.js';
 import { createHttpApp } from './http-server.js';
 import { parseEnabledToolsEnv, prepareToolOutput, type McpToolExecutionSummary } from './mcp-server.js';
 
@@ -186,6 +144,15 @@ interface StudioToolRunnerEntry<TInput = unknown> {
 
 function buildToolRunners(): ReadonlyMap<string, StudioToolRunnerEntry<any>> {
   const entries: Array<StudioToolRunnerEntry<any>> = [
+    ...RECIPES.map((recipe) => ({
+      mcpName: recipe.mcpName,
+      routePath: recipe.routePath,
+      creditsPerCall: recipe.creditsPerCall,
+      priceUsd: recipe.priceUsd,
+      schema: recipe.inputSchema,
+      outputSchema: recipe.outputSchema,
+      execute: (runtime: AppRuntime, input: unknown) => recipe.execute(runtime, input),
+    })),
     {
       mcpName: TOOL_SEO_METADATA.mcpName,
       routePath: TOOL_SEO_METADATA.routePath,
@@ -193,14 +160,6 @@ function buildToolRunners(): ReadonlyMap<string, StudioToolRunnerEntry<any>> {
       priceUsd: TOOL_SEO_METADATA.priceUsd,
       schema: CnUsLandedCostInputSchema,
       execute: (rt, data, defaults) => rt.landedCostService.calculate(data, defaults),
-    },
-    {
-      mcpName: PACKAGING_CLIFF_SEO_METADATA.mcpName,
-      routePath: PACKAGING_CLIFF_SEO_METADATA.routePath,
-      creditsPerCall: PACKAGING_CLIFF_SEO_METADATA.creditsPerCall,
-      priceUsd: PACKAGING_CLIFF_SEO_METADATA.priceUsd,
-      schema: PackagingFeeCliffInputSchema,
-      execute: (rt, data) => rt.packagingCliffService.evaluate(data),
     },
     {
       mcpName: COMPLIANCE_GUARD_SEO_METADATA.mcpName,
@@ -225,42 +184,6 @@ function buildToolRunners(): ReadonlyMap<string, StudioToolRunnerEntry<any>> {
       priceUsd: CERT_LAB_VERIFY_SEO_METADATA.priceUsd,
       schema: CertLabVerifyInputSchema,
       execute: (rt, data) => rt.certLabVerifyService.verify(data),
-    },
-    {
-      mcpName: US_JOB_POSTING_SEO_METADATA.mcpName,
-      routePath: US_JOB_POSTING_SEO_METADATA.routePath,
-      creditsPerCall: US_JOB_POSTING_SEO_METADATA.creditsPerCall,
-      priceUsd: US_JOB_POSTING_SEO_METADATA.priceUsd,
-      schema: UsJobPostingComplianceInputSchema,
-      outputSchema: JobPostingDecisionSchema,
-      execute: (rt, data) => rt.jobPostingComplianceService.evaluate(data),
-    },
-    {
-      mcpName: PROMO_PRICE_SEO_METADATA.mcpName,
-      routePath: PROMO_PRICE_SEO_METADATA.routePath,
-      creditsPerCall: PROMO_PRICE_SEO_METADATA.creditsPerCall,
-      priceUsd: PROMO_PRICE_SEO_METADATA.priceUsd,
-      schema: PromoPriceComplianceInputSchema,
-      outputSchema: PromoPriceDecisionSchema,
-      execute: (rt, data) => rt.promoPriceComplianceService.evaluate(data),
-    },
-    {
-      mcpName: APP_SDK_PRIVACY_DIFF_SEO_METADATA.mcpName,
-      routePath: APP_SDK_PRIVACY_DIFF_SEO_METADATA.routePath,
-      creditsPerCall: APP_SDK_PRIVACY_DIFF_SEO_METADATA.creditsPerCall,
-      priceUsd: APP_SDK_PRIVACY_DIFF_SEO_METADATA.priceUsd,
-      schema: AppSdkPrivacyDiffInputSchema,
-      outputSchema: SdkPrivacyDecisionSchema,
-      execute: (rt, data) => rt.appSdkPrivacyDiffService.evaluate(data),
-    },
-    {
-      mcpName: MAX_FOB_REVERSE_SEO_METADATA.mcpName,
-      routePath: MAX_FOB_REVERSE_SEO_METADATA.routePath,
-      creditsPerCall: MAX_FOB_REVERSE_SEO_METADATA.creditsPerCall,
-      priceUsd: MAX_FOB_REVERSE_SEO_METADATA.priceUsd,
-      schema: MaxFobReverseCalcInputSchema,
-      outputSchema: MaxFobDecisionSchema,
-      execute: (rt, data) => rt.maxFobReverseCalcService.evaluate(data),
     },
     {
       mcpName: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.mcpName,
@@ -308,24 +231,6 @@ function buildToolRunners(): ReadonlyMap<string, StudioToolRunnerEntry<any>> {
       execute: (rt, data) => rt.jobBoardVerifyService.verify(data),
     },
     {
-      mcpName: AD_LANDING_DRIFT_SEO_METADATA.mcpName,
-      routePath: AD_LANDING_DRIFT_SEO_METADATA.routePath,
-      creditsPerCall: AD_LANDING_DRIFT_SEO_METADATA.creditsPerCall,
-      priceUsd: AD_LANDING_DRIFT_SEO_METADATA.priceUsd,
-      schema: AdLandingDriftInputSchema,
-      outputSchema: AdLandingDriftDecisionSchema,
-      execute: (rt, data) => rt.adLandingDriftService.check(data),
-    },
-    {
-      mcpName: UNIT_PRICE_NORMALIZE_SEO_METADATA.mcpName,
-      routePath: UNIT_PRICE_NORMALIZE_SEO_METADATA.routePath,
-      creditsPerCall: UNIT_PRICE_NORMALIZE_SEO_METADATA.creditsPerCall,
-      priceUsd: UNIT_PRICE_NORMALIZE_SEO_METADATA.priceUsd,
-      schema: UnitPriceNormalizeInputSchema,
-      outputSchema: UnitPriceNormalizeDecisionSchema,
-      execute: (rt, data) => rt.unitPriceNormalizeService.normalize(data),
-    },
-    {
       mcpName: CITATION_FRESHNESS_SEO_METADATA.mcpName,
       routePath: CITATION_FRESHNESS_SEO_METADATA.routePath,
       creditsPerCall: CITATION_FRESHNESS_SEO_METADATA.creditsPerCall,
@@ -343,24 +248,6 @@ function buildToolRunners(): ReadonlyMap<string, StudioToolRunnerEntry<any>> {
       outputSchema: LocalHoursHolidayDecisionSchema,
       execute: (rt, data) => rt.localHoursHolidayService.check(data),
     },
-    {
-      mcpName: SERP_INTENT_OVERLAP_SEO_METADATA.mcpName,
-      routePath: SERP_INTENT_OVERLAP_SEO_METADATA.routePath,
-      creditsPerCall: SERP_INTENT_OVERLAP_SEO_METADATA.creditsPerCall,
-      priceUsd: SERP_INTENT_OVERLAP_SEO_METADATA.priceUsd,
-      schema: SerpIntentOverlapInputSchema,
-      outputSchema: SerpIntentOverlapDecisionSchema,
-      execute: (rt, data) => rt.serpIntentOverlapService.analyze(data),
-    },
-    {
-      mcpName: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.mcpName,
-      routePath: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.routePath,
-      creditsPerCall: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.creditsPerCall,
-      priceUsd: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.priceUsd,
-      schema: CrossPlatformTopicEchoInputSchema,
-      outputSchema: CrossPlatformTopicEchoDecisionSchema,
-      execute: (rt, data) => rt.crossPlatformTopicEchoService.analyze(data),
-    },
     ...products.map(({ catalog, inputSchema, outputSchema, execute }) => ({
       mcpName: catalog.mcpName,
       routePath: catalog.routePath,
@@ -371,10 +258,16 @@ function buildToolRunners(): ReadonlyMap<string, StudioToolRunnerEntry<any>> {
       execute,
     })),
   ];
-  return new Map(entries.map((entry) => [entry.mcpName, entry]));
+  const runners = new Map(entries.map((entry) => [entry.mcpName, entry]));
+  if (entries.length !== runners.size) throw new Error('Duplicate Actor tool name');
+  return runners;
 }
 
 const STUDIO_TOOL_RUNNERS = buildToolRunners();
+// Match the gateway's request limits, plus space for the Actor envelope.
+const STANDARD_JSON_LIMIT = 32 * 1024;
+const PRODUCT_LIMITS = new Map(products.map(({ catalog }) => [catalog.mcpName, catalog.maxPayloadBytes]));
+const MAX_INPUT_BYTES = Math.max(STANDARD_JSON_LIMIT, ...PRODUCT_LIMITS.values()) + 4096;
 
 export function extractVerdictFromOutput(output: unknown): string {
   if (!output || typeof output !== 'object') return 'OK';
@@ -385,8 +278,6 @@ export function extractVerdictFromOutput(output: unknown): string {
     const status = (rec.cpsc_efiling as Record<string, unknown>).status;
     if (typeof status === 'string' && status) return status;
   }
-  if (typeof rec.current_tier_label === 'string' && rec.current_tier_label) return rec.current_tier_label;
-  if (typeof rec.current_tier === 'string' && rec.current_tier) return rec.current_tier;
   if (rec.meta && typeof rec.meta === 'object') {
     const meta = rec.meta as Record<string, unknown>;
     if (typeof meta.mode === 'string' && meta.mode) return meta.mode;
@@ -425,6 +316,10 @@ export async function executeStudioToolByName(
     );
   }
 
+  const maxBytes = PRODUCT_LIMITS.get(toolName) ?? STANDARD_JSON_LIMIT;
+  if (Buffer.byteLength(JSON.stringify(rawPayload) ?? '') > maxBytes) {
+    throw new DomainNotFoundError('PAYLOAD_TOO_LARGE', `Tool payload exceeds ${maxBytes} bytes.`, 413);
+  }
   const parsed = runner.schema.safeParse(rawPayload);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((issue) => ({
@@ -696,6 +591,9 @@ export async function runApifyStandardTask(
   let selected: StudioToolRunnerEntry | undefined;
   const charger = createApifyPpeCharger(env, fetchImpl);
   let reservation: ApifyReservation | undefined;
+  let recipeId: string | undefined;
+  let executed: StudioToolRunResult | undefined;
+  let delivered = false;
 
   try {
     if (!charger && env.APIFY_IS_AT_HOME === '1') {
@@ -714,7 +612,10 @@ export async function runApifyStandardTask(
       if (!inputRes.ok) {
         throw new Error(`Failed to read Apify INPUT record (HTTP ${inputRes.status}).`);
       }
-      const text = await inputRes.text();
+      const { text, truncated } = await readBoundedText(inputRes, MAX_INPUT_BYTES);
+      if (truncated) {
+        throw new DomainNotFoundError('PAYLOAD_TOO_LARGE', 'Actor INPUT exceeds the maximum request size.', 413);
+      }
       if (text.trim().length > 0) {
         try {
           rawInput = JSON.parse(text);
@@ -727,9 +628,12 @@ export async function runApifyStandardTask(
     // 2. Validate & execute tool BEFORE any Dataset push or PPE charge
     const { tool, payload, formDefaults } = resolveStandardTaskPayload(rawInput, env.APIFY_META_ORIGIN);
     selected = STUDIO_TOOL_RUNNERS.get(tool);
-    const executed = await executeStudioToolByName(runtime, tool, payload, {
+    executed = await executeStudioToolByName(runtime, tool, payload, {
       enabledTools, formDefaults,
-      beforeExecute: async count => { reservation = await charger?.reserve?.(count); },
+      beforeExecute: async count => {
+        reservation = await charger?.reserve?.(count);
+        recipeId = RECIPE_BY_MCP_NAME.get(tool)?.id;
+      },
     });
 
     const datasetItem: ApifyDatasetItem = {
@@ -771,6 +675,7 @@ export async function runApifyStandardTask(
       });
     }
 
+    delivered = true;
     // 5. Dataset delivery and billing already succeeded. A missing optional
     // summary must not turn a paid run into an apparently free retry.
     const outputUrl = `${apiBase}/v2/key-value-stores/${encodeURIComponent(kvsId)}/records/OUTPUT`;
@@ -848,6 +753,11 @@ export async function runApifyStandardTask(
     throw err;
   } finally {
     reservation?.release();
+    if (recipeId) {
+      runtime.creditLedger.recipeMetrics.recordAfterDelivery({
+        recipeId, channel: charger ? 'apify' : 'open_dev', status: delivered ? 200 : 503, result: executed,
+      });
+    }
     if (ownsRuntime) {
       runtime.close();
     }

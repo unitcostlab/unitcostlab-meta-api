@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Domain Acquisition, SEO Penalty & PBN Risk Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-domain-acquisition-risk-audit",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/domain-acquisition-risk-audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"domain-acquisition-risk-audit-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"domain\": \"cloudflare.com\",\n  \"asking_price_usd\": 15000,\n  \"include_anchors\": true\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-domain-acquisition-risk-audit",
+      "name": "Domain Acquisition Risk",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Domain Acquisition, SEO Penalty & PBN Risk Audit\n\nUse before buying an expired, auction or brand domain to detect SEO penalties, PBN link decay, spam anchors and Wayback history gaps. Requires target domain (optional asking_price_usd and include_anchors). Fuses Ahrefs DR, live-vs-all-time backlinks, top-5 anchors, Google indexation, Similarweb traffic and Wayback history into a risk verdict. $0.50/call ($0 on errors). Not for brand AI search citation audits or company KYB checks.\n\n- **Pricing**: $0.50 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/domain-acquisition-risk-audit",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-domain-acquisition-risk-audit",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Domain Acquisition Risk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "domain-acquisition-risk-audit",
+    "unitcostlab_mcp_tool": "audit_domain_acquisition_risk",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/domain-acquisition-risk-audit"
+  }
+}

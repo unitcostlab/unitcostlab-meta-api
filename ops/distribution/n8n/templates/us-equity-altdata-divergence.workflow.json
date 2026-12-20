@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — US Equity Wall Street vs Alt-Data Divergence Radar",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-us-equity-altdata-divergence",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/us-equity-altdata-divergence",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"us-equity-altdata-divergence-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"ticker\": \"DUOL\",\n  \"company_domain\": \"duolingo.com\",\n  \"company_name\": \"Duolingo\",\n  \"exchange\": \"NASDAQ\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-us-equity-altdata-divergence",
+      "name": "US Equity Alt-Data Radar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## US Equity Wall Street vs Alt-Data Divergence Radar\n\nUse before earnings or equity trades to measure divergence between Wall Street ratings and live insider, traffic, hiring and social alt-data. Requires US stock ticker (plus optional domain, company_name and exchange). Fuses StockAnalysis, Nasdaq, MarketBeat, Finviz, SEC Form 4, Similarweb, LinkedIn and Reddit/X into a divergence score. $0.99/call ($0 on errors). Not investment advice or real-time tick quotes; built for Wall Street consensus vs multi-source alt-data.\n\n- **Pricing**: $0.99 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/us-equity-altdata-divergence",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-us-equity-altdata-divergence",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "US Equity Alt-Data Radar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "us-equity-altdata-divergence",
+    "unitcostlab_mcp_tool": "audit_us_equity_altdata_divergence",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/us-equity-altdata-divergence"
+  }
+}

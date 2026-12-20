@@ -2,13 +2,13 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.unitcostlab.api/patent-prior-art-timeline",
   "title": "UnitCostLab — Patents & prior art",
-  "description": "Check potential prior art against public disclosure dates using supplied evidence.",
+  "description": "Schedule patent searches by keyword, or compare disclosure dates in supplied evidence.",
   "websiteUrl": "https://api.unitcostlab.com/monitors/patent-prior-art-timeline",
   "repository": {
     "url": "https://github.com/unitcostlab/unitcostlab-meta-api",
     "source": "github"
   },
-  "version": "1.6.0",
+  "version": "2.0.0",
   "remotes": [
     {
       "type": "streamable-http",

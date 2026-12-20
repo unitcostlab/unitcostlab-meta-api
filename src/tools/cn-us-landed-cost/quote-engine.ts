@@ -12,7 +12,7 @@ function pricingFor(
   freight: number | null,
   costAtFob: (shipmentFob: number, mode: ShippingMode) => number,
   comparison?: ShippingComparison,
-): PricingResult | undefined {
+): { result: PricingResult; budget?: number } | undefined {
   const p = input.pricing;
   if (!p) return undefined;
   const sellable = p.sellable_units ?? input.quantity;
@@ -31,7 +31,7 @@ function pricingFor(
     result.break_even_price_usd = priceFor(10_000n - fee);
     result.target_price_usd = priceFor(available);
   }
-  if (p.sale_price_usd === undefined) return freight === null ? undefined : result;
+  if (p.sale_price_usd === undefined) return freight === null ? undefined : { result };
 
   const revenue = BigInt(amountCents(p.sale_price_usd, sellable));
   const budget = Number(revenue * available / 10_000n - fulfillment);
@@ -39,7 +39,7 @@ function pricingFor(
   result.max_freight_usd = freightBudget < 0 ? null : usd(freightBudget);
   // With freight missing, give the buyer a ceiling to request from a forwarder.
   // Profit, a target price and a supplier ceiling would imply free shipping.
-  if (freight === null) return result;
+  if (freight === null) return { result, budget };
 
   const contribution = revenue * (10_000n - fee) - expenses * 10_000n;
   const margin = (value: bigint) => Number((Number(value) / Number(revenue) / 100).toFixed(4));
@@ -54,13 +54,13 @@ function pricingFor(
   };
   result.max_unit_fob_usd = fobCeiling(input.shipping_mode);
   if (comparison) {
-    const saved = amountCents(comparison.saving_usd);
+    const saved = Math.sign(comparison.saving_usd) * amountCents(Math.abs(comparison.saving_usd));
     comparison.lowest_meets_target = landed - saved <= budget;
     comparison.lowest_margin_pct = margin(contribution + BigInt(saved) * 10_000n);
     comparison.lowest_max_unit_fob_usd = comparison.lowest_mode === input.shipping_mode
       ? result.max_unit_fob_usd : fobCeiling(comparison.lowest_mode);
   }
-  return result;
+  return { result, budget };
 }
 
 export function evaluateQuote(
@@ -94,9 +94,13 @@ export function evaluateQuote(
   let bestFreight = freight;
   if (input.compare_shipping || input.freight_quotes_usd) {
     const landed: ShippingComparison['landed_usd'] = {};
+    const deadline = input.carrier_book?.enter_by;
+    const eligible = deadline && input.carrier_book
+      ? new Set(input.carrier_book.bids.filter(b => b.entry <= deadline).map(b => b.mode)) : undefined;
     let best = input.shipping_mode;
-    let lowest = total;
+    let lowest = eligible && !eligible.has(best) ? Infinity : total;
     for (const mode of SHIPPING_MODES) {
+      if (eligible && !eligible.has(mode)) continue;
       if (input.freight_quotes_usd && input.freight_quotes_usd[mode] === undefined) continue;
       const transport = mode === input.shipping_mode ? freight! : amountCents(logisticsFor(mode).freight_usd!);
       const cost = mode === input.shipping_mode ? total : quote(fob, mode, transport).total;
@@ -107,9 +111,11 @@ export function evaluateQuote(
         bestFreight = transport;
       }
     }
-    comparison = { landed_usd: landed, lowest_mode: best, saving_usd: usd(total - lowest) };
-    if (input.freight_quotes_usd) comparison.basis = 'carrier_quotes';
-    else if (input.freight_usd != null) comparison.basis = 'mixed';
+    if (Number.isFinite(lowest)) {
+      comparison = { landed_usd: landed, lowest_mode: best, saving_usd: usd(total - lowest) };
+      if (input.freight_quotes_usd) comparison.basis = 'carrier_quotes';
+      else if (input.freight_usd != null) comparison.basis = 'mixed';
+    }
   }
   const pricing = pricingFor(input, total, freight,
     (amount, mode) => quote(amount, mode, mode === input.shipping_mode ? freight! : bestFreight!).total, comparison);
@@ -126,7 +132,7 @@ export function evaluateQuote(
     warnings.push('CHECK_DG_ACCEPTANCE_FEES');
   }
   return {
-    clearance, logistics, pricing, comparison, warnings,
+    clearance, logistics, pricing: pricing?.result, budget: pricing?.budget, comparison, warnings,
     summary: {
       customs_value_fob_usd: usd(fob), total_duty_usd: usd(duties), customs_fees_usd: usd(fees),
       // v1 keeps numeric additive components. Check meta.quote_status before

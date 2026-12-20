@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — npm & PyPI Package Security (OSV), License & Health Gate",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-oss-package-health-audit",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/oss-package-health-audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"oss-package-health-audit-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"allow_copyleft\": false,\n  \"max_stale_days\": 730,\n  \"include_live_lookup\": false,\n  \"packages\": [\n    {\n      \"ecosystem\": \"npm\",\n      \"name\": \"synthetic-schema-demo\",\n      \"version\": \"3.24.2\",\n      \"provided_metadata\": {\n        \"latest_version\": \"3.24.2\",\n        \"license\": \"MIT\",\n        \"last_published_date\": \"2026-02-10\",\n        \"deprecated\": false,\n        \"maintainer_count\": 4,\n        \"openssf_score\": 7.4,\n        \"known_vulns\": []\n      }\n    },\n    {\n      \"ecosystem\": \"npm\",\n      \"name\": \"synthetic-legacy-pdf-demo\",\n      \"version\": \"1.0.2\",\n      \"provided_metadata\": {\n        \"latest_version\": \"1.0.2\",\n        \"license\": \"AGPL-3.0-only\",\n        \"last_published_date\": \"2022-04-15\",\n        \"deprecated\": true,\n        \"maintainer_count\": 1,\n        \"openssf_score\": 3.1,\n        \"known_vulns\": [\n          {\n            \"id\": \"GHSA-demo-9912\",\n            \"severity\": \"HIGH\",\n            \"fixed_version\": \"2.0.0\"\n          }\n        ]\n      }\n    }\n  ]\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-oss-package-health-audit",
+      "name": "#11 OSS Health",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## npm & PyPI Package Security (OSV), License & Health Gate\n\nUse before installing 1–10 direct npm or PyPI packages to screen OSV CVEs, SPDX copyleft licenses, deprecation/slopsquatting, and OpenSSF Scorecard via deps.dev. Supply packages array (ecosystem npm/pypi, name, exact version or candidate upgrades). Returns next_action, CVE/license blocks, and nearest approved stable upgrade. $0.04/call ($0 on errors). Direct packages only; excludes transitive dependency trees.\n\n- **Pricing**: $0.04 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/tools/oss-package-health-audit",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-oss-package-health-audit",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "#11 OSS Health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "oss-package-health-audit",
+    "unitcostlab_mcp_tool": "audit_oss_package_health",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/tools/oss-package-health-audit"
+  }
+}

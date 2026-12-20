@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Company & Supplier Live Multi-Source Due Diligence Recipe",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-company-live-due-diligence",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/company-live-due-diligence",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"company-live-due-diligence-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"domain\": \"cloudflare.com\",\n  \"company_name\": \"Cloudflare\",\n  \"country\": \"US\",\n  \"include_trade_signals\": true\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-company-live-due-diligence",
+      "name": "R02 Company Due Diligence",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Company & Supplier Live Multi-Source Due Diligence Recipe\n\nUse when vetting a B2B supplier or company before wiring/onboarding: headcount, hiring, web traffic, customs trade, domain age, and sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses live LinkedIn, Similarweb, Tendata customs, DNS/RDAP & DHS/OFAC lists into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Does not guess live data or approve wires; $0 HTTP 503 if feeds fail.\n\n- **Pricing**: $0.25 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/company-live-due-diligence",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-company-live-due-diligence",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "R02 Company Due Diligence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "company-live-due-diligence",
+    "unitcostlab_mcp_tool": "audit_company_live_due_diligence",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/company-live-due-diligence"
+  }
+}

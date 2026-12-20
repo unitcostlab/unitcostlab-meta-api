@@ -1,5 +1,6 @@
 import { classifyCommercialLicense } from './license.js';
 import { checkRelease } from './release.js';
+import { checkInstall } from './npm-project.js';
 import { distinctFindings, severityRank, type OsvBatchResult } from './osv.js';
 import type { RegistryPackageEvidence } from './registry.js';
 import {
@@ -32,7 +33,9 @@ function checklistItem(report: PackageAuditReport): string {
     case 'RESOLVE_LICENSE': return 'Check the license terms for ' + ref + ' or select a compatible alternative.';
     case 'REVIEW_ADVISORIES': return 'Review advisories for ' + ref + ' and rescan a patched release.';
     case 'REVIEW_MAINTENANCE': return 'Check maintainership and support for ' + ref + '.';
-    case 'REPLACE': return 'Replace the deprecated or yanked release ' + ref + '.';
+    case 'REPLACE': return report.install_check?.status === 'INCOMPATIBLE'
+      ? 'Resolve install_check.problems or choose a compatible version of ' + ref + '.'
+      : 'Replace the deprecated or yanked release ' + ref + '.';
     case 'COMPLETE_EVIDENCE': return report.flags.includes('CONFLICTING_RELEASE_EVIDENCE')
       ? 'Reconcile conflicting evidence for ' + ref + ' before pinning.'
       : 'Supply the missing evidence for ' + ref + ' and rerun the gate.';
@@ -61,7 +64,11 @@ function compareCheckedReleases(reports: PackageAuditReport[], fixFloors: (strin
     return !!version && !!fix && isNewerRelease(report.ecosystem, target, version) && isNewerRelease(report.ecosystem, fix, target);
   });
   for (const { report, version, key } of rows) {
-    if (version && report.verdict === 'APPROVED' && conflicts(key, version)) {
+    if (!version || report.verdict !== 'APPROVED') continue;
+    const conflictingLicense = rows.some(row => row.key === key && row.version &&
+      equivalentRelease(report.ecosystem, row.version, version) &&
+      row.report.license.spdx_or_raw !== report.license.spdx_or_raw);
+    if (conflictingLicense || conflicts(key, version)) {
       report.verdict = 'UNVERIFIED';
       report.risk_level = 'MEDIUM';
       report.next_action = 'COMPLETE_EVIDENCE';
@@ -125,7 +132,10 @@ export function evaluateOssPackageHealth(params: {
   const reports: PackageAuditReport[] = input.packages.map((pkg, idx): PackageAuditReport => {
     // Never fill a failed live check with a caller assertion or call it checked.
     const reg = live ? registryResults[idx] : undefined;
+    const project = live ? reg : input.supplied_projects?.[idx];
     const supplied = live ? undefined : pkg.provided_metadata;
+    const manifest = supplied?.npm_manifest;
+    const manifestLicense = typeof manifest?.license === 'string' ? manifest.license : manifest?.license?.type;
     const status = reg?.status ?? (supplied ? 'PROVIDED_ONLY' : 'UNAVAILABLE');
     const missing = status === 'NOT_FOUND';
     const latest = reg?.latestVersion ?? supplied?.latest_version ?? null;
@@ -135,22 +145,24 @@ export function evaluateOssPackageHealth(params: {
     const unknownPin = !resolved || Boolean(pkg.version && resolved !== pkg.version);
     const flags: string[] = [];
 
-    const license = classifyCommercialLicense(reg?.license ?? supplied?.license ?? null, input.allow_copyleft);
+    const license = classifyCommercialLicense(reg?.license ?? manifestLicense ?? supplied?.license ?? null, input.allow_copyleft);
     const licenseConflict = !license.commercial_safe && license.tier !== 'UNKNOWN_NEEDS_REVIEW';
     const licenseBlock = licenseConflict && license.tier !== 'WEAK_COPYLEFT';
-    const published = reg?.lastPublishedDate ?? supplied?.last_published_date?.slice(0, 10) ?? null;
+    const publishedAt = reg?.lastPublishedDate ?? supplied?.last_published_date;
+    const publishedMs = publishedAt ? Date.parse(publishedAt) : NaN;
+    const published = Number.isFinite(publishedMs) ? new Date(publishedMs).toISOString().slice(0, 10) : null;
     const days = ageDays(published, nowMs);
     const stale = days !== null && days > input.max_stale_days;
-    const yanked = reg?.yanked ?? false;
-    const deprecated = yanked || Boolean(reg?.deprecated || supplied?.deprecated || supplied?.deprecation_message);
+    const yanked = reg?.yanked ?? supplied?.yanked ?? false;
+    const deprecated = yanked || Boolean(reg?.deprecated || supplied?.deprecated || supplied?.deprecation_message || manifest?.deprecated);
     const unknownDeprecation = !live && supplied?.deprecated === undefined && !supplied?.deprecation_message;
     const maintainers = reg?.maintainerCount ?? supplied?.maintainer_count ?? null;
     const singleMaintainer = maintainers !== null && maintainers <= 1;
     const score = reg?.openssfScore ?? supplied?.openssf_score ?? null;
     const lowScore = score !== null && score < input.min_openssf_score;
     const missingScore = input.min_openssf_score > 0 && score === null;
-    const scoreAge = ageDays(reg?.scorecardDate ?? null, nowMs);
-    const staleScore = input.min_openssf_score > 0 && score !== null && !!(reg?.scorecardDate || reg?.scorecardRepository)
+    const scoreAge = ageDays(project?.scorecardDate ?? null, nowMs);
+    const staleScore = input.min_openssf_score > 0 && score !== null && !!(project?.scorecardDate || project?.scorecardRepository)
       && (scoreAge === null || scoreAge > 365);
 
     const liveRow = live && !missing && !unknownPin && osvResult?.status === 'CHECKED' ? osvResult.vulnsByIndex[idx] : undefined;
@@ -171,7 +183,31 @@ export function evaluateOssPackageHealth(params: {
       && isNewerRelease(pkg.ecosystem, v.fixedVersion, resolved)).slice(0, 3);
     const latestRow = liveRow ? osvResult?.latestByIndex?.[idx] : undefined;
     const latestCount = latestRow && distinctFindings(latestRow).length;
-    const canTestDefault = latest && resolved && stableCandidate(pkg.ecosystem, latest)
+    const checked = supplied?.checked_at ?? reg?.checkedAt;
+    const captured = checked ? Date.parse(checked) : nowMs;
+    const invalidTime = !Number.isFinite(captured) || captured > nowMs || nowMs - captured > DAY ||
+      (publishedAt != null && (!Number.isFinite(publishedMs) || publishedMs > captured)) ||
+      !!(input.npm_lock && reg?.releasePublishedAt != null && !(Date.parse(reg.releasePublishedAt) <= captured));
+    const install = !missing ? checkInstall(input, idx, resolved ?? null, reg ?? undefined, invalidTime || !checked) : undefined;
+    const staleEvidence = invalidTime || !checked && !!install;
+    const conflict = !!(manifestLicense && supplied?.license && manifestLicense !== supplied.license)
+      || !!(reg?.manifest && (reg.manifest.name !== pkg.name || reg.manifest.version !== resolved))
+      || !!(manifest?.deprecated && supplied?.deprecated === false);
+    const repository = input.release_checks?.repositories?.find(r => r.package_index === idx);
+    const repositoryAge = repository && ageDays(input.release_checks!.as_of, nowMs);
+    // An indexed archive or migration record concerns the source project.
+    // A different release number by itself cannot prove an independent repository.
+    const relatedArchive = input.release_checks?.repositories?.some(r => {
+      if (r.package_index === idx || !(r.archived || r.verified_successor)) return false;
+      const other = input.packages[r.package_index]!;
+      return other.ecosystem === pkg.ecosystem &&
+        canonicalName(other.ecosystem, other.name) === canonicalName(pkg.ecosystem, pkg.name);
+    });
+    const unresolvedRepo = repository && (!repository.official_link_verified || repository.archived === undefined ||
+      repositoryAge == null || repositoryAge > 7) || relatedArchive ||
+      !!(install && input.min_openssf_score > 0 && project?.repositoryLink === 'UNVERIFIED_METADATA');
+    const retired = repository?.official_link_verified && (repository.archived || !!repository.verified_successor);
+    const canTestDefault = !install && !repository && latest && resolved && stableCandidate(pkg.ecosystem, latest)
       && isNewerRelease(pkg.ecosystem, latest, resolved)
       && latestCount === 0 && reg?.latestDeprecated === false
       && classifyCommercialLicense(reg.latestLicense ?? null, input.allow_copyleft).commercial_safe;
@@ -203,11 +239,17 @@ export function evaluateOssPackageHealth(params: {
       if (missingScore) flags.push('OPENSSF_SCORE_UNAVAILABLE');
       if (staleScore) flags.push('OPENSSF_SCORE_STALE');
       if (lowScore) flags.push('LOW_OPENSSF_SCORECARD');
+      if (install && install.status !== 'COMPATIBLE') flags.push('INSTALL_' + install.status);
+      if (staleEvidence) flags.push(checked ? 'INVALID_OR_STALE_EVIDENCE' : 'CHECK_TIME_MISSING');
+      if (conflict) flags.push('CONFLICTING_RELEASE_EVIDENCE');
+      if (unresolvedRepo) flags.push('REPOSITORY_EVIDENCE_UNRESOLVED');
+      if (retired) flags.push('REPOSITORY_ARCHIVED_OR_MIGRATED');
 
       const gaps = status === 'UNAVAILABLE' || unknownPin || !liveRow && !suppliedRow ||
-        unknownDeprecation || days === null || missingScore || staleScore;
-      const maintenanceReview = stale || lowScore || maintainers === 0;
-      if (severe || licenseBlock || yanked) {
+        unknownDeprecation || days === null || missingScore || staleScore || staleEvidence || conflict ||
+        unresolvedRepo || install?.status === 'INCOMPLETE';
+      const maintenanceReview = stale || lowScore || maintainers === 0 || retired;
+      if (severe || licenseBlock || yanked || install?.status === 'INCOMPATIBLE') {
         verdict = 'BLOCK_RECOMMENDED';
         risk = severe || license.tier === 'AGPL_OR_SOURCE_AVAILABLE' ? 'CRITICAL' : 'HIGH';
       } else if (vulns.length || deprecated || !license.commercial_safe || maintenanceReview) {
@@ -225,6 +267,7 @@ export function evaluateOssPackageHealth(params: {
       else if (severe || vulns.length && !licenseBlock) action = 'REVIEW_ADVISORIES';
       else if (!license.commercial_safe) action = 'RESOLVE_LICENSE';
       else if (gaps) action = 'COMPLETE_EVIDENCE';
+      else if (install?.status === 'INCOMPATIBLE') action = 'REPLACE';
       else if (maintenanceReview) action = 'REVIEW_MAINTENANCE';
       else action = 'PIN';
     }
@@ -233,6 +276,7 @@ export function evaluateOssPackageHealth(params: {
       ecosystem: pkg.ecosystem, name: pkg.name, requested_version: pkg.version ?? null,
       resolved_version: resolved, latest_version: latest, registry_status: status,
       verdict, risk_level: risk, next_action: action, license,
+      ...(install && { install_check: install }),
       maintenance: {
         last_published_date: published, days_since_publish: days, is_stale: stale, deprecated,
         maintainer_count: maintainers, bus_factor_risk: singleMaintainer, ...(yanked && { yanked: true }),
@@ -241,8 +285,8 @@ export function evaluateOssPackageHealth(params: {
         osv_status: osvStatus, vuln_count: vulns.length, critical_or_high_count: severe,
         ...(records.length !== vulns.length && { source_advisory_count: records.length }),
         top_vuln_ids: top.map(v => v.id), openssf_score: score,
-        ...(reg?.scorecardDate && { scorecard_date: reg.scorecardDate }),
-        ...(reg?.scorecardRepository && { scorecard_repository: reg.scorecardRepository, repository_link: reg.repositoryLink }),
+        ...(project?.scorecardDate && { scorecard_date: project.scorecardDate }),
+        ...(project?.scorecardRepository && { scorecard_repository: project.scorecardRepository, repository_link: project.repositoryLink }),
         ...(unknownCount && { unknown_severity_count: unknownCount }),
         ...(latestCount !== undefined && { latest_vuln_count: latestCount }),
         ...(fixes.length && { known_fixes: Object.fromEntries(fixes.map(v => [v.id, v.fixedVersion!])) }),

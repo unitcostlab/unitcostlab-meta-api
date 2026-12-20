@@ -2,19 +2,17 @@
 
 [← All UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Monitors Catalog](https://api.unitcostlab.com/v1/monitors)
 
-> **Product Slug:** `saas-churn-trigger-digest`
-> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`
+> **Product Slug:** `saas-churn-trigger-digest`  
+> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`  
 > **Recipe runs** 25 credits ($0.25) per successful run. **Snapshot mode** 8 credits ($0.08) per preview or first report claim.
-> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ${UNITCOSTLAB_API_KEY}`)
-> **Target Audience:** SaaS product and competitive research teams
+> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ama_live_...`)  
+> **Target Audience:** SaaS product and competitive research teams  
 
 ## Overview
 
 Compare switches in both directions. Link reposts to original cases, separate incentives and open intent, and rank reasons supported by distinct moves. Accepts de-identified G2 and Capterra fields.
 
 ## Scheduled recipe · [R07 SaaS Renewal Leverage and Churn Risk Signals](../recipes/saas-renewal-churn-intel.md)
-
-**Verified call**. Reddit evidence is optional and may be unavailable. Required source failures may return HTTP 503 at no charge. Optional evidence can be missing.
 
 Supply the vendor domain.
 
@@ -64,7 +62,7 @@ Evaluates your snapshot series immediately and charges `8 credits` (`$0.08`) on 
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/preview" \
-  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
+  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "saas-churn-trigger-digest",
@@ -157,7 +155,7 @@ Creates a persistent monitor job with an explicit `max_credits` hard ceiling (`1
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
-  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
+  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "saas-churn-trigger-digest",

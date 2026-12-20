@@ -1,5 +1,28 @@
 # UnitCostLab 监测工作流
 
+## 由服务端定时取数
+
+v2 的六项监测可直接提交对象与筛选条件。用 `GET /v1/monitors` 读取 `products[].recipe.job_example`，按 `recipe.schema` 修改目标，核对 `credits_per_run` 和整期预算。确认目标服务已部署 v2 并配置所需来源后，用预付密钥发送一次 `POST /v1/monitors/jobs`。下例是每 24 小时检查一次、最多成功 3 次的授权请求。
+
+```json
+{
+  "product": "funded-hiring-velocity-monitor",
+  "source": "recipe",
+  "input": { "domain": "stripe.com" },
+  "confirm_credits": 20,
+  "max_credits": 60,
+  "interval_hours": 24,
+  "retention_days": 14
+}
+```
+
+1. 保存返回的 `job_id`。创建免费，首轮随即进入调度。创建超时先查 `GET /v1/monitors/jobs`，避免重复授权。后续无需本地定时器和手工追加样本。
+2. 用 `GET /v1/monitors/jobs/{job_id}` 查询状态。每次成功按配方单价扣费，失败 0 积分。可选 `report_mode: "changes_only"` 在基线后仅为变化出报告，成功但无变化的检查仍计费。比较前核对来源、缓存时间和覆盖范围。
+3. 用 `POST /v1/monitors/jobs/{job_id}/reports/{version}/claim` 发送 `{}` 免费领取配方报告。查看 `result`、`change.previous_version`、`change.comparison.changed_fields` 和 `numeric_deltas`。查看 [MCP 用法和六项定价](../monitor-mcp.md)。
+4. 可向任务的 `/pause` 或 `/resume` 发送 `POST {}`，暂停不延长保留期限。执行间隔 1–168 小时，保留 1–30 天。错过的轮次合并执行，预算不足一次即停止。总授权上限 1,000 积分，每个密钥最多 10 个未过期任务。
+
+## 由调用方上传快照
+
 在 [监测目录](https://api.unitcostlab.com/monitors?lang=zh-Hans) 选择一个场景，从详情页下载 Python、n8n 或 Make 文件。每个文件只带该场景的公开示例。11 个场景均支持上传已授权、去标识化的数据。Python 还可从 Greenhouse 和 SEC EDGAR 提取指定字段。
 
 首次运行展示示例，无需向 UnitCostLab 发送数据。创建任务、追加样本和查询状态均需要预付密钥，操作本身免费。预设每 24 小时分析一次，保留 14 天，只在有变化时生成新版本，计划预算上限 24 积分。首次领取一版报告扣 6、8 或 12 积分，按产品定价。重领同一版本为 0 积分。第三方平台可能另计运行次数和数据费。
@@ -13,7 +36,7 @@ python3 monitor.py
 python3 monitor.py sources
 ```
 
-1. 用示例结构准备 `job.json`，替换主体、时间和初始样本，核对 `max_credits` 和 `report_mode`。快照只能含经授权且符合接口规范的字段。不要提交个人信息、密钥、签名网址或上游原始响应。参考 [产品输入规范](https://api.unitcostlab.com/v1/monitors)。
+1. 用示例结构准备 `job.json`，替换主体、时间和初始样本，核对 `max_credits` 和 `report_mode`。快照只能含经授权且符合接口规范的字段。不要提交个人信息、密钥、签名网址或上游原始响应。参考 [输入规范和离线转换器](../combo-lab/MONITORS.md)。
 2. 在私有环境中配置 `UNITCOSTLAB_API_KEY`。密钥只发送到 `https://api.unitcostlab.com`。创建一次，保存响应中的 `job_id` 到 `UNITCOSTLAB_JOB_ID`。如网络中断，先核对现有任务，切勿盲目重新创建。
 3. 更新 `new.json`，格式为 `{"samples":[…]}`。同一任务只使用一种稳定的观测口径。每批提交所有当期记录，新观测时间须晚于已收样本的 `last_at`。迟到或同一时刻另补的记录需单独核查。
 4. 在定时器中仅安排 `tick`。它先查询费用上限和最新采样时间，跳过旧数据，按需追加。计划暂停、预算用完或达到 64 份样本后停止提交。服务端在计划时点分析，上传成功不会立即返回新报告。
@@ -79,4 +102,16 @@ systemctl list-timers unitcostlab-monitor@example.timer
 - 只有 `tick` 适合排程。将 `new_samples_json` 映射到受信上游生成的新样本 JSON 字符串，先手动验证，再启用排程。每批只传新观测，避免依赖服务端去重。
 - 领取前关闭排程，查看对应版的 `claim_credits`。手动填写 `action=claim`、`version`、`accept_credits`，`confirm` 填入 `CLAIM 任务号/版本号`。用完立即恢复 `status` 并清除确认字段。
 
-安装到实际租户后请核对模块版本、凭证绑定、配额和触发行为。
+## 核验范围
+
+本地测试可运行 `node_modules/.bin/tsx --test tests/monitor-workflows.test.ts`。覆盖下载内容、真实样本结构、Python 离线流程、n8n 代码节点逻辑及 Make 路由结构。安装到实际租户后仍应核对模块版本、凭证绑定、配额和触发时区，再启用排程。
+
+## 运营统计
+
+在服务器本地以可读账本的账户执行 `python3 -I -B scripts/monitor-workflows/report-usage.py /path/to/ledger.db`。脚本以 SQLite 只读方式打开现有文件，输出每个产品的汇总，不导出密钥、客户标识、快照或报告。只在需要核对时运行，查询时间会随账本增长。用 `python3 -I -B tests/test_monitor_usage.py` 检查统计边界。
+
+- `ledger` 汇总全部实际扣分，含内部验证和赠送积分。一次成功分析计为 `analyses`，某个报告版本首次领取计为 `first_claims`。免费重领、打开样例、失败和目录访问均不计入。
+- `stripe_linked` 仅看有在先正金额 Stripe 充值记录的密钥，排除常见测试和内部标签。这个分组仍需逐单核对付款状态、退款、来源和客户身份。一个密钥不一定对应一个人，同一账户再次扣分也不能证明再次充值。
+- 每项产品分别按首次扣分的 UTC 日期建立观察组。`repeat_days_1_7 / eligible_7d` 表示首日后第 1 至 7 天至少一次再次扣分的账户占比。`active_days_24_30 / eligible_30d` 表示第 24 至 30 天仍活跃的账户占比。窗口完整结束后才计入分母。分母为零时写“暂无可观察账户”。
+- `current_jobs` 和 `generated_versions` 只覆盖查询时仍未过期的计划及对应报告。`active_jobs` 排除手动暂停和预算不足。`budget_blocked` 单列预算不足的计划。账本不记录访客浏览过程，无法由此计算访客到购买的转化率。
+

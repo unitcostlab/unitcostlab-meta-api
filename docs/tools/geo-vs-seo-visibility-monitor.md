@@ -2,19 +2,17 @@
 
 [← All UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Monitors Catalog](https://api.unitcostlab.com/v1/monitors)
 
-> **Product Slug:** `geo-vs-seo-visibility-monitor`
-> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`
+> **Product Slug:** `geo-vs-seo-visibility-monitor`  
+> **Endpoints:** `POST https://api.unitcostlab.com/v1/monitors/preview` · `POST https://api.unitcostlab.com/v1/monitors/jobs`  
 > **Recipe runs** 25 credits ($0.25) per successful run. **Snapshot mode** 12 credits ($0.12) per preview or first report claim.
-> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ${UNITCOSTLAB_API_KEY}`)
-> **Target Audience:** SEO agencies, editors and brand growth teams
+> **Auth:** Prepaid Bearer API key only (`Authorization: Bearer ama_live_...`)  
+> **Target Audience:** SEO agencies, editors and brand growth teams  
 
 ## Overview
 
 Find a current top-ten page repeatedly skipped in favor of another source, or a cited page worth studying across low-backlink days. Supply authorized snapshots only.
 
 ## Scheduled recipe · [R04 Live Google SERP, AI Overview & ChatGPT Brand Citation Recipe](../recipes/geo-ai-search-visibility.md)
-
-**Verified call**. Required source failures may return HTTP 503 at no charge. Optional evidence can be missing.
 
 Supply brand_domain and 1–3 queries (optional brand_aliases, country, check_site_crawler_access).
 
@@ -73,7 +71,7 @@ Evaluates your snapshot series immediately and charges `12 credits` (`$0.12`) on
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/preview" \
-  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
+  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "geo-vs-seo-visibility-monitor",
@@ -155,7 +153,7 @@ Creates a persistent monitor job with an explicit `max_credits` hard ceiling (`1
 
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/monitors/jobs" \
-  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
+  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
   "product": "geo-vs-seo-visibility-monitor",

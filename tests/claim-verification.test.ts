@@ -4,8 +4,8 @@ import { BoundedTtlCache } from '../src/core/cache.js';
 import { createAppRuntime } from '../src/core/runtime.js';
 import type { SafeFetchResult } from '../src/core/safe-http.js';
 import { createHttpApp } from '../src/shells/http-server.js';
-import { AdLandingDriftInputSchema, AD_LANDING_DRIFT_SEO_METADATA, AdDecisionSchema } from '../src/tools/ad-landing-drift/schema.js';
-import { AdLandingDriftService } from '../src/tools/ad-landing-drift/service.js';
+import { AdLandingDriftInputSchema, AdDecisionSchema } from '../src/tools/internal/landing/schema.js';
+import { AdLandingDriftService } from '../src/tools/internal/landing/service.js';
 import { CitationFreshnessInputSchema, CITATION_FRESHNESS_SEO_METADATA, CitationDecisionSchema } from '../src/tools/citation-freshness-check/schema.js';
 import { CitationFreshnessService } from '../src/tools/citation-freshness-check/service.js';
 
@@ -421,7 +421,14 @@ describe('Decision contract and billing', () => {
   });
 
   it('keeps normal snapshots small and validates the routing fields', async () => {
-    const adResult = await new AdLandingDriftService().check(AdLandingDriftInputSchema.parse(AD_LANDING_DRIFT_SEO_METADATA.inputExample));
+    const adResult = await new AdLandingDriftService().check(AdLandingDriftInputSchema.parse({
+    ad_platform: 'meta',
+    as_of_date: '2026-12-20',
+    ad_headline: '$39 Flash Sale — 40% Off + Free Shipping',
+    ad_body: 'Use code FLASH40 before 2026-12-15. In stock and ready to ship today!',
+    landing_html:
+      '<html><head><title>AeroDesk Lamp</title><script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"AeroDesk Lamp","offers":{"@type":"Offer","price":"64.00","priceCurrency":"USD","availability":"https://schema.org/OutOfStock"}}</script></head><body><h1>AeroDesk Lamp</h1><p>Price: $64.00 (20% off list). Currently Sold Out.</p><p>Free shipping on orders over $75. Subscription auto-renews monthly.</p></body></html>',
+  }));
     const citation = await new CitationFreshnessService().check(CitationFreshnessInputSchema.parse(CITATION_FRESHNESS_SEO_METADATA.inputExample));
     assert.ok(adResult.responseBytes <= 3072);
     assert.ok(citation.responseBytes <= 3072);
@@ -440,9 +447,7 @@ describe('Decision contract and billing', () => {
       const call = (path: string, body: unknown) => app.request('/v1/' + path, {
         method: 'POST', headers: { Authorization: 'Bearer ' + acct.rawKey, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
-      const ads = await call('ad-landing-drift', { ad_headline: '$29 sale', landing_url: url });
       const cites = await call('citation-freshness-check', { citations: [{ url }, { url: url + '/b' }] });
-      assert.equal(ads.status, 503);
       assert.equal(cites.status, 503);
       assert.equal(runtime.creditLedger.getBalanceByRawKey(acct.rawKey).creditsRemaining, 20);
       const mixed = await call('citation-freshness-check', { citations: [{ url }, { url: url + '/b', current_http_status: 410 }] });

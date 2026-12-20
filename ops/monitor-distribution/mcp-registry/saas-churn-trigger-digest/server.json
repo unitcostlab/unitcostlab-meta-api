@@ -2,13 +2,13 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.unitcostlab.api/saas-churn-trigger-digest",
   "title": "UnitCostLab — SaaS churn & switching reasons",
-  "description": "Track why customers switch SaaS products using de-identified reports.",
+  "description": "Schedule SaaS renewal risk checks by domain, or compare de-identified churn reports.",
   "websiteUrl": "https://api.unitcostlab.com/monitors/saas-churn-trigger-digest",
   "repository": {
     "url": "https://github.com/unitcostlab/unitcostlab-meta-api",
     "source": "github"
   },
-  "version": "1.6.0",
+  "version": "2.0.0",
   "remotes": [
     {
       "type": "streamable-http",

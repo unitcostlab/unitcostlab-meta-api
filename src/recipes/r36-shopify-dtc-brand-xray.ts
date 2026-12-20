@@ -1,0 +1,280 @@
+import { z } from 'zod';
+import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipes.js';
+import { safePublicFetch } from '../core/safe-http.js';
+import {
+  asArray,
+  asRecord,
+  defineRecipe,
+  normalizeDomainToken,
+  parseAnyNumber,
+  pickString,
+  RecipeMetaSchema,
+  RecipeSourceReceiptSchema,
+  round2,
+  truncateStr,
+} from './types.js';
+
+const CAP_USD = 0.12;
+const MAX_PAYLOAD_BYTES = 4096;
+
+const inputSchema = z.strictObject({
+  domain: z.string().trim().toLowerCase().regex(/^[a-z0-9.-]+\.[a-z]{2,}$/)
+    .describe('Shopify or DTC brand root domain to X-ray (e.g. "allbirds.com" or "gymshark.com").'),
+  brand_name: z.string().trim().min(2).max(80).optional()
+    .describe('Optional brand name override for Meta and TikTok ad-library searches.'),
+  country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/).default('US')
+    .describe('Two-letter ISO country code for active ad-library probes (default "US").'),
+});
+
+const outputSchema = z.object({
+  verdict: z.enum([
+    'SCALING_OMNICHANNEL_WINNER',
+    'PAID_GROWTH_DEPENDENT',
+    'REPUTATION_OR_CONVERSION_DRAG',
+    'EARLY_STAGE_OR_QUIET_DTC',
+    'LIMITED_EVIDENCE',
+  ]),
+  domain: z.string(),
+  brand_name: z.string(),
+  summary: z.string(),
+  traffic_and_ads: z.object({
+    monthly_visits: z.number().int().nullable(),
+    global_rank: z.number().int().nullable(),
+    meta_active_ads: z.number().int(),
+    google_active_ads: z.number().int(),
+    tiktok_active_ads: z.number().int(),
+    total_active_ad_channels: z.number().int(),
+  }),
+  store_and_stack: z.object({
+    shopify_detected: z.boolean(),
+    catalog_products_sampled: z.number().int(),
+    median_product_price_usd: z.number().nullable(),
+    detected_tech_count: z.number().int(),
+    top_stack_tools: z.array(z.string()).max(8),
+  }),
+  customer_trust: z.object({
+    trustpilot_rating: z.number().nullable(),
+    trustpilot_reviews: z.number().int().nullable(),
+  }),
+  limitations: z.array(z.string()).max(6),
+  sources: z.array(RecipeSourceReceiptSchema).max(8),
+  meta: RecipeMetaSchema,
+});
+
+function countItems(payload: unknown): number {
+  const rec = asRecord(payload);
+  const direct = parseAnyNumber(rec?.total ?? rec?.total_count ?? rec?.count ?? rec?.ad_count);
+  const arr = asArray(rec?.ads ?? rec?.results ?? rec?.items ?? rec?.data ?? payload);
+  if (arr.length > 0) return arr.length;
+  return direct !== null && direct >= 0 ? Math.round(direct) : 0;
+}
+
+function collectTechTools(payload: unknown): string[] {
+  const names = new Set<string>();
+  const walk = (node: unknown, depth: number): void => {
+    if (depth > 5 || node === null || node === undefined) return;
+    if (Array.isArray(node)) {
+      for (const item of node.slice(0, 40)) {
+        if (typeof item === 'string' && item.trim().length >= 2 && item.trim().length <= 40) {
+          names.add(item.trim());
+        } else {
+          walk(item, depth + 1);
+        }
+      }
+      return;
+    }
+    const obj = asRecord(node);
+    if (!obj) return;
+    const n = pickString(obj, ['name', 'technology', 'app']);
+    if (n && n.length <= 40) names.add(n);
+    for (const val of Object.values(obj).slice(0, 30)) {
+      if (typeof val === 'object' && val !== null) walk(val, depth + 1);
+    }
+  };
+  walk(payload, 0);
+  return [...names];
+}
+
+export const r36 = defineRecipe({
+  id: 'R36',
+  slug: 'shopify-dtc-brand-xray',
+  mcpName: 'xray_shopify_dtc_brand',
+  shortLabel: 'Shopify DTC X-Ray',
+  title: 'Shopify DTC Brand Full X-Ray (Traffic × Ads × Stack × Catalog × Trust)',
+  domain: 'DTC Ecommerce Intelligence',
+  audience: 'DTC founders, ecommerce investors, ad agencies, and competitive intel analysts',
+  matrixGroup: 'ecommerce-intel',
+  creditsPerCall: 60,
+  upstreamCostCapUsd: CAP_USD,
+  latencyTarget: '8–24s live 7-source DTC brand X-ray',
+  maxPayloadBytes: MAX_PAYLOAD_BYTES,
+  tags: ['recipes', 'pro', 'shopify', 'dtc', 'similarweb', 'meta-ads', 'tiktok-ads', 'trustpilot'],
+  requiredIngredients: ['similarweb_overview', 'dataforseo_domain_tech', 'facebook_ads', 'trustpilot_review_summary'],
+  optionalIngredients: ['google_ads_company', 'tiktok_ads'],
+  freeSources: ['Public Shopify /products.json live SKU catalog probe'],
+  description: 'X-rays a Shopify DTC brand by fusing SimilarWeb traffic, Meta/Google/TikTok ad libraries, DataForSEO tech stack, Trustpilot rating and public /products.json pricing.',
+  inputExample: {
+    domain: 'allbirds.com',
+    brand_name: 'Allbirds',
+    country: 'US',
+  },
+  inputSchema,
+  outputSchema,
+  discoverability: {
+    slug: 'shopify-dtc-brand-xray',
+    mcpName: 'xray_shopify_dtc_brand',
+    useWhen: 'Use when running a full competitive X-ray on a Shopify or DTC ecommerce brand across traffic, ads, tech stack, catalog and Trustpilot.',
+    minimumInput: 'Requires domain (optional brand_name, country).',
+    valueAndOutput: 'Fuses SimilarWeb, Meta/Google/TikTok ads, DataForSEO tech stack, Trustpilot and /products.json into a growth & risk X-ray.',
+    scopeBoundary: 'Not for B2B SaaS account attack briefs or Amazon ASIN FBA fee modeling.',
+    llmsRoutingTask: 'Run a full Shopify DTC brand X-ray combining traffic, Meta/Google/TikTok ads, tech stack, catalog and Trustpilot',
+    registryTitle: 'Shopify DTC Brand Full X-Ray (Traffic × Ads × Stack) | UnitCostLab',
+    registryDescription: 'SimilarWeb × Meta/Google/TikTok ads × DataForSEO stack × Trustpilot × /products.json — $0.60/call.',
+  },
+  async execute(runtime, input) {
+    if (!runtime.recipeRunner) {
+      throw new RecipeUpstreamError('Monid recipe runner is not configured.');
+    }
+    const startedAt = Date.now();
+    const cleanDomain = normalizeDomainToken(input.domain) ?? input.domain;
+    const brandName = input.brand_name ?? (cleanDomain.split('.')[0] ?? cleanDomain);
+    const fetcher = runtime.recipePublicFetcher ?? safePublicFetch;
+    const scope = createRecipeCallScope({
+      runner: runtime.recipeRunner,
+      cache: runtime.recipeCache,
+      maxUpstreamCostUsd: CAP_USD,
+    });
+
+    const shopifyCatalogPromise = fetcher(`https://${cleanDomain}/products.json?limit=25`, {
+      timeoutMs: 4500,
+      headers: { Accept: 'application/json' },
+    })
+      .then((res) => {
+        if (!res.ok) {
+          scope.recordSource({ source: 'public:shopify_products_json', kind: 'official_live', status: 'UNAVAILABLE', cost_usd: 0 });
+          return null;
+        }
+        const parsed = asRecord(JSON.parse(res.bodyText));
+        const products = asArray(parsed?.products);
+        scope.recordSource({ source: 'public:shopify_products_json', kind: 'official_live', status: 'OK', cost_usd: 0 });
+        return products;
+      })
+      .catch(() => {
+        scope.recordSource({ source: 'public:shopify_products_json', kind: 'official_live', status: 'UNAVAILABLE', cost_usd: 0 });
+        return null;
+      });
+
+    const [swRes, techRes, fbRes, gAdsRes, ttRes, tpRes, shopifyProducts] = await Promise.all([
+      scope.callMonid('similarweb_overview', { domain: cleanDomain }, { required: false }),
+      scope.callMonid('dataforseo_domain_tech', { target: cleanDomain }, { required: false }),
+      scope.callMonid('facebook_ads', { query: brandName, country: input.country, status: 'ACTIVE' }, { required: false }),
+      scope.callMonid('google_ads_company', { domain: cleanDomain, region: input.country }, { required: false }),
+      scope.callMonid('tiktok_ads', { query: brandName, region: input.country }, { required: false }),
+      scope.callMonid('trustpilot_review_summary', { domain: cleanDomain }, { required: false }),
+      shopifyCatalogPromise,
+    ]);
+
+    if (!swRes && !techRes && !fbRes && !gAdsRes && !ttRes && !tpRes) {
+      throw new RecipeUpstreamError('All live Monid DTC brand X-ray feeds failed ($0.00 charged).');
+    }
+
+    const swRec = asRecord(asRecord(swRes?.value)?.data) ?? asRecord(swRes?.value);
+    const eng = asRecord(swRec?.engagements ?? swRec?.engagement) ?? swRec;
+    const monthlyVisits = parseAnyNumber(eng?.visits ?? eng?.monthly_visits ?? swRec?.monthly_visits ?? swRec?.visits);
+    const globalRank = parseAnyNumber(asRecord(swRec?.global_rank)?.rank ?? swRec?.global_rank ?? swRec?.globalRank);
+
+    const metaAds = countItems(fbRes?.value);
+    const googleAds = countItems(gAdsRes?.value);
+    const tiktokAds = countItems(ttRes?.value);
+    const activeChannels = [metaAds, googleAds, tiktokAds].filter((c) => c > 0).length;
+
+    const stackTools = techRes ? collectTechTools(techRes.value) : [];
+    const shopifyFromStack = stackTools.some((t) => /shopify/i.test(t));
+
+    const skuPrices: number[] = [];
+    for (const p of shopifyProducts ?? []) {
+      const po = asRecord(p);
+      const variants = asArray(po?.variants);
+      const v0 = asRecord(variants[0]);
+      const pr = parseAnyNumber(v0?.price ?? po?.price);
+      if (pr !== null && pr > 0) skuPrices.push(pr);
+    }
+    skuPrices.sort((a, b) => a - b);
+    const medianPrice = skuPrices.length > 0
+      ? round2(skuPrices[Math.floor(skuPrices.length / 2)]!)
+      : null;
+    const shopifyDetected = Boolean((shopifyProducts && shopifyProducts.length > 0) || shopifyFromStack);
+
+    const tpRec = asRecord(asRecord(tpRes?.value)?.data) ?? asRecord(tpRes?.value);
+    const tpRating = parseAnyNumber(tpRec?.trust_score ?? tpRec?.rating ?? tpRec?.score);
+    const tpReviews = parseAnyNumber(tpRec?.review_count ?? tpRec?.total_reviews ?? tpRec?.number_of_reviews);
+
+    let verdict: z.infer<typeof outputSchema>['verdict'] = 'EARLY_STAGE_OR_QUIET_DTC';
+    const liveCore = [swRes, techRes, fbRes, tpRes].filter(Boolean).length;
+    if (liveCore < 2) {
+      verdict = 'LIMITED_EVIDENCE';
+    } else if (tpRating !== null && tpRating < 3.2 && (tpReviews ?? 0) >= 20) {
+      verdict = 'REPUTATION_OR_CONVERSION_DRAG';
+    } else if ((monthlyVisits ?? 0) >= 150_000 && activeChannels >= 2 && (tpRating ?? 4.0) >= 3.6) {
+      verdict = 'SCALING_OMNICHANNEL_WINNER';
+    } else if (activeChannels >= 1 && (metaAds + googleAds + tiktokAds) >= 5 && (monthlyVisits ?? 0) < 150_000) {
+      verdict = 'PAID_GROWTH_DEPENDENT';
+    }
+
+    const limitations: string[] = [];
+    if (!shopifyProducts) limitations.push('Public /products.json unavailable (custom storefront, headless or blocked).');
+    if (!swRes) limitations.push('SimilarWeb monthly traffic unavailable.');
+    if (!tpRes) limitations.push('Trustpilot customer review profile unavailable.');
+    limitations.push('Ad library counts reflect active creative units sampled, not verified media spend.');
+
+    const summary = truncateStr(
+      `DTC X-Ray (${cleanDomain}): ${verdict}. Visits=${monthlyVisits !== null ? Math.round(monthlyVisits) : 'n/a'}, active ads (Meta=${metaAds}, Google=${googleAds}, TikTok=${tiktokAds}), Shopify=${shopifyDetected ? 'yes' : 'no'} (${shopifyProducts?.length ?? 0} SKUs), Trustpilot=${tpRating ?? 'n/a'}.`,
+      360,
+    );
+
+    const output = outputSchema.parse({
+      verdict,
+      domain: cleanDomain,
+      brand_name: brandName,
+      summary,
+      traffic_and_ads: {
+        monthly_visits: monthlyVisits !== null ? Math.round(monthlyVisits) : null,
+        global_rank: globalRank !== null ? Math.round(globalRank) : null,
+        meta_active_ads: metaAds,
+        google_active_ads: googleAds,
+        tiktok_active_ads: tiktokAds,
+        total_active_ad_channels: activeChannels,
+      },
+      store_and_stack: {
+        shopify_detected: shopifyDetected,
+        catalog_products_sampled: shopifyProducts?.length ?? 0,
+        median_product_price_usd: medianPrice,
+        detected_tech_count: stackTools.length,
+        top_stack_tools: stackTools.slice(0, 8),
+      },
+      customer_trust: {
+        trustpilot_rating: tpRating !== null ? round2(tpRating) : null,
+        trustpilot_reviews: tpReviews !== null ? Math.round(tpReviews) : null,
+      },
+      limitations: limitations.slice(0, 6),
+      sources: scope.receipts.slice(0, 8),
+      meta: {
+        recipe_id: 'R36',
+        schema_version: '1.0',
+        generated_at: new Date().toISOString(),
+        latency_ms: Math.max(0, Date.now() - startedAt),
+        upstream_cost_usd: scope.upstreamCostUsd,
+        upstream_cost_cap_usd: CAP_USD,
+        cache_hits: scope.cacheHits,
+        sources_succeeded: scope.receipts.filter((r) => r.status === 'OK' || r.status === 'CACHED').length,
+        sources_total: scope.receipts.length,
+      },
+    });
+
+    return {
+      output,
+      upstreamCostUsd: scope.upstreamCostUsd,
+      responseBytes: Buffer.byteLength(JSON.stringify(output), 'utf8'),
+    };
+  },
+});

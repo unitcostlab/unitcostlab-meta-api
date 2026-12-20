@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Mobile App Release, Crash & Review Triage",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-app-release-review-triage",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/app-release-review-triage",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"app-release-review-triage-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"app_id\": \"570060128\",\n  \"country\": \"us\",\n  \"google_play_id\": \"com.duolingo\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-app-release-review-triage",
+      "name": "R06 App Release Review Triage",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Mobile App Release, Crash & Review Triage\n\nUse when App Store ratings drop after an iOS update or users report crashes and billing issues. Supply numeric Apple app_id and optionally google_play_id for Android. Checks Apple Lookup and recent reviews for version rating changes and low-star complaint counts by store. $0.15/call ($0 on errors). Review samples only. No crash telemetry or causal diagnosis.\n\n- **Pricing**: $0.15 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/app-release-review-triage",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-app-release-review-triage",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "R06 App Release Review Triage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "app-release-review-triage",
+    "unitcostlab_mcp_tool": "app_release_review_triage",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/app-release-review-triage"
+  }
+}

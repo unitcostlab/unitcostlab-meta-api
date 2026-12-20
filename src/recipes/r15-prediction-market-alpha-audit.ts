@@ -1,0 +1,285 @@
+import { z } from 'zod';
+import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipes.js';
+import { safePublicFetch } from '../core/safe-http.js';
+import {
+  asArray,
+  asRecord,
+  defineRecipe,
+  pickNumber,
+  pickString,
+  RecipeMetaSchema,
+  RecipeSourceReceiptSchema,
+  round2,
+  truncateStr,
+} from './types.js';
+
+const CAP_USD = 0.1;
+const MAX_PAYLOAD_BYTES = 4096;
+
+const inputSchema = z.strictObject({
+  market_slug: z.string().trim().min(3).max(240).optional()
+    .describe('Optional Polymarket market slug (e.g. "fed-rate-cut-in-march-2026") for exact market & resolution rule lookup.'),
+  polymarket_condition_id: z.string().trim().min(6).max(120).optional()
+    .describe('Optional Polymarket condition_id for exact Polymarket-Kalshi pair and smart-wallet positioning lookup.'),
+  kalshi_market_ticker: z.string().trim().min(2).max(120).optional()
+    .describe('Optional Kalshi market ticker for cross-venue spread matching.'),
+  category: z.enum(['crypto', 'culture', 'economics', 'financials', 'politics', 'stem', 'sports']).optional()
+    .describe('Optional prediction market category to scan highest-spread active cross-venue pairs.'),
+  query: z.string().trim().min(2).max(120).optional()
+    .describe('Optional event keyword for live X (Twitter) ground-truth chatter and UMA dispute matching.'),
+}).refine(
+  (v) => Boolean(v.market_slug || v.polymarket_condition_id || v.kalshi_market_ticker || v.category || v.query),
+  'Provide at least one of market_slug, polymarket_condition_id, kalshi_market_ticker, category, or query.',
+);
+
+const outputSchema = z.object({
+  verdict: z.enum(['ARBITRAGE_AND_SMART_ALIGNED', 'RESOLUTION_TRAP_WARNING', 'SMART_MONEY_SIGNAL', 'NO_CLEAR_EDGE', 'LIMITED_EVIDENCE']),
+  subject: z.string(),
+  summary: z.string(),
+  cross_venue_arbitrage: z.object({
+    matched_pairs_count: z.number().int(),
+    best_spread_pct: z.number().nullable(),
+    net_spread_after_2pct_fee_pct: z.number().nullable(),
+    top_pair_title: z.string().nullable(),
+    polymarket_price: z.number().nullable(),
+    kalshi_price: z.number().nullable(),
+  }),
+  smart_money: z.object({
+    markets_tracked: z.number().int(),
+    net_direction: z.string().nullable(),
+    smart_wallets_involved: z.number().int().nullable(),
+    smart_buy_usd: z.number().nullable(),
+    smart_sell_usd: z.number().nullable(),
+  }),
+  resolution_audit: z.object({
+    uma_disputes_matched: z.number().int(),
+    rule_risk_flags: z.array(z.string()).max(6),
+    x_posts_sampled: z.number().int(),
+  }),
+  limitations: z.array(z.string()).max(6),
+  sources: z.array(RecipeSourceReceiptSchema).max(8),
+  meta: RecipeMetaSchema,
+});
+
+function scanResolutionTraps(text: string): string[] {
+  const flags: string[] = [];
+  if (!text.trim()) return flags;
+  if (/\b(sole discretion|consensus of credible reporting|widely reported)\b/i.test(text)) {
+    flags.push('Subjective resolution clause ("sole discretion" / "credible reporting") raises UMA dispute risk.');
+  }
+  if (/\b(by|before|on)\s+\w+\s+\d{1,2}\b/i.test(text) && !/\b(UTC|ET|EST|EDT|PT|GMT)\b/.test(text)) {
+    flags.push('Cutoff date mentioned without an explicit timezone (UTC/ET) — timezone boundary trap.');
+  }
+  if (/\b(announced|officially confirmed|scheduled)\b/i.test(text) && /\b(actual|effective|takes effect)\b/i.test(text)) {
+    flags.push('Mixed announcement vs effective-date wording can cause Polymarket vs Kalshi settlement divergence.');
+  }
+  if (/\b(canceled|postponed|void|50-50|N\/A)\b/i.test(text)) {
+    flags.push('Contains postponement/cancellation void clause — verify Kalshi equivalent matches void rules.');
+  }
+  return flags;
+}
+
+export const r15 = defineRecipe({
+  id: 'R15',
+  slug: 'prediction-market-alpha-audit',
+  mcpName: 'audit_prediction_market_alpha',
+  shortLabel: 'Prediction Market Alpha',
+  title: 'Prediction Market Cross-Venue Arbitrage & Rule Risk Audit',
+  domain: 'Prediction Markets & Event Trading',
+  audience: 'Event traders, market makers, x402 trading agents, and quantitative analysts',
+  matrixGroup: 'ecommerce-intel',
+  creditsPerCall: 50,
+  upstreamCostCapUsd: CAP_USD,
+  latencyTarget: '3–10s live multi-source',
+  maxPayloadBytes: MAX_PAYLOAD_BYTES,
+  tags: ['recipes', 'pro', 'prediction-markets', 'polymarket', 'kalshi'],
+  requiredIngredients: ['surf_pm_pairs', 'surf_polymarket_smart_money'],
+  optionalIngredients: ['surf_polymarket_markets', 'blockrun_uma_markets', 'x_search_posts'],
+  freeSources: ['Polymarket Gamma public API (resolution criteria text)', 'Deterministic resolution-trap rule linter'],
+  description: 'Combines Surf Polymarket-Kalshi live spread pairs, smart-wallet positioning, BlockRun UMA disputes, X chatter and Gamma resolution criteria to flag net arbitrage and rule traps.',
+  inputExample: {
+    category: 'economics',
+    query: 'Fed interest rate cut',
+  },
+  inputSchema,
+  outputSchema,
+  discoverability: {
+    slug: 'prediction-market-alpha-audit',
+    mcpName: 'audit_prediction_market_alpha',
+    useWhen: 'Use before placing Polymarket or Kalshi prediction market trades to check cross-venue arbitrage spread, smart-wallet positioning and UMA rule traps.',
+    minimumInput: 'Requires market_slug, polymarket_condition_id, kalshi_market_ticker, category, or query.',
+    valueAndOutput: 'Fuses Surf pair spreads, smart money wallets, BlockRun UMA disputes, Gamma rule text and X chatter into an edge and risk verdict.',
+    scopeBoundary: 'Not for crypto spot token prices, sports betting lines, or trade execution.',
+    llmsRoutingTask: 'Audit Polymarket and Kalshi cross-venue arbitrage spreads, smart-money wallet flow and UMA resolution rule traps',
+    registryTitle: 'Prediction Market Arbitrage & Rule Risk Audit | UnitCostLab',
+    registryDescription: 'Polymarket × Kalshi spread, smart money & UMA rule-trap audit — $0.50/call ($0 on errors).',
+  },
+  async execute(runtime, input) {
+    if (!runtime.recipeRunner) {
+      throw new RecipeUpstreamError('Monid recipe runner is not configured.');
+    }
+    const startedAt = Date.now();
+    const scope = createRecipeCallScope({
+      runner: runtime.recipeRunner,
+      cache: runtime.recipeCache,
+      maxUpstreamCostUsd: CAP_USD,
+    });
+
+    const fetcher = runtime.recipePublicFetcher ?? safePublicFetch;
+    const subject = input.market_slug ?? input.polymarket_condition_id ?? input.kalshi_market_ticker ?? input.query ?? input.category ?? 'prediction-market';
+
+    const pairParams: Record<string, string | number | boolean> = {
+      active_only: true,
+      sort_by: 'spread_pct',
+      order: 'desc',
+      limit: 10,
+    };
+    if (input.polymarket_condition_id) pairParams.polymarket_condition_id = input.polymarket_condition_id;
+    if (input.kalshi_market_ticker) pairParams.kalshi_market_ticker = input.kalshi_market_ticker;
+    if (input.category) pairParams.category = input.category;
+
+    const smParams: Record<string, string | number | boolean> = { view: 'positioning', limit: 10 };
+    if (input.polymarket_condition_id) smParams.condition_id = input.polymarket_condition_id;
+    if (input.category) smParams.category = input.category;
+
+    const [pairsRes, smartRes, marketRes, umaRes, xRes, gammaRes] = await Promise.all([
+      scope.callMonid('surf_pm_pairs', pairParams, { required: true, label: 'surf:matching-pairs' }),
+      scope.callMonid('surf_polymarket_smart_money', smParams, { required: true, label: 'surf:smart-money' }),
+      input.market_slug
+        ? scope.callMonid('surf_polymarket_markets', { market_slug: input.market_slug, limit: 5 }, { required: false, label: 'surf:polymarket-market' })
+        : Promise.resolve(null),
+      scope.callMonid('blockrun_uma_markets', {}, { required: false, label: 'blockrun:uma-markets' }),
+      input.query
+        ? scope.callMonid('x_search_posts', { query: input.query }, { required: false, label: 'x:event-news' })
+        : Promise.resolve(null),
+      input.market_slug
+        ? fetcher(`https://gamma-api.polymarket.com/markets?slug=${encodeURIComponent(input.market_slug)}`, { timeoutMs: 4500, maxBytes: 128_000 })
+            .catch(() => null)
+        : Promise.resolve(null),
+    ]);
+
+    let rulesText = '';
+    if (gammaRes?.ok && gammaRes.bodyText) {
+      scope.recordSource({ source: 'polymarket:gamma-api', kind: 'official_live', status: 'OK', cost_usd: 0 });
+      try {
+        const parsed = JSON.parse(gammaRes.bodyText);
+        const first = asRecord(asArray(parsed)[0] ?? parsed);
+        rulesText = `${pickString(first, ['description', 'resolutionSource', 'question']) ?? ''}`;
+      } catch {
+        // Ignore non-JSON fallback
+      }
+    } else if (input.market_slug) {
+      scope.recordSource({ source: 'polymarket:gamma-api', kind: 'official_live', status: 'UNAVAILABLE', cost_usd: 0 });
+    }
+
+    const pairsRoot = asRecord(pairsRes?.value);
+    const pairs = asArray(pairsRoot?.pairs ?? pairsRoot?.data ?? pairsRoot?.items ?? pairsRes?.value);
+    const topPair = asRecord(pairs[0]);
+    const bestSpread = pickNumber(topPair, ['spread_pct', 'spreadPct', 'spread']);
+    const polyPrice = pickNumber(topPair, ['polymarket_price', 'polymarket_yes_price', 'poly_price']);
+    const kalshiPrice = pickNumber(topPair, ['kalshi_price', 'kalshi_yes_price']);
+    const topPairTitle = pickString(topPair, ['title', 'question', 'polymarket_question', 'event_title']);
+    const netSpread = bestSpread !== null ? round2(bestSpread - 2.0) : null;
+
+    const smRoot = asRecord(smartRes?.value);
+    const smList = asArray(smRoot?.markets ?? smRoot?.data ?? smRoot?.items ?? smartRes?.value);
+    const topSm = asRecord(smList[0]);
+    const netDir = pickString(topSm, ['direction', 'net_direction', 'signal', 'conviction']);
+    const wallets = pickNumber(topSm, ['smart_wallets_involved', 'wallet_count', 'wallets']);
+    const smartBuy = pickNumber(topSm, ['smart_buy_volume_usd', 'buy_volume_usd']);
+    const smartSell = pickNumber(topSm, ['smart_sell_volume_usd', 'sell_volume_usd']);
+
+    const marketRoot = asRecord(marketRes?.value);
+    const marketRow = asRecord(asArray(marketRoot?.markets ?? marketRoot?.data ?? marketRes?.value)[0]);
+    const combinedRules = `${rulesText} ${pickString(marketRow, ['description', 'rules', 'resolution_criteria']) ?? ''}`.trim();
+    const ruleFlags = scanResolutionTraps(combinedRules);
+
+    const umaRoot = asRecord(umaRes?.value);
+    const umaRows = asArray(umaRoot?.markets ?? umaRoot?.questions ?? umaRoot?.data ?? umaRes?.value);
+    const needle = (input.query ?? input.market_slug ?? '').toLowerCase().replaceAll('-', ' ');
+    let umaDisputes = 0;
+    for (const item of umaRows.slice(0, 100)) {
+      const r = asRecord(item);
+      if (!r) continue;
+      const state = `${pickString(r, ['state', 'status']) ?? ''}`.toLowerCase();
+      const text = `${pickString(r, ['question', 'title', 'slug', 'market_slug', 'condition_id']) ?? ''}`.toLowerCase();
+      const isDisputed = state.includes('disput') || state.includes('propos');
+      if (isDisputed && (!needle || text.includes(needle.slice(0, 20)) || (input.polymarket_condition_id && text.includes(input.polymarket_condition_id.toLowerCase())))) {
+        umaDisputes += 1;
+      }
+    }
+    if (umaDisputes > 0) {
+      ruleFlags.unshift(`Matched ${umaDisputes} active/disputed UMA optimistic-oracle market item(s).`);
+    }
+
+    const xRoot = asRecord(xRes?.value);
+    const xCount = asArray(xRoot?.posts ?? xRoot?.data ?? xRoot?.items).length;
+
+    let verdict: z.output<typeof outputSchema>['verdict'] = 'NO_CLEAR_EDGE';
+    if (umaDisputes > 0 || ruleFlags.length >= 2) {
+      verdict = 'RESOLUTION_TRAP_WARNING';
+    } else if (netSpread !== null && netSpread >= 1.5 && netDir) {
+      verdict = 'ARBITRAGE_AND_SMART_ALIGNED';
+    } else if (netDir && (wallets ?? 0) >= 3) {
+      verdict = 'SMART_MONEY_SIGNAL';
+    } else if (pairs.length === 0 && smList.length === 0) {
+      verdict = 'LIMITED_EVIDENCE';
+    }
+
+    const limitations = [
+      'Surf pair and smart-money feeds refresh roughly every 5 minutes; confirm live orderbook depth before executing arbitrage.',
+      'Cross-venue arbitrage requires verifying identical settlement definitions across Polymarket (UMA) and Kalshi (CFTC rules).',
+    ];
+
+    const summary = truncateStr(
+      `Verdict ${verdict} for "${subject}": ${pairs.length} Polymarket-Kalshi pairs (best spread ${bestSpread ?? 'n/a'}%, net ~${netSpread ?? 'n/a'}% after 2% fees); `
+      + `smart money ${netDir ?? 'n/a'} (${wallets ?? 0} wallets); ${ruleFlags.length} rule/UMA warning(s).`,
+      360,
+    );
+
+    const output = outputSchema.parse({
+      verdict,
+      subject: truncateStr(subject, 120),
+      summary,
+      cross_venue_arbitrage: {
+        matched_pairs_count: pairs.length,
+        best_spread_pct: bestSpread !== null ? round2(bestSpread) : null,
+        net_spread_after_2pct_fee_pct: netSpread,
+        top_pair_title: topPairTitle ? truncateStr(topPairTitle, 120) : null,
+        polymarket_price: polyPrice !== null ? round2(polyPrice) : null,
+        kalshi_price: kalshiPrice !== null ? round2(kalshiPrice) : null,
+      },
+      smart_money: {
+        markets_tracked: smList.length,
+        net_direction: netDir,
+        smart_wallets_involved: wallets !== null ? Math.round(wallets) : null,
+        smart_buy_usd: smartBuy !== null ? round2(smartBuy) : null,
+        smart_sell_usd: smartSell !== null ? round2(smartSell) : null,
+      },
+      resolution_audit: {
+        uma_disputes_matched: umaDisputes,
+        rule_risk_flags: ruleFlags.slice(0, 6),
+        x_posts_sampled: xCount,
+      },
+      limitations,
+      sources: scope.receipts.slice(0, 8),
+      meta: {
+        recipe_id: 'R15',
+        schema_version: '1.0',
+        generated_at: new Date().toISOString(),
+        latency_ms: Math.max(0, Date.now() - startedAt),
+        upstream_cost_usd: scope.upstreamCostUsd,
+        upstream_cost_cap_usd: CAP_USD,
+        cache_hits: scope.cacheHits,
+        sources_succeeded: scope.receipts.filter((r) => r.status === 'OK' || r.status === 'CACHED').length,
+        sources_total: scope.receipts.length,
+      },
+    });
+
+    return {
+      output,
+      upstreamCostUsd: scope.upstreamCostUsd,
+      responseBytes: Buffer.byteLength(JSON.stringify(output), 'utf8'),
+    };
+  },
+});

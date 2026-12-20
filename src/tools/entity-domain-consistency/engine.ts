@@ -1,6 +1,7 @@
 import type { SanctionsStore } from '../china-supplier-audit/sanctions-store.js';
 import { domainComparison, mentionsEntity, nameKey, payeeMatch } from './identity.js';
 import { registrationDay, type LiveDomainCheckBundle } from './live.js';
+import { reconcilePayment } from './payment-records.js';
 import type { ConsistencyFinding, EntityDomainConsistencyInput, EntityDomainConsistencyOutput } from './schema.js';
 
 export * from './live.js';
@@ -101,6 +102,9 @@ export function evaluateEntityDomainConsistency(params: {
   const { domain, web, status } = liveEvidence(input, domains, liveBundle, now);
   const sanctions = screenParties(input, sanctionsStore, now);
   const payee = payeeMatch(input.claimed_entity_name, input.payee_or_beneficiary_name);
+  const reconciliation = input.payment_records && reconcilePayment(input.payment_records, now, input.bank_details_changed);
+  const bankChanged = input.bank_details_changed || (reconciliation?.destination_changed ?? input.bank_details_changed ?? null);
+  const missingDestination = bankChanged === null && !!(input.previous_verified_domain || input.previous_verified_payee_name);
   const changed = input.previous_verified_payee_name && input.payee_or_beneficiary_name
     ? nameKey(input.previous_verified_payee_name) !== nameKey(input.payee_or_beneficiary_name) : null;
 
@@ -116,9 +120,17 @@ export function evaluateEntityDomainConsistency(params: {
   }
   if (sanctions.refresh_required) needs.push('Refresh both DHS and OFAC feeds before reliance.');
   if (sanctions.status === 'LIMITED_COVERAGE') needs.push('Check the English legal names against both lists.');
+  if (missingDestination) needs.push('Compare the verified and proposed destination references, or confirm the change flag independently.');
 
-  if (input.bank_details_changed) {
-    flag('PAYMENT', 'HIGH', 'BANK_DETAILS_CHANGED', 'Reported bank details changed, even if the payee name matches.');
+  if (reconciliation?.status === 'HOLD') {
+    flag('PAYMENT', 'HIGH', 'PAYMENT_RECORD_CONFLICT', 'Resolve reconciliation.issues before resubmitting this order.');
+    needs.push('Reconcile the invoice, pending orders and exact instruction. Reconfirm any correction.');
+  }
+  if (bankChanged) {
+    const proof = reconciliation?.status === 'VERIFY_BANK_PROOF';
+    flag('PAYMENT', proof ? 'MEDIUM' : 'HIGH', 'BANK_DETAILS_CHANGED',
+      proof ? 'Callback record aligns. Verify bank ownership separately.' : 'Changed destination or reported account change.');
+    if (proof) needs.push('Verify destination ownership and obtain independent approval for this invoice.');
   }
   if (changed) flag('PAYMENT', 'HIGH', 'VERIFIED_PAYEE_CHANGED', 'Payee differs from the verified vendor record.');
   if (domains.changed) {
@@ -191,9 +203,10 @@ export function evaluateEntityDomainConsistency(params: {
   // A new domain and the founding-year gap share one source. Never count one fact twice.
   const conflicts = findings.filter(f => f.severity !== 'INFO');
   const high = conflicts.filter(f => f.severity === 'HIGH');
-  const stopPayment = changed || input.bank_details_changed || domains.changed || domains.replyDiverted || payee === 'DIFFERENT'
+  const stopPayment = changed || input.bank_details_changed || reconciliation?.status === 'HOLD'
+    || domains.changed || domains.replyDiverted || payee === 'DIFFERENT'
     || domains.alignment === 'LOOKALIKE' || domains.alignment === 'DIFFERENT';
-  const insufficient = status !== 'COMPLETE' || sanctions.status !== 'CLEAR_IN_SNAPSHOT'
+  const insufficient = missingDestination || status !== 'COMPLETE' || sanctions.status !== 'CLEAR_IN_SNAPSHOT'
     || !input.payee_or_beneficiary_name || !input.contact_email || domain.shared_host
     || (web.checked && web.entity_mentioned_on_home === null);
   let risk: Output['risk_level'], verdict: Output['verdict'], action: Output['payment_review']['action'];
@@ -230,7 +243,8 @@ export function evaluateEntityDomainConsistency(params: {
     payment_review: {
       action, payee_match: payee, email_alignment: domains.alignment, payee_changed: changed,
       ...(domains.replyAlignment && { reply_to_alignment: domains.replyAlignment }),
-      domain_changed: domains.changed, bank_details_changed: input.bank_details_changed ?? null,
+      domain_changed: domains.changed, bank_details_changed: bankChanged,
+      ...(reconciliation && { reconciliation }),
     },
     sanctions_check: sanctions, domain_evidence: domain, website_probe: web, findings,
     needs_verification: needs,

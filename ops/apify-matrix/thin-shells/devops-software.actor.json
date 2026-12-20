@@ -1,15 +1,22 @@
 {
   "actorSpecification": 1,
   "name": "unitcostlab-devops-software-mcp",
-  "title": "UnitCostLab DevSecOps, Mobile & RAG — 7 Deterministic MCP & API Tools",
-  "description": "iOS/Android SDK privacy manifests, npm/PyPI OSV & license gating, and web citation freshness audits. Includes check_app_sdk_privacy_diff ($0.12), audit_oss_package_health ($0.04), check_citation_freshness ($0.05), academic_citation_integrity ($0.05), app_market_review_triage ($0.05), oss_major_upgrade_risk ($0.04), ai_site_readiness_audit ($0.05). Runs in Apify Standby MCP (/mcp) and Standard Dataset Run modes with pay-per-event ($0.01/unit) billing and strict zero charge on invalid input or upstream outage.",
-  "version": "1.6",
+  "title": "UnitCostLab Software, Mobile & Research $0.04–$0.05",
+  "description": "Package security, App Store reviews, web citations, academic DOIs and AI crawler access Standby MCP (/mcp), REST and Dataset Runs. Pay $0.04–$0.05 per result. No charge on validation or upstream failure.",
+  "version": "2.0",
   "buildTag": "latest",
   "usesStandbyMode": true,
   "webServerMcpPath": "/mcp",
+  "webServerSchema": "./devops-software/.actor/web_server_openapi.json",
+  "input": "./devops-software/.actor/input_schema.json",
+  "output": "./devops-software/.actor/output_schema.json",
+  "storages": {
+    "dataset": "./devops-software/.actor/dataset_schema.json"
+  },
   "dockerfile": "../../../Dockerfile",
+  "readme": "./devops-software.README.md",
   "environmentVariables": {
     "UNITCOSTLAB_MATRIX_GROUP": "devops-software",
-    "UNITCOSTLAB_ENABLED_TOOLS": "check_app_sdk_privacy_diff,audit_oss_package_health,check_citation_freshness,academic_citation_integrity,app_market_review_triage,oss_major_upgrade_risk,ai_site_readiness_audit"
+    "UNITCOSTLAB_ENABLED_TOOLS": "audit_oss_package_health,check_citation_freshness,academic_citation_integrity,app_market_review_triage,ai_site_readiness_audit"
   }
 }

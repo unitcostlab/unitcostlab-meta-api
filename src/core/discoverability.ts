@@ -30,12 +30,13 @@ export interface CompiledRegistryListing {
 
 /**
  * Compiles channel-tailored MCP tool descriptions from the canonical discoverability record.
- * - `studio` (/mcp): includes concise neighbor-tool disambiguation so 38 tools do not cannibalize each other.
+ * - `studio` (/mcp): routes related requests only to tools mounted on this endpoint.
  * - `single` (/mcp/:slug & standalone SKILL.md): strictly omits references to unmounted sibling tool names.
  */
 export function compileMcpDescription(
   tool: Pick<StudioToolCatalogEntry, 'slug' | 'mcpName' | 'priceUsd' | 'description'>,
   mode: 'studio' | 'single',
+  mounted?: ReadonlySet<string>,
 ): string {
   const spec = SPECS_BY_SLUG.get(tool.slug) ?? SPECS_BY_MCP_NAME.get(tool.mcpName);
   const priceTag = `$${tool.priceUsd.toFixed(2)}/call ($0 on errors).`;
@@ -51,7 +52,12 @@ export function compileMcpDescription(
     spec.scopeBoundary,
   ];
   if (mode === 'studio' && spec.studioRouting) {
-    parts.push(spec.studioRouting);
+    const clauses = spec.studioRouting.split(/;\s+/).filter(clause =>
+      !mounted || (clause.match(/\b[a-z][a-z0-9]*_[a-z0-9_]+\b/g) ?? []).every(name => mounted.has(name)));
+    if (clauses.length) {
+      const route = clauses.join('; ').replace(/^for /, 'For ');
+      parts.push(route.endsWith('.') ? route : route + '.');
+    }
   }
   return parts.join(' ').replace(/\s+/g, ' ').trim();
 }
@@ -99,7 +105,7 @@ export function compileRegistryListing(
  * Compiles calibrated, non-coercive MCP `initialize.instructions`.
  * - Guides when deterministic/official data beats LLM guessing.
  * - Reminds agents to check minimum inputs and ask users rather than fabricate parameters.
- * - Discloses pricing ($0.03-$0.24) and $0.00 error policy to prevent wasteful overcalling.
+ * - Discloses the mounted tools’ price range and $0.00 error policy to prevent wasteful overcalling.
  */
 export function compileMcpInstructions(
   catalog: readonly StudioToolCatalogEntry[],
@@ -123,26 +129,21 @@ export function compileMcpInstructions(
     ].join(' ');
   }
 
-  const groupCounts = new Map<string, string[]>();
-  for (const t of catalog) {
-    const list = groupCounts.get(t.matrixGroup) ?? [];
-    list.push(t.mcpName);
-    groupCounts.set(t.matrixGroup, list);
+  if (!catalog.length) return 'No tools are enabled on this endpoint. Do not submit paid requests.';
+  const prices = catalog.map(t => t.priceUsd);
+  const range = '$' + Math.min(...prices).toFixed(2) + '–$' + Math.max(...prices).toFixed(2);
+  const groups = new Map<string, string[]>();
+  for (const tool of catalog) {
+    const title = MATRIX_GROUP_LABELS[tool.matrixGroup].title;
+    const names = groups.get(title) ?? [];
+    names.push(tool.mcpName);
+    groups.set(title, names);
   }
-  const routingSummary = Object.entries(MATRIX_GROUP_LABELS)
-    .map(([groupId, label]) => {
-      const names = groupCounts.get(groupId) ?? [];
-      return `- ${label.title} (${names.length}): ${label.subtitle}.`;
-    })
-    .join('\n');
-
   return [
-    `UnitCostLab Meta-API Studio (${catalog.length} read-only, idempotent decision APIs; $0.03–$0.24 per successful result, $0.00 on 400/401/402/409/413/429/503 errors).`,
-    'When to call: prefer a tool over LLM estimation whenever the task requires dated tariff/legal schedules, live official registries (openFDA, CPSC, OSV/deps.dev, RDAP/DNS, ATS feeds, NWS), exact fee-cliff math, or structured snapshot diffs.',
-    'When NOT to call: skip paid calls for general concept explanations, creative writing, legal opinions, or live scraping outside a tool’s stated scope.',
-    'Input discipline: check each tool’s required parameters before calling; if essential inputs are missing, ask the user rather than inventing values. Use dedicated single-tool endpoints (/mcp/<slug>) when only one workflow is needed.',
-    'Vertical routing:',
-    routingSummary,
+    `UnitCostLab data lookups (${catalog.length} read-only tools). Each successful result costs ${range}. Validation, authorization and upstream errors (400/401/402/409/413/429/503) cost $0.00.`,
+    'Use a lookup for public records, versioned rules or source checks. Check the listed inputs and ask for missing identifiers before calling. Skip paid calls for general explanations, creative work and unrelated tasks.',
+    'Check source coverage and observation dates. A supplied snapshot describes the capture time only.',
+    ...Array.from(groups, ([title, names]) => '- ' + title + ' — ' + names.join(', ')),
   ].join('\n');
 }
 

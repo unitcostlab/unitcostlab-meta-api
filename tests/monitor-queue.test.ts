@@ -56,7 +56,7 @@ function fixture(t: TestContext, balance = 200, hits = 60) {
   };
 }
 
-it('discovers exactly the six offline products and executes all 11 catalog examples as paid previews', async t => {
+it('discovers six monitors and executes all 11 upload examples as paid previews', async t => {
   const { api, owner, other, consumed, runtime } = fixture(t);
   const res = await api('GET', '', undefined, '');
   assert.equal(res.status, 200);

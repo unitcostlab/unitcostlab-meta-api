@@ -6,7 +6,7 @@ import {
   enrichReleases, refKey, registryFetcherFor, type PackageRef, type RegistryPackageEvidence,
   type RegistryPackageFetcher,
 } from './registry.js';
-import { canonicalName, isRelease, type OssPackageHealthInput, type OssPackageHealthOutput } from './schema.js';
+import { canonicalName, isNewerRelease, isRelease, stableCandidate, type OssPackageHealthInput, type OssPackageHealthOutput } from './schema.js';
 
 export interface OssPackageServiceDeps {
   packageCache: BoundedTtlCache<RegistryPackageEvidence>;
@@ -74,10 +74,11 @@ export class OssPackageHealthAuditService {
   private async lookup(input: OssPackageHealthInput) {
     const controller = new AbortController();
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]);
-    const fetchRegistry = this.deps.registryFetcher ?? registryFetcherFor(signal);
+    const defaults = !!input.from_lock && input.packages.length < 10;
+    const fetchRegistry = this.deps.registryFetcher ?? registryFetcherFor(signal, defaults);
     const needScore = input.min_openssf_score > 0;
     const pending = new Map<string, Promise<Entry>>();
-    const cacheKey = (ref: PackageRef) => refKey(ref) + (needScore ? ':score' : ':registry');
+    const cacheKey = (ref: PackageRef) => refKey(ref) + (needScore ? ':score' : ':registry') + (defaults ? ':lock' : '');
 
     const lookupOne = async (ref: PackageRef): Promise<Entry> => {
       const cached = this.deps.packageCache.get(cacheKey(ref));
@@ -108,9 +109,20 @@ export class OssPackageHealthAuditService {
         return pending.get(key)!;
       }));
       const fresh = [...new Set(entries)].filter(entry => !entry.cached);
+      // Both npm documents and both OSV rows already belong to this request.
+      // Resolve each candidate's own project key within the same two deps.dev
+      // batches. Never transfer the installed version's score to another repo.
+      const checks = [...fresh];
+      for (const { ref, record } of fresh) {
+        const next = record.latestRelease;
+        if (defaults && next?.resolvedVersion && next.resolvedVersion === record.latestVersion && ref.version &&
+            stableCandidate('npm', next.resolvedVersion) && isNewerRelease('npm', next.resolvedVersion, ref.version)) {
+          checks.push({ ref: { ...ref, version: next.resolvedVersion }, record: next, cached: false });
+        }
+      }
       const [osvResult] = await Promise.all([
         requireEvidence('OSV', checkBatch(entries, signal, this.deps.osvFetcher)),
-        this.deps.registryFetcher ? undefined : requireEvidence('deps.dev', enrichReleases(fresh, needScore, signal)),
+        this.deps.registryFetcher ? undefined : requireEvidence('deps.dev', enrichReleases(checks, needScore, signal)),
       ]);
 
       // Never cache OSV decisions or negative registry responses. Floating defaults can move.
@@ -132,9 +144,27 @@ export class OssPackageHealthAuditService {
     const results = input.include_live_lookup
       ? await this.lookup(input)
       : { registryResults: [], osvResult: null, cacheHits: 0 };
-    const output = evaluateOssPackageHealth({
-      input, ...results, latencyMs: Math.max(1, Math.round(performance.now() - started)),
-    });
+    const latencyMs = Math.max(1, Math.round(performance.now() - started));
+    let output = evaluateOssPackageHealth({ input, ...results, latencyMs });
+    if (input.from_lock && results.osvResult) {
+      const packages = [...input.packages];
+      for (const [i, report] of output.packages.entries()) {
+        if (packages.length >= 10) break;
+        if (!['REVIEW_ADVISORIES', 'REPLACE', 'RESOLVE_LICENSE'].includes(report.next_action) ||
+            report.flags.some(flag => flag.startsWith('REPOSITORY_'))) continue;
+        const candidate = results.registryResults[i]?.latestRelease;
+        const version = candidate?.resolvedVersion;
+        const hits = results.osvResult.latestByIndex?.[i];
+        if (!candidate || !hits || !version || version !== report.latest_version || !report.resolved_version ||
+            !stableCandidate('npm', version) || !isNewerRelease('npm', version, report.resolved_version)) continue;
+        packages.push({ ecosystem: 'npm', name: report.name, version });
+        results.registryResults.push(candidate);
+        results.osvResult.vulnsByIndex.push(hits);
+      }
+      if (packages.length > input.packages.length) {
+        output = evaluateOssPackageHealth({ input: { ...input, packages }, ...results, latencyMs });
+      }
+    }
     const responseBytes = Buffer.byteLength(JSON.stringify(output), 'utf8');
     if (responseBytes > ossResponseLimit(input)) {
       const advice = input.extended_report ? 'Split this batch.' : 'Set extended_report=true or split this batch.';

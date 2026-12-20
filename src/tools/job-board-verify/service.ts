@@ -4,6 +4,7 @@ import { assertHttpUrl } from '../../core/text-extract.js';
 import { DomainNotFoundError } from '../cn-us-landed-cost/service.js';
 import { boardUrl, detailUrl, parseBoard, parseDetail, type Provider } from './boards.js';
 import { evaluateJobBoardVerification, extractJobsFromCareersHtml, postingBoard, postingUrlId } from './engine.js';
+import { readGreenhouseBoard, verifyGreenhouse } from './greenhouse-placement.js';
 import type { JobBoardVerifyInput, JobBoardVerifyOutput, OfficialJobRecord } from './schema.js';
 
 export type AtsBoardFetcher = (url: string) => Promise<SafeFetchResult>;
@@ -42,9 +43,14 @@ function unavailable(message: string) {
 
 export class JobBoardVerifyService {
   private readonly fetcher: AtsBoardFetcher;
+  private readonly placementFetcher: AtsBoardFetcher;
   private readonly cache?: BoundedTtlCache<CachedAtsBoard>;
 
   constructor(deps: JobBoardVerifyServiceDeps = {}) {
+    this.placementFetcher = deps.fetcher ?? (url => safePublicFetch(url, {
+      timeoutMs: 3500, maxBytes: 384 * 1024, maxRedirects: 0,
+      headers: { Accept: 'application/json, text/html', 'Cache-Control': 'no-cache' },
+    }));
     this.fetcher = deps.fetcher ?? (url => {
       const host = new URL(url).hostname;
       // Ashby and Lever include all descriptions per board. The derived cache has
@@ -57,6 +63,50 @@ export class JobBoardVerifyService {
       });
     });
     this.cache = deps.cache;
+  }
+
+  // No shared cache, caller URL, board-provided redirect or form submission.
+  // Only the public slug and posting number leave the process. The list and
+  // detail bracket the page capture, so a revision during capture stops release.
+  private async livePlacement(input: JobBoardVerifyInput): Promise<JobBoardVerifyOutput> {
+    const token = input.ats_board_token;
+    const id = input.claimed_job_id?.replace(/^gh-/i, '');
+    if (!input.include_live_lookup || input.ats_provider !== 'greenhouse' ||
+        !token || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(token) || !id || !/^[1-9]\d{0,31}$/.test(id))
+      throw new DomainNotFoundError('INVALID_PLACEMENT', 'Use an official Greenhouse board token and public numeric job ID.', 400);
+    const started = Date.now();
+    const capture = async (url: string, type: 'text/html' | 'application/json', limit: number) => {
+      const res = await this.placementFetcher(url);
+      if (!res.ok || res.status !== 200 || res.truncated || res.finalUrl !== url ||
+          res.contentType.split(';')[0]!.trim().toLowerCase() !== type || !res.bodyText.trim() ||
+          res.bodyText.length > limit || Buffer.byteLength(res.bodyText) > 384 * 1024 ||
+          Date.now() < started || Date.now() - started > 15000)
+        throw unavailable('Refresh the official board, page and posting in one complete capture.');
+      return res.bodyText;
+    };
+    try {
+      const board_json = await capture(boardUrl('greenhouse', token), 'application/json', 120000);
+      const board = readGreenhouseBoard(board_json);
+      const role = board.jobs.find(job => job.job_id === id);
+      const page = ['job-boards.greenhouse.io', 'boards.greenhouse.io']
+        .map(host => 'https://' + host + '/' + token + '/jobs/' + id)
+        .find(url => url === role?.apply_url);
+      let official_page_html: string | undefined, detail_json: string | undefined;
+      if (page && board.boardComplete && board.total === board.jobs.length && role?.updated_at &&
+          Date.parse(role.updated_at) <= started && board.jobs.every(j => postingBoard(j.apply_url)?.token === token.toLowerCase())) {
+        official_page_html = await capture(page, 'text/html', 120000);
+        detail_json = await capture(detailUrl('greenhouse', token, id)!, 'application/json', 60000);
+      }
+      return verifyGreenhouse({ ...input, official_page_html, greenhouse: {
+        captured_at: new Date(started).toISOString(), as_of_at: new Date().toISOString(), board_json, detail_json,
+      } }, board);
+    } catch (err) {
+      if (err instanceof DomainNotFoundError) {
+        if (err.httpStatus === 503) throw err;
+        throw new DomainNotFoundError(err.code, err.message, 503);
+      }
+      throw unavailable('Greenhouse placement capture failed. Retry or supply authorized snapshots.');
+    }
   }
 
   private async read(url: string, label: string) {
@@ -127,6 +177,10 @@ export class JobBoardVerifyService {
       }
     }
     if (original && (detail.title !== original.title ||
+      (original.updated_at && detail.updated_at && original.updated_at !== detail.updated_at &&
+        Date.parse(original.updated_at) !== Date.parse(detail.updated_at)) ||
+      (original.valid_through !== undefined && detail.valid_through !== undefined && original.valid_through !== detail.valid_through) ||
+      (original.apply_url && detail.apply_url && provider === 'greenhouse' && original.apply_url !== detail.apply_url) ||
       (original.location && detail.location && original.location.toLowerCase() !== detail.location.toLowerCase()))) {
       throw unavailable('Posting changed during verification. Refresh the official board.');
     }
@@ -146,6 +200,8 @@ export class JobBoardVerifyService {
       output.meta.latency_ms = Math.max(0, Date.now() - start);
       return { output, upstreamCostUsd: 0, responseBytes: Buffer.byteLength(JSON.stringify(output)) };
     };
+    if (input.greenhouse) return wrap(verifyGreenhouse(input));
+    if (input.placement) return wrap(await this.livePlacement(input));
     if (input.official_jobs_snapshot) {
       return wrap(evaluate({ board: { jobs: input.official_jobs_snapshot, source: 'offline_snapshot',
         boardComplete: input.official_board_complete }, cacheHit: false }));

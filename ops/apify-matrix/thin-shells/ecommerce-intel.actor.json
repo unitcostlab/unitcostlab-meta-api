@@ -1,15 +1,22 @@
 {
   "actorSpecification": 1,
   "name": "unitcostlab-ecommerce-intel-mcp",
-  "title": "UnitCostLab Market, Pricing & Content Intel — 12 Deterministic MCP & API Tools",
-  "description": "Shopify catalog diffs, SaaS pricing hikes, B2B vendor RDAP checks, store hours, SERP clustering & topic echo. Includes check_entity_domain_consistency ($0.08), diff_shopify_catalog ($0.05), diff_saas_pricing ($0.05), check_local_hours_holiday ($0.03), analyze_serp_intent_overlap ($0.04), analyze_cross_platform_topics ($0.04), return_vs_rewrite_triage ($0.06), local_review_inflection ($0.04), tutorial_faq_gap_falsifier ($0.05), brand_channel_price_gap ($0.05), place_dedupe_increment ($0.04), music_catalog_split_audit ($0.05). Runs in Apify Standby MCP (/mcp) and Standard Dataset Run modes with pay-per-event ($0.01/unit) billing and strict zero charge on invalid input or upstream outage.",
-  "version": "1.6",
+  "title": "UnitCostLab Market, Pricing & Business Identity $0.03–$0.08",
+  "description": "Shopify catalogs, SaaS pricing, vendor domains and store hours Standby MCP (/mcp), REST and Dataset Runs. Pay $0.03–$0.08 per result. No charge on validation or upstream failure.",
+  "version": "2.0",
   "buildTag": "latest",
   "usesStandbyMode": true,
   "webServerMcpPath": "/mcp",
+  "webServerSchema": "./ecommerce-intel/.actor/web_server_openapi.json",
+  "input": "./ecommerce-intel/.actor/input_schema.json",
+  "output": "./ecommerce-intel/.actor/output_schema.json",
+  "storages": {
+    "dataset": "./ecommerce-intel/.actor/dataset_schema.json"
+  },
   "dockerfile": "../../../Dockerfile",
+  "readme": "./ecommerce-intel.README.md",
   "environmentVariables": {
     "UNITCOSTLAB_MATRIX_GROUP": "ecommerce-intel",
-    "UNITCOSTLAB_ENABLED_TOOLS": "check_entity_domain_consistency,diff_shopify_catalog,diff_saas_pricing,check_local_hours_holiday,analyze_serp_intent_overlap,analyze_cross_platform_topics,return_vs_rewrite_triage,local_review_inflection,tutorial_faq_gap_falsifier,brand_channel_price_gap,place_dedupe_increment,music_catalog_split_audit"
+    "UNITCOSTLAB_ENABLED_TOOLS": "check_entity_domain_consistency,diff_shopify_catalog,diff_saas_pricing,check_local_hours_holiday"
   }
 }

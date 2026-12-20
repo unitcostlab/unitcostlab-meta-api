@@ -27,7 +27,7 @@ export interface LocalHoursHolidayExecutionResult {
   responseBytes: number;
 }
 
-type PageResult = PageSchedule & { source: LocalHoursHolidayOutput['meta']['official_source'] };
+type PageResult = PageSchedule & { source: LocalHoursHolidayOutput['meta']['official_source']; observedAt?: number };
 type CalendarRoute = { provider: 'cn-gov' | 'uk-gov' | 'us-opm' | 'nager-v3' | 'nager-v4'; url: string };
 
 export class LocalHoursHolidayService {
@@ -123,9 +123,11 @@ export class LocalHoursHolidayService {
 
   private async page(input: LocalHoursHolidayInput, url?: string): Promise<PageResult> {
     let page: PageSchedule = { weekly: null };
+    let observedAt: number | undefined;
     if (url || input.official_page_html) {
       const html = url ? (await this.read(url, 'Official website')).bodyText : input.official_page_html!;
-      page = readPageSchedule(html, input.business_name, input.target_date);
+      if (url) observedAt = Date.now();
+      page = readPageSchedule(html, input.business_name, input.target_date, input);
       if (!page.weekly && !page.special && !page.previousSpecial && url && !page.problem?.includes('BRANCH') &&
         page.problem !== 'BUSINESS_NAME_MISMATCH') {
         throw new DomainNotFoundError('UPSTREAM_UNAVAILABLE', 'No usable hours on the public page. Provide a structured schedule.', 503);
@@ -134,7 +136,7 @@ export class LocalHoursHolidayService {
     if (input.official_hours || input.official_special_hours || input.holiday_override_status === 'confirmed_closed') {
       return { ...page, weekly: input.official_hours ?? page.weekly, source: 'structured' };
     }
-    return { ...page, source: url ? 'live_url' : input.official_page_html ? 'html_jsonld' : 'none' };
+    return { ...page, observedAt, source: url ? 'live_url' : input.official_page_html ? 'html_jsonld' : 'none' };
   }
 
   async check(input: LocalHoursHolidayInput): Promise<LocalHoursHolidayExecutionResult> {
@@ -156,9 +158,11 @@ export class LocalHoursHolidayService {
       previousSpecial: page.previousSpecial, pageProblem: page.problem,
       holidayName: calendar.name, previousHoliday: calendar.previousHoliday, holidaySource: calendar.source, coverage: calendar.coverage,
       makeupWorkday: calendar.makeupWorkday, calendarUrl: calendar.calendarUrl,
-      cacheHit: calendar.cacheHit, latencyMs: 0,
+      cacheHit: calendar.cacheHit, latencyMs: 0, liveObservedAt: page.observedAt,
     });
     output.meta.latency_ms = Math.max(0, Date.now() - start);
-    return { output, upstreamCostUsd: 0, responseBytes: Buffer.byteLength(JSON.stringify(output), 'utf8') };
+    const responseBytes = Buffer.byteLength(JSON.stringify(output), 'utf8');
+    if (responseBytes > 8192) throw new DomainNotFoundError('REPORT_TOO_LARGE', 'Check additional branches separately.', 400);
+    return { output, upstreamCostUsd: 0, responseBytes };
   }
 }

@@ -1,0 +1,19 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "UnitCostLab Meta-API Studio Structured Output",
+  "description": "Structured JSON reports for all 16 UnitCostLab REST/MCP tools in Standby mode. Standard Actor Runs and Apify Public Tasks write tool, route, verdict, credits_charged, price_usd, latency_ms and output to the Dataset.",
+  "properties": {
+    "results": {
+      "type": "string",
+      "title": "Verification Results Dataset",
+      "description": "Default dataset items URL containing structured verification outputs for each tool run.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    },
+    "summary": {
+      "type": "string",
+      "title": "Run Summary (OUTPUT)",
+      "description": "Key-value store OUTPUT record summarizing verdict, credits charged, and latency.",
+      "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/OUTPUT"
+    }
+  }
+}

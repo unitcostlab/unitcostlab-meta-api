@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — SaaS Category Churn & Switching Matrix (G2 × Capterra × Reddit)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-saas-category-switching-matrix",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/saas-category-switching-matrix",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"saas-category-switching-matrix-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"product_name\": \"HubSpot CRM\",\n  \"g2_slug\": \"hubspot-crm\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-saas-category-switching-matrix",
+      "name": "SaaS Switching Matrix",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## SaaS Category Churn & Switching Matrix (G2 × Capterra × Reddit)\n\nUse when building a SaaS competitor switching matrix comparing G2 alternatives, Capterra cons and Reddit migration discussions. Requires product_name (optional g2_slug, capterra_product_id, capterra_slug). Fuses live G2 alternatives, Capterra buyer reviews and Reddit migration chatter into top challengers and churn drivers. $0.55/call ($0 on errors). Not for single-vendor SaaS renewal leverage checks or B2B agency Clutch audits.\n\n- **Pricing**: $0.55 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/saas-category-switching-matrix",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-saas-category-switching-matrix",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "SaaS Switching Matrix",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "saas-category-switching-matrix",
+    "unitcostlab_mcp_tool": "build_saas_switching_matrix",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/saas-category-switching-matrix"
+  }
+}

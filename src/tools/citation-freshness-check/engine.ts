@@ -1,4 +1,5 @@
-import { extractPageEvidence, round2 } from '../../core/text-extract.js';
+import { canonicalizeComparisonUrl, extractPageEvidence, round2 } from '../../core/text-extract.js';
+import { citationFragment } from './citation-scope.js';
 import type { CitationCheckItemInput, CitationCheckResultRow, CitationFreshnessOutput, DoiCheck } from './schema.js';
 
 export const CITATION_FRESHNESS_RULES_VERSION = '2026-12-citation-freshness-v2.1';
@@ -47,6 +48,10 @@ const denied = /\b(?:not|never|no longer|neither|instead of|isn't|aren't|doesn't
 const historical = /\b(?:was|were|used to|previously|formerly|previous|old|originally|prior)\b|原价|此前|曾为|过去|原为/;
 const qualifier = /\b(?:from|starts? at|starting at|up to|under|over|at (?:least|most)|more than|less than|around|approximately|about|between|nearly)\b|[<>≤≥≈~]|最高|最低|大约|不足|超过|不到|至多|至少/;
 const nextAmount = /^ *(?:[:=]|is|costs?|was|为)? *[+-]?[$€£¥]?\d/;
+const rebuttalBefore = /(?:\b(?:false|incorrect|untrue|wrong|invalid|misleading|outdated|myth|debunked|retracted)(?: claim| statement| information)?(?: that| to (?:say|claim) that)?|错误说法|不实说法|谣言)[: "'(–—-]*$/;
+const historicalHeading = /(?:\b(?:historical|archived?|expired|superseded|obsolete|legacy|outdated|former|old|previous)(?: (?:prices?|pricing|rates?|fees?|plans?|offers?|version|terms|information|figures?))?|历史价格|旧版|已失效|已作废|过期报价)[.。: "'(–—-]*$/;
+const rebuttalAfter = /^(?:(?:this|that|it|the above)(?: (?:claim|statement|price|figure|offer|information|quote))? )?(?:(?:is|was|has been) )?(?:(?:wrong|false|incorrect|outdated|invalid|untrue|misleading|retracted|withdrawn|superseded|obsolete|expired|no longer|not (?:true|correct|valid|current|accurate))\b|correction:|(?:此说法|此价格|这句话|该报价|以上说法)?(?:已过期|已失效|已作废|有误|不正确|错误|不实))/;
+const corrected = (suffix: string) => rebuttalAfter.test(suffix.replace(/^["'\s()\[\]」』,–—:.!?;。！？；]+/, ''));
 
 function figureIssue(text: string, context: string, value: string): string | undefined {
   const label = normalizeFigures(context);
@@ -76,11 +81,12 @@ function figureIssue(text: string, context: string, value: string): string | und
       return false;
     }
     const relation = reverse ? before.split(/[.!?;:,。！？；，\n]/).at(-1)! + ' ' + between : between;
-    if (denied.test(relation) || /^ *(?:(?:is|was) )?(?:wrong|incorrect|false|invalid)\b|^(?:有误|不正确)/.test(after)) {
+    const prefix = text.slice(Math.max(0, Math.min(at, pos) - 80), Math.min(at, pos));
+    if (denied.test(relation) || rebuttalBefore.test(prefix) || corrected(after)) {
       issue = 'FIGURE_NEGATED';
       return false;
     }
-    if ((!change && historical.test(relation)) ||
+    if (historicalHeading.test(prefix) || (!change && historical.test(relation)) ||
         /^ *(?:(?:→|->|=>|涨至|降至|调至|变为|升至|增至|改为|,? *(?:is )?now) *[+-]?[$€£¥]?\d|\((?:old|previous)\b)/.test(after)) {
       issue = 'FIGURE_SUPERSEDED';
       return false;
@@ -113,6 +119,41 @@ function titleJaccard(a: string, b: string): number {
   return round2(common / (lhs.size + rhs.size - common));
 }
 
+// Only infer simple literal label/value claims. Never infer a number from
+// dates, ranges, or a second metric in the same sentence.
+const amountPattern = /^[+-]?(?:[£$€¥]\d{1,14}(?:\.\d{1,8})?|\d{1,14}(?:\.\d{1,8})?(?:[%‰元]| (?:kg|mg|gb|mb|rpm|usd|eur)\b))(?!\d|[.,]\d)/;
+const priceVerb = /^(?:[:=]\s*)?(?:(?:is|costs?|now|为|现价|售价)\s*){0,2}/;
+function quoteFigure(quote: string) {
+  const normalized = normalizeFigures(quote);
+  const start = normalized.search(/[£$€¥\d]/);
+  if (start < 2 || start > 110) return;
+  const value = normalized.slice(start).match(amountPattern)?.[0];
+  if (!value || /\d/.test(normalized.slice(start + value.length))) return;
+  const prefix = normalized.slice(0, start).trim();
+  if (denied.test(prefix) || qualifier.test(prefix) || historical.test(prefix)) return;
+  const context = prefix.replace(/(?:[ :=]+(?:is|costs?|now)|[:=为]|售价|现价)\s*$/, '').trim();
+  if (context.length >= 2 && context.length <= 100) return { value, context };
+}
+
+function competingFigure(scoped: string, context: string, expected: string) {
+  const label = normalizeFigures(context);
+  const value = normalizeFigures(expected);
+  if (value.match(amountPattern)?.[0] !== value) return;
+  let other: string | undefined, position = 0;
+  for (const i of matches(scoped, label)) {
+    const prefix = scoped.slice(Math.max(0, i - 60), i).split(/[.!?;。；\n]/).at(-1)!;
+    if (historical.test(prefix) || denied.test(prefix)) continue;
+    const tail = scoped.slice(i + label.length, i + label.length + 100);
+    const rest = tail.replace(/^\s*/, '').replace(priceVerb, '');
+    const candidate = rest.match(amountPattern)?.[0];
+    if (!candidate || candidate === value || candidate === other || figureIssue(label + ' ' + rest, label, candidate)) continue;
+    if (other && candidate !== other) return { ambiguous: true } as const;
+    other = candidate;
+    position = i;
+  }
+  if (other) return { observed: other, source_line: scoped.slice(0, position).split('\n').length };
+}
+
 function hostnameOf(url: string | null): string | null {
   if (!url) return null;
   try {
@@ -133,6 +174,10 @@ export interface EvaluatedCitationEvidence {
   fetchFailed?: boolean;
   truncated?: boolean;
   unsupported?: boolean;
+  timeProblem?: string;
+  observedAt?: number;
+  dated?: boolean;
+  legacyInventory?: boolean;
   doiCheck?: DoiCheck;
 }
 
@@ -155,6 +200,7 @@ export function evaluateCitationRow(ev: EvaluatedCitationEvidence): CitationChec
   const flags: string[] = [];
   const row: CitationCheckResultRow = {
     id, url: item.url, final_url: finalUrl, canonical_url: null, source_mode: sourceMode,
+    ...(sourceMode === 'live_fetch' && ev.observedAt !== undefined && { observed_at_utc: new Date(ev.observedAt).toISOString() }),
     http_status: httpStatus, status: 'UNVERIFIED', action: 'PROVIDE_EVIDENCE',
     ...(item.sentence_ref && { sentence_ref: item.sentence_ref }),
     title_observed: null, title_similarity: null, quote_match: 'NOT_CHECKED',
@@ -179,6 +225,7 @@ export function evaluateCitationRow(ev: EvaluatedCitationEvidence): CitationChec
     return row;
   };
 
+  if (ev.timeProblem) return finish('UNVERIFIED', 'PROVIDE_EVIDENCE', ev.timeProblem);
   if (ev.fetchFailed) return finish('UNVERIFIED', 'RETRY_FETCH', 'FETCH_ERROR');
   if (httpStatus === 404 || httpStatus === 410) return finish('LINK_BROKEN', 'REPLACE_SOURCE', 'HTTP_' + httpStatus + '_NOT_FOUND');
   if (httpStatus === 401 || httpStatus === 402 || httpStatus === 403 || httpStatus === 451) {
@@ -202,6 +249,9 @@ export function evaluateCitationRow(ev: EvaluatedCitationEvidence): CitationChec
   const newCanonical = host && row.canonical_url && host !== hostnameOf(row.canonical_url);
   if (moved) flags.push('DOMAIN_REDIRECTED');
   if (newCanonical) flags.push('CANONICAL_CROSS_DOMAIN');
+  const target = canonicalizeComparisonUrl(item.url)?.canonicalUrl;
+  const changedPath = [finalUrl, row.canonical_url].some(url => url && canonicalizeComparisonUrl(url)?.canonicalUrl !== target);
+  if (!target || (!moved && !newCanonical && changedPath)) flags.push('DESTINATION_MISMATCH');
 
   const soft404 = /^(?:error\s*)?(?:404(?:\s*[-|:—]?\s*(?:page )?not found)?|page not found|this page (?:does not|doesn't) exist|页面不存在|找不到该页面)(?:[.!?。|—-]|$|\s[-|—])/i;
   if (soft404.test(title) || (text.length < 1500 && soft404.test(text))) {
@@ -229,33 +279,73 @@ export function evaluateCitationRow(ev: EvaluatedCitationEvidence): CitationChec
     }
   }
   if (truncated) flags.push('INCOMPLETE_BODY');
-  const figures = item.expected_quote || item.expected_numbers?.length ? normalizeFigures(text) : '';
+  const anchored = Boolean(item.expected_quote || item.expected_figures?.length);
+  const fragment = anchored && URL.parse(item.url)?.hash;
+  const selected = fragment ? (isHtml && citationFragment(body, fragment)) : visible;
+  if (!selected) return finish('UNVERIFIED', 'VERIFY_DESTINATION', 'FRAGMENT_MISSING_OR_AMBIGUOUS');
+  const content = fragment ? normalizeText(selected) : text;
+  const figures = item.expected_quote || item.expected_numbers?.length ? normalizeFigures(content) : '';
   if (item.expected_quote) {
-    if (contains(text, normalizeText(item.expected_quote)) ||
-        contains(figures, normalizeFigures(item.expected_quote))) row.quote_match = 'FOUND';
-    else if (!truncated) {
+    const quote = normalizeFigures(item.expected_quote);
+    // The first occurrence may be the headline of a correction. A second
+    // disputed copy in the same passage still blocks editorial release.
+    const inspect = (body: string, token: string) => {
+      for (const at of matches(body, token)) {
+        row.quote_match = 'FOUND';
+        const before = body.slice(Math.max(0, at - 80), at);
+        const prefix = before.split(/[.!?;。；]/).at(-1)!;
+        // Keep the immediate correction across a sentence boundary, without
+        // treating an unrelated later sentence as a denial of the quote.
+        const suffix = body.slice(at + token.length, at + token.length + 80);
+        if (denied.test(prefix) || historical.test(prefix) || historicalHeading.test(before) ||
+            rebuttalBefore.test(prefix) || corrected(suffix)) {
+          flags.push('QUOTE_DISPUTED');
+          break;
+        }
+      }
+    };
+    inspect(figures, quote);
+    if (row.quote_match !== 'FOUND') inspect(content, normalizeText(item.expected_quote));
+    if (row.quote_match !== 'FOUND' && !truncated) {
       row.quote_match = 'MISSING';
       flags.push('EXPECTED_QUOTE_MISSING');
     }
   }
-  if (!truncated && (item.expected_numbers?.length || item.expected_figures?.length)) {
+  const inferred = !item.expected_figures?.length && item.expected_quote && quoteFigure(item.expected_quote);
+  const checks = inferred ? [inferred] : item.expected_figures ?? [];
+  if (!truncated && (item.expected_numbers?.length || checks.length)) {
     row.missing_numbers = item.expected_numbers?.filter(token => !contains(figures, normalizeFigures(token))) ?? [];
     if (row.missing_numbers.length) flags.push('EXPECTED_NUMBERS_CHANGED');
-    const scoped = item.expected_figures?.length ? normalizeFigures(visible, true) : '';
-    item.expected_figures?.forEach((figure, index) => {
+    const scoped = checks.length ? normalizeFigures(selected, true) : '';
+    checks.forEach((figure, index) => {
       const issue = figureIssue(scoped, figure.context, figure.value);
-      if (!issue) return;
-      row.failed_figure_indexes.push(index);
-      if (issue !== 'FIGURE_CONTEXT_MISMATCH' && !flags.includes(issue)) flags.push(issue);
+      const other = competingFigure(scoped, figure.context, figure.value);
+      if (!issue && !other) return;
+      if (other && (!issue || 'ambiguous' in other)) {
+        if (!flags.includes('CONFLICTING_FIGURES')) flags.push('CONFLICTING_FIGURES');
+      } else if (other && !row.figure_change && 'observed' in other && !changedPath) {
+        row.figure_change = { basis: inferred ? 'expected_quote' : 'expected_figures',
+          index, observed: other.observed, source_line: other.source_line };
+      }
+      if (inferred) flags.push('QUOTED_FIGURE_MISMATCH');
+      else row.failed_figure_indexes.push(index);
+      if (issue && issue !== 'FIGURE_CONTEXT_MISMATCH' && !flags.includes(issue)) flags.push(issue);
     });
     if (row.failed_figure_indexes.length) flags.push('FIGURE_CONTEXT_MISMATCH');
   }
 
-  if (flags.includes('RETRACTED_OR_DEPRECATED_NOTICE') || row.quote_match === 'MISSING' || row.missing_numbers.length
+  if (flags.includes('RETRACTED_OR_DEPRECATED_NOTICE') || flags.includes('QUOTE_DISPUTED') || flags.includes('QUOTED_FIGURE_MISMATCH')
+    || row.quote_match === 'MISSING' || row.missing_numbers.length
     || row.failed_figure_indexes.length || flags.includes('TITLE_DRIFTED')) return finish('DRIFT_DETECTED', 'RECHECK_CLAIM');
-  if (moved || newCanonical) return finish('DRIFT_DETECTED', 'VERIFY_DESTINATION');
+  if (moved || newCanonical || flags.includes('DESTINATION_MISMATCH')) return finish('DRIFT_DETECTED', 'VERIFY_DESTINATION');
   if (truncated || flags.includes('TITLE_UNAVAILABLE')) return finish('UNVERIFIED', 'PROVIDE_EVIDENCE');
-  if (!item.claimed_title && !item.expected_quote && !item.expected_numbers?.length && !item.expected_figures?.length) flags.push('LINK_ONLY');
+  if (!anchored) {
+    if (!item.claimed_title && !item.expected_numbers?.length)
+      return finish('UNVERIFIED', ev.legacyInventory ? 'KEEP' : 'PROVIDE_EVIDENCE', 'LINK_ONLY');
+    flags.push('PAGE_MATCH_ONLY');
+    if (item.captured_at || item.sentence_ref) return finish('UNVERIFIED', 'PROVIDE_EVIDENCE');
+  }
+  if (!item.captured_at && !ev.dated) flags.push('UNDATED_SNAPSHOT');
   return finish('VERIFIED_FRESH', 'KEEP');
 }
 
@@ -265,8 +355,8 @@ const instructions: Record<Action, string> = {
   VERIFY_DESTINATION: 'Verify the new destination and confirm it supports the same claim.',
   GET_ACCESS: 'Provide an authorized snapshot for access-restricted sources.',
   RETRY_FETCH: 'Retry temporary failures or supply complete snapshots.',
-  PROVIDE_EVIDENCE: 'Supply complete content or the missing title and verify incomplete registry coverage.',
-  KEEP: 'The supplied checks passed. LINK_ONLY confirms page access, not factual accuracy.',
+  PROVIDE_EVIDENCE: 'Supply the original quote or labelled figure and a complete dated source for each held claim.',
+  KEEP: 'The requested page checks passed. Check publication before reusing literal citations. Factual accuracy is outside this check.',
 };
 
 export function summarizeCitations(params: {
@@ -280,7 +370,11 @@ export function summarizeCitations(params: {
   const count = (status: CitationCheckResultRow['status']) => rows.filter(r => r.status === status).length;
   const order = rows.map((_, i) => i).filter(i => rows[i]!.action !== 'KEEP')
     .sort((a, b) => priority[rows[a]!.action] - priority[rows[b]!.action]);
-  const action = order.length ? rows[order[0]!]!.action : 'KEEP';
+  const unscoped = rows.flatMap((r, i) => r.flags.some(f => f === 'LINK_ONLY' || f === 'PAGE_MATCH_ONLY') ? [i] : []);
+  const undated = rows.flatMap((r, i) => r.flags.some(f => f === 'UNDATED_SNAPSHOT' || f === 'MISSING_CAPTURE_TIME') ? [i] : []);
+  const blocked = rows.flatMap((r, i) => r.status !== 'VERIFIED_FRESH' || unscoped.includes(i) || undated.includes(i) ? [i] : []);
+  const links = rows.filter(r => r.flags.includes('LINK_ONLY') && r.action === 'KEEP').length;
+  const action = order.length ? rows[order[0]!]!.action : links ? 'PROVIDE_EVIDENCE' : 'KEEP';
   const overall = count('LINK_BROKEN') ? 'BROKEN_CITATIONS_DETECTED'
     : count('DRIFT_DETECTED') || action === 'REPLACE_SOURCE' || action === 'RECHECK_CLAIM' ? 'PARTIAL_STALE_CITATIONS'
     : count('VERIFIED_FRESH') === rows.length ? 'ALL_FRESH' : 'UNVERIFIED';
@@ -289,10 +383,15 @@ export function summarizeCitations(params: {
       rules_version: CITATION_FRESHNESS_RULES_VERSION, latency_ms: latencyMs,
       live_fetches_executed: liveFetchesExecuted, cache_hits: cacheHits, registry_requests: registryRequests,
     },
+    publication: { action: blocked.length ? 'HOLD' : 'TEXT_MATCHED_AS_OF', blocked_indexes: blocked,
+      unscoped_indexes: unscoped, undated_indexes: undated },
     overall_verdict: overall, decision: { action, priority_order: order }, next_action: instructions[action],
     summary: {
-      total_citations: rows.length, verified_fresh: count('VERIFIED_FRESH'), drift_detected: count('DRIFT_DETECTED'),
-      link_broken: count('LINK_BROKEN'), access_blocked: count('ACCESS_BLOCKED'), unverified: count('UNVERIFIED'),
+      // Legacy counts include successful link checks. The publication gate
+      // always requires a dated, scoped match, independent of KEEP on a URL.
+      total_citations: rows.length, verified_fresh: count('VERIFIED_FRESH') + links, drift_detected: count('DRIFT_DETECTED'),
+      link_broken: count('LINK_BROKEN'), access_blocked: count('ACCESS_BLOCKED'), unverified: count('UNVERIFIED') - links,
+      ...(links && { link_only: links }),
     },
     results: rows,
   };

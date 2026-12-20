@@ -2,7 +2,10 @@ import { eq as pypiEq, explain, gt as pypiGt, valid as validPython } from '@reno
 import { eq as npmEq, gt as npmGt, prerelease, valid as validSemver } from 'semver';
 import { z } from 'zod';
 import { boundedArray } from '../../core/bounded-array.js';
+import { checkedInput, timestamp } from '../internal/evidence-csv.js';
 import { ReleaseChecksSchema, type checkRelease } from './release.js';
+import { NpmLockInput, NpmManifestInput, type InstallCheck } from './npm-project.js';
+import { importNpmEvidence } from './npm-evidence.js';
 
 export const OSS_ECOSYSTEMS = ['npm', 'pypi'] as const;
 export type OssEcosystem = (typeof OSS_ECOSYSTEMS)[number];
@@ -46,6 +49,10 @@ export function isDateOnly(value: string): boolean {
 }
 
 export const ProvidedPackageMetadataSchema = z.object({
+  checked_at: timestamp.optional().describe('Snapshot time. Required for project checks, maximum age 24 hours.'),
+  npm_manifest: NpmManifestInput.optional().describe('Exact npm registry version document or package.json with name, version, engines and peers.'),
+  requires_python: z.string().trim().max(120).nullable().optional().describe('PyPI info.requires_python, null for explicitly unrestricted.'),
+  yanked: z.boolean().optional(),
   checked_version: z.string().trim().min(1).max(64).optional()
     .describe('Release covered by this snapshot. Set it to the pin if latest_version differs.'),
   latest_version: z.string().trim().min(1).max(64).optional(),
@@ -54,7 +61,7 @@ export const ProvidedPackageMetadataSchema = z.object({
     .string()
     .trim()
     .max(40)
-    .refine((s) => isDateOnly(s.slice(0, 10)) && (s.length === 10 || z.string().datetime({ offset: true }).safeParse(s).success),
+    .refine((s) => isDateOnly(s.slice(0, 10)) && (s.length === 10 || timestamp.safeParse(s).success),
       'Use a real YYYY-MM-DD or ISO timestamp')
     .optional(),
   deprecated: z.boolean().optional(),
@@ -86,6 +93,13 @@ export const OssPackageQuerySchema = z.object({
     ctx.addIssue({ code: 'custom', path: ['name'], message: 'Expected an unscoped PyPI distribution name' });
   }
   const meta = pkg.provided_metadata;
+  if (meta?.npm_manifest && (pkg.ecosystem !== 'npm' || meta.npm_manifest.name !== pkg.name ||
+      meta.npm_manifest.version !== (pkg.version ?? meta.checked_version ?? meta.latest_version))) {
+    ctx.addIssue({ code: 'custom', path: ['provided_metadata', 'npm_manifest'], message: 'Manifest identity must match the requested release.' });
+  }
+  if (meta?.requires_python !== undefined && pkg.ecosystem !== 'pypi') {
+    ctx.addIssue({ code: 'custom', path: ['provided_metadata', 'requires_python'], message: 'Requires a PyPI release.' });
+  }
   if ([pkg.version, meta?.checked_version, meta?.latest_version, ...(meta?.known_vulns ?? []).map(v => v.fixed_version)]
     .some(v => v !== undefined && !isRelease(pkg.ecosystem, v))) {
     ctx.addIssue({ code: 'custom', path: ['version'], message: 'Use exact releases, not ranges or tags' });
@@ -100,7 +114,11 @@ export const OssPackageQuerySchema = z.object({
 
 export const OssPackageHealthInputBaseSchema = z.object({
   release_checks: ReleaseChecksSchema.optional().describe('Supplement the package gate with caller-provided release evidence. Package indexes are zero-based.'),
-  packages: boundedArray(OssPackageQuerySchema, 10, 1),
+  packages: boundedArray(OssPackageQuerySchema, 10, 1).optional().describe('Up to ten exact releases. Omit for explicit live npm lock checks to screen registry defaults for blocked pins in remaining slots.'),
+  npm_lock: z.record(z.unknown()).optional().describe('Raw package-lock.json v2 or v3, up to 128 paths. Supply node_version and explicitly opt in or out of live lookup. Public npm only, omit all secrets. Test one direct replacement at a time.'),
+  npm_evidence: z.record(z.unknown()).optional().describe('Offline with npm_lock, omit packages. One small public npm packument (registry, registry_at), paired OSV querybatch (osv_request, osv_response, osv_at), optional deps_dev {checked_at,versionbatch,projectbatch}. Include the locked version. Times use ISO offsets. No tokens.'),
+  node_version: z.string().max(64).refine(s => isRelease('npm', s)).optional(),
+  python_version: z.string().max(64).refine(s => isRelease('pypi', s)).optional(),
   allow_copyleft: z.boolean().default(false),
   max_stale_days: z.number().int().min(30).max(3650).default(730),
   min_openssf_score: z.number().finite().min(0).max(10).default(4.5),
@@ -110,10 +128,54 @@ export const OssPackageHealthInputBaseSchema = z.object({
   license_policy: z.literal('commercial_permissive_only').optional().describe('Legacy alias for allow_copyleft=false.'),
 }).strict();
 
-export const OssPackageHealthInputSchema = OssPackageHealthInputBaseSchema.transform((value, ctx) => {
-  const { live_lookup, license_policy, ...rest } = value;
+export const OssPackageHealthInputSchema = OssPackageHealthInputBaseSchema.transform((value, ctx) => checkedInput(ctx, () => {
+  const { live_lookup, license_policy, npm_lock: raw, npm_evidence, packages: requested, ...rest } = value;
+  const lock = raw && NpmLockInput.safeParse(raw);
+  if (lock && !lock.success) {
+    for (const issue of lock.error.issues) ctx.addIssue({ ...issue, path: ['npm_lock', ...issue.path] });
+    return z.NEVER;
+  }
+  const npm_lock = lock?.data;
+  if (npm_lock && rest.include_live_lookup === undefined && live_lookup === undefined) {
+    ctx.addIssue({ code: 'custom', path: ['include_live_lookup'], message: 'Explicitly choose whether to query public registries for lockfile names.' });
+  }
+  if (npm_evidence && (!npm_lock || (rest.include_live_lookup ?? live_lookup) !== false || requested)) {
+    ctx.addIssue({ code: 'custom', path: ['npm_evidence'], message: 'Supply npm_lock and explicitly turn off live lookup. Omit packages.' });
+    return z.NEVER;
+  }
+  const imported = npm_evidence && npm_lock && importNpmEvidence(npm_evidence, npm_lock);
+  const packages = requested ?? imported?.packages.map(pkg => OssPackageQuerySchema.parse(pkg)) ?? [];
+  if (!requested && npm_lock && (rest.include_live_lookup ?? live_lookup) === true) {
+    for (const name of npm_lock.direct.keys()) {
+      const version = npm_lock.installed.get(name)?.version;
+      if (!version || packages.length >= 10) {
+        ctx.addIssue({ code: 'custom', path: ['npm_lock'], message: 'Provide 1–10 direct packages with installed lock entries.' });
+        return z.NEVER;
+      }
+      packages.push({ ecosystem: 'npm', name, version });
+    }
+  }
+  if (!packages.length) {
+    ctx.addIssue({ code: 'custom', path: ['packages'], message: 'Supply exact releases or an npm lockfile with explicit live lookup.' });
+    return z.NEVER;
+  }
+  if (npm_lock && !packages.some(p => p.ecosystem === 'npm')) {
+    ctx.addIssue({ code: 'custom', path: ['npm_lock'], message: 'Provide a direct npm package.' });
+  }
+  if (npm_lock) packages.forEach((pkg, i) => {
+    if (pkg.ecosystem !== 'npm' || pkg.version) return;
+    const locked = npm_lock.installed.get(pkg.name)?.version;
+    const binding = pkg.provided_metadata?.checked_version ?? pkg.provided_metadata?.npm_manifest?.version;
+    if (!locked || binding && binding !== locked) {
+      ctx.addIssue({ code: 'custom', path: ['packages', i, 'version'], message: 'Supply the exact candidate version or use the installed lock entry.' });
+    } else pkg.version = locked;
+  });
   const indices = [...(rest.release_checks?.repositories ?? []).map(r => r.package_index), rest.release_checks?.attention?.package_index];
-  if (indices.some(i => i !== undefined && i >= rest.packages.length))
+  const repos = rest.release_checks?.repositories ?? [];
+  if (new Set(repos.map(r => r.package_index)).size !== repos.length) {
+    ctx.addIssue({ code: 'custom', path: ['release_checks', 'repositories'], message: 'Conflicting or duplicate package references.' });
+  }
+  if (indices.some(i => i !== undefined && i >= packages.length))
     ctx.addIssue({ code: 'custom', path: ['release_checks'], message: 'A package index is not in this batch.' });
   const include_live_lookup = rest.include_live_lookup ?? live_lookup ?? true;
   if (live_lookup !== undefined && live_lookup !== include_live_lookup) {
@@ -122,13 +184,14 @@ export const OssPackageHealthInputSchema = OssPackageHealthInputBaseSchema.trans
   if (license_policy && rest.allow_copyleft) {
     ctx.addIssue({ code: 'custom', path: ['license_policy'], message: 'Conflicting license policies' });
   }
-  if (!include_live_lookup) rest.packages.forEach((pkg, i) => {
+  if (!include_live_lookup) packages.forEach((pkg, i) => {
     if (!pkg.provided_metadata || !Object.keys(pkg.provided_metadata).length) {
       ctx.addIssue({ code: 'custom', path: ['packages', i, 'provided_metadata'], message: 'Supply package evidence for offline checks' });
     }
   });
-  return { ...rest, include_live_lookup };
-});
+  return { ...rest, packages, npm_lock, include_live_lookup,
+    ...(!requested && !imported && { from_lock: true }), ...(imported?.projects && { supplied_projects: imported.projects }) };
+}));
 
 export type OssPackageHealthInput = z.infer<typeof OssPackageHealthInputSchema>;
 
@@ -144,6 +207,7 @@ export interface PackageAuditReport {
   next_action: 'PIN' | 'VERIFY_PACKAGE' | 'VERIFY_VERSION' | 'REPLACE' | 'TEST_LATEST' | 'TEST_VERSION' |
     'REVIEW_ADVISORIES' | 'RESOLVE_LICENSE' | 'COMPLETE_EVIDENCE' | 'REVIEW_MAINTENANCE';
   upgrade_path?: { target_version: string; package_index: number };
+  install_check?: InstallCheck;
   license: {
     spdx_or_raw: string | null;
     tier:
@@ -216,7 +280,7 @@ export const OSS_PACKAGE_HEALTH_SEO_METADATA = {
   priceUsd: 0.04,
   title: 'npm & PyPI Package Security (OSV), License & Health Gate',
   description:
-    'Audit 1–10 direct npm or PyPI releases before installation. Check exact versions against OSV, SPDX license policy, deprecation, withdrawals, maintenance and OpenSSF Scorecard via deps.dev. Include candidate versions to find the nearest approved stable upgrade in this batch. Read resolved_version and next_action. Test compatibility before pinning. Set include_live_lookup=false for offline metadata. Excludes transitive dependencies. Use check_app_sdk_privacy_diff for mobile SDK privacy manifests.',
+    'Audit 1–10 direct npm or PyPI releases before installation. Check exact versions against OSV, SPDX license policy, deprecation, withdrawals, maintenance and OpenSSF Scorecard via deps.dev. Include candidate versions to find the nearest approved stable upgrade in this batch. Read resolved_version and next_action. Test compatibility before pinning. Set include_live_lookup=false for offline metadata. Excludes transitive dependencies.',
   tags: [
     'oss-security',
     'osv-vulnerabilities',

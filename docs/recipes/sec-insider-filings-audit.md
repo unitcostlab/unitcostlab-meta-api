@@ -1,29 +1,78 @@
-# R08 SEC Insider Filings
+# R08: SEC Insider Trading, Filings & Sentiment Audit
 
-[Catalog](../tools/) · [Home](../../README.md)
+[Recipe index](./README.md) · [All tools](../tools/README.md)
 
-Use when checking US insider buying or selling against SEC EDGAR Form 4, 8-K, 10-Q and 10-K disclosures. Supply one ticker or SEC CIK. Returns sampled 90-day net USD, insider clusters, filing links and, when available, Reddit sentiment divergence. $0.25/call ($0 on errors). No investment advice, RSU coverage or 10b5-1 classification.
+> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/sec-insider-filings-audit` · MCP `sec_insider_filings_audit` · **25 credits (`$0.25`)** · Upstream Cost Cap `$0.0200` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
-**Verified call**. Reddit sentiment is optional and may be unavailable. Required source failures may return HTTP 503 at no charge. Optional evidence can be missing.
+## Overview
 
-- REST · `POST https://api.unitcostlab.com/v1/recipes/sec-insider-filings-audit`
-- [Single-tool MCP](https://api.unitcostlab.com/mcp/recipes/sec-insider-filings-audit) · `sec_insider_filings_audit`
-- [OpenAPI](https://api.unitcostlab.com/openapi/recipes/sec-insider-filings-audit.json) · [MCP setup](../../mcp-servers/sec-insider-filings-audit/README.md) · [Agent skill](../../skills/unitcostlab-sec-insider-filings-audit/SKILL.md)
-- [Apify publisher](https://apify.com/unitcostlab) (check individual listings)
+Use when checking US executives or directors Form 4 buying and selling against SEC EDGAR 8-K, 10-Q and 10-K filings. Supply one ticker or SEC CIK. Returns 90-day net buying/selling USD, insider clusters, EDGAR filing links and Reddit sentiment divergence. $0.25/call ($0 on errors). No investment advice, RSU coverage or 10b5-1 classification.
 
-## Input parameters
+- **Domain**: US public company disclosures
+- **Built For**: Equity research analysts and disclosure monitoring teams
+- **Latency Target**: 3–20s live SEC and trade lookup
+- **Portal Page**: https://api.unitcostlab.com/recipes/sec-insider-filings-audit
+- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/sec-insider-filings-audit`
+- **Bundle Remote MCP**: `https://api.unitcostlab.com/mcp/recipes`
+- **OpenAPI 3.1 Spec**: https://api.unitcostlab.com/openapi/recipes/sec-insider-filings-audit.json
 
-See the [request schema](https://api.unitcostlab.com/openapi/recipes/sec-insider-filings-audit.json) for nested fields and conditional requirements. Fields marked “conditional or optional” can depend on other inputs.
+## Input Parameters
 
-| Field | Type | Required | Constraints | Description |
-| --- | --- | --- | --- | --- |
-| `ticker` | string | conditional or optional | — | US ticker, e.g. AAPL or BRK-B. Give exactly one of ticker or cik. |
-| `cik` | string | conditional or optional | — | Issuer SEC CIK, 1–10 decimal digits, with or without leading zeros. Omit when using ticker. |
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `ticker` | string | no | US ticker, e.g. AAPL or BRK-B. Give exactly one of ticker or cik. |
+| `cik` | string | no | Issuer SEC CIK, 1–10 decimal digits, with or without leading zeros. Omit when using ticker. |
 
-## Example request body
+## Monid Ingredients
+
+The recipe can use these sources when enabled. A missing required feed returns HTTP 503 at zero charge. Check the source receipts on each successful result.
+
+| Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
+|---|---|---|---:|---|---|
+| `sec_insider_trading` | `secform4:/get_company_insider_trading` | Required | `$0.01` | `default` | Company insider purchases and sales by SEC CIK |
+| `reddit_search` | `anyapi:/reddit.search` | Optional | `$0.0003` | `backchannel` | Reddit live thread search (locked route: backchannel) |
+
+## Free Official Feeds & Local Engines
+
+- SEC EDGAR company tickers
+- SEC EDGAR submissions
+
+## Example Request
+
+```bash
+curl -sS -X POST https://api.unitcostlab.com/v1/recipes/sec-insider-filings-audit \
+  -H "Authorization: Bearer $UNITCOSTLAB_API_KEY" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  --data-raw '{"ticker":"AAPL"}'
+```
+
+## Example Input
 
 ```json
 {
   "ticker": "AAPL"
 }
 ```
+
+## Remote MCP Invocation
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "sec_insider_filings_audit",
+    "arguments": {
+      "ticker": "AAPL"
+    }
+  }
+}
+```
+
+## Billing & Fail-Closed Contract
+
+- Valid HTTP 200 results debit **25 credits** (`$0.25` list) or settle via x402 Base Mainnet USDC.
+- Upstream Monid spend is hard-capped at **`$0.0200`** per request (<= 25% of list price) with server-locked routes and TTL caching.
+- Validation failures (`400`), auth failures (`401`/`402`), duplicate `Idempotency-Key` (`409`), rate limits (`429`), and unconfigured/unavailable upstream feeds (`503`) always charge **`$0.00`**.

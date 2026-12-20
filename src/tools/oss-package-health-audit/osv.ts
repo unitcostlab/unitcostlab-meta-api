@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { boundedArray } from '../../core/bounded-array.js';
+import { requireEvidence, timestamp } from '../internal/evidence-csv.js';
 import { readJson, type PackageRef } from './registry.js';
 import { canonicalName, isNewerRelease, isRelease } from './schema.js';
 
@@ -21,6 +22,7 @@ export type OsvBatchFetcher = (queries: PackageRef[]) => Promise<OsvBatchResult>
 const advisoryId = z.string().max(100).regex(/^[a-z0-9][a-z0-9._:-]*$/i);
 const advisory = z.object({
   id: advisoryId,
+  modified: timestamp.optional(),
   aliases: boundedArray(advisoryId, 64).optional(),
   database_specific: z.object({ severity: z.string().optional() }).nullish(),
   affected: z.array(z.object({
@@ -114,19 +116,32 @@ function toQuery({ ecosystem, name, version }: PackageRef) {
 const base = 'https://api.osv.dev/v1/';
 const maxDetailQueries = 3;
 
+export function parseQueryBatch(refs: PackageRef[], raw: unknown, capturedAt = Date.now()) {
+  const { results } = batchSchema.parse(raw);
+  requireEvidence(results.length === refs.length, 'osv_response', 'Incomplete OSV batch');
+  return results.map((row, i) => {
+    const ref = refs[i]!;
+    const list = (row.vulns ?? []).map(record => {
+      requireEvidence(!record.modified || Date.parse(record.modified) <= capturedAt, 'osv_response',
+        'OSV modification date is later than the observation.');
+      if (record.affected?.length) {
+        requireEvidence(record.affected.some(a => a.package?.ecosystem === (ref.ecosystem === 'npm' ? 'npm' : 'PyPI') &&
+          canonicalName(ref.ecosystem, a.package.name) === ref.name), 'osv_response', 'Advisory identity mismatch.');
+      }
+      return fromRecord(record, ref);
+    });
+    requireEvidence(new Set(list.map(item => item.id)).size === list.length, 'osv_response', 'Duplicate OSV advisory');
+    return list;
+  });
+}
+
 export async function readAdvisories(
   refs: PackageRef[], signal: AbortSignal, primaryCount = refs.length,
 ): Promise<OsvBatchResult> {
   if (!refs.length) return { status: 'CHECKED', vulnsByIndex: [] };
   try {
     const queries = refs.map(toQuery);
-    const { results } = batchSchema.parse(await readJson(base + 'querybatch', signal, { body: { queries } }));
-    if (results.length !== refs.length) throw new Error('Incomplete OSV batch');
-    const vulnsByIndex = results.map((row, i) => {
-      const list = (row.vulns ?? []).map(record => fromRecord(record, refs[i]!));
-      if (new Set(list.map(item => item.id)).size !== list.length) throw new Error('Duplicate OSV advisory');
-      return list;
-    });
+    const vulnsByIndex = parseQueryBatch(refs, await readJson(base + 'querybatch', signal, { body: { queries } }));
 
     // querybatch returns IDs and modification times only. Fetch full records only for affected
     // primary releases, never once per ID. Preserve the authoritative hit list on detail failures.

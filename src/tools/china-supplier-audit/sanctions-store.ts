@@ -156,6 +156,7 @@ export class SanctionsStore {
   readonly syncedAt: string;
   readonly totalEntries: number;
   readonly sources: SanctionsSnapshotFile['sources'];
+  readonly complete: boolean;
 
   private readonly entries: SanctionsSnapshotEntry[];
   private readonly usccIndex = new Map<string, SanctionsSnapshotEntry[]>();
@@ -169,9 +170,20 @@ export class SanctionsStore {
     this.sources = snapshot.sources;
     this.entries = snapshot.entries;
     this.totalEntries = snapshot.entries.length;
+    const dhs = snapshot.sources.find(s => s.url === 'https://www.dhs.gov/uflpa-entity-list');
+    const ofac = snapshot.sources.find(s => s.url === 'https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN_ENHANCED.XML');
+    const ids = new Set<string>();
+    let dhsCount = 0, ofacCount = 0, hasCode = false, hasChinese = false;
 
     for (let entryIdx = 0; entryIdx < snapshot.entries.length; entryIdx += 1) {
       const entry = snapshot.entries[entryIdx]!;
+      ids.add(entry.id);
+      if (entry.list === 'DHS_UFLPA') dhsCount++;
+      if (entry.list === 'OFAC_SDN') {
+        ofacCount++;
+        hasCode ||= !!entry.usccs?.length;
+        hasChinese ||= entry.aliases.some(n => /\p{Script=Han}/u.test(n));
+      }
       for (const code of entry.usccs ?? []) {
         const owners = this.usccIndex.get(code) ?? [];
         owners.push(entry);
@@ -212,10 +224,20 @@ export class SanctionsStore {
         }
       }
     }
+    // A new sync timestamp alone must not bless a partial replacement or an
+    // old SDN publication. DHS may legitimately have a long unchanged list.
+    const synced = Date.parse(snapshot.synced_at);
+    this.complete = !!(dhs && ofac && snapshot.version && ids.size === this.totalEntries &&
+      dhsCount === dhs.count && ofacCount === ofac.count && dhsCount + ofacCount === this.totalEntries &&
+      dhsCount >= 150 && ofacCount >= 3000 && hasChinese && hasCode &&
+      [dhs, ofac].every(s => s.as_of && /^\d{4}-\d{2}-\d{2}$/.test(s.as_of) &&
+        Date.parse(s.as_of) <= synced && new Date(s.as_of).toISOString().startsWith(s.as_of)) &&
+      synced - Date.parse(ofac.as_of!) <= 7 * 86_400_000);
   }
 
-  screen(queries: string[], uscc?: string): SanctionsHit[] {
+  screen(queries: string[], uscc?: string, otherCodes: readonly string[] = []): SanctionsHit[] {
     const bestByEntryId = new Map<string, SanctionsHit>();
+    const supplied = new Set(uscc ? [uscc, ...otherCodes] : otherCodes);
 
     const recordHit = (entry: SanctionsSnapshotEntry, hit: Omit<SanctionsHit, 'id' | 'list' | 'program' | 'effective_date' | 'remarks_short'>) => {
       const existing = bestByEntryId.get(entry.id);
@@ -229,12 +251,16 @@ export class SanctionsStore {
         match_type: hit.match_type,
         match_score: hit.match_score,
         remarks_short: entry.remarks_short ?? '',
+        ...(hit.match_type !== 'FUZZY_TOKEN_OVERLAP' && supplied.size && entry.usccs?.length &&
+          !entry.usccs.some(code => supplied.has(code)) && { different_listed_uscc: true }),
       });
     };
 
     // Index only the explicitly typed USCC documents in OFAC's organization feed.
-    for (const entry of uscc ? this.usccIndex.get(uscc) ?? [] : []) {
-      recordHit(entry, { matched_name: entry.name, match_type: 'EXACT_USCC', match_score: 1 });
+    for (const code of supplied) {
+      for (const entry of this.usccIndex.get(code) ?? []) {
+        recordHit(entry, { matched_name: entry.name, match_type: 'EXACT_USCC', match_score: 1 });
+      }
     }
     for (const rawQuery of queries) {
       const normQuery = normalizeEntityName(rawQuery);

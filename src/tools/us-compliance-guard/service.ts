@@ -17,6 +17,8 @@ import {
 } from './listing-linter.js';
 import type { UsComplianceGuardInput, UsComplianceGuardOutput } from './schema.js';
 import { loadRecallSnapshot, RecallIndex } from './recall-index.js';
+import { loadEvidence } from '../../core/evidence.js';
+import type { CpscLabSnapshot } from '../cert-lab-verify/cpsc-labs.js';
 
 export interface UsComplianceGuardServiceDeps {
   config: AppConfig;
@@ -26,6 +28,7 @@ export interface UsComplianceGuardServiceDeps {
   listingComplianceRules: ListingComplianceRules;
   recallCache: BoundedTtlCache<CpscRecallSummary>;
   recallFetcher?: PrecisionRecallFetcher;
+  cpscLabs?: CpscLabSnapshot;
 }
 
 export interface UsComplianceGuardExecutionResult {
@@ -76,6 +79,7 @@ function fitResponse(out: UsComplianceGuardOutput): number {
   const omitted: NonNullable<typeof out.omitted> = { documents: [], claims: [], warnings: [] };
   out.omitted = omitted;
   const exposure = out.listing_copy_audit.prop65_exposure;
+  const change = out.material_change_review?.documents;
   while ((bytes = size()) > limit) {
     if (warnings.length > 1) omitted.warnings.unshift(warnings.pop()!.code);
     else if (documents.length > 1 && documents.length >= claims.length) omitted.documents.unshift(documents.pop()!.code);
@@ -93,6 +97,13 @@ function fitResponse(out: UsComplianceGuardOutput): number {
     else if (claims.length) omitted.claims.unshift(claims.pop()!.code);
     else if (out.cpsc_efiling.summary) out.cpsc_efiling.summary = '';
     else if (out.disclaimer.length > 20) out.disclaimer = 'Screen only.';
+    else if (change?.listed_indices) delete change.listed_indices;
+    else if (change?.accreditation_rows) delete change.accreditation_rows;
+    else if (change?.prior_scope_gaps) delete change.prior_scope_gaps;
+    else if (change && change.gaps.length > 1) {
+      change.gaps.pop();
+      change.more = (change.more ?? 0) + 1;
+    }
     else throw new Error('Compliance report exceeds response budget. No charge.');
   }
   return bytes;
@@ -103,6 +114,7 @@ export class UsComplianceGuardService {
   private readonly compiledRules: CompiledComplianceRules;
   private readonly compiledListingRules: CompiledListingComplianceRules;
   private readonly recallIndex?: RecallIndex;
+  private readonly cpscLabs: CpscLabSnapshot;
 
   get recallEvidence() {
     return this.recallIndex ? { as_of: this.recallIndex.asOf, indexed_notices: this.recallIndex.count } : null;
@@ -112,6 +124,7 @@ export class UsComplianceGuardService {
     this.deps = deps;
     this.compiledRules = compileComplianceRules(deps.complianceRules);
     this.compiledListingRules = compileListingComplianceRules(deps.listingComplianceRules);
+    this.cpscLabs = deps.cpscLabs ?? loadEvidence(deps.config.rulesDir).labs;
     const snapshot = !deps.recallFetcher && loadRecallSnapshot(deps.config.rulesDir);
     if (snapshot) this.recallIndex = new RecallIndex(snapshot);
   }
@@ -161,6 +174,7 @@ export class UsComplianceGuardService {
       recallTimeoutMs: config.precisionRecallTimeoutMs,
       recallFetcher,
       recallIndex: this.recallIndex,
+      cpscLabs: this.cpscLabs,
     });
 
     const latencyMs = Math.max(1, Math.round(performance.now() - startMs));

@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Activist 13D/13F, Congressional Trades & Insider Convergence Radar",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-hedge-fund-activist-13d-radar",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/hedge-fund-activist-13d-radar",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"hedge-fund-activist-13d-radar-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"ticker\": \"NVDA\",\n  \"chamber\": \"house\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-hedge-fund-activist-13d-radar",
+      "name": "13D & Congress Flow",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Activist 13D/13F, Congressional Trades & Insider Convergence Radar\n\nUse when detecting activist 13D stakes, US Congressional STOCK Act trades and Form 4 insider convergence on a US stock ticker. Requires a US stock ticker (optional hedge_fund_cik, chamber, date_range). Fuses SEC 13D activist filings, Congress trades, Form 4 insider flow and MarketBeat ratings into a smart-money convergence verdict. $0.75/call ($0 on errors). Not for investment advice, trade execution, or non-US exchange disclosures.\n\n- **Pricing**: $0.75 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/hedge-fund-activist-13d-radar",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-hedge-fund-activist-13d-radar",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "13D & Congress Flow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "hedge-fund-activist-13d-radar",
+    "unitcostlab_mcp_tool": "scan_activist_13d_and_congress_flow",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/hedge-fund-activist-13d-radar"
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "actorSpecification": 1,
+  "fields": {
+    "type": "object",
+    "properties": {
+      "tool": {
+        "type": "string",
+        "title": "Tool"
+      },
+      "route": {
+        "type": "string",
+        "title": "Endpoint"
+      },
+      "credits_charged": {
+        "type": "integer",
+        "title": "Credits Charged"
+      },
+      "price_usd": {
+        "type": "number",
+        "title": "Price (USD)"
+      },
+      "verdict": {
+        "type": "string",
+        "title": "Verdict / Mode"
+      },
+      "latency_ms": {
+        "type": "integer",
+        "title": "Latency (ms)"
+      },
+      "output": {
+        "type": "object",
+        "title": "Structured JSON Result"
+      }
+    }
+  },
+  "views": {
+    "overview": {
+      "title": "UnitCostLab Verification Overview",
+      "transformation": {
+        "fields": [
+          "tool",
+          "route",
+          "verdict",
+          "credits_charged",
+          "price_usd",
+          "latency_ms"
+        ]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "tool": {
+            "label": "MCP Tool",
+            "format": "text"
+          },
+          "route": {
+            "label": "REST Route",
+            "format": "text"
+          },
+          "verdict": {
+            "label": "Verdict / Mode",
+            "format": "text"
+          },
+          "credits_charged": {
+            "label": "Credits ($0.01)",
+            "format": "number"
+          },
+          "price_usd": {
+            "label": "USD",
+            "format": "number"
+          },
+          "latency_ms": {
+            "label": "Latency (ms)",
+            "format": "number"
+          }
+        }
+      }
+    }
+  }
+}

@@ -9,12 +9,8 @@ import { EntityDomainConsistencyInputSchema } from '../src/tools/entity-domain-c
 import { OssPackageHealthInputSchema } from '../src/tools/oss-package-health-audit/schema.js';
 import { SaasPricingDiffInputSchema } from '../src/tools/saas-pricing-diff/schema.js';
 import { JobBoardVerifyInputSchema } from '../src/tools/job-board-verify/schema.js';
-import { AdLandingDriftInputSchema } from '../src/tools/ad-landing-drift/schema.js';
-import { UnitPriceNormalizeInputSchema } from '../src/tools/unit-price-normalize/schema.js';
 import { CitationFreshnessInputSchema } from '../src/tools/citation-freshness-check/schema.js';
 import { LocalHoursHolidayInputSchema } from '../src/tools/local-hours-holiday-check/schema.js';
-import { SerpIntentOverlapInputSchema } from '../src/tools/serp-intent-overlap/schema.js';
-import { CrossPlatformTopicEchoInputSchema } from '../src/tools/cross-platform-topic-echo/schema.js';
 
 const presets = Object.values(existingScenarios).flat();
 function payload(id: string) {
@@ -136,36 +132,6 @@ describe('Existing product snapshot scenarios', () => {
     assert.equal((await verify('B094', { official_board_complete: false })).board_changes?.net_postings, null);
   });
 
-  it('B015 B019 only apply a matched offer and return timestamped expired codes', async () => {
-    const check = async (id: string, overrides = {}) =>
-      (await runtime.adLandingDriftService.check(AdLandingDriftInputSchema.parse({ ...payload(id), ...overrides }))).output;
-    assert.equal((await check('B015')).verdict, 'CRITICAL_AD_WASTE_STOP');
-    for (const scope of [{ target_market: 'DE' }, { target_sku: 'RED' }]) {
-      const other = await check('B015', scope);
-      assert.equal(other.verdict, 'INSUFFICIENT_EVIDENCE');
-      assert.equal(other.summary.price_gap, null);
-    }
-    assert.deepEqual((await check('B019')).spoken_checks?.map(s => [s.at_seconds, s.status]), [[7, 'EXPIRED'], [45, 'ACTIVE']]);
-  });
-
-  it('C14 B076 B086 B004 B100 rank only comparable offers and separate policy from arithmetic', async () => {
-    const check = async (id: string) =>
-      (await runtime.unitPriceNormalizeService.normalize(UnitPriceNormalizeInputSchema.parse(payload(id)))).output;
-    const delivered = await check('C14');
-    assert.equal(delivered.summary.comparable_items, 2);
-    assert.equal(delivered.summary.rank_reversal_vs_sticker, true);
-    assert.equal((await check('B076')).pack_change?.shelf_unit_change_pct, 11.11);
-    assert.equal((await check('B086')).summary.comparable_items, 2);
-    assert.equal((await check('B004')).summary.best_value_id, 'item-2');
-    const input = UnitPriceNormalizeInputSchema.parse(payload('B100'));
-    const compare = async () => (await runtime.unitPriceNormalizeService.normalize(input)).output.price_match_check;
-    assert.deepEqual(await compare(), { gap_target: 15, status: 'REVIEW_CLAIM' });
-    input.price_match!.policy!.window_days = 7;
-    assert.equal((await compare())?.status, 'OUTSIDE_WINDOW');
-    delete input.price_match!.policy;
-    assert.equal((await compare())?.status, 'NEED_POLICY');
-  });
-
   it('B064 retains editor references and distinguishes a changed amount, layout and outage', async () => {
     const result = await runtime.citationFreshnessService.check(CitationFreshnessInputSchema.parse(payload('B064')));
     assert.deepEqual(result.output.results.map(r => [r.sentence_ref, r.action]), [
@@ -191,16 +157,4 @@ describe('Existing product snapshot scenarios', () => {
     assert.equal((await runtime.localHoursHolidayService.check(input)).output.dispatch_check?.action, 'CHECK_CARRIER');
   });
 
-  it('C09 C11 B066 B078 hold unstable SERPs and exclude syndication, repeated IDs and known cross-posting authors', async () => {
-    const serp = await runtime.serpIntentOverlapService.analyze(SerpIntentOverlapInputSchema.parse(payload('C09')));
-    assert.equal(serp.output.decision.unstable_pairs, 1);
-    const echo = async (id: string) =>
-      (await runtime.crossPlatformTopicEchoService.analyze(CrossPlatformTopicEchoInputSchema.parse(payload(id)))).output;
-    assert.equal((await echo('C11')).summary.duplicates_removed, 1);
-    assert.equal((await echo('B066')).summary.syndicated_groups_excluded, 1);
-    const chinese = (await echo('B078')).topics[0]!;
-    assert.equal(chinese.shared_author_items_excluded, 2);
-    assert.equal(chinese.unknown_author_items, 1);
-    assert.deepEqual(chinese.platforms, ['bilibili', 'zhihu']);
-  });
 });

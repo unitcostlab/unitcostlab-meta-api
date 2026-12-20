@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — China & HK Supplier Due Diligence, USCC, UFLPA & OFAC Screener",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-china-supplier-audit",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/china-supplier-audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"china-supplier-audit-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"supplier_name\": \"东莞市华创精密模塑制造有限公司\",\n  \"supplier_name_en\": \"Dongguan Huachuang Precision Molding Manufacturing Co., Ltd.\",\n  \"uscc\": \"91441900MA51ABCD10\",\n  \"city_or_address\": \"Dongguan, Guangdong\",\n  \"business_scope\": \"塑料制品生产、注塑加工、开模、玩具及包装组装、ISO9001\",\n  \"product_category\": \"molding\",\n  \"claimed_certifications\": [\n    \"ISO 9001\",\n    \"BSCI\"\n  ],\n  \"claimed_direct_us_exports\": false,\n  \"provided_bol_count\": 0\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-china-supplier-audit",
+      "name": "#4 Supplier Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## China & HK Supplier Due Diligence, USCC, UFLPA & OFAC Screener\n\nUse before wiring a deposit to a China/HK factory or trader to check 18-digit GB 32100 USCC, proxy-export risk, and DHS UFLPA/OFAC/BIS/CMIC sanctions. Supply supplier_name (plus optional USCC, exporter/beneficiary names, or business_scope). Returns risk verdict, sanctions/50%-rule hits, factory-vs-trader check, and evidence gaps. $0.24/call ($0 on errors). Screening only; not legal clearance or on-site audit.\n\n- **Pricing**: $0.24 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/tools/china-supplier-audit",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-china-supplier-audit",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "#4 Supplier Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "china-supplier-audit",
+    "unitcostlab_mcp_tool": "audit_china_supplier",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/tools/china-supplier-audit"
+  }
+}

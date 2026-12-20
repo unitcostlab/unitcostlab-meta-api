@@ -1,5 +1,5 @@
 import { amountCents, usd } from '../cn-us-landed-cost/money.js';
-import { ceil, decimal, diff, divide, roundMinor, times } from '../unit-price-normalize/decimal.js';
+import { ceil, decimal, diff, divide, roundMinor, times } from '../internal/decimal.js';
 import type { NormalizedSaasPlan as Plan, SaasPricingDiffInput, SaasPricingDiffOutput } from './schema.js';
 
 export type Benchmark = NonNullable<SaasPricingDiffInput['workload_benchmark']>;

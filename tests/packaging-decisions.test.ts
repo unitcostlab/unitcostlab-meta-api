@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { PackagingFeeCliffInputSchema } from '../src/tools/packaging-fee-cliff/schema.js';
-import { PackagingFeeCliffService } from '../src/tools/packaging-fee-cliff/service.js';
+import { PackagingFeeCliffInputSchema } from '../src/tools/internal/packaging/schema.js';
+import { PackagingFeeCliffService } from '../src/tools/internal/packaging/service.js';
 
 const rules = JSON.parse(readFileSync(new URL('../rules/us_fba_carrier_cliffs_2026.json', import.meta.url), 'utf8'));
 const service = new PackagingFeeCliffService(rules);

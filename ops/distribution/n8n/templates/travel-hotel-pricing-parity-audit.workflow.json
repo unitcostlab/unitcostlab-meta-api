@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Hotel & STR Cross-OTA Pricing Parity & Hidden Complaint Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-travel-hotel-pricing-parity-audit",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/travel-hotel-pricing-parity-audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"travel-hotel-pricing-parity-audit-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"destination_or_hotel\": \"Downtown Austin TX\",\n  \"check_in\": \"2027-02-10\",\n  \"check_out\": \"2027-02-13\",\n  \"adults\": 2\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-travel-hotel-pricing-parity-audit",
+      "name": "Hotel OTA Parity Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Hotel & STR Cross-OTA Pricing Parity & Hidden Complaint Audit\n\nUse when comparing live hotel and short-term rental nightly rates across Google Hotels, Booking.com and Airbnb plus recent guest complaint risks. Requires destination_or_hotel, check_in and check_out (optional adults, google_maps_place_id). Fuses live Google Hotels, Booking, Airbnb and Google Maps reviews into cheapest channel, OTA spread % and complaint risk. $0.35/call ($0 on errors). Not for US residential real-estate STR vs LTR investment underwriting.\n\n- **Pricing**: $0.35 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/travel-hotel-pricing-parity-audit",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-travel-hotel-pricing-parity-audit",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Hotel OTA Parity Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "travel-hotel-pricing-parity-audit",
+    "unitcostlab_mcp_tool": "audit_hotel_ota_pricing_and_risks",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/travel-hotel-pricing-parity-audit"
+  }
+}

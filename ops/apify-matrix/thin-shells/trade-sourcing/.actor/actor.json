@@ -1,0 +1,22 @@
+{
+  "actorSpecification": 1,
+  "name": "unitcostlab-trade-sourcing-mcp",
+  "title": "UnitCostLab Trade, Tariffs & Sourcing $0.12–$0.24",
+  "description": "US tariff schedules, import costs, China supplier checks and lab verification Standby MCP (/mcp), REST and Dataset Runs. Pay $0.12–$0.24 per result. No charge on validation or upstream failure.",
+  "version": "2.0",
+  "buildTag": "latest",
+  "usesStandbyMode": true,
+  "webServerMcpPath": "/mcp",
+  "webServerSchema": "./web_server_openapi.json",
+  "input": "./input_schema.json",
+  "output": "./output_schema.json",
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  },
+  "dockerfile": "../Dockerfile",
+  "readme": "./README.md",
+  "environmentVariables": {
+    "UNITCOSTLAB_MATRIX_GROUP": "trade-sourcing",
+    "UNITCOSTLAB_ENABLED_TOOLS": "calculate_cn_us_landed_cost,audit_china_supplier,verify_product_cert_and_lab"
+  }
+}

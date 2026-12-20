@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — TikTok Viral Hashtag & Product Inflection Velocity Tracker",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-tiktok-viral-sound-product-velocity",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/tiktok-viral-sound-product-velocity",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"tiktok-viral-sound-product-velocity-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"hashtag\": \"ledfacemask\",\n  \"product_keyword\": \"led face mask\",\n  \"country\": \"US\",\n  \"time_window\": \"30d\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-tiktok-viral-sound-product-velocity",
+      "name": "TikTok Viral Velocity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## TikTok Viral Hashtag & Product Inflection Velocity Tracker\n\nUse when checking whether a TikTok product hashtag is accelerating into mainstream search demand or already plateauing. Requires hashtag and product_keyword (optional country, time_window, creator_handle, creator_user_id). Fuses TikTok hashtag posts, trending-board rank, Google Trends spillover and creator milestones into a velocity verdict. $0.40/call ($0 on errors). Not for single-creator fake-follower CPM audits or China 1688 factory cost sourcing.\n\n- **Pricing**: $0.40 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/tiktok-viral-sound-product-velocity",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-tiktok-viral-sound-product-velocity",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "TikTok Viral Velocity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "tiktok-viral-sound-product-velocity",
+    "unitcostlab_mcp_tool": "track_tiktok_viral_product_velocity",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/tiktok-viral-sound-product-velocity"
+  }
+}

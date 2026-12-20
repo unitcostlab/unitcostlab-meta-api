@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { amountCents } from './money.js';
+import { carrierBids, type CarrierBid } from './freight-book.js';
+import { freightBook, readBook, requireQuote, sheet } from './quote-sheet.js';
+import { factoryOffers } from './factory-export.js';
 import type { TradeRemedyRadarOutput } from './trade-remedy-engine.js';
 
 export const MATERIAL_FLAGS = [
@@ -69,6 +72,7 @@ export const PricingSchema = z.strictObject({
   sellable_units: z.number().int().min(1).max(10_000_000).optional().describe('Sellable units after rejects or samples. Defaults to quantity.'),
 });
 
+export const shipmentFreight = z.number().finite().min(0).max(5_000_000);
 export const CnUsLandedCostInputBaseSchema = z.strictObject({
   hts_code: z
     .string()
@@ -80,10 +84,12 @@ export const CnUsLandedCostInputBaseSchema = z.strictObject({
   product_description: z.string().trim().min(2).max(400).optional().describe('Product, material and use in English (5+ characters) or common Chinese sourcing terms (2+).'),
   origin_country: z.string().trim().toUpperCase().default('CN').describe('Country of manufacture, CN or HK.'),
   destination_country: z.string().trim().toUpperCase().default('US').describe('US only.'),
-  unit_fob_usd: z.number().finite().positive().max(1_000_000).describe('FOB per imported unit in USD, excluding international freight.'),
+  unit_fob_usd: z.union([z.number().finite().positive().max(1_000_000), sheet])
+    .describe('USD per imported unit or factory CSV/TSV with freight bids.'),
   quantity: z.number().int().min(1).max(10_000_000).describe('Imported units. Use pairs for a rate per pair.'),
   shipping_mode: z.enum(SHIPPING_MODES).default('express_air'),
-  freight_usd: z.number().finite().min(0).max(5_000_000).nullable().optional().describe('Total freight quote for selected mode. Zero is explicit.'),
+  freight_usd: z.union([shipmentFreight, freightBook]).nullable().optional()
+    .describe('USD total (zero explicit) or 2–4 FOB freight bids. With a sheet supply etd_date, omit freight_quotes_usd and compare_shipping.'),
   freight_quotes_usd: FreightQuotesSchema.optional().describe('Compare 2–4 carrier totals for the same shipment, including shipping_mode. Exclude duties and CBP fees. No benchmarks or freight_usd.'),
   unit_weight_kg: z.number().finite().positive().max(10_000).optional().describe('Packed gross kg per imported unit.'),
   net_weight_kg: z.number().finite().positive().max(1e11).optional().describe('Shipment net kg, required for per-kg duties. Exclude packaging.'),
@@ -117,7 +123,38 @@ export const CnUsLandedCostInputBaseSchema = z.strictObject({
   include_trade_remedy_radar: z.boolean().default(true).describe('Check AD/CVD order scope, transshipment and UFLPA sector risk. No AD/CVD duty is included.'),
 });
 
-export const CnUsLandedCostInputSchema = CnUsLandedCostInputBaseSchema.superRefine((val, ctx) => {
+type Shipment = Omit<z.infer<typeof CnUsLandedCostInputBaseSchema>, 'freight_usd' | 'unit_fob_usd'> & {
+  unit_fob_usd: number;
+  freight_usd?: number | null;
+  carrier_book?: { bids: CarrierBid[]; as_of: string; enter_by?: string; offer_row?: number };
+};
+export const CnUsLandedCostInputSchema = CnUsLandedCostInputBaseSchema.transform((v, ctx): Shipment => {
+  const book = v.freight_usd;
+  if (book == null || typeof book !== 'object') {
+    if (typeof v.unit_fob_usd === 'number') return { ...v, freight_usd: book, unit_fob_usd: v.unit_fob_usd };
+    ctx.addIssue({ code: 'custom', path: ['unit_fob_usd'], fatal: true, message: 'A factory sheet requires matching freight bids' });
+    return z.NEVER;
+  }
+  return readBook(ctx, 'freight_usd', () => {
+    requireQuote(!v.freight_quotes_usd && v.compare_shipping !== false, 'quotes_csv', 'choose one freight basis');
+    const offers = typeof v.unit_fob_usd === 'string' ? factoryOffers(v.unit_fob_usd, book) : undefined;
+    const invoice = offers?.get(v.quantity);
+    const unit = invoice?.price ?? v.unit_fob_usd;
+    requireQuote(typeof unit === 'number', 'offers_csv', 'quantity mismatch');
+    const carton = v.carton_cm;
+    const perBox = v.units_per_carton;
+    const bids = carrierBids(book, SHIPPING_MODES, v.origin_country, v.etd_date, new Set([v.quantity]), {
+      offers, hts: v.hts_code, unitFob: unit, grossKg: v.unit_weight_kg ?? (v.net_weight_kg && v.net_weight_kg / v.quantity),
+      volume: carton && perBox ? qty => Math.ceil(qty / perBox) * carton.length * carton.width * carton.height / 1e6 : undefined,
+    });
+    const selected = bids.find(b => b.mode === v.shipping_mode);
+    requireQuote(bids.length >= 2 && selected, 'quotes_csv', 'include shipping_mode and an alternative');
+    requireQuote(!v.entry_date || v.entry_date === selected.entry, 'entry_date', 'selected quote mismatch');
+    return { ...v, unit_fob_usd: unit, freight_usd: undefined, etd_date: selected.departure, entry_date: selected.entry,
+      freight_quotes_usd: Object.fromEntries(bids.map(b => [b.mode, b.total])),
+      carrier_book: { bids, as_of: book.as_of, enter_by: book.enter_by, offer_row: invoice?.row } };
+  });
+}).superRefine((val, ctx) => {
     const invalid = (path: string[], message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, path, message });
     if (val.product_description && val.product_description.length < 5 && !/\p{Script=Han}/u.test(val.product_description)) {
       invalid(['product_description'], 'Provide at least 5 English characters or 2 Chinese characters');
@@ -251,6 +288,32 @@ type RemedySummary = Omit<TradeRemedyRadarOutput, 'matched_cases' | 'transshipme
 };
 
 export interface CnUsLandedCostOutput {
+  booking?: {
+    offer_row?: number;
+    action: 'SELECT' | 'REQUOTE' | 'VERIFY' | 'HOLD_DATES';
+    candidate?: ShippingMode;
+    row?: number;
+    entry?: string;
+    late_rows?: number[];
+    unpriced_dates?: number[];
+    customs_limits?: {
+      reference: ShippingMode;
+      max_delta_to_win_usd: Partial<Record<ShippingMode, number>>;
+      max_total_usd?: Partial<Record<ShippingMode, number | null>>;
+      at_caps?: { mode: ShippingMode; freight_row: number; broker_row: number; cap_usd: number;
+        landed_usd: number; margin_room_usd?: number };
+    };
+    freight_usd?: number;
+    landed_usd?: number;
+    max_freight_usd?: number | null;
+    challenger?: ShippingMode;
+    challenger_row?: number;
+    cap_before_fees_usd?: number | null;
+    renegotiate?: string[];
+    undercut_usd?: number | null;
+    cut_usd?: number | null;
+    without_claim?: { landed_usd: number; max_freight_usd?: number | null; meets_target?: boolean };
+  };
   meta: {
     schema_version: '1.0';
     tariff_schedule_version: string;
@@ -345,7 +408,7 @@ export const TOOL_SEO_METADATA = {
   priceUsd: 0.12,
   title: 'China to US Landed Cost, Tariff, Freight & Margin Calculator',
   description:
-    'Calculate exact China/HK-to-US import landed cost, stacked tariffs, freight, and profit margin from unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Use when quoting US import duties (HTSUS MFN, Section 301 including 9903.05.31, Section 232, exclusions), CBP MPF/HMF fees, express/air/ocean shipping comparisons, or AD/CVD and UFLPA warnings. Returns itemized per-unit landed cost, duty stack, freight_quotes_usd comparison, margin/max-FOB math, and meta.quote_status. For target-margin reverse FOB negotiation across MOQ tiers use calculate_max_fob_reverse; for FBA/UPS/FedEx carton resize cliffs use check_packaging_fee_cliff. Dated USITC estimate; confirm with a licensed customs broker.',
+    'Calculate exact China/HK-to-US import landed cost, stacked tariffs, freight, and profit margin from unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Use when quoting US import duties (HTSUS MFN, Section 301 including 9903.05.31, Section 232, exclusions), CBP MPF/HMF fees, express/air/ocean shipping comparisons, or AD/CVD and UFLPA warnings. Returns itemized per-unit landed cost, duty stack, freight_quotes_usd comparison, margin/max-FOB math, and meta.quote_status. Dated USITC estimate; confirm with a licensed customs broker.',
   tags: [
     'customs',
     'tariff',

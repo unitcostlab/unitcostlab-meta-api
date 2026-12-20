@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Venue weather alert overlap",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-outdoor-event-weather-guard",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/outdoor-event-weather-guard",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"outdoor-event-weather-guard-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"venue\": [\n    -97.75,\n    30.25\n  ],\n  \"time_zone\": \"America/Chicago\",\n  \"country\": \"US\",\n  \"starts\": \"2026-06-01T18:00:00-05:00\",\n  \"ends\": \"2026-06-01T20:00:00-05:00\",\n  \"observed_at\": \"2026-06-01T17:40:00-05:00\",\n  \"nws_alerts\": [\n    {\n      \"id\": \"demo\",\n      \"event\": \"Severe Thunderstorm Warning\",\n      \"severity\": \"Severe\",\n      \"onset\": \"2026-06-01T23:30:00Z\",\n      \"expires\": \"2026-06-02T00:30:00Z\",\n      \"geometry\": {\n        \"type\": \"Polygon\",\n        \"coordinates\": [\n          [\n            [\n              -98,\n              30\n            ],\n            [\n              -97,\n              30\n            ],\n            [\n              -97,\n              31\n            ],\n            [\n              -98,\n              31\n            ],\n            [\n              -98,\n              30\n            ]\n          ]\n        ]\n      }\n    }\n  ]\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-outdoor-event-weather-guard",
+      "name": "#38 Event Weather",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Venue weather alert overlap\n\nUse before opening gates or delaying a US outdoor concert, festival, or sports event to match NWS alert polygons and UGC county codes against admission, showtime, and curfew hours. Send US venue coordinates, country, ISO starts/ends, time_zone and live_nws=true or an alert snapshot. Returns alert overlaps per event phase and candidate delay windows within venue curfew. $0.04/call ($0 on errors). Active alerts only. Never use as safety clearance.\n\n- **Pricing**: $0.04 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/tools/outdoor-event-weather-guard",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-outdoor-event-weather-guard",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "#38 Event Weather",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "outdoor-event-weather-guard",
+    "unitcostlab_mcp_tool": "outdoor_event_weather_guard",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/tools/outdoor-event-weather-guard"
+  }
+}

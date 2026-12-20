@@ -1,15 +1,22 @@
 {
   "actorSpecification": 1,
   "name": "unitcostlab-trade-sourcing-mcp",
-  "title": "UnitCostLab Trade, Tariffs & Sourcing — 10 Deterministic MCP & API Tools",
-  "description": "US tariffs, FBA/parcel cliffs, reverse FOB math, supplier/lab verification & pack unit pricing. Includes calculate_cn_us_landed_cost ($0.12), check_packaging_fee_cliff ($0.12), audit_china_supplier ($0.24), verify_product_cert_and_lab ($0.24), calculate_max_fob_reverse ($0.03), normalize_unit_prices ($0.03), wholesale_1688_moq_margin_room ($0.08), customs_bol_budget_probe ($0.04), collectible_bid_grading_suite ($0.08), overseas_pain_to_sourcing_brief ($0.06). Runs in Apify Standby MCP (/mcp) and Standard Dataset Run modes with pay-per-event ($0.01/unit) billing and strict zero charge on invalid input or upstream outage.",
-  "version": "1.6",
+  "title": "UnitCostLab Trade, Tariffs & Sourcing $0.12–$0.24",
+  "description": "US tariff schedules, import costs, China supplier checks and lab verification Standby MCP (/mcp), REST and Dataset Runs. Pay $0.12–$0.24 per result. No charge on validation or upstream failure.",
+  "version": "2.0",
   "buildTag": "latest",
   "usesStandbyMode": true,
   "webServerMcpPath": "/mcp",
+  "webServerSchema": "./trade-sourcing/.actor/web_server_openapi.json",
+  "input": "./trade-sourcing/.actor/input_schema.json",
+  "output": "./trade-sourcing/.actor/output_schema.json",
+  "storages": {
+    "dataset": "./trade-sourcing/.actor/dataset_schema.json"
+  },
   "dockerfile": "../../../Dockerfile",
+  "readme": "./trade-sourcing.README.md",
   "environmentVariables": {
     "UNITCOSTLAB_MATRIX_GROUP": "trade-sourcing",
-    "UNITCOSTLAB_ENABLED_TOOLS": "calculate_cn_us_landed_cost,check_packaging_fee_cliff,audit_china_supplier,verify_product_cert_and_lab,calculate_max_fob_reverse,normalize_unit_prices,wholesale_1688_moq_margin_room,customs_bol_budget_probe,collectible_bid_grading_suite,overseas_pain_to_sourcing_brief"
+    "UNITCOSTLAB_ENABLED_TOOLS": "calculate_cn_us_landed_cost,audit_china_supplier,verify_product_cert_and_lab"
   }
 }

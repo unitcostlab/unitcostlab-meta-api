@@ -3,6 +3,7 @@ import type { Hono } from 'hono';
 import { BoundedTtlCache } from '../core/cache.js';
 import type { StudioToolCatalogEntry } from '../core/catalog.js';
 import type { AppRuntime } from '../core/runtime.js';
+import { getRecipeBySlug, RECIPES } from '../recipes/index.js';
 
 interface RegisteredOAuthClient {
   clientId: string;
@@ -195,6 +196,7 @@ export function registerMcpOAuthRoutes(
   runtime: AppRuntime,
   bySlug: ReadonlyMap<string, StudioToolCatalogEntry>,
   stores: OAuthStores,
+  collections: ReadonlyMap<string, { title: string }> = new Map(),
 ): void {
   const baseUrl = runtime.config.publicBaseUrl;
 
@@ -212,6 +214,9 @@ export function registerMcpOAuthRoutes(
   app.get('/.well-known/oauth-protected-resource/mcp', (c) =>
     c.json(protectedResourceDoc(`${baseUrl}/mcp`)),
   );
+  for (const path of collections.keys()) {
+    app.get('/.well-known/oauth-protected-resource' + path, c => c.json(protectedResourceDoc(baseUrl + path)));
+  }
   app.get('/.well-known/oauth-protected-resource/mcp/:slug', (c) => {
     const slug = c.req.param('slug');
     if (!bySlug.has(slug)) {
@@ -314,6 +319,11 @@ export function registerMcpOAuthRoutes(
     if (!resource) return undefined;
     try {
       const parsed = new URL(resource);
+      const pack = collections.get(parsed.pathname);
+      if (pack && parsed.origin === new URL(baseUrl).origin) return 'UnitCostLab ' + pack.title;
+      if (parsed.pathname === '/mcp/recipes') return `UnitCostLab Flagship Live-Data Recipes (R01–${RECIPES.at(-1)?.id ?? 'R12'})`;
+      const recipeMatch = parsed.pathname.match(/^\/mcp\/recipes\/([a-z0-9-]+)$/);
+      if (recipeMatch?.[1]) return getRecipeBySlug(recipeMatch[1])?.title;
       const match = parsed.pathname.match(/^\/mcp\/([a-z0-9-]+)$/);
       if (match?.[1]) return bySlug.get(match[1])?.title;
     } catch {

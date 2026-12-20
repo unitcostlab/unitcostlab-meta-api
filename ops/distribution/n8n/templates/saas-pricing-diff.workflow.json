@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — SaaS Pricing Hike, Per-Seat Shift & Shrinkflation Detector",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-saas-pricing-diff",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/saas-pricing-diff",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"saas-pricing-diff-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"vendor_name\": \"CloudMetrics AI\",\n  \"workload_benchmark\": {\n    \"seats\": 4,\n    \"billing_cycle\": \"monthly\",\n    \"target_plan_name\": \"Starter\"\n  },\n  \"baseline\": {\n    \"captured_at\": \"2026-09-01\",\n    \"plans\": [\n      {\n        \"name\": \"Free\",\n        \"monthly_price_usd\": 0,\n        \"billing_unit\": \"free\",\n        \"included_usage_limit\": 5000,\n        \"usage_metric_label\": \"events/mo\"\n      },\n      {\n        \"name\": \"Starter\",\n        \"monthly_price_usd\": 29,\n        \"annual_price_usd\": 24,\n        \"billing_unit\": \"flat_workspace\",\n        \"included_seats\": 5,\n        \"included_usage_limit\": 100000,\n        \"usage_metric_label\": \"events/mo\"\n      },\n      {\n        \"name\": \"Pro\",\n        \"monthly_price_usd\": 99,\n        \"annual_price_usd\": 82,\n        \"billing_unit\": \"flat_workspace\",\n        \"included_usage_limit\": 500000,\n        \"usage_metric_label\": \"events/mo\"\n      }\n    ]\n  },\n  \"current\": {\n    \"captured_at\": \"2026-12-18\",\n    \"plans\": [\n      {\n        \"name\": \"Starter\",\n        \"monthly_price_usd\": 25,\n        \"annual_price_usd\": 21,\n        \"billing_unit\": \"per_seat\",\n        \"included_seats\": 1,\n        \"included_usage_limit\": 50000,\n        \"usage_metric_label\": \"events/mo\"\n      },\n      {\n        \"name\": \"Pro\",\n        \"monthly_price_usd\": 129,\n        \"annual_price_usd\": 115,\n        \"billing_unit\": \"flat_workspace\",\n        \"included_usage_limit\": 400000,\n        \"usage_metric_label\": \"events/mo\"\n      },\n      {\n        \"name\": \"Enterprise\",\n        \"monthly_price_usd\": null,\n        \"billing_unit\": \"custom_sales\",\n        \"contact_sales_only\": true\n      }\n    ]\n  },\n  \"include_compact_snapshot\": true\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-saas-pricing-diff",
+      "name": "#13 SaaS Pricing",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## SaaS Pricing Hike, Per-Seat Shift & Shrinkflation Detector\n\nUse before renewing a SaaS contract to check pricing changes, flat-to-seat shifts, quota cuts, overages and inactive seat reductions. Send current.pricing_url or USD plans/HTML. Add a baseline for changes and a roster, floor and cutoff for seat_review. Returns annual cost delta, target discount, tier alerts and optional seat savings. $0.05/call ($0 on errors). Models USD plans from supplied snapshots or public pages; confirm custom MSAs separately.\n\n- **Pricing**: $0.05 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/tools/saas-pricing-diff",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-saas-pricing-diff",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "#13 SaaS Pricing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "saas-pricing-diff",
+    "unitcostlab_mcp_tool": "diff_saas_pricing",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/tools/saas-pricing-diff"
+  }
+}

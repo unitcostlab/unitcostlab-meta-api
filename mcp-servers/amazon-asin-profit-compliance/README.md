@@ -1,24 +1,65 @@
-# ASIN Profit & Compliance
+# UnitCostLab — Amazon ASIN Live Profit, FBA Cliff, Tariff & Compliance Recipe (Remote MCP Server)
 
 Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Fuses live Amazon product/offers/reviews with USITC tariffs, FBA cliffs & compliance into a GO/NEGOTIATE/HOLD verdict. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage.
 
-**Verified call**. Required source failures may return HTTP 503 at no charge. Optional evidence can be missing.
+Fuse live Amazon ASIN offers, 2026 FBA cliffs, US tariffs & compliance into max FOB ($0.20/call).
 
-Use `analyze_amazon_asin_profit_compliance` with [Streamable HTTP](https://api.unitcostlab.com/mcp/recipes/amazon-asin-profit-compliance) or send `POST https://api.unitcostlab.com/v1/recipes/amazon-asin-profit-compliance`. Store the UnitCostLab prepaid key in the client's credential store and send it as a Bearer token. Obtain approval before a billable call.
+- **MCP Tool Name**: `analyze_amazon_asin_profit_compliance`
+- **Remote Streamable HTTP MCP Endpoint**: `https://api.unitcostlab.com/mcp/recipes/amazon-asin-profit-compliance`
+- **REST Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/amazon-asin-profit-compliance`
+- **OpenAPI 3.1 Spec**: `https://api.unitcostlab.com/openapi/recipes/amazon-asin-profit-compliance.json`
+- **OAuth 2.1 Discovery (RFC 9728)**: `https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/amazon-asin-profit-compliance`
+- **Category**: Trade, Tariffs & Sourcing (`E-Commerce Product Sourcing & Margin Intelligence`)
+- **Pricing**: $0.20 / call (20 credits) — prepaid API key or pay-per-call Base USDC via x402 (`eip155:8453`); strictly `$0.00` on `400/401/402/409/413/429/503` errors.
 
-[Parameters](https://github.com/unitcostlab/unitcostlab-meta-api/blob/main/docs/recipes/amazon-asin-profit-compliance.md) · [OpenAPI](https://api.unitcostlab.com/openapi/recipes/amazon-asin-profit-compliance.json) · [Pricing](https://api.unitcostlab.com/pricing)
-
-## Example request body
+## Quick Connect (Claude Desktop / Cursor / Cline / Windsurf)
 
 ```json
 {
-  "asin": "B0F3PQHWTZ",
-  "amazon_domain": "amazon.com",
-  "origin_country": "CN",
-  "quantity": 500,
-  "target_margin_pct": 25,
-  "include_reviews": false
+  "mcpServers": {
+    "unitcostlab-amazon-asin-profit-compliance": {
+      "url": "https://api.unitcostlab.com/mcp/recipes/amazon-asin-profit-compliance",
+      "headers": {
+        "Authorization": "Bearer ama_live_REPLACE_ME"
+      }
+    }
+  }
 }
 ```
 
-[Skill](../../skills/unitcostlab-amazon-asin-profit-compliance/SKILL.md)
+Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE S256) directly from Claude Connectors / ChatGPT Apps.
+
+## Input Parameters
+
+- `asin` *(required)* — 10-character Amazon ASIN to evaluate (e.g. B0F3PQHWTZ).
+- `amazon_domain` — Target Amazon marketplace domain (default: amazon.com).
+- `origin_country` — Manufacturing/export origin country for 2026 US tariff stacking (CN or HK).
+- `unit_fob_usd` — Optional known factory FOB cost per unit in USD. Omit to compute max allowable FOB or pull from alibaba_1688_url.
+- `alibaba_1688_url` — Optional 1688.com product URL to fetch live Chinese factory tier pricing via Monid.
+- `hts_code` — Optional 6/8/10-digit USITC HTSUS tariff code. If omitted, inferred from live Amazon product title.
+- `quantity` — Planned purchase order quantity for landed duty and CBP MPF/HMF modeling (default: 500).
+- `target_margin_pct` — Target net contribution margin percentage used to reverse-solve max allowable FOB (default: 25).
+- `referral_fee_pct` — Amazon marketplace referral fee percentage (default: 15).
+- `include_reviews` — Set true to also fetch live Amazon customer reviews via Monid and cluster return/defect pain points.
+
+## Get an API Key
+
+- Instant prepaid keys (Starter $10 / Growth $49 / Scale $199, zero monthly fee): https://api.unitcostlab.com/pricing
+- Autonomous pay-per-call with Base USDC via x402 (`402 Payment Required` -> `PAYMENT-SIGNATURE`).
+
+## Sample Request (REST)
+
+```bash
+curl -X POST https://api.unitcostlab.com/v1/recipes/amazon-asin-profit-compliance \
+  -H "Authorization: Bearer YOUR_UNITCOSTLAB_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"asin":"B0F3PQHWTZ","amazon_domain":"amazon.com","origin_country":"CN","quantity":500,"target_margin_pct":25,"include_reviews":false}'
+```
+
+## Links
+
+- Documentation & Playground: https://api.unitcostlab.com/docs
+- Tool Overview: https://api.unitcostlab.com/recipes/amazon-asin-profit-compliance
+- Standalone Doc Page: https://github.com/unitcostlab/unitcostlab-meta-api/blob/main/docs/recipes/amazon-asin-profit-compliance.md
+- Main Repository: https://github.com/unitcostlab/unitcostlab-meta-api
+- Agent Skill (`SKILL.md`): https://github.com/unitcostlab/unitcostlab-meta-api/tree/main/skills/unitcostlab-amazon-asin-profit-compliance

@@ -3,6 +3,8 @@ import { normalizeEntityName } from './sanctions-store.js';
 import { computeUsccCheckChar } from './uscc.js';
 import type { RegistrationCheck } from './registration.js';
 import type { TradeControls } from './trade-controls.js';
+import { excerpt } from '../cert-lab-verify/certificate-excerpts.js';
+import type { PaymentDocumentCheck } from './payment-documents.js';
 
 const organization = z.string().trim().min(2).max(200)
   .regex(/[\p{L}\p{N}].*[\p{L}\p{N}]/u, 'Supply a legal entity name')
@@ -13,6 +15,14 @@ const validCode = (s: string) => /^..\d{6}/.test(s) && computeUsccCheckChar(s.sl
 
 export const ChinaSupplierAuditInputBaseSchema = z.strictObject({
   supplier_name: organization,
+  payment_documents: z.strictObject({
+    invoice: excerpt.optional().describe('Pro forma invoice number, date, seller, USCC, beneficiary, total and deposit amount or percentage.'),
+    registration: excerpt.optional().describe('Corporate register excerpt with legal name, USCC, status and as of date.'),
+    bank: excerpt.optional().describe('Redacted corporate bank letter with holder, USCC, BIC, beneficiary reference and issue date.'),
+    wire: excerpt.optional().describe('Draft payment with invoice number, beneficiary, BIC, beneficiary reference, date and amount.'),
+    mandate: excerpt.optional().describe('For agency collections include invoice number, principal, principal USCC, agent, agent USCC, beneficiary reference, scope, limit, valid from and valid until.'),
+    payables: excerpt.optional().describe('Complete same-day AP CSV/TSV for one deposit, excluding this draft. Up to 16 rows. Transaction ID,Invoice No,Invoice Revision,Beneficiary ID,BIC,Value Date,Amount,Status,As Of. Include currency and all settled, in-transit and cancelled transfers. If using a shared statement header include Transaction Count, Settled Total and Pending Total. Match the revision on invoice, draft and mandate.'),
+  }).optional().describe('Compare mainland corporate deposits locally. Redacted English/Chinese fields, one-record CSV/TSV or a single table. Use YYYY-MM-DD, USD/EUR/CNY/HKD and opaque beneficiary refs only. No account numbers, people or contact details.'),
   supplier_name_en: organization.optional(),
   beneficiary_name: organization.optional().describe('Corporate payee on bank instructions. Never send account numbers.'),
   exporter_name: organization.optional().describe('Exporter or shipper on the invoice or bill of lading.'),
@@ -68,6 +78,7 @@ export interface SanctionsHit {
   program: string;
   effective_date: string | null;
   match_type: 'EXACT_NAME' | 'EXACT_ALIAS' | 'EXACT_USCC' | 'FUZZY_TOKEN_OVERLAP';
+  different_listed_uscc?: boolean;
   party?: Party;
   match_score: number;
   remarks_short: string;
@@ -115,6 +126,8 @@ export interface ChinaSupplierAuditOutput {
     action: 'STOP' | 'HOLD' | 'VERIFY_BEFORE_PAYMENT';
     different_names: Party[];
     conflicting_ids?: Party[];
+    list_id_conflicts?: Party[];
+    documents?: PaymentDocumentCheck;
     next_step: string;
   };
   trade_controls: TradeControls;

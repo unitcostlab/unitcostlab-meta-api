@@ -1,33 +1,24 @@
+import { API_VERSION } from '../core/version.js';
 import {
-  AdLandingDriftDecisionSchema,
   CitationFreshnessDecisionSchema,
-  CrossPlatformTopicEchoDecisionSchema,
   EntityDomainDecisionSchema,
   JobBoardVerifyDecisionSchema,
   LocalHoursHolidayDecisionSchema,
-  MaxFobDecisionSchema,
   OssPackageDecisionSchema,
   SaasPricingDiffDecisionSchema,
-  SerpIntentOverlapDecisionSchema,
   ShopifyDecisionSchema,
-  UnitPriceNormalizeDecisionSchema,
 } from '../core/decision-schemas.js';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import type { ZodTypeAny } from 'zod';
 import type { AppConfig } from '../config.js';
 import { getStudioToolCatalog } from '../core/catalog.js';
-import { supportedCurrencies } from '../core/currency.js';
 import { compileMcpDescription, enrichInputJsonSchema } from '../core/discoverability.js';
 import { products } from '../products/registry.js';
 import {
-  AD_LANDING_DRIFT_SEO_METADATA,
-  AdLandingDriftInputBaseSchema,
-} from '../tools/ad-landing-drift/schema.js';
-import {
-  APP_SDK_PRIVACY_DIFF_SEO_METADATA,
-  SdkPrivacyDecisionSchema,
-  AppSdkPrivacyDiffInputBaseSchema,
-} from '../tools/app-sdk-privacy-diff/schema.js';
+  RECIPES, buildRecipesOpenApiSpec, compileRecipeMcpDescription,
+  recipeInputJsonSchema, recipeOutputJsonSchema,
+} from '../recipes/index.js';
+import { compactRequired, compactResponseScalar } from './compact-required.js';
 import {
   CERT_CLAIM_TYPES,
   CERT_LAB_VERIFY_SEO_METADATA,
@@ -47,10 +38,6 @@ import {
   TARGET_AUDIENCES,
   TOOL_SEO_METADATA,
 } from '../tools/cn-us-landed-cost/schema.js';
-import {
-  CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA,
-  CrossPlatformTopicEchoInputBaseSchema,
-} from '../tools/cross-platform-topic-echo/schema.js';
 import { ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA, EntityDomainConsistencyInputBaseSchema } from '../tools/entity-domain-consistency/schema.js';
 import {
   JOB_BOARD_VERIFY_SEO_METADATA,
@@ -60,35 +47,15 @@ import {
   LOCAL_HOURS_HOLIDAY_SEO_METADATA,
   LocalHoursHolidayInputBaseSchema,
 } from '../tools/local-hours-holiday-check/schema.js';
-import { MAX_FOB_REVERSE_SEO_METADATA, MaxFobReverseCalcInputBaseSchema } from '../tools/max-fob-reverse-calc/schema.js';
 import {
   OssPackageHealthInputBaseSchema,
   OSS_PACKAGE_HEALTH_SEO_METADATA,
 } from '../tools/oss-package-health-audit/schema.js';
 import {
-  PACKAGING_CHANNELS,
-  PACKAGING_CLIFF_SEO_METADATA,
-  PackagingFeeCliffInputBaseSchema,
-  US_CARRIER_ZONES,
-} from '../tools/packaging-fee-cliff/schema.js';
-import {
-  PROMO_PRICE_SEO_METADATA,
-  PromoPriceDecisionSchema,
-  PromoPriceComplianceInputBaseSchema,
-} from '../tools/promo-price-compliance/schema.js';
-import {
   SAAS_PRICING_DIFF_SEO_METADATA,
   SaasPricingDiffInputBaseSchema,
 } from '../tools/saas-pricing-diff/schema.js';
-import {
-  SERP_INTENT_OVERLAP_SEO_METADATA,
-  SerpIntentOverlapInputBaseSchema,
-} from '../tools/serp-intent-overlap/schema.js';
 import { SHOPIFY_CATALOG_DIFF_SEO_METADATA, ShopifyCatalogDiffInputBaseSchema } from '../tools/shopify-catalog-diff/schema.js';
-import {
-  UNIT_PRICE_NORMALIZE_SEO_METADATA,
-  UnitPriceNormalizeInputBaseSchema,
-} from '../tools/unit-price-normalize/schema.js';
 import {
   COMPLIANCE_GUARD_SEO_METADATA,
   COMPLIANCE_MATERIAL_FLAGS,
@@ -96,11 +63,6 @@ import {
   UsComplianceGuardInputSchema,
   SALES_CHANNELS,
 } from '../tools/us-compliance-guard/schema.js';
-import {
-  US_JOB_POSTING_SEO_METADATA,
-  JobPostingDecisionSchema,
-  UsJobPostingComplianceInputBaseSchema,
-} from '../tools/us-job-posting-compliance/schema.js';
 
 // One request definition for REST, WebMCP, x402 discovery and the Monid manifest.
 // Cross-field checks still run before the payment gate.
@@ -126,66 +88,19 @@ export const CN_US_LANDED_COST_INPUT_JSON_SCHEMA = enrichInputJsonSchema('cn-us-
   ],
 });
 
-// Derive the multi-party and quote fields from the same schemas MCP validates.
+// Start from the whole allowed input, then overlay channel-specific constraints
+// below. A hand-picked list can silently hide a new optional source document.
 function evidenceFields(schema: ZodTypeAny) {
   const json = zodToJsonSchema(schema, { $refStrategy: 'none', target: 'jsonSchema7' });
   if (!('properties' in json)) throw new Error('Expected evidence object schema');
   return json.properties;
 }
 
-export const PACKAGING_FEE_CLIFF_INPUT_JSON_SCHEMA = enrichInputJsonSchema('packaging-fee-cliff', {
-  type: 'object',
-  additionalProperties: false,
-  allOf: [
-    { oneOf: [
-      { required: ['length_cm', 'width_cm', 'height_cm'], not: { anyOf: ['length_in', 'width_in', 'height_in'].map(k => ({ required: [k] })) } },
-      { required: ['length_in', 'width_in', 'height_in'], not: { anyOf: ['length_cm', 'width_cm', 'height_cm'].map(k => ({ required: [k] })) } },
-    ] },
-    { oneOf: [{ required: ['unit_weight_kg'] }, { required: ['unit_weight_lb'] }] },
-  ],
-  dependentRequired: { wall_thickness_mm: ['min_inner_mm'] },
-  properties: {
-    length_cm: { type: 'number', exclusiveMinimum: 0, maximum: 350 },
-    width_cm: { type: 'number', exclusiveMinimum: 0, maximum: 350 },
-    height_cm: { type: 'number', exclusiveMinimum: 0, maximum: 350 },
-    length_in: { type: 'number', exclusiveMinimum: 0, maximum: 140 },
-    width_in: { type: 'number', exclusiveMinimum: 0, maximum: 140 },
-    height_in: { type: 'number', exclusiveMinimum: 0, maximum: 140 },
-    unit_weight_kg: { type: 'number', exclusiveMinimum: 0, maximum: 100 },
-    unit_weight_lb: { type: 'number', exclusiveMinimum: 0, maximum: 220 },
-    channels: {
-      type: 'array',
-      items: { type: 'string', enum: [...PACKAGING_CHANNELS] },
-      minItems: 1,
-      maxItems: 3,
-      default: ['amazon_fba_us', 'ups_ground', 'fedex_ground'],
-    },
-    unit_price_usd: { type: 'number', exclusiveMinimum: 0, maximum: 50000, default: 25 },
-    zone: { type: 'string', enum: [...US_CARRIER_ZONES], default: '5_6' },
-    ...evidenceFields(PackagingFeeCliffInputBaseSchema.pick({ ground_zone: true, ground_residential: true, merchant_quotes: true, is_peak_season: true })),
-    annual_units: { type: 'integer', minimum: 1, maximum: 50000000, default: 10000 },
-    wall_thickness_mm: { type: 'number', minimum: 0, maximum: 25, description: 'Per side. Supply min_inner_mm in original axis order.' },
-    carton_change_usd_per_unit: { type: 'number', minimum: 0, maximum: 50000, default: 0 },
-    tooling_cost_usd: { type: 'number', minimum: 0, maximum: 100000000, default: 0 },
-    tolerance_mm: { type: 'number', minimum: 0, maximum: 25, default: 2 },
-    min_inner_mm: {
-      type: 'object',
-      additionalProperties: false,
-      properties: {
-        length: { type: 'number', exclusiveMinimum: 0, maximum: 3000 },
-        width: { type: 'number', exclusiveMinimum: 0, maximum: 3000 },
-        height: { type: 'number', exclusiveMinimum: 0, maximum: 3000 },
-      },
-      required: ['length', 'width', 'height'],
-    },
-    include_fba_fuel_surcharge: { type: 'boolean', default: true },
-  },
-});
-
 export const US_COMPLIANCE_GUARD_INPUT_JSON_SCHEMA = enrichInputJsonSchema('us-compliance-guard', {
   type: 'object',
   additionalProperties: false,
   properties: {
+    ...evidenceFields(UsComplianceGuardInputSchema),
     product_description: { type: 'string', minLength: 5, maxLength: 400 },
     hts_code: { type: 'string', description: 'Optional 6/8/10-digit USITC HTSUS code.' },
     upc: {
@@ -195,9 +110,6 @@ export const US_COMPLIANCE_GUARD_INPUT_JSON_SCHEMA = enrichInputJsonSchema('us-c
     },
     brand: { type: 'string', minLength: 1, maxLength: 80 },
     model: { type: 'string', minLength: 1, maxLength: 80 },
-    ...evidenceFields(UsComplianceGuardInputSchema.pick({
-      lot_code: true, material_change: true, change_evidence: true, recall_watch: true,
-    })),
     target_audience: { type: 'string', enum: [...TARGET_AUDIENCES], default: 'general' },
     material_flags: {
       type: 'array',
@@ -262,14 +174,12 @@ export const CHINA_SUPPLIER_AUDIT_INPUT_JSON_SCHEMA = enrichInputJsonSchema('chi
   if: { required: ['verify_registration'], properties: { verify_registration: { const: true } } },
   then: { required: ['uscc'] },
   properties: {
+    ...evidenceFields(ChinaSupplierAuditInputBaseSchema),
     supplier_name: { type: 'string', minLength: 2, maxLength: 200 },
     supplier_name_en: { type: 'string', minLength: 2, maxLength: 200 },
     beneficiary_name: { type: 'string', minLength: 2, maxLength: 200, description: 'Corporate payee only. No bank numbers.' },
     exporter_name: { type: 'string', minLength: 2, maxLength: 200 },
     manufacturer_name: { type: 'string', minLength: 2, maxLength: 200 },
-    ...evidenceFields(ChinaSupplierAuditInputBaseSchema.pick({
-      verify_registration: true, beneficiary_uscc: true, exporter_uscc: true, manufacturer_uscc: true, owners: true,
-    })),
     include_trade_signals: {
       type: 'boolean', default: false,
       description: 'Opt in to send only the supplier name to Monid/Tendata for candidate and prior-year import-line counts. Requires configured gateway.',
@@ -299,7 +209,6 @@ export const CERT_LAB_VERIFY_INPUT_JSON_SCHEMA = enrichInputJsonSchema('cert-lab
   additionalProperties: false,
   dependentRequired: {
     cpsc_scopes: ['cpsc_lab_id'],
-    product_model: ['fda_510k_number'],
     fda_product_code: ['fda_510k_number'],
     fda_udi_di: ['fda_510k_number'],
     fda_lot: ['fda_udi_di'],
@@ -307,6 +216,9 @@ export const CERT_LAB_VERIFY_INPUT_JSON_SCHEMA = enrichInputJsonSchema('cert-lab
   allOf: [{
     if: { required: ['device_record'] },
     then: { required: ['fda_510k_number'], properties: { fda_510k_number: { pattern: '^K[0-9]{6}$' } } },
+  }, {
+    if: { required: ['product_model'] },
+    then: { anyOf: ['fda_510k_number', 'mark_documents', 'ul_file_number', 'fcc_id'].map(k => ({ required: [k] })) },
   }],
   if: { anyOf: [{ required: ['fda_udi_di'] }, { required: ['include_udi_lookup'], properties: { include_udi_lookup: { const: true } } }] },
   then: {
@@ -315,14 +227,12 @@ export const CERT_LAB_VERIFY_INPUT_JSON_SCHEMA = enrichInputJsonSchema('cert-lab
     properties: { include_live_fda_lookup: { const: true }, include_udi_lookup: { const: true }, fda_510k_number: { pattern: '^(K|DEN|P)[0-9]{6}$' } },
   },
   anyOf: [
-    ...['fcc_id', 'ul_file_number', 'ul_standard', 'fda_registration_number', 'fda_510k_number', 'cpsc_lab_id', 'lab_name', 'certificate_holder_name']
+    ...['fcc_id', 'ul_file_number', 'ul_standard', 'fda_registration_number', 'fda_510k_number', 'cpsc_lab_id', 'lab_name', 'certificate_holder_name', 'mark_documents']
       .map(k => ({ required: [k] })),
     { required: ['fcc_authorization_type'], properties: { fcc_authorization_type: { enum: ['fcc_id', 'fcc_sdoc'] } } },
   ],
   properties: {
-    ...evidenceFields(CertLabVerifyInputBaseSchema.pick({
-      product_model: true, fda_udi_di: true, fda_lot: true, include_udi_lookup: true, device_record: true,
-    })),
+    ...evidenceFields(CertLabVerifyInputBaseSchema),
     fda_product_code: { type: 'string', pattern: '^[A-Z]{3}$' },
     cpsc_scopes: {
       type: 'array', minItems: 1, maxItems: 8, items: { type: 'string', minLength: 2, maxLength: 48 },
@@ -376,80 +286,37 @@ export const CERT_LAB_VERIFY_INPUT_JSON_SCHEMA = enrichInputJsonSchema('cert-lab
   required: ['product_type'],
 });
 
-// Generate once, including nested fields and limits. Cross-field checks run in
-// the tool schema before any payment gate. Inline references for x402 clients.
-function complianceSchema(schema: ZodTypeAny) {
-  const { $schema, ...json } = zodToJsonSchema(schema, {
-    $refStrategy: 'none',
-    pipeStrategy: 'input',
-    target: 'jsonSchema7',
-    postProcess: (node, _def, refs) => {
-      const key = String(refs.currentPath.at(-1));
-      if (node && 'type' in node && node.type === 'string' && /^(date|.*_date)$/.test(key)) {
-        return { ...node, format: 'date', pattern: '^\\d{4}-\\d{2}-\\d{2}$' };
-      }
-      return node;
-    },
-  });
-  return json;
-}
-
-export const US_JOB_POSTING_INPUT_JSON_SCHEMA = enrichInputJsonSchema('us-job-posting-compliance', complianceSchema(UsJobPostingComplianceInputBaseSchema));
-export const PROMO_PRICE_INPUT_JSON_SCHEMA = enrichInputJsonSchema('promo-price-compliance', complianceSchema(PromoPriceComplianceInputBaseSchema));
-export const APP_SDK_PRIVACY_DIFF_INPUT_JSON_SCHEMA = enrichInputJsonSchema('app-sdk-privacy-diff', {
-  ...complianceSchema(AppSdkPrivacyDiffInputBaseSchema),
-  anyOf: [{ required: ['new_sdks'] }, { required: ['new_lockfile_text'] }],
-  not: { required: ['ios_privacy_manifest', 'ios_privacy_manifest_text'] },
-});
-
-const US_JOB_POSTING_OUTPUT_SCHEMA = complianceSchema(JobPostingDecisionSchema);
-const PROMO_PRICE_OUTPUT_SCHEMA = complianceSchema(PromoPriceDecisionSchema);
-const APP_SDK_PRIVACY_DIFF_OUTPUT_SCHEMA = complianceSchema(SdkPrivacyDecisionSchema);
 const releaseRequestHeaders = [{
   in: 'header', name: 'Idempotency-Key', required: false,
   schema: { type: 'string' },
   description: 'Prepaid credits only. Reuse on retry of one check across REST and MCP. Use a new key after correcting the input.',
 }];
-const releaseResponseHeaders = {
-  'X-Release-Decision': { schema: { type: 'string', enum: ['PASS', 'REVIEW', 'BLOCK'] } },
-  'X-Rules-Version': { schema: { type: 'string' } },
-};
 
 // REST, MCP, WebMCP, Apify, Monid and x402 use the same nested definitions.
-// Keep ISO timestamps in #11 intact. The release tools use date-only semantics.
 function matrixSchema(schema: ZodTypeAny, pipeStrategy: 'input' | 'output' = 'input', productIndex?: number) {
   const { $schema, ...json } = zodToJsonSchema(schema, {
     $refStrategy: 'none', target: 'jsonSchema7', pipeStrategy, applyRegexFlags: true,
     // OpenAPI 3.1 and Bazaar use JSON Schema 2020-12. Draft 7's array-valued
     // items is invalid there. Keep fixed tuple lengths and positional bounds.
     postProcess(node, _def, refs) {
-      const field = refs.currentPath.at(-1);
-      if (productIndex === 33 && node && 'properties' in node && node.properties) {
-        if (field === 'accepted_offers') {
-          return { ...node, anyOf: [{ required: ['route'] }, { required: ['source'] }] };
-        }
-        // Constrain just the card alternative. PSA 10 is the default when
-        // target_grade is omitted, including for a grading scenario.
-        if ('ask_comps' in node.properties) {
-          return {
-            ...node, required: [...(node.required ?? []), 'ask_comps'],
-            oneOf: [{ required: ['sold_comps'] }, { required: ['accepted_offers'] }],
-            if: { required: ['grading_scenario'] }, then: { properties: { target_grade: { const: 'PSA 10' } } },
-          };
-        }
+      // Keep top-level required names for generated clients. Nested closed
+      // output objects can state the same constraints without a second key list.
+      if (pipeStrategy === 'output' && refs.currentPath.length > 1 && node &&
+        'properties' in node && node.properties && node.additionalProperties === false) {
+        return compactRequired(node) as typeof node;
       }
-      // The string refinements share the same ICU set as the calculation.
-      if (node && 'type' in node && node.type === 'string') {
-        if (productIndex === 21 && field === 'settlement_currency' ||
-          (productIndex === 24 || productIndex === 28) && field === 'currency') {
-          return { ...node, enum: [...supportedCurrencies] };
-        }
-        if (productIndex === 36 && (field === 'barcode' || refs.currentPath.at(-2) === 'barcodes')) {
-          return { ...node, pattern: '^(?!0+$)(?:[0-9]{8}|[0-9]{12,14})$' };
-        }
+      if (!node || !('items' in node) || !Array.isArray(node.items)) {
+        // These reports carry multiple structured provider records in one
+        // quote. Keep the value constraints but avoid duplicate type labels.
+        return pipeStrategy === 'output' && productIndex === 26 && node
+          ? compactResponseScalar(node) as typeof node : node;
       }
-      if (!node || !('items' in node) || !Array.isArray(node.items)) return node;
       const { items, ...array } = node;
+      // A bounded homogeneous tuple needs just one schema for all positions.
+      if (productIndex === 26 && items.length && 'maxItems' in array && array.maxItems === items.length &&
+          items.every(item => JSON.stringify(item) === JSON.stringify(items[0]))) {
+        return { ...array, items: items[0] };
+      }
       if ('additionalItems' in array) {
         const { additionalItems, ...bounds } = array;
         return { ...bounds, prefixItems: items, items: additionalItems };
@@ -472,60 +339,54 @@ function productInput(index: number, schema: ZodTypeAny) {
   const live = is('live', true);
   const withRules = (...rules: Record<string, unknown>[]) => ({ ...base, allOf: rules });
   switch (index) {
-    case 21:
-      return withRules({
-        if: is('market', 'US'), then: has('us_duty_pct', 'us_chapter99'),
-        else: { not: { anyOf: [has('us_duty_pct'), has('us_chapter99')] } },
-      }, ...['quote', 'settlement'].map(side => ({
-        if: is(side + '_currency', 'USD'), then: is('usd_per_' + side + '_currency', 1),
-      })));
-    case 22:
-      return withRules({ properties: { reports: { items: {
-        if: is('verified_order', true), then: { properties: { source: { enum: ['return', 'buyer'] } } },
-      } } } });
     case 23:
-      return withRules({ if: live, then: { properties: {
+      return withRules({ if: has('registry_snapshot'), then: { not: live, properties: { registry_records: { maxItems: 0 } } } },
+        { if: live, then: { properties: {
         registry_records: { maxItems: 0 }, works: { items: { properties: { doi: { pattern: '^[^,]+$' } } } },
       } } });
     case 25:
-      return withRules({
+      return withRules({ anyOf: [has('payee_name'), has('invoice_xml')] },
+        { not: has('companies_house_profile', 'companies_house_record') }, {
+          if: has('registry_packet'),
+          then: { not: { anyOf: [live, has('vies_record')] }, properties: { gleif_records: { maxItems: 0 } } },
+        }, {
         if: live,
         then: {
-          anyOf: [has('lei'), has('vat_id')], properties: { gleif_records: { maxItems: 0 } },
+          anyOf: [has('lei'), has('vat_id'), has('invoice_xml')], properties: { gleif_records: { maxItems: 0 } },
           not: { anyOf: [has('vies_record'), has('rdap_record')] },
         },
         else: { anyOf: [
           { ...has('gleif_records'), properties: { gleif_records: { minItems: 1 } } },
-          has('vies_record'), has('companies_house_record'),
+          has('vies_record'), has('companies_house_record'), has('companies_house_profile'), has('registry_packet'),
         ] },
+      }, {
+        if: has('vies_record'), then: { anyOf: [has('vat_id'), has('invoice_xml')] },
+      }, {
+        if: has('expected_parent_lei'), then: { anyOf: [has('lei'), has('invoice_xml')] },
       }, ...Object.entries({
-        vies_record: 'vat_id', companies_house_record: 'uk_company_number',
-        rdap_record: 'website_domain', expected_parent_lei: 'lei',
+        companies_house_profile: 'uk_company_number', companies_house_record: 'uk_company_number',
+        rdap_record: 'website_domain',
       }).map(([field, claim]) => ({ if: has(field), then: has(claim) })));
-    case 26:
-      return withRules({ if: is('verify_ios_versions', true), then: { properties: {
-        app_id: { pattern: '^\\s*[1-9][0-9]{4,14}\\s*$' }, stores: { contains: is('platform', 'ios') },
-      } } });
-    case 27: {
-      const term = { not: { pattern: '@|://|[\\r\\n]' } };
-      return withRules({ if: has('web_check'), then: { properties: {
-        language: { pattern: '^\\s*[a-z]{2,3}\\s*$' }, request: term, aliases: { items: term }, model: term, version: term,
-      } } });
+    case 26: {
+      const appleId = { pattern: '^\\s*[1-9][0-9]{4,14}\\s*$' };
+      return withRules({
+        if: { anyOf: [has('live_ios_reviews'), has('rollout')] },
+        then: {
+          properties: { app_id: appleId, stores: { maxItems: 0 }, verify_ios_versions: { const: false } },
+          if: has('live_ios_reviews'),
+          then: { properties: { rollout: false, live_ios_reviews: { uniqueItems: true },
+            keywords: { maxItems: 5, items: { maxLength: 40 } } } },
+          else: { properties: { review_feed: false, keywords: { maxItems: 0 } } },
+        },
+        else: { ...has('stores'), properties: { review_feed: false, stores: { minItems: 1 } },
+          if: is('verify_ios_versions', true), then: { properties: {
+            app_id: appleId, stores: { contains: is('platform', 'ios') },
+          } },
+        },
+      });
     }
-    case 29:
-      return withRules({ if: is('verify_npm', true), then: { not: has('registry') } });
-    case 30: {
-      const paired = { items: { if: has('lat'), then: has('lon'), else: { not: has('lon') } } };
-      return withRules({ properties: { baseline: paired, incoming: paired } });
-    }
-    case 31:
-      return withRules({ not: has('fee', 'tendata') });
     case 32:
       return withRules({ oneOf: [live, has('snapshot')] });
-    case 37:
-      return withRules({ properties: {
-        listings: { uniqueItems: true }, release: { properties: { artists: { uniqueItems: true } } },
-      } });
     case 38:
       return withRules({
         if: is('live_nws', true),
@@ -547,22 +408,13 @@ interface DecisionGuide {
   evidence: string;
   limitation: string;
   opt_in?: string;
+  additional_opt_in?: string;
   lookups?: Lookup[];
 }
 
 // Output paths are JSON Pointers to stable fields, including when the engine
 // switches to a compact response. Only list lookups the operation can make.
 const decisionGuides: Record<number, DecisionGuide> = {
-  21: {
-    read_first: ['/decision/action', '/decision/tier_index', '/decision/planned_profit_usd'],
-    evidence: 'Quote one SKU and pack across MOQ tiers. Include freight, sellable units, fees, conservative sales_cap_units and landed_budget_usd.',
-    limitation: 'Unsold units have zero recovery value. Without a sales estimate, verify demand before ordering.',
-  },
-  22: {
-    read_first: ['/decision/action', '/decision/ticket_index', '/tickets'],
-    evidence: 'Match each de-identified order to the SKU, lot and listing version at purchase. Link repeated reports by order_ref.',
-    limitation: 'A shop review cannot verify a purchase. Confirm defects against retained samples.',
-  },
   23: {
     read_first: ['/decision/action', '/decision/citation_index', '/decision/unverified'],
     evidence: 'Supply a registry record per DOI and source, or check up to ten distinct DOIs live. Link trial IDs, endpoints and versions only when documented.',
@@ -573,11 +425,6 @@ const decisionGuides: Record<number, DecisionGuide> = {
       { source: 'Europe PMC', fields_sent: ['works[].doi'] },
       { source: 'OpenAlex', fields_sent: ['works[].doi'], condition: 'single_distinct_doi' },
     ],
-  },
-  24: {
-    read_first: ['/decision/action', '/decision/branch_indexes', '/chain_issues'],
-    evidence: 'Match place IDs and operating format. Include dated reviews, historical counts and optional receipt and menu rows in minor currency units.',
-    limitation: 'A price comparison needs the same item, portion, channel and currency on the purchase date.',
   },
   25: {
     read_first: ['/decision/action', '/decision/parent_check', '/review_reasons', '/sanctions'],
@@ -592,40 +439,15 @@ const decisionGuides: Record<number, DecisionGuide> = {
   },
   26: {
     read_first: ['/decision/action', '/decision/store', '/comparison'],
-    evidence: 'Supply reviews with stable IDs, release versions and countries, plus device or feature evidence for triage.',
-    limitation: 'Apple confirms the current iOS version only. Storefront review samples can be biased.',
-    opt_in: 'verify_ios_versions',
-    lookups: [{ source: 'Apple Lookup', fields_sent: ['app_id', 'stores[].country'], condition: 'ios_only' }],
-  },
-  27: {
-    read_first: ['/decision/action', '/decision/resource_id', '/verdict'],
-    evidence: 'Compare two reviewed searches using aliases, language and model or version. Use pseudonymous author IDs.',
-    limitation: 'Public search results are candidates. Read the resource and verify coverage before declaring a gap.',
-    opt_in: 'web_check',
-    lookups: [{ source: 'Configured web search', fields_sent: ['request', 'aliases[]', 'model', 'version', 'language', 'web_check.country_code'],
-      condition: 'only_if_unresolved_up_to_two_queries' }],
-  },
-  28: {
-    read_first: ['/decision/action', '/decision/channel_index', '/decision/delivered_total'],
-    evidence: 'Compare the same variant, pack, postcode and currency using final checkout prices, shipping, availability and delivery dates.',
-    limitation: 'Pickup, membership and preorder terms can prevent a direct price comparison. Recheck the deadline at checkout.',
-  },
-  29: {
-    read_first: ['/migration/action', '/release', '/migration/retest_patch'],
-    evidence: 'Provide exact versions, a release list or public npm verification, reproduced reports, affected ranges and documented signatures.',
-    limitation: 'A published patch is a retest candidate. Reproduce the upgrade in your own environment before rollout.',
-    opt_in: 'verify_npm',
-    lookups: [{ source: 'npm', fields_sent: ['package', 'target'] }],
-  },
-  30: {
-    read_first: ['/new_count', '/review_count', '/net_savings_after_api_usd', '/break_even_duplicates'],
-    evidence: 'Keep the source namespace and place ID for each row. Supply paired coordinates, contact details and the actual detail lookup cost.',
-    limitation: 'Shared phones and addresses can belong to separate branches. Review ambiguous rows before suppressing lookups.',
-  },
-  31: {
-    read_first: ['/plan/action', '/plan/max_first_page_rows', '/plan/basis', '/purchase_made'],
-    evidence: 'Use row counts for a broad query and its subset. Include a flat quote or dated Tendata source rates and budget.',
-    limitation: 'Unknown source mix uses the highest quoted rate. The operation never buys trade records.',
+    evidence: 'Use live_ios_reviews with a numeric ID or supply versioned review or rollout batches.',
+    limitation: 'Reviews sample one recent page per country. A matching version label does not prove binary identity.',
+    opt_in: 'verify_ios_versions', additional_opt_in: 'live_ios_reviews',
+    lookups: [
+      { source: 'Apple Lookup', fields_sent: ['app_id', 'stores[].country'], requires: 'verify_ios_versions', condition: 'ios_only' },
+      { source: 'Apple Lookup', fields_sent: ['app_id', 'live_ios_reviews[]'], requires: 'live_ios_reviews' },
+      { source: 'Apple RSS', fields_sent: ['app_id', 'live_ios_reviews[]'], requires: 'live_ios_reviews', condition: 'apple_feed' },
+      { source: 'App Store reviews via Monid', fields_sent: ['app_id', 'live_ios_reviews[]'], requires: 'live_ios_reviews', condition: 'monid_feed' },
+    ],
   },
   32: {
     read_first: ['/review', '/root_access', '/indexing', '/files'],
@@ -636,31 +458,6 @@ const decisionGuides: Record<number, DecisionGuide> = {
       { source: 'DNS', fields_sent: ['domain'] }, { source: 'RDAP', fields_sent: ['domain'] },
       { source: 'Website HTTPS', fields_sent: ['domain'], condition: 'public_host_only' },
     ],
-  },
-  33: {
-    read_first: ['/verdict'],
-    evidence: 'Choose card, box, spread or reissue. For a card include print number, grade, language, fees, asks and one realized-sales source. Include the printed denominator for mixed sets.',
-    limitation: 'Asks do not establish realized value. Confirm the exact printing, condition and identity before bidding.',
-  },
-  34: {
-    read_first: ['/verdict', '/demand/signal', '/demand/requests_needed', '/sample'],
-    evidence: 'Separate requests from objections by author and market. Include catalog details, sample measurements and licensing evidence where available.',
-    limitation: 'Repeated posts and giveaways cannot establish demand. Validate production tolerances and rights with the supplier and rights holder.',
-  },
-  35: {
-    read_first: ['/decision/action', '/decision/priority_campaign_index', '/decision/do_not_drive', '/decision/park_outside'],
-    evidence: 'Supply NHTSA model campaigns, an as-of date and any repair receipts. Use independent comparable sources and a realistic ownership period.',
-    limitation: 'A null campaign snapshot is unavailable. Consult the manufacturer for VIN-specific remedies before relying on price or energy savings.',
-  },
-  36: {
-    read_first: ['/listing_action', '/recall_action', '/recall_coverage', '/conflicting_claims'],
-    evidence: 'Use the current package revision, GTIN, declared allergens, listing text and lot. Distinguish missing openFDA data from a checked empty list.',
-    limitation: 'An absent match cannot establish food safety. Verify label and lot against the original notice.',
-  },
-  37: {
-    read_first: ['/corrections/action', '/verdict', '/corrections/possible_split_rows'],
-    evidence: 'Compare one master ISRC and version with distinct platform track IDs and one official artist mapping per platform.',
-    limitation: 'Title similarity cannot prove recording identity. Check delivery receipts and the original master before reassigning artist pages.',
   },
   38: {
     read_first: ['/verdict', '/priority', '/unresolved_count', '/observed_at'],
@@ -681,16 +478,12 @@ export const productContracts = products.map(({ catalog, inputSchema, outputSche
     ...(id && { id }), task_slug: taskSlug, title, summary, input: payload ?? { ...catalog.inputExample, ...inputOverride },
   })),
   inputSchema: enrichInputJsonSchema(catalog.slug, productInput(catalog.index, inputSchema)),
-  outputSchema: matrixSchema(outputSchema, 'output'),
+  outputSchema: matrixSchema(outputSchema, 'output', catalog.index),
 }));
 export const PRODUCT_INPUT_SCHEMAS: Record<string, Record<string, unknown>> = Object.fromEntries(
   productContracts.map(({ catalog, inputSchema }) => [catalog.slug, inputSchema]),
 );
 
-export const MAX_FOB_REVERSE_INPUT_JSON_SCHEMA = enrichInputJsonSchema('max-fob-reverse-calc', {
-  ...matrixSchema(MaxFobReverseCalcInputBaseSchema),
-  not: { required: ['hts_code', 'duty_rate_pct'] },
-});
 export const ENTITY_DOMAIN_CONSISTENCY_INPUT_JSON_SCHEMA = enrichInputJsonSchema('entity-domain-consistency', matrixSchema(EntityDomainConsistencyInputBaseSchema));
 export const OSS_PACKAGE_HEALTH_INPUT_JSON_SCHEMA = enrichInputJsonSchema('oss-package-health-audit', matrixSchema(OssPackageHealthInputBaseSchema));
 export const SHOPIFY_CATALOG_DIFF_INPUT_JSON_SCHEMA = enrichInputJsonSchema('shopify-catalog-diff', {
@@ -702,28 +495,19 @@ export const SHOPIFY_CATALOG_DIFF_INPUT_JSON_SCHEMA = enrichInputJsonSchema('sho
   ],
 });
 
-const MAX_FOB_REVERSE_OUTPUT_SCHEMA = matrixSchema(MaxFobDecisionSchema);
 const ENTITY_DOMAIN_CONSISTENCY_OUTPUT_SCHEMA = matrixSchema(EntityDomainDecisionSchema);
 const OSS_PACKAGE_HEALTH_OUTPUT_SCHEMA = matrixSchema(OssPackageDecisionSchema);
 const SHOPIFY_CATALOG_DIFF_OUTPUT_SCHEMA = matrixSchema(ShopifyDecisionSchema);
 
 export const SAAS_PRICING_DIFF_INPUT_JSON_SCHEMA = enrichInputJsonSchema('saas-pricing-diff', matrixSchema(SaasPricingDiffInputBaseSchema));
 export const JOB_BOARD_VERIFY_INPUT_JSON_SCHEMA = enrichInputJsonSchema('job-board-verify', matrixSchema(JobBoardVerifyInputBaseSchema));
-export const AD_LANDING_DRIFT_INPUT_JSON_SCHEMA = enrichInputJsonSchema('ad-landing-drift', matrixSchema(AdLandingDriftInputBaseSchema));
-export const UNIT_PRICE_NORMALIZE_INPUT_JSON_SCHEMA = enrichInputJsonSchema('unit-price-normalize', matrixSchema(UnitPriceNormalizeInputBaseSchema));
 export const CITATION_FRESHNESS_INPUT_JSON_SCHEMA = enrichInputJsonSchema('citation-freshness-check', matrixSchema(CitationFreshnessInputBaseSchema));
 export const LOCAL_HOURS_HOLIDAY_INPUT_JSON_SCHEMA = enrichInputJsonSchema('local-hours-holiday-check', matrixSchema(LocalHoursHolidayInputBaseSchema));
-export const SERP_INTENT_OVERLAP_INPUT_JSON_SCHEMA = enrichInputJsonSchema('serp-intent-overlap', matrixSchema(SerpIntentOverlapInputBaseSchema));
-export const CROSS_PLATFORM_TOPIC_ECHO_INPUT_JSON_SCHEMA = enrichInputJsonSchema('cross-platform-topic-echo', matrixSchema(CrossPlatformTopicEchoInputBaseSchema));
 
 const SAAS_PRICING_DIFF_OUTPUT_SCHEMA = matrixSchema(SaasPricingDiffDecisionSchema);
 const JOB_BOARD_VERIFY_OUTPUT_SCHEMA = matrixSchema(JobBoardVerifyDecisionSchema);
-const AD_LANDING_DRIFT_OUTPUT_SCHEMA = matrixSchema(AdLandingDriftDecisionSchema);
-const UNIT_PRICE_NORMALIZE_OUTPUT_SCHEMA = matrixSchema(UnitPriceNormalizeDecisionSchema);
 const CITATION_FRESHNESS_OUTPUT_SCHEMA = matrixSchema(CitationFreshnessDecisionSchema);
 const LOCAL_HOURS_HOLIDAY_OUTPUT_SCHEMA = matrixSchema(LocalHoursHolidayDecisionSchema);
-const SERP_INTENT_OVERLAP_OUTPUT_SCHEMA = matrixSchema(SerpIntentOverlapDecisionSchema);
-const CROSS_PLATFORM_TOPIC_ECHO_OUTPUT_SCHEMA = matrixSchema(CrossPlatformTopicEchoDecisionSchema);
 
 export const CN_US_LANDED_COST_OUTPUT_EXAMPLE = {
   meta: {
@@ -848,31 +632,6 @@ export const CN_US_LANDED_COST_OUTPUT_EXAMPLE = {
   disclaimer: "USITC + CBP FY2027 estimate. Excludes AD/CVD. Verify classification and special duties with a broker."
 } satisfies CnUsLandedCostOutput;
 
-export const PACKAGING_FEE_CLIFF_OUTPUT_EXAMPLE = {
-  meta: {
-    schema_version: '1.0',
-    rules_version: '2026-us-fba-ground-v3',
-    effective_as_of: '2026-12-19',
-    rate_period: 'REGULAR',
-    latency_ms: 1
-  },
-  best_action: {
-    has_achievable_savings: true,
-    best_channel: 'amazon_fba_us',
-    savings_per_unit_usd: 2.16,
-    annual_savings_usd: 25920,
-    recommended_outer_mm: [445, 340, 201.2],
-    trim_mm_by_axis: [0, 0, 6.8],
-    factory_outer_mm: [445, 340, 201.2],
-    max_packed_mm: [447, 342, 203.2],
-    break_even_savings_usd_per_unit: 0,
-    first_year_net_usd: 25920,
-    break_even_units: 0,
-    decision: 'CHECK_FIT',
-    summary: 'Confirm interior fit.'
-  }
-} as const;
-
 export const US_COMPLIANCE_GUARD_OUTPUT_EXAMPLE = {
   meta: {
     schema_version: '1.1',
@@ -985,257 +744,6 @@ export const CERT_LAB_VERIFY_OUTPUT_EXAMPLE = {
     'Verify FCC lab site, designation, scope, expiry and ownership.',
     'Obtain signed OEM or private-label authorization.'
   ]
-} as const;
-
-export const US_JOB_POSTING_OUTPUT_EXAMPLE = {
-  meta: {
-    schema_version: '1.0',
-    rules_version: 'us-pay-transparency-2026.2',
-    as_of_date: '2026-12-20',
-    latency_ms: 1,
-  },
-  verdict: 'HIGH_RISK_OMISSION',
-  release_gate: {
-    decision: 'BLOCK',
-    reason_codes: [
-      'CHANNEL_PAY_DROPPED', 'CHANNEL_BENEFITS_DROPPED', 'CHANNEL_OTE_MIXED_WITHOUT_BASE',
-      'CHANNEL_GENERIC_OR_REDIRECTED_URL', 'CHANNEL_PAY_VALUE_DRIFT',
-    ],
-  },
-  risk_level: 'HIGH',
-  jurisdiction_matrix: [
-    { code: 'CA', temporal_status: 'ACTIVE', coverage_status: 'COVERED' },
-    { code: 'CO', temporal_status: 'ACTIVE', coverage_status: 'COVERED' },
-    { code: 'NY', temporal_status: 'ACTIVE', coverage_status: 'COVERED' },
-    { code: 'WA', temporal_status: 'ACTIVE', coverage_status: 'COVERED' },
-    { code: 'DE', temporal_status: 'UPCOMING', coverage_status: 'UPCOMING_NOT_YET_IN_FORCE' },
-  ],
-  source_findings: [],
-  missing_facts: [],
-  action_checklist: ['Resolve flagged paths and recheck every authorized copy.'],
-  channel_diffs: [
-    {
-      channel: 'greenhouse_api',
-      status: 'COMPLIANCE_GAP',
-      drifts: [
-        { code: 'CHANNEL_PAY_DROPPED', severity: 'HIGH', path: '/published_variants/0/pay_min' },
-        { code: 'CHANNEL_BENEFITS_DROPPED', severity: 'HIGH', path: '/published_variants/0/has_benefits_summary' },
-      ],
-      suggested_pay: { pay_min: 180000, pay_max: 225000, currency: 'USD', pay_period: 'annual', pay_basis: 'base_only' },
-    },
-    {
-      channel: 'linkedin',
-      status: 'COMPLIANCE_GAP',
-      drifts: [
-        { code: 'CHANNEL_OTE_MIXED_WITHOUT_BASE', severity: 'HIGH', path: '/published_variants/1/pay_basis' },
-        { code: 'CHANNEL_GENERIC_OR_REDIRECTED_URL', severity: 'MEDIUM', path: '/published_variants/1/url' },
-        { code: 'CHANNEL_PAY_VALUE_DRIFT', severity: 'HIGH', path: '/published_variants/1/pay_max' },
-      ],
-    },
-  ],
-} as const;
-
-export const PROMO_PRICE_OUTPUT_EXAMPLE = {
-  meta: {
-    schema_version: '1.0',
-    rules_version: 'promo-price-compliance-2026.2',
-    as_of_date: '2026-12-20',
-    latency_ms: 1,
-  },
-  verdict: 'NON_COMPLIANT',
-  release_gate: {
-    decision: 'BLOCK',
-    reason_codes: ['EU_OMNIBUS_PRIOR_PRICE_MISMATCH', 'CJEU_ALDI_SUD_DISCOUNT_BASE_VIOLATION'],
-  },
-  risk_level: 'CRITICAL',
-  channel_audit: {
-    channel_id: 'de_webshop', history_mode: 'complete_changes', history_complete: true,
-    required_days: 30, covered_days: 30, first_missing_date: null,
-  },
-  findings: [
-    { code: 'CROSS_CHANNEL_PRICES_ISOLATED', severity: 'INFO' },
-    { code: 'EU_OMNIBUS_PRIOR_PRICE_MISMATCH', severity: 'CRITICAL' },
-    { code: 'CJEU_ALDI_SUD_DISCOUNT_BASE_VIOLATION', severity: 'CRITICAL' },
-  ],
-  price_math: {
-    currency: 'EUR',
-    basis: 'ROLLING_LOW',
-    promo_price: 72,
-    statutory_prior_lowest_price: 80,
-    statutory_prior_lowest_date: '2026-12-02',
-    max_legal_discount_pct: 10,
-    claimed_discount_pct: 28,
-    discount_pct_overstatement: 18,
-  },
-  compliant_display_payload: {
-    can_advertise_price_reduction: false,
-    recommended_reference_price: 80,
-    recommended_max_discount_pct: 10,
-    recommended_max_discount_amount: 8,
-    keep_price_patch: { claimed_reference_price: 80, claimed_discount_pct: 10, claimed_discount_amount: 8 },
-    keep_discount_patch: { promo_price: 57.6, claimed_reference_price: 80, claimed_discount_pct: 28, claimed_discount_amount: 22.4 },
-    recheck_if_price_unchanged: { price: 100, on: '2027-01-09', projected_prior_low: 100 },
-  },
-} as const;
-
-export const APP_SDK_PRIVACY_DIFF_OUTPUT_EXAMPLE = {
-  meta: {
-    schema_version: '1.0',
-    rules_version: 'app-sdk-privacy-2026.2',
-    as_of_date: '2026-12-19',
-    latency_ms: 1,
-  },
-  verdict: 'APPLE_MANIFEST_OR_STORE_BLOCKER',
-  release_gate: {
-    decision: 'BLOCK',
-    reason_codes: ['IOS_REQUIRED_REASON_API_GAP', 'APPLE_APP_PRIVACY_DELTA_DETECTED', 'GOOGLE_PLAY_DATA_SAFETY_DELTA_DETECTED'],
-  },
-  risk_level: 'CRITICAL',
-  dependency_diff: { old_count: 3, new_count: 5 },
-  findings: [
-    { code: 'IOS_REQUIRED_REASON_API_GAP', severity: 'CRITICAL', field: 'ios_privacy_manifest_text' },
-    { code: 'APPLE_APP_PRIVACY_DELTA_DETECTED', severity: 'CRITICAL' },
-    { code: 'GOOGLE_PLAY_DATA_SAFETY_DELTA_DETECTED', severity: 'CRITICAL' },
-  ],
-  apple_manifest_audit: {
-    applicable: true,
-    mandatory_manifest_sdks: [
-      { sdk_name: 'Alamofire', signature_required: false, signature_status: 'NOT_REQUIRED', manifest_status: 'UNCHECKED' },
-    ],
-    reason_repairs: [
-      { owner: 'APP', category: 'NSPrivacyAccessedAPICategoryUserDefaults', eligible_codes: ['CA92.1', '1C8F.1', 'AC6B.1'] },
-    ],
-    missing_required_reason_apis: [
-      'NSPrivacyAccessedAPICategoryUserDefaults',
-    ],
-    att_tracking_review_sdks: ['AppsFlyerFramework'],
-  },
-  store_declaration_deltas: {
-    apple_app_privacy_to_verify: [
-      { data_type: 'Identifiers > Device ID', basis: 'VERIFIED', already_declared: false, action: 'ADD_OR_CONFIRM_IN_APP_STORE_CONNECT' },
-    ],
-    google_play_data_safety_to_verify: [
-      { data_type: 'Device or other IDs', basis: 'VERIFIED', already_declared: false, action: 'ADD_OR_CONFIRM_IN_PLAY_CONSOLE' },
-    ],
-  },
-} as const;
-
-export const MAX_FOB_REVERSE_OUTPUT_EXAMPLE = {
-  meta: {
-    schema_version: '1.0',
-    rules_version: '2026-max-fob-reverse-v2',
-    tariff_schedule_version: '2026HTSRev24',
-    effective_as_of: '2026-12-19',
-    status: 'review',
-    warnings: [ 'FBA_MODELED' ],
-    latency_ms: 3
-  },
-  verdict: 'FEASIBLE',
-  unit_economics: {
-    retail_price_usd: 44.99,
-    target_net_margin_pct: 22,
-    target_net_profit_usd: 9.9,
-    platform_referral_fee_usd: 6.75,
-    fulfillment_fee_usd: 12.93,
-    fulfillment_source: 'fba_2026_dims',
-    ads_budget_usd: 6.75,
-    returns_allowance_usd: 1.35,
-    other_variable_cost_usd: 0,
-    max_landed_cost_usd: 7.32,
-    break_even_roas: 2.71,
-    sellable_units: 1000
-  },
-  duty_and_clearance_basis: {
-    hts_code: '9503.00.00.73',
-    effective_total_duty_pct: 12.5,
-    duty_source: 'usitc_2026_hts',
-    chapter99_applies: true,
-    headings: [ '9903.05.31' ],
-    mpf_per_unit_at_max_fob_usd: 0.03,
-    hmf_per_unit_at_max_fob_usd: 0.01,
-    freight_per_unit_usd: 0.95,
-    freight_source: 'per_unit',
-    freight_usd: 950
-  },
-  max_fob_result: {
-    max_unit_fob_usd: 5.62,
-    max_order_fob_usd: 5620,
-    landed_multiplier_at_max_fob: 1.3,
-    total_landed_cost_at_max_fob_usd: 7314.11,
-    landed_budget_usd: 7315.5,
-    margin_at_max_pct: 22.0031,
-    next_cent_over_budget_usd: 9.87,
-    entry_at_max: 'FORMAL_ENTRY'
-  },
-  packaging_headroom_opportunity: {
-    evaluated: true,
-    current_fba_tier: 'small_bulky',
-    target_fba_tier: 'large_standard',
-    fba_fee_savings_usd: 2.16,
-    unlocked_extra_fob_usd: 1.91,
-    max_fob_after_trim_usd: 7.53,
-    summary: 'Confirm fit before resizing.',
-    rate_period: 'REGULAR',
-    fba_rules_version: '2026-us-fba-ground-v3',
-    factory_outer_mm: [ 445, 340, 201.2 ],
-    max_packed_mm: [ 447, 342, 203.2 ],
-    net_order_savings_usd: 2160
-  },
-  quote_tier_comparisons: [
-    {
-      label: 'MOQ 500',
-      moq: 500,
-      quoted_fob_usd: 7.5,
-      max_fob_usd: 5.59,
-      landed_order_usd: 4733.02,
-      projected_landed_unit_usd: 9.47,
-      projected_net_profit_usd: 7.75,
-      projected_net_margin_pct: 17.22,
-      min_units_to_sell: null,
-      gap_vs_max_fob_usd: 1.91,
-      required_fob_discount_pct: 25.47,
-      verdict: 'REJECT'
-    },
-    {
-      label: 'MOQ 1000',
-      moq: 1000,
-      quoted_fob_usd: 6.15,
-      max_fob_usd: 5.62,
-      landed_order_usd: 7911.02,
-      projected_landed_unit_usd: 7.91,
-      projected_net_profit_usd: 9.3,
-      projected_net_margin_pct: 20.6763,
-      min_units_to_sell: null,
-      gap_vs_max_fob_usd: 0.53,
-      required_fob_discount_pct: 8.62,
-      verdict: 'NEGOTIATE'
-    },
-    {
-      label: 'MOQ 3000',
-      moq: 3000,
-      quoted_fob_usd: 5.5,
-      max_fob_usd: 5.63,
-      landed_order_usd: 21490.29,
-      projected_landed_unit_usd: 7.16,
-      projected_net_profit_usd: 10.05,
-      projected_net_margin_pct: 22.338,
-      min_units_to_sell: 2938,
-      gap_vs_max_fob_usd: -0.13,
-      required_fob_discount_pct: 0,
-      verdict: 'PASS'
-    }
-  ],
-  decision: {
-    action: 'COUNTER',
-    quote_index: 1,
-    counter_fob_usd: 5.62,
-    budget_left_usd: -595.52,
-    max_acos_pct: 13.67,
-    max_freight_usd: 354.48,
-    trim_can_meet_target: true,
-    min_retail_price_usd: 46.32
-  },
-  disclaimer: 'Modeled USD. Verify duty, freight and demand. AD/CVD excluded.'
 } as const;
 
 export const ENTITY_DOMAIN_CONSISTENCY_OUTPUT_EXAMPLE = {
@@ -1772,201 +1280,6 @@ export const JOB_BOARD_VERIFY_OUTPUT_EXAMPLE = {
   closest_open_roles: []
 } as const;
 
-export const AD_LANDING_DRIFT_OUTPUT_EXAMPLE = {
-  meta: {
-    rules_version: '2026-12-ad-landing-drift-v2.1',
-    latency_ms: 0,
-    landing_source: 'html',
-    final_url: null,
-    http_status: 200,
-    as_of_date: '2026-12-20',
-    cache_hit: false
-  },
-  verdict: 'CRITICAL_AD_WASTE_STOP',
-  recommended_action: 'PAUSE_AD_IMMEDIATELY',
-  decision: {
-    action: 'PAUSE_AD_IMMEDIATELY',
-    priority_code: 'OUT_OF_STOCK_CONFLICT',
-    matched_claims: [],
-    missing_evidence: [ 'PROMO_CODE_NOT_VISIBLE_ON_LANDING' ],
-    source_conflicts: [],
-    offer_match: 'SINGLE'
-  },
-  extracted_ad_claims: {
-    price: 39,
-    currency: 'USD',
-    price_qualifier: 'exact',
-    discount_pct: 40,
-    discount_qualifier: 'exact',
-    promo_code: 'FLASH40',
-    free_shipping_claimed: true,
-    free_shipping_threshold: null,
-    promo_end_date: '2026-12-14',
-    in_stock_claimed: true
-  },
-  observed_landing: {
-    price: 64,
-    currency: 'USD',
-    price_qualifier: 'exact',
-    availability: 'out_of_stock',
-    displayed_discount_pct: 20,
-    discount_qualifier: 'exact',
-    visible_promo_codes: [],
-    free_shipping_threshold: 75,
-    promo_end_date: null,
-    fine_print_conditions: [ 'RECURRING_OR_ANNUAL_BILLING_REQUIRED', 'FREE_SHIPPING_MIN_ORDER_75' ]
-  },
-  summary: {
-    conflict_count: 6,
-    critical_count: 3,
-    high_count: 2,
-    price_gap_usd: 25,
-    price_gap: 25,
-    price_gap_currency: 'USD'
-  },
-  conflicts: [
-    {
-      code: 'OUT_OF_STOCK_CONFLICT',
-      severity: 'CRITICAL',
-      ad_claim: 'Ready to ship',
-      landing_observed: 'out_of_stock',
-      summary: 'Pause this SKU or direct clicks to an available offer.'
-    },
-    {
-      code: 'PROMO_DATE_EXPIRED',
-      severity: 'CRITICAL',
-      ad_claim: '2026-12-14',
-      landing_observed: 'As of 2026-12-20',
-      summary: 'Remove the expired promotion before resuming traffic.'
-    },
-    {
-      code: 'PRICE_HIGHER_ON_LANDING',
-      severity: 'CRITICAL',
-      ad_claim: 'USD 39',
-      landing_observed: 'USD 64',
-      summary: 'Honor the advertised price or revise the offer (+64.1%).'
-    },
-    {
-      code: 'DISCOUNT_MISMATCH',
-      severity: 'HIGH',
-      ad_claim: '40%',
-      landing_observed: '20%',
-      summary: 'Lower the advertised discount or correct the on-page offer.'
-    },
-    {
-      code: 'FREE_SHIPPING_THRESHOLD_OMITTED_IN_AD',
-      severity: 'HIGH',
-      ad_claim: 'Free shipping',
-      landing_observed: 'USD 75',
-      summary: 'State the minimum order in the ad.'
-    },
-    {
-      code: 'UNDISCLOSED_SUBSCRIPTION_OR_ANNUAL_TERM',
-      severity: 'MEDIUM',
-      ad_claim: 'No term stated',
-      landing_observed: 'Recurring or annual billing',
-      summary: 'State the billing commitment.'
-    }
-  ]
-} as const;
-
-export const UNIT_PRICE_NORMALIZE_OUTPUT_EXAMPLE = {
-  meta: {
-    rules_version: '2026-12-unit-price-normalize-v2.1',
-    latency_ms: 0,
-    target_currency: 'USD',
-    normalized_unit: '100g',
-    fx_source: 'single_currency',
-    fx_date: null,
-    cache_hit: false
-  },
-  verdict: 'RANK_REVERSAL_DETECTED',
-  decision: {
-    selected_id: 'sku-small-bag',
-    runner_up_id: 'sku-twin-pack',
-    savings_vs_runner_up_pct: 30.69,
-    requested_quantity: 300,
-    quantity_unit: 'g',
-    comparable_sticker_id: 'sku-small-bag',
-    action: 'BUY_WHOLE_PACKS',
-    packs: 1,
-    total_target: 16.98,
-    excess_quantity: 40.1942775,
-    savings_vs_runner_up_target: 7.52,
-    unit_winner_differs: true
-  },
-  summary: {
-    total_items: 3,
-    comparable_items: 3,
-    incomparable_items: 0,
-    best_value_id: 'sku-twin-pack',
-    best_value_title: 'Arabica Whole Bean Coffee 2 x 500g Twin Pack',
-    best_landed_unit_price: 2.45,
-    cheapest_sticker_id: 'sku-small-bag',
-    rank_reversal_vs_sticker: true,
-    max_unit_savings_pct: 50.91
-  },
-  ranked_items: [
-    {
-      id: 'sku-twin-pack',
-      title: 'Arabica Whole Bean Coffee 2 x 500g Twin Pack',
-      merchant: 'RoastDirect',
-      sticker_rank: 2,
-      landed_unit_rank: 1,
-      comparable: true,
-      dimension: 'mass',
-      detected_pack_count: 2,
-      total_base_quantity: 1000,
-      target_unit: '100g',
-      sticker_price_target: 24.5,
-      landed_total_target: 24.5,
-      shelf_unit_price_target: 2.45,
-      landed_unit_price_target: 2.45,
-      premium_vs_best_pct: 0,
-      notes: [ 'BEST_UNIT_VALUE_DESPITE_HIGHER_STICKER' ],
-      order: { packs: 1, total_target: 24.5, excess_quantity: 700, shipping_basis: 'per_order' }
-    },
-    {
-      id: 'sku-bulk-2lb',
-      title: 'Arabica Whole Bean Coffee 2 lb Value Bag',
-      merchant: 'WarehouseClub',
-      sticker_rank: 3,
-      landed_unit_rank: 2,
-      comparable: true,
-      dimension: 'mass',
-      detected_pack_count: 1,
-      total_base_quantity: 907.18474,
-      target_unit: '100g',
-      sticker_price_target: 27.99,
-      landed_total_target: 27.99,
-      shelf_unit_price_target: 3.0853693592774,
-      landed_unit_price_target: 3.0853693592774,
-      premium_vs_best_pct: 25.93,
-      notes: [],
-      order: { packs: 1, total_target: 27.99, excess_quantity: 607.18474, shipping_basis: 'per_order' }
-    },
-    {
-      id: 'sku-small-bag',
-      title: 'Arabica Whole Bean Coffee 12 oz Bag',
-      merchant: 'QuickMart',
-      sticker_rank: 1,
-      landed_unit_rank: 3,
-      comparable: true,
-      dimension: 'mass',
-      detected_pack_count: 1,
-      total_base_quantity: 340.1942775,
-      target_unit: '100g',
-      sticker_price_target: 11.99,
-      landed_total_target: 16.98,
-      shelf_unit_price_target: 3.5244566981289,
-      landed_unit_price_target: 4.9912656158656,
-      premium_vs_best_pct: 103.73,
-      notes: [ 'INCLUDES_SHIPPING_4.99' ],
-      order: { packs: 1, total_target: 16.98, excess_quantity: 40.1942775, shipping_basis: 'per_order' }
-    }
-  ]
-} as const;
-
 export const CITATION_FRESHNESS_OUTPUT_EXAMPLE = {
   meta: {
     rules_version: '2026-12-citation-freshness-v2.1',
@@ -1977,6 +1290,7 @@ export const CITATION_FRESHNESS_OUTPUT_EXAMPLE = {
   },
   overall_verdict: 'BROKEN_CITATIONS_DETECTED',
   decision: { action: 'REPLACE_SOURCE', priority_order: [ 2, 1 ] },
+  publication: { action: 'HOLD', blocked_indexes: [0, 1, 2], unscoped_indexes: [], undated_indexes: [0] },
   next_action: 'Replace broken or retracted sources first, then recheck remaining flagged claims.',
   summary: {
     total_citations: 3,
@@ -2001,7 +1315,7 @@ export const CITATION_FRESHNESS_OUTPUT_EXAMPLE = {
       quote_match: 'FOUND',
       missing_numbers: [],
       failed_figure_indexes: [],
-      flags: []
+      flags: [ 'UNDATED_SNAPSHOT' ]
     },
     {
       id: 'cit-vendor-price',
@@ -2017,6 +1331,7 @@ export const CITATION_FRESHNESS_OUTPUT_EXAMPLE = {
       quote_match: 'MISSING',
       missing_numbers: [ '$29' ],
       failed_figure_indexes: [ 0 ],
+      figure_change: { basis: 'expected_figures', index: 0, observed: '$49', source_line: 1 },
       flags: [
         'RETRACTED_OR_DEPRECATED_NOTICE',
         'TITLE_DRIFTED',
@@ -2096,204 +1411,10 @@ export const LOCAL_HOURS_HOLIDAY_OUTPUT_EXAMPLE = {
   ]
 } as const;
 
-export const SERP_INTENT_OVERLAP_OUTPUT_EXAMPLE = {
-  meta: {
-    rules_version: '2026-12-serp-intent-overlap-v1.2',
-    latency_ms: 0,
-    merge_threshold: 0.35,
-    split_threshold: 0.1,
-    min_urls_per_query: 5,
-    valid_urls_by_query: [ 6, 6, 6 ],
-    tracking_params_stripped_count: 2
-  },
-  verdict: 'MERGE_OPPORTUNITIES_FOUND',
-  decision: {
-    action: 'CONSOLIDATE',
-    held_keywords: [],
-    cross_cluster_merge_pairs: 0,
-    unstable_pairs: 0,
-    comparison_used: false,
-    comparison_source: 'NONE'
-  },
-  summary: {
-    total_keywords: 3,
-    total_pairs_compared: 3,
-    recommended_page_clusters: 2,
-    merge_pairs_count: 1,
-    review_pairs_count: 0,
-    split_pairs_count: 2,
-    abstained_pairs_count: 0
-  },
-  clusters: [
-    {
-      cluster_id: 'cluster-1',
-      recommended_primary_keyword: 'amazon fba box size limits 2026',
-      keywords: [ 'amazon fba box size limits 2026' ],
-      avg_internal_jaccard: 1,
-      min_internal_jaccard: 1,
-      page_strategy: 'DEDICATED_STANDALONE_PAGE'
-    },
-    {
-      cluster_id: 'cluster-2',
-      recommended_primary_keyword: 'china to us tariff calculator',
-      keywords: [ 'china to us tariff calculator', 'import duty calculator china to usa' ],
-      avg_internal_jaccard: 0.5,
-      min_internal_jaccard: 0.5,
-      page_strategy: 'SINGLE_CANONICAL_PAGE'
-    }
-  ],
-  pairwise_matrix: [
-    {
-      keyword_a: 'china to us tariff calculator',
-      keyword_b: 'import duty calculator china to usa',
-      valid_urls_a: 6,
-      valid_urls_b: 6,
-      shared_exact_urls_count: 4,
-      exact_url_jaccard: 0.5,
-      host_jaccard: 0.5,
-      top3_shared: 3,
-      recommendation: 'MERGE_INTO_ONE_PAGE',
-      reason: 'URL_OVERLAP',
-      shared_urls_sample: [
-        'https://hts.usitc.gov/search',
-        'https://api.unitcostlab.com/tools/cn-us-landed-cost',
-        'https://trade.gov/tariff-tools'
-      ]
-    },
-    {
-      keyword_a: 'china to us tariff calculator',
-      keyword_b: 'amazon fba box size limits 2026',
-      valid_urls_a: 6,
-      valid_urls_b: 6,
-      shared_exact_urls_count: 0,
-      exact_url_jaccard: 0,
-      host_jaccard: 0.0909,
-      top3_shared: 0,
-      recommendation: 'SPLIT_SEPARATE_PAGES',
-      reason: 'URL_OVERLAP',
-      shared_urls_sample: []
-    },
-    {
-      keyword_a: 'import duty calculator china to usa',
-      keyword_b: 'amazon fba box size limits 2026',
-      valid_urls_a: 6,
-      valid_urls_b: 6,
-      shared_exact_urls_count: 0,
-      exact_url_jaccard: 0,
-      host_jaccard: 0.0909,
-      top3_shared: 0,
-      recommendation: 'SPLIT_SEPARATE_PAGES',
-      reason: 'URL_OVERLAP',
-      shared_urls_sample: []
-    }
-  ]
-} as const;
-
-export const CROSS_PLATFORM_TOPIC_ECHO_OUTPUT_EXAMPLE = {
-  meta: {
-    rules_version: '2026-12-cross-platform-topic-echo-v1.2',
-    latency_ms: 0,
-    live_reddit_used: false,
-    cache_hit: false
-  },
-  verdict: 'CROSS_PLATFORM_SIGNALS_FOUND',
-  decision: {
-    action: 'VERIFY_REPETITION',
-    topic_id: 'wobble-stability',
-    evidence_item_indexes: [ 0, 2, 3 ],
-    supporting_platforms: [ 'reddit', 'tiktok', 'youtube' ],
-    repeated_platforms: 0,
-    required_platforms: 2,
-    required_items_per_platform: 1,
-    sample_check: {
-      require_known_authors: false,
-      required_distinct_days: 0,
-      repeated_platforms_with_known_authors: 0,
-      minimum_additional_items: 2
-    }
-  },
-  summary: {
-    raw_items_count: 7,
-    deduped_items_count: 6,
-    duplicates_removed: 1,
-    anchor_filtered_out: 0,
-    syndicated_groups_excluded: 0,
-    outside_window: 0,
-    undated_excluded: 0,
-    distinct_platforms: [ 'reddit', 'tiktok', 'youtube' ],
-    confirmed_cross_platform_topics: 2,
-    single_platform_topics: 1
-  },
-  topics: [
-    {
-      topic_id: 'wobble-stability',
-      label: 'High-height wobble & stability complaints',
-      classification: 'CROSS_PLATFORM_CONFIRMED',
-      platform_count: 3,
-      platforms: [ 'reddit', 'tiktok', 'youtube' ],
-      qualifying_platforms: 3,
-      repeated_platforms: 0,
-      matched_items_count: 3,
-      per_platform_counts: { reddit: 1, youtube: 1, tiktok: 1 },
-      weighted_echo_score: 108.11,
-      matched_aliases: [ 'wobble', 'stability', 'shaky' ],
-      sample_indexes: [ 0, 2, 3 ],
-      sample_titles: [
-        'Why does every 2-leg standing desk wobble at 45 inches?',
-        '4-Leg vs 2-Leg Standing Desk Stability Test — Real Wobble Measurements',
-        'Fixing shaky standing desk monitor wobble in 60 seconds'
-      ],
-      distinct_known_authors: 0,
-      unknown_author_items: 3,
-      shared_author_items_excluded: 0
-    },
-    {
-      topic_id: 'cable-management',
-      label: 'Under-desk cable management pain',
-      classification: 'CROSS_PLATFORM_CONFIRMED',
-      platform_count: 2,
-      platforms: [ 'reddit', 'youtube' ],
-      qualifying_platforms: 2,
-      repeated_platforms: 0,
-      matched_items_count: 2,
-      per_platform_counts: { reddit: 1, youtube: 1 },
-      weighted_echo_score: 72.06,
-      matched_aliases: [ 'cable tray', 'wire clutter', 'cable management' ],
-      sample_indexes: [ 4, 5 ],
-      sample_titles: [
-        'Best under-desk cable tray for standing desk wire clutter',
-        'Clean Standing Desk Cable Management Guide (2026)'
-      ],
-      distinct_known_authors: 0,
-      unknown_author_items: 2,
-      shared_author_items_excluded: 0
-    },
-    {
-      topic_id: 'rgb-led-strip',
-      label: 'RGB desk lighting aesthetic',
-      classification: 'SINGLE_PLATFORM_ECHO',
-      platform_count: 1,
-      platforms: [ 'tiktok' ],
-      qualifying_platforms: 1,
-      repeated_platforms: 0,
-      matched_items_count: 1,
-      per_platform_counts: { tiktok: 1 },
-      weighted_echo_score: 36.05,
-      matched_aliases: [ 'rgb strip' ],
-      sample_indexes: [ 6 ],
-      sample_titles: [ 'Cozy RGB strip desk setup glow-up' ],
-      distinct_known_authors: 0,
-      unknown_author_items: 1,
-      shared_author_items_excluded: 0
-    }
-  ]
-} as const;
-
-const apiVersion = '1.6.0';
-const studioDescription = `UnitCostLab offers ${20 + productContracts.length} synchronous REST and MCP (/mcp) APIs. `
-  + 'Each operation lists its input and price. One credit is $0.01. Only successful HTTP 200 results are billed. '
-  + 'Use snapshots or supported public sources to check trade costs, compliance, software, pricing, reviews, '
-  + 'research integrity, supply chains, product safety, music catalogs and outdoor event conditions.';
+const apiVersion = API_VERSION;
+const studioDescription = 'Start with /mcp/recipes for multi-source checks using an object identifier. '
+  + 'Use /mcp for all recipes and official data tools. Live sources require configuration. '
+  + 'One credit is $0.01. Only valid reports are billed. Validation and upstream errors, including HTTP 503, cost $0.00.';
 
 const productErrors = {
   400: 'Invalid JSON, input or combination of fields. Correct the request before retrying.',
@@ -2384,21 +1505,25 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
     const entry = catalogByMcpName.get(mcpName);
     return entry ? compileMcpDescription(entry, 'studio') : fallback;
   };
-  const spec: Record<string, unknown> = {
+  // Keep the recipe compiler's wire contracts. Resolve auth against this document's
+  // schemes so a scoped Apify export cannot refer to a missing BearerApiKey.
+  const recipes = buildRecipesOpenApiSpec(config).paths as Record<string, { post: Record<string, unknown> }>;
+  for (const { post } of Object.values(recipes)) {
+    post.security = [{ bearerCreditKey: [] }];
+    post.parameters ??= releaseRequestHeaders;
+    const responses = post.responses as Record<string, unknown>;
+    responses[413] ??= { description: 'Payload too large ($0.00 charged).' };
+  }
+  const doc = {
     openapi: '3.1.0',
     info: {
       title: 'UnitCostLab Meta-API Studio',
       version: apiVersion,
       description: studioDescription,
-      contact: {
-        name: 'UnitCostLab Support',
-        url: `${config.publicBaseUrl}/docs`,
-        email: 'support@unitcostlab.com',
-      },
-      'x-guidance': 'UnitCostLab exposes 38 deterministic JSON Meta-APIs via POST /v1/<slug> and isolated Remote MCP endpoints via POST /mcp/<slug>. Pay autonomously per call with Base USDC (eip155:8453) via x402 PAYMENT-SIGNATURE, or supply a prepaid Stripe API key via Authorization: Bearer ama_live_.... Zero charge on 400/401/402/409/429/503 errors.',
     },
     servers: [{ url: config.publicBaseUrl }],
     paths: {
+      ...recipes,
       [TOOL_SEO_METADATA.routePath]: {
         post: {
           operationId: TOOL_SEO_METADATA.mcpName,
@@ -2429,34 +1554,6 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
             '402': { description: 'Payment required (12 credits / $0.12).' },
             '429': { description: 'Rate limit exceeded (zero charge).' },
             '503': { description: 'Upstream dependency or cost guardrail triggered (zero charge).' },
-          },
-        },
-      },
-      [PACKAGING_CLIFF_SEO_METADATA.routePath]: {
-        post: {
-          operationId: PACKAGING_CLIFF_SEO_METADATA.mcpName,
-          summary: PACKAGING_CLIFF_SEO_METADATA.title,
-          description: compiledDesc(PACKAGING_CLIFF_SEO_METADATA.mcpName, PACKAGING_CLIFF_SEO_METADATA.description),
-          tags: [...PACKAGING_CLIFF_SEO_METADATA.tags],
-          parameters: releaseRequestHeaders,
-          requestBody: {
-            required: true,
-            content: {
-              'application/json': {
-                schema: PACKAGING_FEE_CLIFF_INPUT_JSON_SCHEMA,
-                example: PACKAGING_CLIFF_SEO_METADATA.inputExample,
-              },
-            },
-          },
-          responses: {
-            '200': {
-              description: '2026 US FBA and UPS/FedEx list rates or matched quotes, tolerances and net savings (12 credits / $0.12).',
-              content: { 'application/json': { example: PACKAGING_FEE_CLIFF_OUTPUT_EXAMPLE } },
-            },
-            '400': { description: 'Validation error (zero charge).' },
-            '402': { description: 'Payment required (12 credits / $0.12).' },
-            '409': { description: 'This account already paid for this tool and Idempotency-Key. No further debit.' },
-            '429': { description: 'Rate limit exceeded (zero charge).' },
           },
         },
       },
@@ -2544,126 +1641,6 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
             '409': { description: 'This account already paid for this tool and Idempotency-Key. No further debit.' },
             '429': { description: 'Rate limit exceeded (zero charge).' },
             '503': { description: 'Requested openFDA lookup or lab snapshot unavailable (zero charge).' },
-          },
-        },
-      },
-      [US_JOB_POSTING_SEO_METADATA.routePath]: {
-        post: {
-          operationId: US_JOB_POSTING_SEO_METADATA.mcpName,
-          summary: US_JOB_POSTING_SEO_METADATA.title,
-          description: compiledDesc(US_JOB_POSTING_SEO_METADATA.mcpName, US_JOB_POSTING_SEO_METADATA.description),
-          tags: [...US_JOB_POSTING_SEO_METADATA.tags],
-          parameters: releaseRequestHeaders,
-          requestBody: {
-            required: true,
-            content: {
-              'application/json': {
-                schema: US_JOB_POSTING_INPUT_JSON_SCHEMA,
-                example: US_JOB_POSTING_SEO_METADATA.inputExample,
-              },
-            },
-          },
-          responses: {
-            '200': {
-              headers: releaseResponseHeaders,
-              description: 'US multi-state pay transparency temporal assessment, cross-channel ATS/job-board drift diff, and missing-facts checklist (12 credits / $0.12).',
-              content: { 'application/json': { schema: US_JOB_POSTING_OUTPUT_SCHEMA, example: US_JOB_POSTING_OUTPUT_EXAMPLE } },
-            },
-            '400': { description: 'Validation error (zero charge).' },
-            '402': { description: 'Payment required (12 credits / $0.12).' },
-            '409': { description: 'This prepaid check was already charged. No additional debit.' },
-            '413': { description: 'Payload too large (zero charge).' },
-            '429': { description: 'Rate limit exceeded (zero charge).' },
-          },
-        },
-      },
-      [PROMO_PRICE_SEO_METADATA.routePath]: {
-        post: {
-          operationId: PROMO_PRICE_SEO_METADATA.mcpName,
-          summary: PROMO_PRICE_SEO_METADATA.title,
-          description: compiledDesc(PROMO_PRICE_SEO_METADATA.mcpName, PROMO_PRICE_SEO_METADATA.description),
-          tags: [...PROMO_PRICE_SEO_METADATA.tags],
-          parameters: releaseRequestHeaders,
-          requestBody: {
-            required: true,
-            content: {
-              'application/json': {
-                schema: PROMO_PRICE_INPUT_JSON_SCHEMA,
-                example: PROMO_PRICE_SEO_METADATA.inputExample,
-              },
-            },
-          },
-          responses: {
-            '200': {
-              headers: releaseResponseHeaders,
-              description: 'EU Omnibus Art. 6a / CJEU C-330/23 Aldi Süd prior price, claim correction and evidence coverage or UK/US reference-price review (12 credits / $0.12).',
-              content: { 'application/json': { schema: PROMO_PRICE_OUTPUT_SCHEMA, example: PROMO_PRICE_OUTPUT_EXAMPLE } },
-            },
-            '400': { description: 'Validation error (zero charge).' },
-            '402': { description: 'Payment required (12 credits / $0.12).' },
-            '409': { description: 'This prepaid check was already charged. No additional debit.' },
-            '413': { description: 'Payload too large (zero charge).' },
-            '429': { description: 'Rate limit exceeded (zero charge).' },
-          },
-        },
-      },
-      [APP_SDK_PRIVACY_DIFF_SEO_METADATA.routePath]: {
-        post: {
-          operationId: APP_SDK_PRIVACY_DIFF_SEO_METADATA.mcpName,
-          summary: APP_SDK_PRIVACY_DIFF_SEO_METADATA.title,
-          description: compiledDesc(APP_SDK_PRIVACY_DIFF_SEO_METADATA.mcpName, APP_SDK_PRIVACY_DIFF_SEO_METADATA.description),
-          tags: [...APP_SDK_PRIVACY_DIFF_SEO_METADATA.tags],
-          parameters: releaseRequestHeaders,
-          requestBody: {
-            required: true,
-            content: {
-              'application/json': {
-                schema: APP_SDK_PRIVACY_DIFF_INPUT_JSON_SCHEMA,
-                example: APP_SDK_PRIVACY_DIFF_SEO_METADATA.inputExample,
-              },
-            },
-          },
-          responses: {
-            '200': {
-              headers: releaseResponseHeaders,
-              description: 'Cross-platform mobile SDK dependency diff, Apple mandatory PrivacyInfo.xcprivacy / Required Reason API audit & Apple vs. Google Play declaration deltas (12 credits / $0.12).',
-              content: { 'application/json': { schema: APP_SDK_PRIVACY_DIFF_OUTPUT_SCHEMA, example: APP_SDK_PRIVACY_DIFF_OUTPUT_EXAMPLE } },
-            },
-            '400': { description: 'Validation error (zero charge).' },
-            '402': { description: 'Payment required (12 credits / $0.12).' },
-            '409': { description: 'This prepaid check was already charged. No additional debit.' },
-            '413': { description: 'Payload too large (zero charge).' },
-            '429': { description: 'Rate limit exceeded (zero charge).' },
-          },
-        },
-      },
-      [MAX_FOB_REVERSE_SEO_METADATA.routePath]: {
-        post: {
-          operationId: MAX_FOB_REVERSE_SEO_METADATA.mcpName,
-          summary: MAX_FOB_REVERSE_SEO_METADATA.title,
-          description: compiledDesc(MAX_FOB_REVERSE_SEO_METADATA.mcpName, MAX_FOB_REVERSE_SEO_METADATA.description),
-          tags: [...MAX_FOB_REVERSE_SEO_METADATA.tags],
-          parameters: releaseRequestHeaders,
-          requestBody: {
-            required: true,
-            content: {
-              'application/json': {
-                schema: MAX_FOB_REVERSE_INPUT_JSON_SCHEMA,
-                example: MAX_FOB_REVERSE_SEO_METADATA.inputExample,
-              },
-            },
-          },
-          responses: {
-            '200': {
-              description: 'Reverse target-margin max unit FOB USD, 2026 USITC/CBP tariff stack, FBA trim headroom & MOQ counter-offer comparison (3 credits / $0.03).',
-              content: { 'application/json': { schema: MAX_FOB_REVERSE_OUTPUT_SCHEMA, example: MAX_FOB_REVERSE_OUTPUT_EXAMPLE } },
-            },
-            '400': { description: 'Validation error or unknown HTS code (zero charge).' },
-            '503': { description: 'Tariff evidence incomplete or inconsistent (zero charge).' },
-            '402': { description: 'Payment required (3 credits / $0.03).' },
-            '409': { description: 'Duplicate prepaid request. No additional debit.' },
-            '413': { description: 'Payload too large (zero charge).' },
-            '429': { description: 'Rate limit exceeded (zero charge).' },
           },
         },
       },
@@ -2817,66 +1794,6 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
           },
         },
       },
-      [AD_LANDING_DRIFT_SEO_METADATA.routePath]: {
-        post: {
-          operationId: AD_LANDING_DRIFT_SEO_METADATA.mcpName,
-          summary: AD_LANDING_DRIFT_SEO_METADATA.title,
-          description: compiledDesc(AD_LANDING_DRIFT_SEO_METADATA.mcpName, AD_LANDING_DRIFT_SEO_METADATA.description),
-          tags: [...AD_LANDING_DRIFT_SEO_METADATA.tags],
-          parameters: releaseRequestHeaders,
-          requestBody: {
-            required: true,
-            content: {
-              'application/json': {
-                schema: AD_LANDING_DRIFT_INPUT_JSON_SCHEMA,
-                example: AD_LANDING_DRIFT_SEO_METADATA.inputExample,
-              },
-            },
-          },
-          responses: {
-            '200': {
-              description: 'Ad copy promise vs. landing page price, stock, discount, promo code & fine-print conflict audit (6 credits / $0.06).',
-              content: { 'application/json': { schema: AD_LANDING_DRIFT_OUTPUT_SCHEMA, example: AD_LANDING_DRIFT_OUTPUT_EXAMPLE } },
-            },
-            '400': { description: 'Validation error or unsafe landing_url (zero charge).' },
-            '402': { description: 'Payment required (6 credits / $0.06).' },
-            '409': { description: 'Duplicate prepaid request. No additional debit.' },
-            '413': { description: 'Payload too large (zero charge).' },
-            '429': { description: 'Rate limit exceeded (zero charge).' },
-            '503': { description: 'Live landing_url server error or network outage (zero charge).' },
-          },
-        },
-      },
-      [UNIT_PRICE_NORMALIZE_SEO_METADATA.routePath]: {
-        post: {
-          operationId: UNIT_PRICE_NORMALIZE_SEO_METADATA.mcpName,
-          summary: UNIT_PRICE_NORMALIZE_SEO_METADATA.title,
-          description: compiledDesc(UNIT_PRICE_NORMALIZE_SEO_METADATA.mcpName, UNIT_PRICE_NORMALIZE_SEO_METADATA.description),
-          tags: [...UNIT_PRICE_NORMALIZE_SEO_METADATA.tags],
-          parameters: releaseRequestHeaders,
-          requestBody: {
-            required: true,
-            content: {
-              'application/json': {
-                schema: UNIT_PRICE_NORMALIZE_INPUT_JSON_SCHEMA,
-                example: UNIT_PRICE_NORMALIZE_SEO_METADATA.inputExample,
-              },
-            },
-          },
-          responses: {
-            '200': {
-              description: 'Landed unit prices and optional whole-pack order comparison across 2–30 offers (3 credits / $0.03).',
-              content: { 'application/json': { schema: UNIT_PRICE_NORMALIZE_OUTPUT_SCHEMA, example: UNIT_PRICE_NORMALIZE_OUTPUT_EXAMPLE } },
-            },
-            '400': { description: 'Validation error or missing FX rate (zero charge).' },
-            '402': { description: 'Payment required (3 credits / $0.03).' },
-            '409': { description: 'Duplicate prepaid request. No additional debit.' },
-            '413': { description: 'Payload too large (zero charge).' },
-            '429': { description: 'Rate limit exceeded (zero charge).' },
-            '503': { description: 'Requested live ECB FX lookup unavailable (zero charge).' },
-          },
-        },
-      },
       [CITATION_FRESHNESS_SEO_METADATA.routePath]: {
         post: {
           operationId: CITATION_FRESHNESS_SEO_METADATA.mcpName,
@@ -2937,72 +1854,11 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
           },
         },
       },
-      [SERP_INTENT_OVERLAP_SEO_METADATA.routePath]: {
-        post: {
-          operationId: SERP_INTENT_OVERLAP_SEO_METADATA.mcpName,
-          summary: SERP_INTENT_OVERLAP_SEO_METADATA.title,
-          description: compiledDesc(SERP_INTENT_OVERLAP_SEO_METADATA.mcpName, SERP_INTENT_OVERLAP_SEO_METADATA.description),
-          tags: [...SERP_INTENT_OVERLAP_SEO_METADATA.tags],
-          parameters: releaseRequestHeaders,
-          requestBody: {
-            required: true,
-            content: {
-              'application/json': {
-                schema: SERP_INTENT_OVERLAP_INPUT_JSON_SCHEMA,
-                example: SERP_INTENT_OVERLAP_SEO_METADATA.inputExample,
-              },
-            },
-          },
-          responses: {
-            '200': {
-              description: 'Ranked URL overlap, consistent page clusters and held queries (4 credits / $0.04).',
-              content: { 'application/json': { schema: SERP_INTENT_OVERLAP_OUTPUT_SCHEMA, example: SERP_INTENT_OVERLAP_OUTPUT_EXAMPLE } },
-            },
-            '400': { description: 'Validation error (zero charge).' },
-            '402': { description: 'Payment required (4 credits / $0.04).' },
-            '409': { description: 'Duplicate prepaid request. No additional debit.' },
-            '413': { description: 'Payload too large (zero charge).' },
-            '429': { description: 'Rate limit exceeded (zero charge).' },
-            '503': { description: 'Requested secondary web sample unavailable or not configured (zero charge).' },
-          },
-        },
-      },
-      [CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.routePath]: {
-        post: {
-          operationId: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.mcpName,
-          summary: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.title,
-          description: compiledDesc(CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.mcpName, CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.description),
-          tags: [...CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.tags],
-          parameters: releaseRequestHeaders,
-          requestBody: {
-            required: true,
-            content: {
-              'application/json': {
-                schema: CROSS_PLATFORM_TOPIC_ECHO_INPUT_JSON_SCHEMA,
-                example: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.inputExample,
-              },
-            },
-          },
-          responses: {
-            '200': {
-              description: 'Independent cross-platform topic signals and repetition thresholds (4 credits / $0.04).',
-              content: { 'application/json': { schema: CROSS_PLATFORM_TOPIC_ECHO_OUTPUT_SCHEMA, example: CROSS_PLATFORM_TOPIC_ECHO_OUTPUT_EXAMPLE } },
-            },
-            '400': { description: 'Validation error (zero charge).' },
-            '402': { description: 'Payment required (4 credits / $0.04).' },
-            '409': { description: 'Duplicate prepaid request. No additional debit.' },
-            '413': { description: 'Payload too large (zero charge).' },
-            '429': { description: 'Rate limit exceeded (zero charge).' },
-            '503': { description: 'Requested social search unavailable, incomplete or not configured (zero charge).' },
-          },
-        },
-      },
       ...Object.fromEntries(productContracts.map(p => [p.catalog.routePath, productPath(p)])),
       '/v1/account/balance': {
         get: {
           operationId: 'checkAccountBalance',
           summary: 'Check remaining prepaid API credits (always free)',
-          security: [],
           responses: {
             '200': { description: 'Prepaid account balance summary.' },
             '401': { description: 'Missing or invalid ama_live_ API key.' },
@@ -3029,20 +1885,53 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
       },
     },
   };
-  const pathsObj = spec.paths as Record<string, { post?: Record<string, unknown> }>;
-  for (const tool of getStudioToolCatalog(config)) {
-    const postOp = pathsObj[tool.routePath]?.post;
-    if (!postOp) continue;
-    postOp['x-payment-info'] = {
-      price: {
-        mode: 'fixed',
-        currency: 'USD',
-        amount: tool.priceUsd.toFixed(6),
-      },
-      protocols: [{ x402: {} }],
-    };
+  const paths = doc.paths as Record<string, { post?: Record<string, unknown> }>;
+  for (const tool of catalogByMcpName.values()) {
+    const post = paths[tool.routePath]?.post;
+    if (post) post['x-unitcostlab-index'] = tool.index;
   }
-  return spec;
+  return doc;
+}
+
+/** Project the same mounted contracts, excluding account, health and monitor metadata. */
+export function buildLiveDataOpenApiSpec(config: AppConfig, full = buildOpenApiSpec(config)): Record<string, unknown> {
+  const paths = full.paths as Record<string, { post?: unknown }>;
+  return {
+    openapi: full.openapi,
+    info: { ...(full.info as object), title: 'UnitCostLab Live-Data Recipes and Official Data' },
+    servers: full.servers,
+    paths: Object.fromEntries(Object.entries(paths).filter(([, operation]) => operation.post)),
+    components: full.components,
+    ...(full.security ? { security: full.security } : {}),
+  };
+}
+
+/** Apply the Actor's payment contract to a newly built OpenAPI document only. */
+export function applyApifyOpenApiBilling(doc: Record<string, unknown>): void {
+  type ActorOperation = {
+    security?: unknown;
+    parameters?: { in: string; name: string }[];
+    responses: Record<string, unknown>;
+  };
+  const paths = doc.paths as Record<string, { post?: ActorOperation }>;
+  delete paths['/v1/account/balance'];
+  for (const { post } of Object.values(paths)) {
+    if (!post) continue;
+    delete post.security;
+    const params = post.parameters?.filter(p => p.in !== 'header' ||
+      !['payment-signature', 'idempotency-key'].includes(p.name.toLowerCase()));
+    if (params?.length) post.parameters = params;
+    else delete post.parameters;
+    delete post.responses[409];
+    post.responses[401] = { description: 'Invalid Apify authorization. No charge.' };
+    post.responses[402] = { description: 'Insufficient Actor run budget. No charge.' };
+    post.responses[503] = { description: 'No charge for an upstream outage. For an unconfirmed PPE settlement, check the Actor run before retrying.' };
+  }
+  doc.security = [{ apifyToken: [] }];
+  doc.components = {
+    ...(doc.components as object),
+    securitySchemes: { apifyToken: { type: 'http', scheme: 'bearer', description: 'Apify API token for this Actor' } },
+  };
 }
 
 export function buildSingleToolOpenApiSpec(
@@ -3098,7 +1987,7 @@ export function buildSingleToolOpenApiSpec(
       [tool.routePath]: isolatedRouteEntry,
     },
     components: fullSpec.components,
-    security: [{ bearerCreditKey: [] }],
+    security: fullSpec.security ?? [{ bearerCreditKey: [] }],
   };
 }
 
@@ -3116,6 +2005,9 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
     description: studioDescription,
     base_url: config.publicBaseUrl,
     openapi_url: `${config.publicBaseUrl}/openapi.json`,
+    live_data_openapi_url: `${config.publicBaseUrl}/openapi/live-data.json`,
+    mcp_endpoint: `${config.publicBaseUrl}/mcp`,
+    recommended_mcp_endpoint: `${config.publicBaseUrl}/mcp/recipes`,
     health_url: `${config.publicBaseUrl}/health`,
     auth: {
       type: 'bearer_or_x402',
@@ -3123,6 +2015,26 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
       x402_network: config.x402.network,
     },
     endpoints: [
+      ...RECIPES.map(recipe => ({
+        id: recipe.mcpName,
+        recipe_id: recipe.id,
+        title: recipe.title,
+        description: compileRecipeMcpDescription(recipe, 'bundle'),
+        audience: recipe.audience,
+        method: 'POST',
+        path: recipe.routePath,
+        price_usd: recipe.priceUsd,
+        credits_per_call: recipe.creditsPerCall,
+        billing_policy: 'charge_on_200_only',
+        upstream_cost_cap_usd: recipe.upstreamCostCapUsd,
+        max_payload_bytes: recipe.maxPayloadBytes,
+        latency_target: recipe.latencyTarget,
+        tags: [...recipe.tags],
+        input_schema: recipeInputJsonSchema(recipe),
+        output_schema: recipeOutputJsonSchema(recipe),
+        sample_input: recipe.inputExample,
+        errors: productErrors,
+      })),
       {
         id: TOOL_SEO_METADATA.mcpName,
         title: TOOL_SEO_METADATA.title,
@@ -3140,21 +2052,6 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
         tags: [...TOOL_SEO_METADATA.tags],
         input_schema: CN_US_LANDED_COST_INPUT_JSON_SCHEMA,
         sample_input: TOOL_SEO_METADATA.inputExample,
-      },
-      {
-        id: PACKAGING_CLIFF_SEO_METADATA.mcpName,
-        title: PACKAGING_CLIFF_SEO_METADATA.title,
-        description: compiledDesc(PACKAGING_CLIFF_SEO_METADATA.mcpName, PACKAGING_CLIFF_SEO_METADATA.description),
-        method: 'POST',
-        path: PACKAGING_CLIFF_SEO_METADATA.routePath,
-        price_usd: PACKAGING_CLIFF_SEO_METADATA.priceUsd,
-        credits_per_call: PACKAGING_CLIFF_SEO_METADATA.creditsPerCall,
-        billing_policy: 'charge_on_200_only',
-        max_payload_bytes: 3072,
-        target_p95_ms: { deterministic: 50 },
-        tags: [...PACKAGING_CLIFF_SEO_METADATA.tags],
-        input_schema: PACKAGING_FEE_CLIFF_INPUT_JSON_SCHEMA,
-        sample_input: PACKAGING_CLIFF_SEO_METADATA.inputExample,
       },
       {
         id: COMPLIANCE_GUARD_SEO_METADATA.mcpName,
@@ -3200,70 +2097,6 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
         tags: [...CERT_LAB_VERIFY_SEO_METADATA.tags],
         input_schema: CERT_LAB_VERIFY_INPUT_JSON_SCHEMA,
         sample_input: CERT_LAB_VERIFY_SEO_METADATA.inputExample,
-      },
-      {
-        id: US_JOB_POSTING_SEO_METADATA.mcpName,
-        title: US_JOB_POSTING_SEO_METADATA.title,
-        description: compiledDesc(US_JOB_POSTING_SEO_METADATA.mcpName, US_JOB_POSTING_SEO_METADATA.description),
-        method: 'POST',
-        path: US_JOB_POSTING_SEO_METADATA.routePath,
-        price_usd: US_JOB_POSTING_SEO_METADATA.priceUsd,
-        credits_per_call: US_JOB_POSTING_SEO_METADATA.creditsPerCall,
-        billing_policy: 'charge_on_200_only',
-        max_payload_bytes: 8192,
-        target_p95_ms: { deterministic: 25 },
-        tags: [...US_JOB_POSTING_SEO_METADATA.tags],
-        input_schema: US_JOB_POSTING_INPUT_JSON_SCHEMA,
-        output_schema: US_JOB_POSTING_OUTPUT_SCHEMA,
-        sample_input: US_JOB_POSTING_SEO_METADATA.inputExample,
-      },
-      {
-        id: PROMO_PRICE_SEO_METADATA.mcpName,
-        title: PROMO_PRICE_SEO_METADATA.title,
-        description: compiledDesc(PROMO_PRICE_SEO_METADATA.mcpName, PROMO_PRICE_SEO_METADATA.description),
-        method: 'POST',
-        path: PROMO_PRICE_SEO_METADATA.routePath,
-        price_usd: PROMO_PRICE_SEO_METADATA.priceUsd,
-        credits_per_call: PROMO_PRICE_SEO_METADATA.creditsPerCall,
-        billing_policy: 'charge_on_200_only',
-        max_payload_bytes: 4096,
-        target_p95_ms: { deterministic: 25 },
-        tags: [...PROMO_PRICE_SEO_METADATA.tags],
-        input_schema: PROMO_PRICE_INPUT_JSON_SCHEMA,
-        output_schema: PROMO_PRICE_OUTPUT_SCHEMA,
-        sample_input: PROMO_PRICE_SEO_METADATA.inputExample,
-      },
-      {
-        id: APP_SDK_PRIVACY_DIFF_SEO_METADATA.mcpName,
-        title: APP_SDK_PRIVACY_DIFF_SEO_METADATA.title,
-        description: compiledDesc(APP_SDK_PRIVACY_DIFF_SEO_METADATA.mcpName, APP_SDK_PRIVACY_DIFF_SEO_METADATA.description),
-        method: 'POST',
-        path: APP_SDK_PRIVACY_DIFF_SEO_METADATA.routePath,
-        price_usd: APP_SDK_PRIVACY_DIFF_SEO_METADATA.priceUsd,
-        credits_per_call: APP_SDK_PRIVACY_DIFF_SEO_METADATA.creditsPerCall,
-        billing_policy: 'charge_on_200_only',
-        max_payload_bytes: 8192,
-        target_p95_ms: { deterministic: 25 },
-        tags: [...APP_SDK_PRIVACY_DIFF_SEO_METADATA.tags],
-        input_schema: APP_SDK_PRIVACY_DIFF_INPUT_JSON_SCHEMA,
-        output_schema: APP_SDK_PRIVACY_DIFF_OUTPUT_SCHEMA,
-        sample_input: APP_SDK_PRIVACY_DIFF_SEO_METADATA.inputExample,
-      },
-      {
-        id: MAX_FOB_REVERSE_SEO_METADATA.mcpName,
-        title: MAX_FOB_REVERSE_SEO_METADATA.title,
-        description: compiledDesc(MAX_FOB_REVERSE_SEO_METADATA.mcpName, MAX_FOB_REVERSE_SEO_METADATA.description),
-        method: 'POST',
-        path: MAX_FOB_REVERSE_SEO_METADATA.routePath,
-        price_usd: MAX_FOB_REVERSE_SEO_METADATA.priceUsd,
-        credits_per_call: MAX_FOB_REVERSE_SEO_METADATA.creditsPerCall,
-        billing_policy: 'charge_on_200_only',
-        max_payload_bytes: 4096,
-        target_p95_ms: { deterministic: 15 },
-        tags: [...MAX_FOB_REVERSE_SEO_METADATA.tags],
-        input_schema: MAX_FOB_REVERSE_INPUT_JSON_SCHEMA,
-        output_schema: MAX_FOB_REVERSE_OUTPUT_SCHEMA,
-        sample_input: MAX_FOB_REVERSE_SEO_METADATA.inputExample,
       },
       {
         id: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA.mcpName,
@@ -3348,38 +2181,6 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
         sample_input: JOB_BOARD_VERIFY_SEO_METADATA.inputExample,
       },
       {
-        id: AD_LANDING_DRIFT_SEO_METADATA.mcpName,
-        title: AD_LANDING_DRIFT_SEO_METADATA.title,
-        description: compiledDesc(AD_LANDING_DRIFT_SEO_METADATA.mcpName, AD_LANDING_DRIFT_SEO_METADATA.description),
-        method: 'POST',
-        path: AD_LANDING_DRIFT_SEO_METADATA.routePath,
-        price_usd: AD_LANDING_DRIFT_SEO_METADATA.priceUsd,
-        credits_per_call: AD_LANDING_DRIFT_SEO_METADATA.creditsPerCall,
-        billing_policy: 'charge_on_200_only',
-        max_payload_bytes: 12288,
-        target_p95_ms: { offline_snapshot: 25, live_landing_fetch: 4000 },
-        tags: [...AD_LANDING_DRIFT_SEO_METADATA.tags],
-        input_schema: AD_LANDING_DRIFT_INPUT_JSON_SCHEMA,
-        output_schema: AD_LANDING_DRIFT_OUTPUT_SCHEMA,
-        sample_input: AD_LANDING_DRIFT_SEO_METADATA.inputExample,
-      },
-      {
-        id: UNIT_PRICE_NORMALIZE_SEO_METADATA.mcpName,
-        title: UNIT_PRICE_NORMALIZE_SEO_METADATA.title,
-        description: compiledDesc(UNIT_PRICE_NORMALIZE_SEO_METADATA.mcpName, UNIT_PRICE_NORMALIZE_SEO_METADATA.description),
-        method: 'POST',
-        path: UNIT_PRICE_NORMALIZE_SEO_METADATA.routePath,
-        price_usd: UNIT_PRICE_NORMALIZE_SEO_METADATA.priceUsd,
-        credits_per_call: UNIT_PRICE_NORMALIZE_SEO_METADATA.creditsPerCall,
-        billing_policy: 'charge_on_200_only',
-        max_payload_bytes: 12288,
-        target_p95_ms: { deterministic: 15, live_ecb_fx: 2000 },
-        tags: [...UNIT_PRICE_NORMALIZE_SEO_METADATA.tags],
-        input_schema: UNIT_PRICE_NORMALIZE_INPUT_JSON_SCHEMA,
-        output_schema: UNIT_PRICE_NORMALIZE_OUTPUT_SCHEMA,
-        sample_input: UNIT_PRICE_NORMALIZE_SEO_METADATA.inputExample,
-      },
-      {
         id: CITATION_FRESHNESS_SEO_METADATA.mcpName,
         title: CITATION_FRESHNESS_SEO_METADATA.title,
         description: compiledDesc(CITATION_FRESHNESS_SEO_METADATA.mcpName, CITATION_FRESHNESS_SEO_METADATA.description),
@@ -3410,38 +2211,6 @@ export function buildMonidConnectorManifest(config: AppConfig): Record<string, u
         input_schema: LOCAL_HOURS_HOLIDAY_INPUT_JSON_SCHEMA,
         output_schema: LOCAL_HOURS_HOLIDAY_OUTPUT_SCHEMA,
         sample_input: LOCAL_HOURS_HOLIDAY_SEO_METADATA.inputExample,
-      },
-      {
-        id: SERP_INTENT_OVERLAP_SEO_METADATA.mcpName,
-        title: SERP_INTENT_OVERLAP_SEO_METADATA.title,
-        description: compiledDesc(SERP_INTENT_OVERLAP_SEO_METADATA.mcpName, SERP_INTENT_OVERLAP_SEO_METADATA.description),
-        method: 'POST',
-        path: SERP_INTENT_OVERLAP_SEO_METADATA.routePath,
-        price_usd: SERP_INTENT_OVERLAP_SEO_METADATA.priceUsd,
-        credits_per_call: SERP_INTENT_OVERLAP_SEO_METADATA.creditsPerCall,
-        billing_policy: 'charge_on_200_only',
-        max_payload_bytes: 12288,
-        target_p95_ms: { deterministic: 15 },
-        tags: [...SERP_INTENT_OVERLAP_SEO_METADATA.tags],
-        input_schema: SERP_INTENT_OVERLAP_INPUT_JSON_SCHEMA,
-        output_schema: SERP_INTENT_OVERLAP_OUTPUT_SCHEMA,
-        sample_input: SERP_INTENT_OVERLAP_SEO_METADATA.inputExample,
-      },
-      {
-        id: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.mcpName,
-        title: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.title,
-        description: compiledDesc(CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.mcpName, CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.description),
-        method: 'POST',
-        path: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.routePath,
-        price_usd: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.priceUsd,
-        credits_per_call: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.creditsPerCall,
-        billing_policy: 'charge_on_200_only',
-        max_payload_bytes: 12288,
-        target_p95_ms: { offline_items: 20, live_reddit_search: 3000 },
-        tags: [...CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.tags],
-        input_schema: CROSS_PLATFORM_TOPIC_ECHO_INPUT_JSON_SCHEMA,
-        output_schema: CROSS_PLATFORM_TOPIC_ECHO_OUTPUT_SCHEMA,
-        sample_input: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.inputExample,
       },
       ...productContracts.map(({ catalog: tool, inputSchema, outputSchema, guide, scenarios }) => ({
         id: tool.mcpName,

@@ -95,9 +95,9 @@ export class HtsStore {
     const metaRows = this.db.prepare('SELECT key, value FROM meta').all() as Array<{ key: string; value: string }>;
     const map = new Map(metaRows.map((r) => [r.key, r.value]));
     this.meta = {
-      releaseName: map.get('release_name') || '2026HTSRev24',
-      releaseDate: map.get('release_date') || '2026-12-07',
-      source: map.get('source') || 'USITC HTSUS',
+      releaseName: map.get('release_name') ?? '',
+      releaseDate: map.get('release_date') ?? '',
+      source: map.get('source') ?? '',
       recordCount: Number.parseInt(map.get('record_count') || '0', 10) || 0,
     };
   }

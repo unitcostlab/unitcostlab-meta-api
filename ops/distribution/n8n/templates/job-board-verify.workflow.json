@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Job Listing Official ATS & Remote Geo-Limit Verifier",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-job-board-verify",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/job-board-verify",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"job-board-verify-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"as_of_date\": \"2026-12-19\",\n  \"company_name\": \"Northstar Data Systems\",\n  \"claimed_title\": \"Senior Backend Engineer\",\n  \"claimed_job_id\": \"gh-78412\",\n  \"applicant_us_state\": \"CO\",\n  \"claimed_location\": \"Remote (Worldwide)\",\n  \"claimed_remote_scope\": \"remote_worldwide\",\n  \"official_board_complete\": true,\n  \"official_jobs_snapshot\": [\n    {\n      \"job_id\": \"gh-78412\",\n      \"title\": \"Senior Backend Engineer\",\n      \"location\": \"Remote - US Only (CA, WA, NY)\",\n      \"apply_url\": \"https://boards.greenhouse.io/northstardata/jobs/78412\",\n      \"description_text\": \"This role is remote within the United States only (eligible states: CA, WA, NY; excluding CO). Candidates must hold active US work authorization and overlap EST/PST core hours.\",\n      \"updated_at\": \"2026-12-15\"\n    },\n    {\n      \"job_id\": \"gh-78490\",\n      \"title\": \"Product Designer\",\n      \"location\": \"Hybrid - Austin, TX (3 days/week)\",\n      \"apply_url\": \"https://boards.greenhouse.io/northstardata/jobs/78490\",\n      \"updated_at\": \"2026-12-12\"\n    }\n  ]\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-job-board-verify",
+      "name": "#14 Job ATS Verify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Job Listing Official ATS & Remote Geo-Limit Verifier\n\nUse when verifying if a job listing is live on an employer’s official Greenhouse, Lever, Ashby, SmartRecruiters, or JSON-LD feed and matches remote country/US state limits. Supply official ATS board/company details, claimed title/ID, and optional applicant location. Returns decision.action (active/stale/mismatch), geo/timezone fit, and direct apply link. $0.06/call ($0 on errors). Partial sources cannot prove absence; verify board ownership separately.\n\n- **Pricing**: $0.06 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/tools/job-board-verify",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-job-board-verify",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "#14 Job ATS Verify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "job-board-verify",
+    "unitcostlab_mcp_tool": "verify_job_board_listing",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/tools/job-board-verify"
+  }
+}

@@ -190,7 +190,8 @@ describe('Public Shopify catalog', () => {
     truncated: false, bodyText: JSON.stringify({ products }),
   });
 
-  it('makes one fresh bounded read, detects an extra row and reports no invented removals', async () => {
+  it('makes one fresh bounded read, detects an extra row and reports no invented removals', async t => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 20, 8) });
     let reads = 0;
     const live = new ShopifyCatalogDiffService({
       catalogFetcher: (domain, limit) => defaultShopifyCatalogFetcher(domain, limit, async (url, opts) => {
@@ -206,9 +207,17 @@ describe('Public Shopify catalog', () => {
     assert.equal(a.current_context.complete, false);
     assert.equal(a.compact_current_snapshot?.length, 1);
     assert.equal(a.verdict, 'BASELINE_READY');
-    const b = (await live.diff(schema.parse({
+    const next = {
       ...request, baseline_products: a.compact_current_snapshot, baseline_context: a.current_context,
-    }))).output;
+    };
+    assert.throws(() => schema.parse(next), /The baseline must precede the current observation/);
+    assert.equal(reads, 1);
+    t.mock.timers.tick(1);
+    const b = (await live.diff(schema.parse(next))).output;
+    const first = a.current_context.captured_at;
+    const second = b.current_context.captured_at;
+    assert.ok(typeof first === 'string' && typeof second === 'string');
+    assert.equal(Date.parse(second) - Date.parse(first), 1);
     assert.equal(reads, 2);
     assert.equal(b.meta.cache_hit, false);
     assert.equal(b.verdict, 'PARTIAL_COVERAGE');

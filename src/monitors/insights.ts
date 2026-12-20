@@ -34,7 +34,7 @@ function record(value: unknown): value is Finding {
 
 // Lists are compared as a whole. An index shift must not be reported as
 // changes to unrelated entities. Never copy either version's values into paths.
-export function reportChanges(previous: string, current: string): ChangeSummary {
+export function reportChanges(previous: string, current: string, recipe = false): ChangeSummary {
   const changed_fields: string[] = [];
   const numeric_deltas: Record<string, number> = {};
   let omitted_fields = 0;
@@ -55,6 +55,15 @@ export function reportChanges(previous: string, current: string): ChangeSummary 
       }
     }
   }
-  compare(finding(previous), finding(current));
+  function comparable(json: string): Finding {
+    if (!recipe) return finding(json);
+    // Preserve business dates, rankings and exact counts. Receipt clocks,
+    // latency, costs, cache hits and parallel completion order are incidental.
+    const { meta, sources, data_freshness, ...facts } = JSON.parse(json);
+    facts.unavailable_sources = sources.filter((s: Finding) => s.status === 'UNAVAILABLE')
+      .map((s: Finding) => s.source).sort();
+    return facts;
+  }
+  compare(comparable(previous), comparable(current));
   return { changed_fields, omitted_fields, numeric_deltas };
 }

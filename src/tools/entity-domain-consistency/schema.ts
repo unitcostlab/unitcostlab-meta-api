@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { boundedArray } from '../../core/bounded-array.js';
+import { checkedInput } from '../internal/evidence-csv.js';
 import { domainParts, nameKey, payeeMatch, domainComparison } from './identity.js';
+import { paymentRecordsSchema, type reconcilePayment } from './payment-records.js';
+import { apExportsSchema } from './ap-exports.js';
 
 const partyName = z.string().trim().min(2).max(200).refine(v => nameKey(v).length >= 2 && /\p{L}/u.test(v), {
   message: 'Supply an organization name with at least two meaningful characters.',
@@ -8,6 +11,8 @@ const partyName = z.string().trim().min(2).max(200).refine(v => nameKey(v).lengt
 const publicDomain = z.string().trim().min(3).max(253).refine(v => domainParts(v) !== null, {
   message: 'Provide a registrable public domain. IP literals, local hosts and bare public suffixes are invalid.',
 });
+const records = paymentRecordsSchema(partyName, publicDomain);
+const exportsInput = apExportsSchema(records);
 
 export const EntityDomainConsistencyInputBaseSchema = z.object({
   spf_snapshot: boundedArray(z.strictObject({
@@ -30,6 +35,8 @@ export const EntityDomainConsistencyInputBaseSchema = z.object({
   previous_verified_payee_name: partyName.optional().describe('Payee in the independently verified vendor record.'),
   previous_verified_domain: publicDomain.optional().describe('Previously verified vendor domain, independent of the latest message.'),
   bank_details_changed: z.boolean().optional().describe('Change flag only. Never submit account numbers or banking credentials.'),
+  payment_records: records.optional(),
+  ap_exports: z.record(z.unknown()).optional().describe('One authorized ledger, opaque IDs. Supply order_ref, as_of and CSV/TSV files. vendors: vendor_id,vendor_name,domain,destination_id,contact_id,verified_at. bills: vendor_id,invoice_id,currency,open_balance and pending_count or pending_total if no matching orders. pending: vendor_id,invoice_id,payment_id,currency,amount. instructions: pending columns plus beneficiary_name,destination_id,requested_at. Optional callbacks: instruction columns plus contact_id,confirmed_at. Bills before pending and complete pending file at as_of, unique IDs. No bank details or personal contacts.'),
   require_live_evidence: z.boolean().default(false).describe('Bypass cached lookups and return 503 if RDAP age, mail DNS or the requested website check is unavailable.'),
   claimed_country: z
     .string()
@@ -45,18 +52,38 @@ export const EntityDomainConsistencyInputBaseSchema = z.object({
 }).strict();
 
 export const EntityDomainConsistencyInputSchema = EntityDomainConsistencyInputBaseSchema.transform(
-  ({ run_live_checks, payee_name, ...v }, ctx) => {
+  ({ run_live_checks, payee_name, ap_exports, ...v }, ctx) => checkedInput(ctx, () => {
+    if (ap_exports) {
+      if (v.payment_records) {
+        ctx.addIssue({ code: 'custom', path: ['ap_exports'], message: 'Choose payment_records or ap_exports.' });
+        return z.NEVER;
+      }
+      v.payment_records = exportsInput.parse(ap_exports);
+    }
     if (run_live_checks !== undefined && v.include_live_checks !== undefined && v.include_live_checks !== run_live_checks) {
       ctx.addIssue({ code: 'custom', path: ['include_live_checks'], message: 'Conflicting run_live_checks value.' });
     }
     if (payee_name && v.payee_or_beneficiary_name && nameKey(payee_name) !== nameKey(v.payee_or_beneficiary_name)) {
       ctx.addIssue({ code: 'custom', path: ['payee_or_beneficiary_name'], message: 'Conflicting payee_name value.' });
     }
+    const { vendor, instruction } = v.payment_records ?? {};
+    const payee = v.payee_or_beneficiary_name ?? payee_name;
+    if (instruction && payee && nameKey(payee) !== nameKey(instruction.payee)) {
+      ctx.addIssue({ code: 'custom', path: ['payment_records', 'instruction', 'payee'], message: 'Conflicting current payees.' });
+    }
+    if (vendor && v.previous_verified_payee_name && nameKey(vendor.payee) !== nameKey(v.previous_verified_payee_name)) {
+      ctx.addIssue({ code: 'custom', path: ['previous_verified_payee_name'], message: 'Conflicting vendor records.' });
+    }
+    if (vendor && v.previous_verified_domain && domainParts(vendor.domain)?.host !== domainParts(v.previous_verified_domain)?.host) {
+      ctx.addIssue({ code: 'custom', path: ['previous_verified_domain'], message: 'Conflicting vendor domains.' });
+    }
     return {
       ...v, include_live_checks: v.include_live_checks ?? run_live_checks ?? true,
-      payee_or_beneficiary_name: v.payee_or_beneficiary_name ?? payee_name,
+      payee_or_beneficiary_name: payee ?? instruction?.payee,
+      previous_verified_payee_name: v.previous_verified_payee_name ?? vendor?.payee,
+      previous_verified_domain: v.previous_verified_domain ?? (v.website_domain ? vendor?.domain : undefined),
     };
-  },
+  }),
 ).superRefine((v, ctx) => {
   if (v.previous_verified_payee_name && !v.payee_or_beneficiary_name) {
     ctx.addIssue({ code: 'custom', path: ['payee_or_beneficiary_name'], message: 'Provide the current payee for comparison.' });
@@ -109,6 +136,7 @@ export interface EntityDomainConsistencyOutput {
     payee_changed: boolean | null;
     domain_changed: boolean | null;
     bank_details_changed: boolean | null;
+    reconciliation?: ReturnType<typeof reconcilePayment>;
   };
   sanctions_check: {
     status: 'CLEAR_IN_SNAPSHOT' | 'EXACT_HIT' | 'REVIEW_CANDIDATE' | 'LIMITED_COVERAGE' | 'STALE_SNAPSHOT' | 'UNAVAILABLE';

@@ -21,10 +21,13 @@ export const STRIPE_CREDIT_PACKS: Record<string, { credits: number; priceUsd: nu
 interface StripeWebhookEvent {
   id?: string;
   type?: string;
+  livemode?: boolean;
   data?: {
     object?: {
       id?: string;
       payment_status?: string;
+      livemode?: boolean;
+      customer?: string | { id?: string } | null;
       payment_link?: string | { id?: string } | null;
       amount_total?: number;
       currency?: string;
@@ -169,6 +172,13 @@ export async function handleStripeWebhook(c: Context, runtime: AppRuntime): Prom
     return c.json({ error: 'UNKNOWN_CREDIT_PACK', message: 'Could not map Stripe session to credit pack' }, 400);
   }
 
+  // Only actual, verified live USD payments can establish paid credit provenance.
+  const verifiedStripePayment = event.livemode === true && session.livemode === true &&
+    session.id?.startsWith('cs_live_') && session.currency?.toLowerCase() === 'usd' &&
+    typeof session.amount_total === 'number' && Number.isSafeInteger(session.amount_total) && session.amount_total > 0
+    ? { sessionId: session.id, amountCents: session.amount_total,
+        customerId: typeof session.customer === 'string' ? session.customer : undefined }
+    : undefined;
   const targetKeyHash = session.metadata?.api_key_hash?.trim();
   const orderNo = webPayment.generateScopedOrderNo('AMA');
 
@@ -176,6 +186,7 @@ export async function handleStripeWebhook(c: Context, runtime: AppRuntime): Prom
     try {
       const topup = runtime.creditLedger.topupByKeyHash({
         eventId,
+        verifiedStripePayment,
         apiKeyHash: targetKeyHash,
         credits: resolved.credits,
         amountUsd: resolved.amountUsd,
@@ -218,6 +229,7 @@ export async function handleStripeWebhook(c: Context, runtime: AppRuntime): Prom
   const provisioned = runtime.creditLedger.provisionFromStripeSession({
     eventId,
     stripeSessionId,
+    verifiedStripePayment,
     label,
     packId: resolved.packId,
     credits: resolved.credits,

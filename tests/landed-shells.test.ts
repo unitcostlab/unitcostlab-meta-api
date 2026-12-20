@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import type { JsonSchemaType } from '@modelcontextprotocol/sdk/validation';
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv';
+import { RECIPES } from '../src/recipes/index.js';
 import { loadConfig, PROJECT_ROOT } from '../src/config.js';
 import { getStudioToolCatalog } from '../src/core/catalog.js';
 import { createAppRuntime } from '../src/core/runtime.js';
@@ -51,10 +52,13 @@ describe('CN-US channel, payment and example consistency', () => {
     assert.ok(data?.[1]);
     const defaults = JSON.parse(data[1]).liveDefaults;
     assert.deepEqual(defaults[tool.routePath], { credits: tool.creditsPerCall, payload: body });
-    assert.deepEqual(Object.keys(defaults).sort(), getStudioToolCatalog(rt.config).map(t => t.routePath).sort());
+    assert.deepEqual(Object.keys(defaults).sort(), [...RECIPES, ...getStudioToolCatalog(rt.config)].map(t => t.routePath).sort());
+    for (const r of RECIPES) {
+      assert.deepEqual(defaults[r.routePath], { credits: r.creditsPerCall, payload: r.inputExample });
+    }
     const payload = html.match(/<textarea id="live-payload"[^>]*>([^<]+)<\/textarea>/);
     assert.ok(payload?.[1]);
-    assert.deepEqual(JSON.parse(payload[1].replaceAll('&quot;', '"')), body);
+    assert.deepEqual(JSON.parse(payload[1].replaceAll('&quot;', '"')), RECIPES[0]!.inputExample);
     for (const path of ['/tools/cn-us-landed-cost', '/docs']) {
       for (const Accept of ['text/html', 'text/markdown']) {
         const res = await app.request(path, { headers: { Accept } });
@@ -150,7 +154,12 @@ describe('CN-US channel, payment and example consistency', () => {
         ['air_freight', 'express_air', 'ocean_fcl', 'ocean_lcl']);
       assert.deepEqual(Object.keys(schema.properties.pricing!.properties).sort(), Object.keys(body.pricing).sort());
     }
-    const { tool: picker, payload, ...flat } = actor('input_schema.json').properties;
+    const flagship = actor('input_schema.json').properties;
+    assert.equal(flagship.tool.default, RECIPES[0]!.mcpName);
+    assert.deepEqual(flagship.tool.enum, [...RECIPES, ...getStudioToolCatalog(rt.config)].map(t => t.mcpName));
+    assert.equal(flagship.payload.editor, 'json');
+    const official = JSON.parse(readFileSync(join(PROJECT_ROOT, 'ops/apify-matrix/official/.actor/input_schema.json'), 'utf8'));
+    const { tool: picker, payload, ...flat } = official.properties;
     assert.deepEqual(Object.keys(flat).sort(), fields);
     assert.equal(picker.default, tool.mcpName);
     assert.deepEqual(picker.enum, getStudioToolCatalog(rt.config).map(t => t.mcpName));

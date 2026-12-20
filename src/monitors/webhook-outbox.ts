@@ -75,7 +75,7 @@ export function captureMissingRuns(db: DatabaseSync, enabled: string[]) {
   for (const key of enabled) enable.run(key);
   db.exec(`
     CREATE TEMP TRIGGER IF NOT EXISTS monitor_webhook_missing_run AFTER INSERT ON main.monitor_runs
-    WHEN NEW.outcome IN ('FAILED', 'NO_NEW_SAMPLES')
+    WHEN NEW.outcome IN ('FAILED', 'NO_NEW_SAMPLES', 'INSUFFICIENT_CREDITS')
     BEGIN
       INSERT INTO monitor_webhook_gaps (key_hash, job_id, scheduled_at, next_attempt_at)
       SELECT j.key_hash, j.job_id, NEW.scheduled_at, NEW.finished_at

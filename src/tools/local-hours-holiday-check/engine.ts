@@ -2,6 +2,7 @@ import { WEEKDAYS, type DayConflictRow, type DayScheduleInput, type LocalHoursHo
 import { weekdayFromIsoDate } from './schedule.js';
 import { dayClock, localInstant, normalizeHoursWindow, parseWindows, projectDay, rangeText, type Window } from './windows.js';
 import type { CalendarCoverage } from './calendar.js';
+import { checkAppointment } from './appointment-window.js';
 
 export { normalizeHoursWindow } from './windows.js';
 export { weekdayFromIsoDate, extractScheduleFromHtml } from './schedule.js';
@@ -181,6 +182,7 @@ export function evaluateLocalHoursHoliday(params: {
   pageProblem?: string;
   cacheHit: boolean;
   latencyMs: number;
+  liveObservedAt?: number;
 }): Output {
   const { input, officialHours, officialSource, holidayName, holidaySource, cacheHit, latencyMs } = params;
   const target = weekdayFromIsoDate(input.target_date);
@@ -217,9 +219,13 @@ export function evaluateLocalHoursHoliday(params: {
   const explicit = notice === 'confirmed_closed' ? 'closed' : normalizeHoursWindow(input.official_special_hours);
   const published = normalizeHoursWindow(params.pageSpecial);
   const regular = normalizeHoursWindow(officialHours?.[target]);
-  const special = explicit ?? published;
+  const primaryBranch = input.branches?.find(b => b.branch_id === input.branch_id);
+  const branchNotices = new Set(primaryBranch?.notices?.filter(n => n.date === input.target_date)
+    .map(n => normalizeHoursWindow(n.hours)!));
+  const special = explicit ?? published ?? branchNotices.values().next().value;
   const timedNotice = Boolean(special) || notice === 'confirmed_open_regular';
   const invalidNotice = Boolean(
+    branchNotices.size > 1 || (branchNotices.size === 1 && special && !branchNotices.has(special)) ||
     (explicit && published && explicit !== published) ||
     (notice === 'confirmed_open_regular' && (regular === 'closed' || (special && special !== regular))) ||
     (notice === 'confirmed_open_special' && special === 'closed') ||
@@ -265,7 +271,11 @@ export function evaluateLocalHoursHoliday(params: {
     windows: null, remaining_minutes: null, next_window: null, reasons: [],
   };
   let verdict: Output['verdict'];
-  if (invalidNotice) {
+  if (params.pageProblem && (params.pageProblem.includes('BRANCH') || params.pageProblem === 'BUSINESS_NAME_MISMATCH' ||
+    params.pageProblem === 'UNCLEAR_SCHEDULE_DATES' || params.pageProblem === 'SCHEDULE_LIMIT_EXCEEDED')) {
+    verdict = 'INSUFFICIENT_EVIDENCE';
+    decision.reasons.push(params.pageProblem);
+  } else if (invalidNotice) {
     verdict = 'SCHEDULE_CONFLICT_DETECTED';
     decision.reasons.push('MERCHANT_NOTICE_CONFLICT');
   } else if (params.makeupWorkday && !timedNotice) {
@@ -304,6 +314,10 @@ export function evaluateLocalHoursHoliday(params: {
       conflicts.length ? 'SCHEDULE_CONFLICT_DETECTED' : 'HOURS_CONSISTENT';
   }
 
+  if (input.appointment) {
+    checkAppointment(input, decision, published, params.liveObservedAt);
+    if (decision.appointment?.action === 'CHECK_SOURCE' && verdict === 'HOURS_CONSISTENT') verdict = 'INSUFFICIENT_EVIDENCE';
+  }
   const alertIndexes: number[] = [];
   const branches = branchChecks(input, target, previous);
   if (branches?.some(b => b.action === 'REVIEW_MAP' || b.action === 'VERIFY_NOTICE')) {

@@ -12,12 +12,12 @@ import { CertLabVerifyInputSchema } from '../src/tools/cert-lab-verify/schema.js
 import { ChinaSupplierAuditInputSchema } from '../src/tools/china-supplier-audit/schema.js';
 import { computeUsccCheckChar } from '../src/tools/china-supplier-audit/uscc.js';
 import { CnUsLandedCostInputSchema } from '../src/tools/cn-us-landed-cost/schema.js';
-import { PackagingFeeCliffInputSchema } from '../src/tools/packaging-fee-cliff/schema.js';
+import { PackagingFeeCliffInputSchema } from '../src/tools/internal/packaging/schema.js';
 import { UsComplianceGuardInputSchema } from '../src/tools/us-compliance-guard/schema.js';
 
 process.env.LOG_SILENT = '1';
 
-describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Cliff, #3 v1.1 Compliance + T2, #4 Supplier Audit, #5 T3 Cert/Lab Verify)', () => {
+describe('Official data and internal pricing (R44, #1 v1.2 R03/R04/T5, packaging, #3 v1.1 Compliance + T2, #4 Supplier Audit, #5 T3 Cert/Lab Verify)', () => {
   describe('R44 Worst-Case Upstream Cost Guard', () => {
     it('Computes exact worst-case bounds for FLAT, PER_RESULT, and TIERED models with routing variance', () => {
       assert.equal(
@@ -225,7 +225,7 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
     });
   });
 
-  describe('#2 Packaging Fee Cliff Optimizer (2026 FBA + UPS/FedEx Ground)', () => {
+  describe('R01 internal packaging fee calculation (2026 FBA + UPS/FedEx Ground)', () => {
     let runtime: AppRuntime;
 
     before(() => {
@@ -794,15 +794,15 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
       runtime.close();
     });
 
-    it('Debits 12 credits for #1/#2/#3 and 24 credits for #4/#5; blocks 12-credit account on #4/#5 with 402 & zero debit; never charges on 400 or 503', async () => {
+    it('Debits 12 credits for #1/#3 and 24 credits for #4/#5; blocks 12-credit account on #4/#5 with 402 & zero debit; never charges on 400 or 503', async () => {
       const app = createHttpApp(runtime);
-      const acct = runtime.creditLedger.createAccount({ label: 'matrix-84', initialCredits: 84 });
+      const acct = runtime.creditLedger.createAccount({ label: 'matrix-72', initialCredits: 72 });
       const headers = {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${acct.rawKey}`,
       };
 
-      // #1 -> 12 credits (84 -> 72)
+      // #1 -> 12 credits (72 -> 60)
       const r1 = await app.request('/v1/cn-us-landed-cost', {
         method: 'POST',
         headers,
@@ -810,17 +810,7 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
       });
       assert.equal(r1.status, 200);
       assert.equal(r1.headers.get('x-credits-charged'), '12');
-      assert.equal(r1.headers.get('x-credits-remaining'), '72');
-
-      // #2 -> 12 credits (72 -> 60)
-      const r2 = await app.request('/v1/packaging-fee-cliff', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ length_cm: 44.5, width_cm: 34, height_cm: 20.8, unit_weight_kg: 1.4 }),
-      });
-      assert.equal(r2.status, 200);
-      assert.equal(r2.headers.get('x-credits-charged'), '12');
-      assert.equal(r2.headers.get('x-credits-remaining'), '60');
+      assert.equal(r1.headers.get('x-credits-remaining'), '60');
 
       // #3 -> 12 credits (60 -> 48)
       const r3 = await app.request('/v1/us-compliance-guard', {
@@ -932,7 +922,7 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
       }
     });
 
-    it('MCP /mcp lists all 38 tools and charges Apify PPE count=12 for #2/#3 and count=24 for #4/#5', async () => {
+    it('MCP /mcp lists all 28 tools and charges Apify PPE count=12 for #3 and count=24 for #4/#5', async () => {
       const charged: Array<{ eventName: string; count: number }> = [];
       const openRuntime = createAppRuntime({
         configOverrides: { ledgerDbPath: ':memory:' },
@@ -957,49 +947,67 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
         assert.equal(listRes.status, 200);
         const listJson = (await listRes.json()) as { result?: { tools?: Array<{ name: string }> } };
         const names = (listJson.result?.tools ?? []).map((t) => t.name).sort();
-        assert.equal(names.length, 38);
+        assert.equal(names.length, 56);
         assert.deepEqual(names, [
-          'analyze_cross_platform_topics',
-          'analyze_serp_intent_overlap',
+          'academic_citation_integrity',
+          'ai_site_readiness_audit',
+          'analyze_amazon_asin_profit_compliance',
+          'app_market_review_triage',
+          'app_release_review_triage',
+          'audit_b2b_agency_credibility',
+          'audit_china_factory_export_truth_deep',
           'audit_china_supplier',
+          'audit_company_live_due_diligence',
+          'audit_competitor_ads_and_landing',
+          'audit_creator_sponsorship_roi',
+          'audit_defi_protocol_real_yield',
+          'audit_domain_acquisition_risk',
+          'audit_employer_offer_truth',
+          'audit_hotel_ota_pricing_and_risks',
+          'audit_ipo_s1_market_readiness',
           'audit_oss_package_health',
+          'audit_prediction_market_alpha',
+          'audit_startup_breakout_diligence',
+          'audit_us_equity_altdata_divergence',
+          'audit_used_car_value_and_recalls',
+          'audit_xiaohongshu_seeding_roi',
+          'audit_youtube_sponsor_saturation',
+          'build_b2b_account_attack_brief',
+          'build_saas_switching_matrix',
           'calculate_cn_us_landed_cost',
-          'calculate_max_fob_reverse',
-          'check_ad_landing_drift',
-          'check_app_sdk_privacy_diff',
           'check_citation_freshness',
           'check_entity_domain_consistency',
           'check_local_hours_holiday',
-          'check_packaging_fee_cliff',
-          'check_promo_price_compliance',
-          'check_us_job_posting_compliance',
           'check_us_product_compliance',
+          'detect_brand_channel_price_leak',
           'diff_saas_pricing',
           'diff_shopify_catalog',
-          'normalize_unit_prices',
+          'eu_global_entity_kyb_graph',
+          'find_ai_resistant_seo_keyword_gaps',
+          'hiring_funding_velocity',
+          'local_storefront_reputation',
+          'measure_geo_ai_search_visibility',
+          'measure_multi_model_ai_brand_sov',
+          'outdoor_event_weather_guard',
+          'patent_prior_art_landscape',
+          'price_collectible_live_market_bid',
+          'retail_channel_arbitrage',
+          'route_llm_cost_quality_pareto',
+          'saas_renewal_churn_intel',
+          'scan_activist_13d_and_congress_flow',
+          'scan_cn_to_global_product_arbitrage',
+          'scan_douyin_live_to_tiktok_shop',
+          'score_cre_retail_site_selection',
+          'score_us_neighborhood_relocation_cost',
+          'sec_insider_filings_audit',
+          'track_tiktok_viral_product_velocity',
+          'underwrite_us_str_vs_ltr_property',
           'verify_job_board_listing',
           'verify_product_cert_and_lab',
-          'wholesale_1688_moq_margin_room',
-          'return_vs_rewrite_triage',
-          'academic_citation_integrity',
-          'local_review_inflection',
-          'eu_global_entity_kyb_graph',
-          'app_market_review_triage',
-          'tutorial_faq_gap_falsifier',
-          'brand_channel_price_gap',
-          'oss_major_upgrade_risk',
-          'place_dedupe_increment',
-          'customs_bol_budget_probe',
-          'ai_site_readiness_audit',
-          'collectible_bid_grading_suite',
-          'overseas_pain_to_sourcing_brief',
-          'vehicle_recall_complaint_roi',
-          'food_allergen_recall_qa',
-          'music_catalog_split_audit',
-          'outdoor_event_weather_guard',
-        ].sort());
+          'xray_shopify_dtc_brand',
+        ]);
 
-        const pkgCall = await app.request('/mcp', {
+        const guardCall = await app.request('/mcp', {
           method: 'POST',
           headers: mcpHeaders,
           body: JSON.stringify({
@@ -1007,12 +1015,12 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
             id: 2,
             method: 'tools/call',
             params: {
-              name: 'check_packaging_fee_cliff',
-              arguments: { length_cm: 44.5, width_cm: 34, height_cm: 20.8, unit_weight_kg: 1.4 },
+              name: 'check_us_product_compliance',
+              arguments: { product_description: 'wooden toy train', include_cpsc_recalls: false },
             },
           }),
         });
-        assert.equal(pkgCall.status, 200);
+        assert.equal(guardCall.status, 200);
 
         const supCall = await app.request('/mcp', {
           method: 'POST',
@@ -1058,7 +1066,7 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
       }
     });
 
-    it('x402 middleware prices #2/#3 at $0.12 (120000) and #4/#5 at $0.24 (240000) in Base USDC', async () => {
+    it('x402 middleware prices #3 at $0.12 (120000) and #4/#5 at $0.24 (240000) in Base USDC', async () => {
       const mockFacilitator: FacilitatorClient = {
         async verify() {
           return { isValid: true, payer: '0x1111111111111111111111111111111111111111' };
@@ -1097,16 +1105,16 @@ describe('5-Flagship Meta-API Matrix (R44, #1 v1.2 R03/R04/T5, #2 Packaging Clif
       try {
         const app = createHttpApp(xRuntime, { x402FacilitatorClient: mockFacilitator, x402SyncOnStart: true });
 
-        const pkg402 = await app.request('/v1/packaging-fee-cliff', {
+        const guard402 = await app.request('/v1/us-compliance-guard', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ length_cm: 44.5, width_cm: 34, height_cm: 20.8, unit_weight_kg: 1.4 }),
+          body: JSON.stringify({ product_description: 'wooden toy train', include_cpsc_recalls: false }),
         });
-        assert.equal(pkg402.status, 402);
-        const pkgDecoded = JSON.parse(
-          Buffer.from(pkg402.headers.get('payment-required')!, 'base64').toString('utf8'),
+        assert.equal(guard402.status, 402);
+        const guardDecoded = JSON.parse(
+          Buffer.from(guard402.headers.get('payment-required')!, 'base64').toString('utf8'),
         ) as { accepts?: Array<{ amount?: string }> };
-        assert.equal(pkgDecoded.accepts?.[0]?.amount, '120000');
+        assert.equal(guardDecoded.accepts?.[0]?.amount, '120000');
 
         const sup402 = await app.request('/v1/china-supplier-audit', {
           method: 'POST',

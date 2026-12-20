@@ -5,12 +5,11 @@ import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { loadConfig, PROJECT_ROOT } from '../src/config.js';
 import { createAppRuntime, type AppRuntime } from '../src/core/runtime.js';
-import { createHttpApp } from '../src/shells/http-server.js';
 import { buildHtsSqlite, loadSeedRows } from '../src/tools/cn-us-landed-cost/hts-builder.js';
 import { CnUsLandedCostInputSchema, SHIPPING_MODES } from '../src/tools/cn-us-landed-cost/schema.js';
 import {
-  MaxFobReverseCalcInputSchema as schema, MAX_FOB_REVERSE_SEO_METADATA as tool,
-} from '../src/tools/max-fob-reverse-calc/schema.js';
+  MaxFobReverseCalcInputSchema as schema,
+} from '../src/tools/internal/fob/schema.js';
 
 process.env.LOG_SILENT = '1';
 const cards = {
@@ -26,7 +25,29 @@ const manual = {
 const packing = {
   unit_weight_kg: 0.1, units_per_carton: 100, carton_cm: { length: 50, width: 40, height: 30 },
 };
-const example = tool.inputExample;
+const example = {
+  retail_price_usd: 44.99,
+  target_net_margin_pct: 22,
+  hts_code: '9503.00.0073',
+  origin_country: 'CN',
+  quantity: 1000,
+  shipping_mode: 'ocean_lcl',
+  freight_per_unit_usd: 0.95,
+  platform_referral_fee_pct: 15,
+  target_acos_pct: 15,
+  returns_allowance_pct: 3,
+  package_dims: {
+    length_cm: 44.5,
+    width_cm: 34.0,
+    height_cm: 20.8,
+    unit_weight_kg: 1.4,
+  },
+  supplier_quotes: [
+    { label: 'MOQ 500', moq: 500, quoted_fob_usd: 7.5 },
+    { label: 'MOQ 1000', moq: 1000, quoted_fob_usd: 6.15 },
+    { label: 'MOQ 3000', moq: 3000, quoted_fob_usd: 5.5 },
+  ],
+};
 
 describe('Max FOB order proof and supplier negotiation', () => {
   const dir = mkdtempSync(join(tmpdir(), 'fob-decisions-'));
@@ -330,13 +351,7 @@ describe('Max FOB order proof and supplier negotiation', () => {
       .duty_and_clearance_basis.section_301_exclusion, undefined);
   });
 
-  it('rejects ambiguous fees, unknown fields and missing evidence before consuming a credit', async () => {
-    const app = createHttpApp(runtime);
-    const account = runtime.creditLedger.createAccount({ label: 'fob test', initialCredits: 6 });
-    const post = (args: object) => app.request(tool.routePath, {
-      method: 'POST', body: JSON.stringify(args), headers: { Authorization: 'Bearer ' + account.rawKey,
-        'content-type': 'application/json', 'idempotency-key': 'fob-proof' },
-    });
+  it('rejects ambiguous fees, unknown fields and missing evidence in the R01 costing service', () => {
     for (const invalid of [
       { hts_code: '420222' }, { hts_code: '9403200082' }, { hts_code: '4202321000' },
       { hts_code: '91022130' }, { hts_code: 'x9504400000' }, { duty_rate_pct: 1 },
@@ -348,54 +363,19 @@ describe('Max FOB order proof and supplier negotiation', () => {
       { sellable_units: 480, supplier_quotes: [{ moq: 1000, quoted_fob_usd: 1 }] },
       { package_dims: { ...example.package_dims, wall_thickness_mm: 1 } },
     ]) {
-      assert.equal((await post({ ...cards, ...invalid })).status, 400, JSON.stringify(invalid));
+      assert.throws(() => run({ ...cards, ...invalid }), (error: any) =>
+        error.name === 'ZodError' || error.httpStatus === 400, JSON.stringify(invalid));
     }
-    const balance = () => runtime.creditLedger.getBalanceByRawKey(account.rawKey).creditsRemaining;
-    assert.equal(balance(), 6);
-    assert.equal((await post(cards)).status, 200);
-    assert.equal(balance(), 3);
   });
 
-  it('does not strip a misspelled MCP freight field and bill for an assumed rate', async () => {
-    const app = createHttpApp(runtime);
-    const account = runtime.creditLedger.createAccount({ label: 'fob mcp', initialCredits: 6 });
-    const invoke = async (args: object) => {
-      const response = await app.request('/mcp', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream',
-          authorization: 'Bearer ' + account.rawKey },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 42, method: 'tools/call',
-          params: { name: tool.mcpName, arguments: args } }),
-      });
-      return (await response.json() as { result: { isError?: boolean; structuredContent?: unknown } }).result;
-    };
-    const rejected = await invoke({ ...example, freight_per_unit_usd: undefined, freigth_per_unit_usd: 2.2 });
-    assert.equal(rejected.isError, true);
-    assert.equal(rejected.structuredContent, undefined);
-    assert.equal(runtime.creditLedger.getBalanceByRawKey(account.rawKey).creditsRemaining, 6);
-    const valid = await invoke(example);
-    assert.ok(valid.structuredContent);
-    assert.equal(runtime.creditLedger.getBalanceByRawKey(account.rawKey).creditsRemaining, 3);
-  });
-
-  it('does not debit for inconsistent tariff metadata or a response too large to preserve the evidence', async () => {
-    const app = createHttpApp(runtime);
-    const account = runtime.creditLedger.createAccount({ label: 'fob metadata', initialCredits: 6 });
-    const post = (args: object) => app.request(tool.routePath, {
-      method: 'POST', body: JSON.stringify(args), headers: {
-        authorization: 'Bearer ' + account.rawKey, 'content-type': 'application/json',
-      },
-    });
+  it('rejects inconsistent tariff metadata or a response too large to preserve the evidence', async () => {
     // Simulate a bad local schedule revision, then an oversized source label
     // on a manual-rate quote (the latter does not read the schedule).
     const stored = runtime.htsStore.meta.releaseName;
     try {
       runtime.htsStore.meta.releaseName = 'x'.repeat(4200);
-      assert.equal((await post(cards)).status, 503);
-      const oversized = await post(manual);
-      assert.equal(oversized.status, 413);
-      assert.equal((await oversized.json() as { error: string }).error, 'BATCH_TOO_LARGE');
-      assert.equal(runtime.creditLedger.getBalanceByRawKey(account.rawKey).creditsRemaining, 6);
+      assert.throws(() => run(cards), { httpStatus: 503 });
+      assert.throws(() => run(manual), { httpStatus: 413, code: 'BATCH_TOO_LARGE' });
     } finally {
       runtime.htsStore.meta.releaseName = stored;
     }

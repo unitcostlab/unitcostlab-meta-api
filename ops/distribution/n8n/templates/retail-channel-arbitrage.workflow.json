@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — US Retail Channel Arbitrage & Sourcing Benchmark",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-retail-channel-arbitrage",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/retail-channel-arbitrage",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"retail-channel-arbitrage-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"upc_or_model\": \"fx-991CW\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-retail-channel-arbitrage",
+      "name": "R09 US Retail Arbitrage",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## US Retail Channel Arbitrage & Sourcing Benchmark\n\nUse when comparing US store retail arbitrage and resell headroom across Amazon, Walmart and Google Shopping. Supply one UPC or exact model number. Returns matched USD unit asks, price spread, landed budget and conditional USITC FOB ceiling vs 1688. $0.20/call ($0 on errors). No guaranteed profit. Requires Amazon plus one independent retailer.\n\n- **Pricing**: $0.20 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/retail-channel-arbitrage",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-retail-channel-arbitrage",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "R09 US Retail Arbitrage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "retail-channel-arbitrage",
+    "unitcostlab_mcp_tool": "retail_channel_arbitrage",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/retail-channel-arbitrage"
+  }
+}

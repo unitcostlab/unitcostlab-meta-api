@@ -3,7 +3,7 @@
   "name": "unitcostlab-monitor-examples",
   "title": "UnitCostLab Monitor Examples — SEO, Hiring, SEC, Ads, SaaS and Patents",
   "description": "Explore six monitors and eleven sample reports. Get example requests and MCP links. No UnitCostLab credits required. Apify may charge for compute or storage.",
-  "version": "1.6",
+  "version": "2.0",
   "buildTag": "latest",
   "input": "./input_schema.json",
   "output": "./output_schema.json",

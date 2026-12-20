@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Deep China Factory Customs, 1688 & Sanctions Penetration Pack",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-china-factory-export-truth-deep",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/china-factory-export-truth-deep",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"china-factory-export-truth-deep-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"supplier_name\": \"Shenzhen Anker Innovations Co., Ltd.\",\n  \"product_keyword_cn\": \"氮化镓充电器\",\n  \"uscc\": \"914403005879045692\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-china-factory-export-truth-deep",
+      "name": "China Factory Truth Pack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Deep China Factory Customs, 1688 & Sanctions Penetration Pack\n\nUse before wiring large deposits to a China factory to verify customs exports, middleman risk, 1688 pricing and UFLPA/OFAC sanctions. Requires supplier_name and product_keyword_cn (optional uscc, alibaba_1688_url). Fuses Tendata exports, 1688 wholesale medians, LinkedIn staff, USCC checksum and UFLPA/OFAC lists into a factory verdict. $0.85/call ($0 on errors). Not for general Western B2B due diligence or US retail MAP violation audits.\n\n- **Pricing**: $0.85 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/china-factory-export-truth-deep",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-china-factory-export-truth-deep",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "China Factory Truth Pack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "china-factory-export-truth-deep",
+    "unitcostlab_mcp_tool": "audit_china_factory_export_truth_deep",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/china-factory-export-truth-deep"
+  }
+}

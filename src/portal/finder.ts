@@ -1,3 +1,6 @@
+import { RECIPES, type RecipeDefinition } from '../recipes/index.js';
+import { recipeText } from './locales/recipes.js';
+import { locales, scenarioText, toolText } from './locales/index.js';
 import type { MatrixScenarioPreset, StudioToolCatalogEntry } from '../core/catalog.js';
 import { routingTask, scenarioInput } from './discovery.js';
 
@@ -22,6 +25,10 @@ export interface DirectoryResult {
 // Translate buyer vocabulary to terms from the public catalog, never to product IDs.
 // The same term can legitimately match several tools (e.g. recalls, quotes or ratings).
 const termsZh: Record<string, string> = {
+  關稅: 'tariff', 運費: 'freight', 供應商: 'supplier', 採購: 'sourcing', 報價: 'quote', 關鍵字: 'keyword',
+  折扣價: 'discount', 促銷: 'promo', 薪資: 'salary', 隱私: 'privacy', 軟體: 'software', 套件: 'package',
+  發票: 'invoice', 報關: 'customs', 證書: 'certificate', 缺貨: 'stockout', 庫存: 'stock', 資安: 'security',
+  中國: 'china', 美國: 'us', 退貨: 'returns', 網域: 'domain', 單價: 'unit price', 匯率: 'currency', 廣告: 'ad',
   中国: 'china', 美国: 'us', 欧洲: 'european', 加拿大: 'canada',
   到岸: 'landed', 关税: 'tariff', 运费: 'freight', 毛绒: 'plush', 玩具: 'toy', 锂电: 'lithium', 扑克: 'playing card',
   包装: 'packaging', 纸箱: 'carton', 箱规: 'carton', 毫米: 'millimeter', 附加费: 'surcharge',
@@ -76,11 +83,49 @@ function queryTokens(query: string) {
   return [...new Set(tokens([query, ...translated].join(' ')))];
 }
 
+const recipeIndex = RECIPES.map(recipe => {
+  const translations = locales.map(locale => recipeText(recipe, locale));
+  const identifiers = [recipe.id, recipe.slug, recipe.mcpName, recipe.title, recipe.shortLabel,
+    recipe.routePath, 'POST ' + recipe.routePath, '/mcp/recipes/' + recipe.slug, ...translations.map(copy => copy.name)];
+  const terms = [...identifiers, ...recipe.tags, recipe.discoverability.llmsRoutingTask,
+    ...Object.keys(recipe.inputExample), ...translations.map(copy => copy.task)];
+  const text = terms.join(' ').toLowerCase();
+  return { recipe, identifiers: identifiers.map(key => key.toLowerCase()), text, terms: new Set(text.match(/[\p{L}\p{N}]+/gu)) };
+});
+
+export function findRecipes(query = '', maxCredits?: number) {
+  const text = query.trim().toLowerCase();
+  const direct = text && recipeIndex.find(row => row.identifiers.includes(text));
+  const words = text.match(/[\p{L}\p{N}]+/gu) ?? [];
+  let candidates: readonly RecipeDefinition[] = [];
+  if (!text) candidates = RECIPES;
+  else if (direct) candidates = [direct.recipe];
+  else if (words.length && !/^(?:#|[rbc]\d+|(?:post )?\/?(?:v1|mcp)\/)/.test(text)) {
+    candidates = recipeIndex
+      .filter(row => words.every(word => /\p{Script=Han}/u.test(word) ? row.text.includes(word) : row.terms.has(word)))
+      .map(row => row.recipe);
+  }
+  const matches = candidates.filter(r => maxCredits === undefined || r.creditsPerCall <= maxCredits);
+  return {
+    matches,
+    minimumCredits: candidates.length && !matches.length ? Math.min(...candidates.map(r => r.creditsPerCall)) : undefined,
+    overBudget: candidates.length - matches.length,
+  };
+}
+
 export function createDirectoryFinder(catalog: readonly StudioToolCatalogEntry[]) {
   const selections = new Map<string, ScenarioSelection>();
   const exact = new Map<string, Match>();
   const frequency = new Map<string, number>();
+  const translated = locales.filter(lang => lang !== 'en');
   const index = catalog.map(tool => {
+    const names: string[] = [];
+    for (const lang of translated) {
+      const copy = toolText(tool, lang);
+      if (!copy) continue;
+      exact.set(copy.name.toLowerCase(), { tool, scenarios: tool.scenarios });
+      names.push(copy.name, copy.task);
+    }
     const { scenarios } = tool;
     for (const key of [tool.slug, tool.routePath, 'POST ' + tool.routePath, tool.mcpName, '#' + tool.index, tool.title]) {
       exact.set(key.toLowerCase(), { tool, scenarios });
@@ -93,21 +138,43 @@ export function createDirectoryFinder(catalog: readonly StudioToolCatalogEntry[]
       for (const key of [scenario.taskSlug, scenario.id, scenario.title, scenario.searchIntentQuery]) {
         if (key) exact.set(key.toLowerCase(), { tool, scenarios: [scenario] });
       }
+      const descriptions: string[] = [];
+      for (const lang of translated) {
+        const copy = scenarioText(scenario, lang);
+        exact.set(copy.title.toLowerCase(), { tool, scenarios: [scenario] });
+        descriptions.push(copy.title, copy.summary);
+      }
       const title = new Set(tokens(scenario.title + ' ' + scenario.searchIntentQuery));
       const fields = new Set(sampleFields(scenarioInput(tool, scenario)));
       const details = new Set([...tokens(scenario.summary), ...tokens([...fields].join(' ')).filter(t => t.length >= 5)]);
       for (const term of title) vocabulary.add(term);
       for (const term of details) vocabulary.add(term);
-      return { scenario, title, details, fields };
+      return { scenario, title, details, fields, translated: descriptions.join(' ').toLowerCase() };
     });
     for (const term of vocabulary) frequency.set(term, (frequency.get(term) ?? 0) + 1);
-    return { tool, heading, common, entries };
+    return { tool, heading, common, entries, translated: names.join(' ').toLowerCase() };
   });
+
+  // Keep identifier lookups and existing English/Chinese rankings intact.
+  // Match other queries against the translated copy, never sample values.
+  function translatedMatches(query: string): Match[] {
+    const parts = query.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu)
+      ?.filter(word => /\p{Script=Han}/u.test(word) || (word.length >= 3 && !/^(und|die|der|das|von|für|mit|api)$/.test(word)));
+    if (!parts?.length) return [];
+    return index.flatMap(row => {
+      const remaining = parts.filter(part => !row.translated.includes(part));
+      const scenarios = remaining.length
+        ? row.entries.filter(entry => remaining.every(part => entry.translated.includes(part))).map(entry => entry.scenario)
+        : row.tool.scenarios;
+      return scenarios.length ? [{ tool: row.tool, scenarios }] : [];
+    });
+  }
 
   function rank(query: string): Match[] {
     if (!query) return catalog.map(tool => ({ tool, scenarios: tool.scenarios }));
     const direct = exact.get(query.toLowerCase());
     if (direct) return [direct];
+    if (recipeIndex.some(row => row.identifiers.includes(query.toLowerCase()))) return [];
     // Never reinterpret a mistyped identifier as a different operation.
     if (/^(?:#\d+$|[bc]\d+$|(?:post )?\/?v1\/)/i.test(query)) return [];
     if (/^[a-z][a-z\d]*_\w+$/i.test(query)) {
@@ -118,7 +185,7 @@ export function createDirectoryFinder(catalog: readonly StudioToolCatalogEntry[]
       });
     }
     const terms = queryTokens(query);
-    if (!terms.length) return [];
+    if (!terms.length) return translatedMatches(query);
     const weights = terms.map(term => Math.log((catalog.length + 1) / (frequency.get(term) ?? 1)));
     const ranked: (Match & { count: number; score: number })[] = [];
     for (const { tool, heading, common, entries } of index) {
@@ -140,6 +207,7 @@ export function createDirectoryFinder(catalog: readonly StudioToolCatalogEntry[]
         scenarios: scores.filter(s => s.count === best.count).map(s => s.scenario),
       });
     }
+    if (!ranked.length) return translatedMatches(query);
     // Keep alternatives with the same coverage. A lower price cannot turn a partial hit into a match.
     ranked.sort((a, b) => b.count - a.count || b.score - a.score || a.tool.index - b.tool.index);
     return ranked.filter(row => row.count === ranked[0]?.count);

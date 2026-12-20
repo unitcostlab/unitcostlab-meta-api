@@ -9,6 +9,7 @@ export interface CpscLabSnapshot {
 
 export interface CpscResult {
   as_of: string;
+  refresh_required?: boolean;
   status: 'NOT_IN_SNAPSHOT' | 'LISTED' | 'IDENTITY_CONFLICT' | 'SCOPE_GAP' | 'SCOPE_REVIEW' | 'SCOPES_LISTED';
   name?: string;
   country?: string;
@@ -20,16 +21,37 @@ export interface CpscResult {
   unknown_indices?: number[];
 }
 
-function normalizeScope(text: string) {
-  return text.normalize('NFKC').toUpperCase().replace(/^ASTM\s*/, '').replace(/(?:PART|§|SECTION|CLAUSE)\s*/g, '')
-    .replace(/\s+/g, '').replace(/[–—]/g, '-');
+export function normalizeScope(text: string) {
+  const raw = text.normalize('NFKC').trim().toUpperCase().replace(/[–—]/g, '-')
+    .replace(/^(4(?:\.\d+)+(?:\(\d+\))?)\s*\(ASTM (F963-(?:23|16\/F963-17))\)$/, '$2 $1');
+  // Never turn a malformed identifier into a listed one by removing digit
+  // separators or guessing where a standard's edition and clause meet.
+  const toy = /^(?:ASTM\s*)?F\s*963-(23|16\/F963-17|16|17)(?:\s+|\s*(?:§|SECTION|CLAUSE|:)\s*)(4(?:\.\d+)+(?:\(\d+\))?)$/.exec(raw);
+  if (toy) return 'F963-' + toy[1] + ' ' + toy[2];
+  const cfr = /^16\s*CFR\s*(?:PART\s*|§\s*)?(\d{4}(?:\.\d+)?(?:\(A\)\(\d+\))?)(?:\s*(HDXRF))?$/.exec(raw);
+  if (cfr) return '16CFR' + cfr[1] + (cfr[2] ?? '');
+  return raw.startsWith('CPSC-CH-') ? raw.replace(/\s+/g, ' ') : 'UNRESOLVED ' + raw;
 }
 
-function normalizedName(s: string) {
+export function normalizedName(s: string) {
   return s.normalize('NFKC').toUpperCase().replace(/LIMITED/g, 'LTD').replace(/COMPANY/g, 'CO').replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
-export function checkCpscLab(input: CertLabVerifyInput, data: CpscLabSnapshot): CpscResult {
+// A CPC may print only the testing laboratory's name and country. Do not
+// permit name-only substitution if it could indicate multiple accepted IDs.
+export function uniqueCpscName(data: CpscLabSnapshot, name: string, country: string) {
+  const expected = normalizedName(name);
+  let id: string | undefined;
+  for (const key in data.labs) {
+    const [branch, location] = data.labs[key]!;
+    if (country !== location || normalizedName(branch) !== expected) continue;
+    if (id) return;
+    id = key;
+  }
+  return id;
+}
+
+export function checkCpscLab(input: Pick<CertLabVerifyInput, 'cpsc_lab_id' | 'cpsc_scopes' | 'lab_name' | 'lab_country'>, data: CpscLabSnapshot): CpscResult {
   const lab = data.labs[input.cpsc_lab_id!];
   if (!lab) return { as_of: data.as_of, status: 'NOT_IN_SNAPSHOT' };
   const [name, country, ids] = lab;

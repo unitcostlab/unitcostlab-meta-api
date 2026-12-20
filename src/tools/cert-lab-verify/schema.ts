@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { gtin } from '../us-compliance-guard/recall-index.js';
 import type { CpscResult } from './cpsc-labs.js';
 import type { DeviceEvidence } from './device-evidence.js';
+import { excerpt } from './certificate-excerpts.js';
+import type { MarkDocumentCheck } from './mark-documents.js';
 
 export const CERT_PRODUCT_SCOPES = [
   'end_product',
@@ -21,6 +23,14 @@ export const CERT_MARKETPLACES = ['amazon_us', 'amazon_uk', 'tiktok_shop_us', 'u
 export type CertMarketplace = (typeof CERT_MARKETPLACES)[number];
 
 export const CertLabVerifyInputBaseSchema = z.strictObject({
+  mark_documents: z.strictObject({
+    label: excerpt.optional().describe('Nameplate model, manufacturer, UL file (if printed) and FCC ID where applicable.'),
+    certificate: excerpt.optional().describe('UL certificate, or paste a single redacted text packet with original page headings. Product Label + Children’s Product Certificate + Test Report binds the lot to the CPSC directory. Product Nameplate + UL Certificate of Compliance may include UL Test Report, Product iQ, Grant of Equipment Authorization and FCC Test Report. Keep dates and scope revisions.'),
+    product_iq: excerpt.optional().describe('Authorized Product iQ excerpt with file, holder, models, mark, market, standard/edition, status and as of date. Match CCN, certificate/report revisions and limitations if present. A table must have one matching file and model row.'),
+    authorization: excerpt.optional().describe('Private-label authority with holder, manufacturer, UL file, model, permission and valid from/until dates.'),
+    fcc_grant: excerpt.optional().describe('FCC grant ID, grantee, grant date, status, as of date, modular type and exact model. Preserve application purpose, grant revision and notes. A grant table must have a unique matching FCC ID.'),
+    fcc_report: excerpt.optional().describe('Test report number, FCC ID, applicant, model, lab, test date and result. Required if the grant omits the model.'),
+  }).optional().describe('Compare US finished-product marks from authorized redacted fields, copied headings, CSV/TSV, Markdown or one HTML table with a definition list. Keep As Of, Retrieved On and Source URL if present. Dates YYYY-MM-DD. No live portal authentication.'),
   device_record: z.strictObject({
     number: z.string().trim().toUpperCase().regex(/^K\d{6}$/).optional(),
     product_code: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/).optional(),
@@ -28,7 +38,7 @@ export const CertLabVerifyInputBaseSchema = z.strictObject({
     status: z.enum(['CLEARED', 'EXEMPT', 'UNKNOWN']),
   }).optional().describe('Caller-supplied 510(k) comparison record. A matching model is not independent FDA verification.'),
   product_type: z.string().trim().min(2).max(200),
-  product_model: z.string().trim().min(2).max(80).optional().describe('Exact model on the label. Compared locally with FDA UDI version or model, preserving leading zeroes.'),
+  product_model: z.string().trim().min(2).max(80).optional().describe('Exact label model for UL, FCC or FDA. Preserve leading zeroes and suffixes.'),
   fda_udi_di: z.string().trim().regex(/^\d{14}$/).refine(s => gtin(s) === s, 'Expected a GS1 GTIN-14 with a valid check digit.').optional()
     .describe('Primary GS1 UDI-DI from the base package. Exclude serial, lot, date and barcode application identifiers.'),
   fda_lot: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9./_-]{2,39}$/).optional()
@@ -81,7 +91,8 @@ export const CertLabVerifyInputSchema = CertLabVerifyInputBaseSchema.superRefine
   if (val.cpsc_scopes && !val.cpsc_lab_id) {
     ctx.addIssue({ code: 'custom', path: ['cpsc_lab_id'], message: 'cpsc_scopes requires cpsc_lab_id.' });
   }
-  if ((val.fda_product_code || val.product_model || val.fda_udi_di) && !val.fda_510k_number) {
+  const nonFdaModel = val.mark_documents || val.ul_file_number || val.fcc_id;
+  if ((val.fda_product_code || (val.product_model && !nonFdaModel) || val.fda_udi_di) && !val.fda_510k_number) {
     ctx.addIssue({ code: 'custom', path: ['fda_510k_number'], message: 'FDA product code and model checks require a premarket number.' });
   }
   if (val.fda_lot && !val.fda_udi_di) {
@@ -93,7 +104,7 @@ export const CertLabVerifyInputSchema = CertLabVerifyInputBaseSchema.superRefine
     ctx.addIssue({ code: 'custom', path: ['include_udi_lookup'], message: 'UDI screening requires a live K, DEN or P lookup and a primary DI or model.' });
   }
   const hasAnyEvidence = Boolean(
-    val.fcc_id ||
+    val.mark_documents || val.fcc_id ||
       val.fcc_authorization_type !== 'unknown' ||
       val.ul_file_number ||
       val.ul_standard ||
@@ -163,6 +174,8 @@ export interface UlVerificationBlock {
     | 'SCOPE_REVIEW_REQUIRED'
     | 'FORMAT_INVALID'
     | 'FORMAT_AND_SCOPE_OK_PORTAL_MANUAL_VERIFY'
+    | 'SUPPLIED_RECORD_HOLD'
+    | 'SUPPLIED_SCOPE_ALIGNED_MANUAL_VERIFY'
     | 'NOT_REQUESTED';
   file_number_valid_format: boolean | null;
   scope_mismatch_code: string | null;
@@ -179,6 +192,8 @@ export interface FccVerificationBlock {
     | 'SDOC_VS_FCC_ID_SCOPE_VIOLATION'
     | 'FORMAT_INVALID'
     | 'FORMAT_OK_EAS_MANUAL_VERIFY'
+    | 'SUPPLIED_GRANT_HOLD'
+    | 'SUPPLIED_GRANT_ALIGNED_MANUAL_VERIFY'
     | 'NOT_REQUESTED';
   fcc_id_valid_format: boolean | null;
   grantee_code: string | null;
@@ -208,6 +223,7 @@ export interface LabAndMismatchBlock {
 }
 
 export interface CertLabVerifyOutput {
+  mark_review?: MarkDocumentCheck;
   caller_device_check?: 'REVIEW_EXEMPTION' | 'NEED_EVIDENCE' | 'NUMBER_CONFLICT' | 'PRODUCT_CODE_CONFLICT' | 'MODEL_NOT_LISTED' | 'MATCH_ON_SUPPLIED_FIELDS';
   meta: {
     schema_version: '1.0';

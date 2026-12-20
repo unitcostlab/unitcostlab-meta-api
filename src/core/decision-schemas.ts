@@ -1,12 +1,8 @@
 import { z } from 'zod';
-import { SaasOverageQuoteSchema, SaasPlanItemSchema, SaasRenewalDecisionSchema } from '../tools/saas-pricing-diff/schema.js';
+import { SeatReviewResult, SaasOverageQuoteSchema, SaasPlanItemSchema, SaasRenewalDecisionSchema } from '../tools/saas-pricing-diff/schema.js';
 import { BoardChangesSchema, JobApplicationDecisionSchema } from '../tools/job-board-verify/schema.js';
-import { AdActionSchema, AdDecisionSchema, AdVerdictSchema } from '../tools/ad-landing-drift/schema.js';
-import { UnitPriceDecisionSchema } from '../tools/unit-price-normalize/schema.js';
 import { CitationActionSchema, CitationDecisionSchema, DoiCheckSchema } from '../tools/citation-freshness-check/schema.js';
 import { BranchChecksSchema, DispatchCheckSchema, HolidaySourceSchema, VisitDecisionSchema } from '../tools/local-hours-holiday-check/schema.js';
-import { CompactPairsSchema, SerpDecisionSchema, SerpPairReasonSchema, SerpRecommendationSchema } from '../tools/serp-intent-overlap/schema.js';
-import { CompactTopicsSchema, TopicClassificationSchema, TopicDecisionSchema } from '../tools/cross-platform-topic-echo/schema.js';
 
 // These are the routing fields a client can rely on. Preserve the detailed
 // evidence alongside them, including future additions, in every transport.
@@ -16,41 +12,6 @@ const count = number.int().nonnegative();
 const observed = z.boolean().nullable();
 const codes = z.array(text);
 const meta = z.object({ rules_version: text, latency_ms: count }).passthrough();
-
-export const MaxFobDecisionSchema = z.object({
-  meta: meta.extend({
-    tariff_schedule_version: text, status: z.enum(['estimate', 'review', 'illustrative']), warnings: codes,
-  }),
-  verdict: z.enum(['FEASIBLE', 'UNFEASIBLE_NEGATIVE_HEADROOM']),
-  decision: z.object({
-    action: z.enum(['VERIFY_INPUTS', 'VERIFY_SUBCENT', 'REQUEST_QUOTES', 'REWORK_COSTS', 'SHORTLIST', 'COUNTER', 'REPRICE', 'CHECK_DEMAND', 'CHECK_FREIGHT']),
-    quote_index: count.max(5).optional().describe('Zero-based index in supplier_quotes.'),
-    counter_fob_usd: number.optional(), max_acos_pct: number.nullable().optional(),
-    max_freight_usd: number.nullable().optional(), budget_left_usd: number.optional(),
-    min_retail_price_usd: number.positive().nullable().optional()
-      .describe('Minimum higher retail price for this quote and planned sales. Includes any modeled FBA price band change.'),
-    extra_units: count.optional(), trim_can_meet_target: z.boolean().optional(),
-    shipping_option: z.object({
-      mode: z.enum(['express_air', 'air_freight', 'ocean_lcl', 'ocean_fcl']),
-      source: z.enum(['carrier_quote', 'benchmark']),
-      freight_usd: number.nonnegative(), landed_savings_usd: number.positive(), margin_pct: number,
-    }).describe('Meets target at the original quote. Confirm transit time and freight before changing modes.').optional(),
-  }).passthrough(),
-  max_fob_result: z.object({
-    max_unit_fob_usd: number.nonnegative().describe('Whole-cent ceiling per imported unit. Zero if no positive cent bid fits.'),
-    max_order_fob_usd: number.nonnegative(), landed_budget_usd: number,
-    total_landed_cost_at_max_fob_usd: number.nonnegative(), margin_at_max_pct: number.nullable(),
-    next_cent_over_budget_usd: number.positive().describe('Order-level excess if the unit bid rises one cent.'),
-    subcent_order_cap_usd: number.positive().optional(),
-  }).passthrough(),
-  quote_tier_comparisons: z.array(z.object({
-    label: text, moq: count.positive(), quoted_fob_usd: number, max_fob_usd: number,
-    required_fob_discount_pct: number, projected_net_margin_pct: number,
-    min_units_to_sell: count.positive().nullable().optional()
-      .describe('Sales required at the quoted FOB and original freight. Null if selling the full MOQ falls short.'),
-    verdict: z.enum(['PASS', 'NEGOTIATE', 'REJECT']),
-  }).passthrough()).max(6),
-}).passthrough();
 
 export const EntityDomainDecisionSchema = z.object({
   spf_budget: z.object({
@@ -167,6 +128,7 @@ const compactMeta = {
 };
 const workload = number.nullable().optional().describe('If omitted, read amounts_by_plan at the same index when present, otherwise null.');
 export const SaasPricingDiffDecisionSchema = z.object({
+  seat_review: SeatReviewResult.optional(),
   decision: SaasRenewalDecisionSchema,
   amounts_by_plan: z.object({
     effective_workload_old_usd: z.array(number.nullable()),
@@ -277,98 +239,6 @@ export const JobBoardVerifyDecisionSchema = z.object({
   drift_flags: codes,
 }).passthrough();
 
-const offerEvidence = z.object({
-  price: number.nullable(),
-  currency: text.nullable(),
-  price_qualifier: z.enum(['exact', 'from']).nullable(),
-  availability: z.enum(['in_stock', 'out_of_stock', 'preorder', 'discontinued', 'unknown']),
-  promo_end_date: text.nullable(),
-}).passthrough();
-export const AdLandingDriftDecisionSchema = z.object({
-  decision: AdDecisionSchema,
-  observed_landing: offerEvidence.extend({
-    sources: z.object({ json_ld: offerEvidence, visible: offerEvidence }).optional(),
-  }),
-  spoken_checks: z.array(z.object({
-    at_seconds: number.nonnegative(), code: text, status: z.enum(['ACTIVE', 'EXPIRED', 'NOT_STARTED', 'UNKNOWN']),
-  })).optional(),
-  meta: meta.extend({
-    compacted: z.boolean().optional(),
-    landing_source: z.enum(['live_url', 'html', 'text', 'snapshot']),
-    as_of_date: text,
-    cache_hit: z.boolean(),
-  }),
-  verdict: AdVerdictSchema,
-  recommended_action: AdActionSchema,
-  summary: z.object({
-    conflict_count: count,
-    critical_count: count,
-    high_count: count,
-    price_gap_usd: number.nullable(),
-    price_gap: number.nullable(),
-    price_gap_currency: text.nullable(),
-  }).passthrough(),
-  conflicts: z.array(z.object({
-    code: text,
-    severity: z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']),
-    ad_claim: z.string(),
-    landing_observed: z.string(),
-    summary: text,
-  }).passthrough()),
-}).passthrough();
-
-export const UnitPriceNormalizeDecisionSchema = z.object({
-  decision: UnitPriceDecisionSchema,
-  amounts_by_rank: z.object({
-    sticker_price_target: z.array(number), landed_total_target: z.array(number),
-  }).optional().describe('Amounts in ranked_items order for large compacted batches.'),
-  pack_change: z.object({
-    status: z.enum(['UNKNOWN', 'SHRINKFLATION', 'SMALLER_PACK', 'NO_REDUCTION']),
-    quantity_change_pct: number.nullable(), shelf_unit_change_pct: number.nullable(),
-  }).optional(),
-  price_match_check: z.object({
-    gap_target: number.nullable(),
-    status: z.enum(['INCOMPARABLE', 'NO_SAVINGS', 'NEED_POLICY', 'OUTSIDE_WINDOW', 'SELLER_EXCLUDED', 'REVIEW_CLAIM']),
-  }).optional(),
-  meta: meta.extend({
-    ...compactMeta,
-    target_currency: text,
-    normalized_unit: text.nullable(),
-    fx_source: z.enum(['single_currency', 'caller_fx', 'live_ecb_reference', 'live_frankfurter_ecb']),
-    fx_date: text.nullable(),
-    fx_notice: text.optional(),
-    cache_hit: z.boolean(),
-  }),
-  verdict: z.enum(['COMPARISON_READY', 'RANK_REVERSAL_DETECTED', 'PARTIAL_INCOMPARABLE', 'INCOMPARABLE_UNITS']),
-  summary: z.object({
-    total_items: count,
-    comparable_items: count,
-    incomparable_items: count,
-    best_value_id: text.nullable(),
-    best_landed_unit_price: number.nullable(),
-    cheapest_sticker_id: text,
-    rank_reversal_vs_sticker: z.boolean(),
-    max_unit_savings_pct: number.nullable(),
-  }).passthrough(),
-  ranked_items: z.array(z.object({
-    id: text,
-    title: text,
-    comparable: z.boolean(),
-    sticker_rank: count,
-    landed_unit_rank: count.nullable(),
-    sticker_price_target: number.optional(),
-    landed_total_target: number.optional(),
-    landed_unit_price_target: number.nullable(),
-    notes: codes,
-    fx_to_target: number.positive().optional(),
-    fx_source: z.enum(['caller_fx', 'live_ecb_reference', 'live_frankfurter_ecb']).optional(),
-    order: z.object({
-      packs: count.positive(), total_target: number.nonnegative(), excess_quantity: number.nonnegative(),
-      shipping_basis: z.enum(['per_order', 'per_pack']),
-    }).optional(),
-  }).passthrough()),
-}).passthrough();
-
 export const CitationFreshnessDecisionSchema = z.object({
   decision: CitationDecisionSchema,
   meta: meta.extend({
@@ -439,102 +309,4 @@ export const LocalHoursHolidayDecisionSchema = z.object({
     holiday_risk: z.boolean(),
   }).passthrough(),
   flags: codes,
-}).passthrough();
-
-export const SerpIntentOverlapDecisionSchema = z.object({
-  decision: SerpDecisionSchema,
-  compact_pairs: CompactPairsSchema.optional(),
-  meta: meta.extend({
-    ...compactMeta,
-    merge_threshold: number,
-    split_threshold: number,
-    min_urls_per_query: count,
-    valid_urls_by_query: z.array(count).min(2).max(15).describe('Unique web results for each query, in request order.'),
-    comparison_valid_urls_by_query: z.array(count).min(2).max(15).optional(),
-    tracking_params_stripped_count: count,
-  }),
-  verdict: z.enum(['MERGE_OPPORTUNITIES_FOUND', 'DISTINCT_INTENTS_SPLIT', 'HYBRID_REVIEW_NEEDED', 'INSUFFICIENT_SAMPLE']),
-  summary: z.object({
-    total_keywords: count,
-    total_pairs_compared: count,
-    recommended_page_clusters: count,
-    merge_pairs_count: count,
-    review_pairs_count: count,
-    split_pairs_count: count,
-    abstained_pairs_count: count,
-  }).passthrough(),
-  clusters: z.array(z.object({
-    cluster_id: text,
-    recommended_primary_keyword: text,
-    keywords: codes,
-    avg_internal_jaccard: number,
-    min_internal_jaccard: number,
-    site_match: z.object({
-      candidate_url: text, keywords_covered: count, competing_urls: count, best_rank: count.positive(),
-      selection_tied: z.boolean().describe('Other pages tie on coverage and reciprocal rank. Do not redirect based on the tie-break.'),
-      competing_pages: z.array(z.object({ url: text, keywords_covered: count, best_rank: count.positive() })).max(3)
-        .optional().describe('Up to three other ranking pages on the supplied domain, by keyword coverage then reciprocal rank.'),
-    }).optional(),
-    page_strategy: z.enum(['SINGLE_CANONICAL_PAGE', 'DEDICATED_STANDALONE_PAGE']),
-  }).passthrough()),
-  pairwise_matrix: z.array(z.object({
-    keyword_a: text,
-    keyword_b: text,
-    valid_urls_a: count,
-    valid_urls_b: count,
-    exact_url_jaccard: number,
-    host_jaccard: number,
-    shared_exact_urls_count: count,
-    top3_shared: count.max(3),
-    reason: SerpPairReasonSchema,
-    comparison_jaccard: number.optional(),
-    comparison_shared_exact_urls_count: count.optional(),
-    comparison_top3_shared: count.max(3).optional(),
-    recommendation: SerpRecommendationSchema,
-    shared_urls_sample: codes,
-  }).passthrough()),
-}).passthrough();
-
-export const CrossPlatformTopicEchoDecisionSchema = z.object({
-  decision: TopicDecisionSchema,
-  compact_topics: CompactTopicsSchema.optional(),
-  meta: meta.extend({
-    ...compactMeta,
-    live_reddit_used: z.boolean(),
-    live_source: z.enum(['reddit_oauth', 'host_reddit', 'monid_sft', 'host_social']).optional(),
-    live_counts: z.record(count).optional().describe('Search rows returned per source before deduplication and filtering.'),
-    cache_hit: z.boolean(),
-  }),
-  verdict: z.enum(['CROSS_PLATFORM_SIGNALS_FOUND', 'SINGLE_PLATFORM_ONLY', 'NO_RECURRING_SIGNAL', 'INSUFFICIENT_PLATFORM_SUPPORT']),
-  summary: z.object({
-    raw_items_count: count,
-    deduped_items_count: count,
-    duplicates_removed: count,
-    syndicated_groups_excluded: count,
-    outside_window: count,
-    undated_excluded: count,
-    anchor_filtered_out: count,
-    unknown_author_excluded: count.optional().describe('Deduplicated records excluded because require_known_authors was enabled.'),
-    distinct_platforms: codes,
-    confirmed_cross_platform_topics: count,
-    single_platform_topics: count,
-  }).passthrough(),
-  topics: z.array(z.object({
-    topic_id: text,
-    label: text,
-    classification: TopicClassificationSchema,
-    platform_count: count,
-    qualifying_platforms: count,
-    repeated_platforms: count,
-    distinct_known_authors: count.optional(),
-    unknown_author_items: count.optional(),
-    shared_author_items_excluded: count.optional(),
-    per_platform_counts: z.record(count),
-    matched_aliases: codes,
-    sample_titles: codes,
-    sample_indexes: z.array(count).describe('Zero-based references to example rows in the supplied items array.'),
-    platforms: codes,
-    matched_items_count: count,
-    weighted_echo_score: number,
-  }).passthrough()),
 }).passthrough();

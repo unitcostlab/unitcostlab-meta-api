@@ -30,6 +30,7 @@ export interface PartyEvidence {
   role: Party | OwnerRole;
   names: string[];
   uscc?: string;
+  otherCodes?: string[];
 }
 type Basis = 'NAME' | 'ALIAS' | 'USCC' | 'ADDRESS';
 interface ControlMatch {
@@ -138,10 +139,11 @@ export class TradeControlIndex {
     const matches = new Map<string, ControlMatch>();
     const review = new Set<string>();
     let limited = false;
-    for (const { role, names, uscc } of parties) {
+    for (const { role, names, uscc, otherCodes } of parties) {
       if (!names.some(n => /[a-z]{2}/i.test(n) && !/\p{Script=Han}/u.test(n))) limited = true;
       const keys = names.map(n => 'n:' + normalizeEntityName(n));
       if (uscc) keys.unshift('i:' + uscc);
+      if (otherCodes) keys.unshift(...otherCodes.map(code => 'i:' + code));
       if (role === 'supplier' && address) keys.push('a:' + addressKey(address));
       for (const key of keys) {
         for (const { row, basis } of this.index.get(key) ?? []) {

@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Used Car True Value, Dealer Markup & NHTSA Recall Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-used-car-true-value-recall-audit",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/used-car-true-value-recall-audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"used-car-true-value-recall-audit-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"vin\": \"5YJ3E1EA5PF512345\",\n  \"asking_price_usd\": 29900,\n  \"zip\": \"94107\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-used-car-true-value-recall-audit",
+      "name": "Used Car Value & Recalls",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Used Car True Value, Dealer Markup & NHTSA Recall Audit\n\nUse before buying or negotiating a used US vehicle by VIN to verify CARFAX fair value, accident history, Edmunds comps and open NHTSA recalls. Requires a 17-character vin (optional asking_price_usd and 5-digit zip). Fuses CARFAX valuation/history, Edmunds market comps and NHTSA federal recalls into dealer markup %, hazard flags and a target offer. $0.40/call ($0 on errors). Not for auto insurance quotes, financing approval, or non-US vehicle registrations.\n\n- **Pricing**: $0.40 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/used-car-true-value-recall-audit",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-used-car-true-value-recall-audit",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Used Car Value & Recalls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "used-car-true-value-recall-audit",
+    "unitcostlab_mcp_tool": "audit_used_car_value_and_recalls",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/used-car-true-value-recall-audit"
+  }
+}

@@ -1,7 +1,7 @@
 import { decodeHtmlEntities, stripHtmlToText } from '../../core/text-extract.js';
 import { applicationUrl, postingUrlId } from './engine.js';
 import { countryName } from './remote.js';
-import type { AtsProvider, OfficialJobRecord } from './schema.js';
+import { OfficialJobRecordSchema, type AtsProvider, type OfficialJobRecord } from './schema.js';
 
 export type Provider = Exclude<AtsProvider, 'auto' | 'careers_page'>;
 export const BOARD_LIMIT = 200;
@@ -30,6 +30,25 @@ function id(value: unknown) {
   if (typeof value === 'number' && Number.isSafeInteger(value)) return String(value);
   if (typeof value === 'string' && value.trim().length <= 120) return value.trim() || undefined;
   return;
+}
+
+// The public board may expose custom fields in metadata. A closing instant is
+// not guaranteed. Never substitute updated_at, first_published or a date's midnight.
+function closingTime(job: Row) {
+  const values = [job.application_deadline, job.valid_through, job.validThrough];
+  for (const item of list(job.metadata)) {
+    const field = row(item);
+    if ([field.name, field.id].some(key => typeof key === 'string' && /^(?:application[ _]deadline|valid[ _]through)$/i.test(key)))
+      values.push(field.value);
+  }
+  const distinct = new Set<string>();
+  for (const value of values) {
+    if (value == null) continue;
+    const parsed = OfficialJobRecordSchema.shape.valid_through.safeParse(value);
+    if (!parsed.success || !parsed.data || !Number.isFinite(Date.parse(parsed.data))) return '';
+    distinct.add(parsed.data.length === 10 ? parsed.data : new Date(parsed.data).toISOString());
+  }
+  return distinct.size > 1 ? '' : distinct.values().next().value;
 }
 
 export function boardUrl(provider: Provider, token: string): string {
@@ -65,7 +84,7 @@ function parseJob(provider: Provider, job: Row): OfficialJobRecord | null {
         employer_name: text(job.company_name, 160), location: text(loc.name),
         apply_url: applicationUrl(text(job.absolute_url, 601)), updated_at: text(job.updated_at, 40),
         description_text: description(job.content),
-        valid_through: job.application_deadline == null ? undefined : text(job.application_deadline, 40) ?? '',
+        valid_through: closingTime(job),
       };
     case 'lever': {
       const categories = row(job.categories);

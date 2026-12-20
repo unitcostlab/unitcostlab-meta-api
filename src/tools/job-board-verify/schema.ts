@@ -13,6 +13,9 @@ export const ATS_PROVIDERS = [
 ] as const;
 
 export type AtsProvider = (typeof ATS_PROVIDERS)[number];
+const instant = z.string().max(40).datetime({ offset: true }).refine(v => Number.isFinite(Date.parse(v)));
+const region = z.string().trim().toUpperCase().refine(v => /^US-[A-Z]{2}$/.test(v)
+  ? Object.hasOwn(US_STATES, v.slice(3)) : v !== 'UK' && Boolean(countryName(v)), 'Use an ISO country or US-CA style work area.');
 
 export const OfficialJobRecordSchema = z.strictObject({
   job_id: z.string().trim().min(1).max(120).optional(),
@@ -30,8 +33,16 @@ export const OfficialJobRecordSchema = z.strictObject({
 });
 
 export const JobBoardVerifyInputBaseSchema = z.strictObject({
-  company_name: z.string().trim().min(1).max(160).describe('Target hiring company name.'),
-  claimed_title: z.string().trim().min(1).max(200).describe('Job title shown on third-party board or recruiter listing.'),
+  greenhouse: z.strictObject({
+    board_json: z.string().min(2).max(120000), detail_json: z.string().min(2).max(60000).optional(),
+    captured_at: instant, as_of_at: instant.optional(),
+  }).optional().describe('Greenhouse jobs and optional detail. Deadline from exposed metadata, valid_through, application_deadline or same-capture official_page_html JobPosting.'),
+  placement: z.strictObject({
+    starts_at: instant, ends_at: instant, regions: z.array(region).min(1).max(32),
+    budget_cents: z.number().int().positive().max(1e10).optional(),
+  }).optional().describe('Greenhouse [start,end) targeting. Equal budget per region and time. Use snapshots or ats_provider=greenhouse with board token and public job ID for live checks.'),
+  company_name: z.string().trim().min(1).max(160).optional().describe('Employer. May be omitted for live Greenhouse placement.'),
+  claimed_title: z.string().trim().min(1).max(200).optional().describe('Listing title. May be omitted for live Greenhouse placement.'),
   claimed_location: z.string().trim().max(200).optional().describe('Location text shown on the third-party listing.'),
   claimed_remote_scope: z
     .enum(['unknown', 'onsite', 'hybrid', 'remote_country', 'remote_worldwide'])
@@ -102,7 +113,21 @@ export const JobBoardVerifyInputSchema = JobBoardVerifyInputBaseSchema.superRefi
   if (val.previous_board && !val.official_jobs_snapshot) {
     ctx.addIssue({ code: 'custom', path: ['official_jobs_snapshot'], message: 'Board comparisons require a current official snapshot.' });
   }
-  const hasOffline = Boolean(val.official_jobs_snapshot || val.official_page_html);
+  const hasOffline = Boolean(val.official_jobs_snapshot || val.official_page_html || val.greenhouse);
+  if (val.greenhouse && (!val.ats_board_token || !['auto', 'greenhouse'].includes(val.ats_provider) ||
+    val.official_jobs_snapshot || val.as_of_date || val.official_board_complete)) {
+    ctx.addIssue({ code: 'custom', path: ['greenhouse'], message: 'Supply ats_board_token and one Greenhouse source. Completeness and assessment time come from that capture.' });
+  }
+  const livePlacement = val.placement && !hasOffline && val.include_live_lookup && val.ats_provider === 'greenhouse' &&
+    val.ats_board_token && /^(?:gh-)?[1-9]\d{0,31}$/i.test(val.claimed_job_id ?? '') &&
+    !val.company_careers_url && !val.as_of_date && !val.official_board_complete;
+  if (!livePlacement && (!val.company_name || !val.claimed_title))
+    ctx.addIssue({ code: 'custom', path: [!val.company_name ? 'company_name' : 'claimed_title'], message: 'Include company and title to cross-check the listing.' });
+  if (val.placement && (!val.greenhouse && !livePlacement || !val.claimed_job_id || val.applicant_country || val.applicant_us_state ||
+    Date.parse(val.placement.starts_at) >= Date.parse(val.placement.ends_at) ||
+    new Set(val.placement.regions).size !== val.placement.regions.length)) {
+    ctx.addIssue({ code: 'custom', path: ['placement'], message: 'Specify Greenhouse evidence, posting ID, an ordered interval and distinct regions without an individual applicant.' });
+  }
   const hasLive = Boolean(val.include_live_lookup && ((val.ats_provider !== 'careers_page' && val.ats_board_token) || val.company_careers_url));
   if (val.applicant_country && val.applicant_country !== 'US' && val.applicant_us_state) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['applicant_us_state'], message: 'US state conflicts with applicant_country.' });
@@ -134,6 +159,14 @@ export type OfficialJobRecord = z.infer<typeof OfficialJobRecordSchema>;
 export type JobBoardVerifyInput = z.infer<typeof JobBoardVerifyInputSchema>;
 
 export const JobApplicationDecisionSchema = z.strictObject({
+  placement: z.strictObject({
+    status: z.enum(['RELEASE', 'RESTRICT', 'BLOCK', 'HOLD']),
+    allowed: z.array(z.string()), excluded: z.array(z.string()), unresolved: z.array(z.string()),
+    stop_at: z.string().nullable(), recheck_at: z.string().nullable(),
+    captured_at: z.string().optional(),
+    max_spend_cents: z.number().int().nonnegative().optional(),
+    held_cents: z.number().int().nonnegative().optional(),
+  }).optional(),
   action: z.enum(['USE_OFFICIAL_LINK', 'VERIFY_ELIGIBILITY', 'VERIFY_ROLE', 'CHECK_SOURCE', 'CHECK_REMOVAL', 'SKIP_EXPIRED', 'SKIP_LOCATION'])
     .describe('Advisory routing only. Confirm the employer controls the board before applying.'),
   match_basis: z.enum(['JOB_ID', 'APPLY_URL', 'TITLE_AND_LOCATION', 'UNIQUE_TITLE', 'AMBIGUOUS', 'NONE']),
@@ -228,7 +261,7 @@ export const JOB_BOARD_VERIFY_SEO_METADATA = {
   creditsPerCall: 6,
   priceUsd: Number((6 * CREDIT_UNIT_USD).toFixed(2)),
   description:
-    'Check a job against Greenhouse, Lever, Ashby, SmartRecruiters, JobPosting JSON-LD or an official snapshot. Resolve posting IDs, competing titles and deadlines. Compare applicant work country or US state with official remote, hybrid, authorization and timezone limits. Returns decision.action, match basis, geographic fit and a public application link when available. Verify employer ownership of the supplied board separately. Partial sources cannot prove absence. For US pay-disclosure rules use check_us_job_posting_compliance.',
+    'Check a job against Greenhouse, Lever, Ashby, SmartRecruiters, JobPosting JSON-LD or an official snapshot. Resolve posting IDs, competing titles and deadlines. Compare applicant work country or US state with official remote, hybrid, authorization and timezone limits. Returns decision.action, match basis, geographic fit and a public application link when available. Verify employer ownership of the supplied board separately. Partial sources cannot prove absence.',
   tags: [
     'job-verification',
     'ghost-jobs',

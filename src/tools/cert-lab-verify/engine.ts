@@ -1,4 +1,6 @@
 import { checkCpscLab, type CpscLabSnapshot } from './cpsc-labs.js';
+import { checkMarkDocuments } from './mark-documents.js';
+import { current } from './certificate-excerpts.js';
 import type { DeviceEvidence } from './device-evidence.js';
 import type { SanctionsStore } from '../china-supplier-audit/sanctions-store.js';
 import type { OpenFda510kRecord, OpenFdaRegistrationRecord } from './live-fda.js';
@@ -153,7 +155,9 @@ function containsEntity(name: string, entity: string) {
 }
 
 function modelInName(model: string, device: string) {
-  const normalized = (s: string) => s.normalize('NFKC').toUpperCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  // Preserve internal delimiters. "FT-02-X" is not evidence of model "FT-02".
+  const normalized = (s: string) => s.normalize('NFKC').toUpperCase()
+    .replace(/[‐‑‒–—]/g, '-').replace(/[^\p{L}\p{N}._+/-]+/gu, ' ').trim();
   const token = normalized(model);
   return !!token && (' ' + normalized(device) + ' ').includes(' ' + token + ' ');
 }
@@ -165,11 +169,13 @@ function publicOrganization(name?: string | null) {
   return /\b(?:inc|incorporated|ltd|limited|llc|llp|corp|corporation|gmbh|ag|plc|company|co|laboratories|university|institute|laboratory|hospital|solutions|systems|medical|technologies|healthcare|group)\b|公司|集团|研究院/i.test(name) ? name : null;
 }
 
-function compareDeviceRecord(input: CertLabVerifyInput): CertLabVerifyOutput['caller_device_check'] {
+function compareDeviceRecord(input: CertLabVerifyInput, official: OpenFda510kRecord | null): CertLabVerifyOutput['caller_device_check'] {
   const record = input.device_record;
   if (!record) return undefined;
   if (record.number && record.number !== input.fda_510k_number) return 'NUMBER_CONFLICT';
-  if (input.fda_product_code && record.product_code && record.product_code !== input.fda_product_code) return 'PRODUCT_CODE_CONFLICT';
+  if (record.product_code && [input.fda_product_code, official?.productCode].some(code => code && code !== record.product_code)) {
+    return 'PRODUCT_CODE_CONFLICT';
+  }
   if (record.status === 'EXEMPT') return 'REVIEW_EXEMPTION';
   const model = input.product_model?.normalize('NFKC').toUpperCase();
   if (record.status === 'UNKNOWN' || !record.number || !model ||
@@ -187,7 +193,11 @@ export function evaluateCertLabForensics(params: {
   liveFda510k: OpenFda510kRecord | null;
   deviceEvidence?: DeviceEvidence | null;
 }): Omit<CertLabVerifyOutput, 'meta' | 'disclaimer'> {
-  const { input, compiled, sanctionsStore, liveFdaReg: reg, liveFda510k: pre } = params;
+  const { compiled, sanctionsStore, liveFdaReg: reg, liveFda510k: pre } = params;
+  const packet = checkMarkDocuments(params.input, compiled, {
+    normalizeStandard: normalizeStdToken, validFile: validateUlFileNumber, validFcc: s => validateFccIdStructure(s).valid,
+  }, params.cpscLabs);
+  const input = packet?.input ?? params.input;
   const urls = compiled.raw.official_manual_verification_urls;
   const device = params.deviceEvidence;
   const flags: string[] = [], actions: string[] = [], sources: string[] = ['UnitCostLab'];
@@ -198,6 +208,16 @@ export function evaluateCertLabForensics(params: {
     level = Math.max(level, order.indexOf(severity));
     flags.push(reason);
   };
+  if (packet) {
+    sources.push(packet.result.package_sections ? 'Caller compliance pack' : 'Caller mark excerpts');
+    if (packet.result.status === 'HOLD') {
+      flag(packet.conflict ? 'HIGH' : 'MEDIUM', 'Hold finished-product mark claim pending document reconciliation.');
+      actions.push(packet.result.issuer_lookup ? 'Hold mark use. Obtain only the missing issuer records for the model and IDs in issuer_lookup.'
+        : 'Hold mark use. Resolve ' + packet.result.gaps[0] + ' against the issuer record and rerun.');
+    } else {
+      actions.push('Confirm originals, issuer authority and applicable model suffix before mark use.');
+    }
+  }
 
   const id = input.fda_510k_number;
   const pma = id?.startsWith('P'), deNovo = id?.startsWith('DEN');
@@ -215,6 +235,10 @@ export function evaluateCertLabForensics(params: {
   if (input.fda_registration_number) links.fda_registration = urls.fda_registration!;
   if (id) links.fda_510k = urls[pma ? 'fda_pma' : deNovo ? 'fda_denovo' : 'fda_510k']!;
   if (requested && !input.include_live_fda_lookup) actions.push('Check FDA records manually.');
+  if ([pre?.updated, reg?.updated].some(day => day !== undefined && !current(day, 60))) {
+    flag('MEDIUM', 'Stale or invalid FDA publication date. Recheck with the issuer.');
+    actions.push('Obtain a current registration and decision record.');
+  }
   if (id?.startsWith('BK')) actions.push('Check BK numbers directly with FDA CBER.');
   if (reg) {
     sources.push('openFDA registrationlisting' + (reg.updated ? ' ' + reg.updated : ''));
@@ -317,7 +341,7 @@ export function evaluateCertLabForensics(params: {
   }
 
   const ul: UlVerificationBlock = {
-    checked: !!(input.ul_file_number || input.ul_standard || input.claim_type === 'certification_mark_listing'),
+    checked: !!(packet?.ul || input.ul_file_number || input.ul_standard || input.claim_type === 'certification_mark_listing'),
     status: 'NOT_REQUESTED', file_number_valid_format: null, scope_mismatch_code: null,
     required_end_product_standards: [], summary: '',
   };
@@ -355,16 +379,22 @@ export function evaluateCertLabForensics(params: {
       if (ul.status === 'SCOPE_REVIEW_REQUIRED') ul.status = 'MARK_MISUSE_RISK';
       flag('HIGH', 'Request UL mark authorization.');
     }
+    if (packet?.ul && ul.status !== 'SCOPE_MISMATCH_DETECTED' && ul.status !== 'FORMAT_INVALID') {
+      ul.status = packet.ulHold ? 'SUPPLIED_RECORD_HOLD' : 'SUPPLIED_SCOPE_ALIGNED_MANUAL_VERIFY';
+      ul.summary = packet.ulHold ? 'Hold mark use. Resolve the supplied records.' : 'Supplied scope aligns. Verify issuer record.';
+      if (category) ul.required_end_product_standards = [...category.required_end_product_standards];
+    }
     actions.push('Confirm file, holder and model in UL Product iQ.');
   }
 
   const wireless = input.has_wireless_rf || compiled.wirelessRfRegex.test(input.product_type);
-  const cpsc = input.cpsc_lab_id && params.cpscLabs ? checkCpscLab(input, params.cpscLabs) : undefined;
-  const entities = [input.lab_name, cpsc?.name, input.certificate_holder_name, input.listing_manufacturer_name, reg?.firmName, pre?.applicant]
+  const cpsc = packet?.cpsc ?? (input.cpsc_lab_id && params.cpscLabs ? checkCpscLab(input, params.cpscLabs) : undefined);
+  const entities = [input.lab_name, cpsc?.name, input.certificate_holder_name, input.listing_manufacturer_name, reg?.firmName, pre?.applicant,
+    ...(packet?.parties ?? [])]
     .filter((s): s is string => !!s);
   const chinaLab = input.lab_country === 'CN' || cpsc?.country === 'CN' || /\b(china|shenzhen|dongguan|guangzhou|shanghai)\b/i.test(input.lab_name ?? '');
   const fcc: FccVerificationBlock = {
-    checked: !!(input.fcc_id || input.fcc_authorization_type !== 'unknown' || wireless),
+    checked: !!(packet?.fcc || input.fcc_id || input.fcc_authorization_type !== 'unknown' || wireless),
     status: 'NOT_REQUESTED', fcc_id_valid_format: null, grantee_code: null, covered_list_hit: false, watch_name_match: false,
     china_lab_scrutiny_triggered: false, summary: '',
   };
@@ -412,6 +442,10 @@ export function evaluateCertLabForensics(params: {
     else if (!input.fcc_id) fcc.summary = 'Grant not supplied.';
     else if (fcc.fcc_id_valid_format === false) fcc.summary = 'Recheck grantee and product code.';
     else if (input.fcc_authorization_type === 'fcc_sdoc') fcc.summary = 'Confirm transmitter grant and separate SDoC scope.';
+    if (packet?.fcc && fcc.status === 'FORMAT_OK_EAS_MANUAL_VERIFY') {
+      fcc.status = packet.fccHold ? 'SUPPLIED_GRANT_HOLD' : 'SUPPLIED_GRANT_ALIGNED_MANUAL_VERIFY';
+      fcc.summary = packet.fccHold ? 'Resolve grant and host evidence.' : 'Confirm the supplied grant in EAS.';
+    }
   }
 
   if (input.cpsc_lab_id) {
@@ -421,6 +455,10 @@ export function evaluateCertLabForensics(params: {
     if (cpsc?.country_match === false || cpsc?.name_check === 'REVIEW') flag('HIGH', 'Check lab branch identity.');
     if (cpsc?.missing_indices?.length) flag('HIGH', 'CPSC scope gap.');
     if (cpsc?.unknown_indices?.length) flag('MEDIUM', 'Specify exact CPSC clauses.');
+    if (cpsc && !current(cpsc.as_of, 30)) {
+      cpsc.refresh_required = true;
+      flag('MEDIUM', 'Refresh CPSC branch and scope data.');
+    }
     actions.push('Confirm scope and approval dates with the lab.');
   }
 
@@ -475,7 +513,7 @@ export function evaluateCertLabForensics(params: {
       matched_entities: (exact.length ? exact : hits).slice(0, 3).map(h => h.list + ':' + h.matched_name),
     },
   };
-  const comparison = compareDeviceRecord(input);
+  const comparison = compareDeviceRecord(input, pre);
   if (comparison && comparison !== 'MATCH_ON_SUPPLIED_FIELDS') {
     // The supplied list of models may be incomplete. Only an explicit conflict
     // between identifiers is strong evidence of a document mismatch.
@@ -491,10 +529,11 @@ export function evaluateCertLabForensics(params: {
   }
   // A directory record, brand token or formatted ID cannot authenticate the supplied document.
   const risk = order[level]!;
-  const manual = !!(ul.checked || fcc.checked || input.lab_name || input.cpsc_lab_id || !pre?.found ||
+  const manual = !!(packet || ul.checked || fcc.checked || input.lab_name || input.cpsc_lab_id || !pre?.found ||
     (device?.udi.status !== 'LINKED' && (overlap === null || overlap < 0.7)) || (reg && !reg.found));
   if (!actions.length && manual) actions.push('Match lab, applicant and model to original records.');
   return {
+    ...(packet && { mark_review: packet.result }),
     ...(comparison && { caller_device_check: comparison }),
     risk_level: risk,
     verdict: risk === 'HIGH' || (risk === 'CRITICAL' && (exact.length || ul.status === 'SCOPE_MISMATCH_DETECTED' ||

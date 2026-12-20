@@ -1,190 +1,92 @@
-# UnitCostLab Meta-API Studio — 38 synchronous REST and MCP tools
+# UnitCostLab Live-Data Recipes | Market Intel $0.15–$0.99
 
-Use **Standby Mode** for real-time Streamable HTTP MCP (`/mcp`) and REST requests. Use **Standard Dataset Runs** or **Apify Public Tasks** for structured Dataset results.
+Connect to `/mcp/recipes` for 40 recipes ($0.15–$0.99 per result), or use `/mcp/recipes/<slug>` for one recipe. Each combines evidence about a specific product, company, market or query. Read the returned source receipts and coverage gaps before acting.
 
-Each tool returns structured JSON with a response limit. The four #9–12 samples fit within 3 KiB each. Invalid requests (400), oversized requests or reports (413) and required upstream outages (503) incur no usage charge.
+Source availability depends on operator configuration. Required sources must be available for a billable result. Some data tools use versioned official records or accept a prior snapshot for comparison.
 
----
+Connect to `/mcp` for all 56 tools. In Standby, authenticate with an Apify token. Call `tools/list` to check required fields or read `GET /openapi.json`. For REST, send just the payload object to the chosen endpoint.
 
-## Which Tool Should My Agent Call? (Quick Intent Router)
+## Dataset Run example
 
-- **US import tariffs, freight & margin from a known FOB quote?** → `calculate_cn_us_landed_cost` (`$0.12`)
-- **Trim carton millimeters to avoid Amazon FBA or UPS/FedEx AHS/LPS surcharges?** → `check_packaging_fee_cliff` (`$0.12`)
-- **Check US product safety, 2026-07 CPSC eFiling, recalls & Amazon listing claims?** → `check_us_product_compliance` (`$0.12`)
-- **Screen a China/HK factory or trader (USCC, DHS UFLPA, OFAC SDN, BIS, 50% rule)?** → `audit_china_supplier` (`$0.24`)
-- **Verify supplier UL/FCC/openFDA 510(k)/UDI or CPSC lab certificates?** → `verify_product_cert_and_lab` (`$0.24`)
-- **Audit employer US job postings against 18 state pay-transparency statutes & ATS drift?** → `check_us_job_posting_compliance` (`$0.12`)
-- **Verify EU Omnibus Art. 6a (30-day low), UK DMCC or US FTC/CA § 17501 discounts?** → `check_promo_price_compliance` (`$0.12`)
-- **Gate iOS/Android/Flutter/RN releases for PrivacyInfo.xcprivacy & Play Data Safety diffs?** → `check_app_sdk_privacy_diff` (`$0.12`)
-- **Reverse-solve max FOB bid from a target retail margin & compare MOQ quotes?** → `calculate_max_fob_reverse` (`$0.03`)
-- **Verify a global B2B wire payee, changed bank instructions, email & RDAP domain age?** → `check_entity_domain_consistency` (`$0.08`)
-- **Check npm or PyPI packages for OSV CVEs, slopsquatting, copyleft licenses & OpenSSF score?** → `audit_oss_package_health` (`$0.04`)
-- **Diff two Shopify catalog snapshots for competitor price drops, promos & stockouts?** → `diff_shopify_catalog` (`$0.05`)
-- **How much will the renewal cost with the same seats and usage?** → `diff_saas_pricing` (`$0.05`)
-- **Is this job still listed by the employer and open to this location?** → `verify_job_board_listing` (`$0.06`)
-- **Should I pause this ad or fix its destination?** → `check_ad_landing_drift` (`$0.06`)
-- **Which pack costs least for the quantity I need?** → `normalize_unit_prices` (`$0.03`)
-- **Which citations need replacement or a check of the claim?** → `check_citation_freshness` (`$0.05`)
-- **Will the venue stay open for the whole visit?** → `check_local_hours_holiday` (`$0.03`)
-- **Which keywords should share an existing page?** → `analyze_serp_intent_overlap` (`$0.04`)
-- **Which topics recur independently across platforms?** → `analyze_cross_platform_topics` (`$0.04`)
-- **1688 MOQ, Purchase Ceiling & Break-Even Sell-Through** → `wholesale_1688_moq_margin_room` (`$0.08`)
-- **Return Ticket, Listing Copy & Batch Inspection Triage** → `return_vs_rewrite_triage` (`$0.06`)
-- **Academic DOI Retraction & Study Lineage Audit** → `academic_citation_integrity` (`$0.05`)
-- **Branch Review Drop & Menu Price Check** → `local_review_inflection` (`$0.04`)
-- **LEI, EU VAT & Corporate Lineage Screening** → `eu_global_entity_kyb_graph` (`$0.08`)
-- **App release review triage by region and platform** → `app_market_review_triage` (`$0.05`)
-- **Challenge tutorial, FAQ and spare part gaps** → `tutorial_faq_gap_falsifier` (`$0.05`)
-- **Brand vs channel checkout price and availability** → `brand_channel_price_gap` (`$0.05`)
-- **Major version upgrade and release evidence** → `oss_major_upgrade_risk` (`$0.04`)
-- **Incremental place enrichment and duplicate review** → `place_dedupe_increment` (`$0.04`)
-- **Bill of lading search scope and cost preview** → `customs_bol_budget_probe` (`$0.04`)
-- **AI crawler and structured data readiness** → `ai_site_readiness_audit` (`$0.05`)
-- **Collectible net bids, grading hurdles and box recovery** → `collectible_bid_grading_suite` (`$0.08`)
-- **Overseas buyer feedback to sample requirement** → `overseas_pain_to_sourcing_brief` (`$0.06`)
-- **Vehicle campaigns, complaint timing and EV payback** → `vehicle_recall_complaint_roi` (`$0.06`)
-- **Food listing allergens and recall lot QA** → `food_allergen_recall_qa` (`$0.05`)
-- **Music recording identity and artist page audit** → `music_catalog_split_audit` (`$0.05`)
-- **Venue weather alert overlap** → `outdoor_event_weather_guard` (`$0.04`)
-
----
-
-## Included Tools (38 Endpoints)
-
-All tools use **Apify Pay-Per-Event** at `$0.01` per `unitcost-credit` unit. Charges apply **only after a valid result is returned or pushed to the Dataset**.
-
-### Group 1 — Trade, Tariffs & Sourcing
-
-| # | MCP Tool Name | REST Route (Standby) | Apify PPE Units | Latency Target | What It Does |
-| --- | --- | --- | --- | --- | --- |
-| 1 | `calculate_cn_us_landed_cost` | `POST /v1/cn-us-landed-cost` | 12 (`$0.12`) | `<150ms` deterministic / `<3s` lookup | 2026 CN/HK→US USITC HTSUS tariff stacking (MFN + Sec. 301 + 9903.05.31 + Sec. 232), CBP FY2027 MPF/HMF, AD/CVD radar & CPSC/FDA/FCC flags |
-| 2 | `check_packaging_fee_cliff` | `POST /v1/packaging-fee-cliff` | 12 (`$0.12`) | `<15ms` | 2026 US Amazon FBA & UPS/FedEx Ground dimensional fee-cliff reverse optimizer with bulge tolerance & tooling payback |
-| 4 | `audit_china_supplier` | `POST /v1/china-supplier-audit` | 24 (`$0.24`) | `<500ms` | DHS UFLPA / OFAC SDN / BIS sanctions screening + GB 32100 USCC verification & forced-labor risk triage |
-| 5 | `verify_product_cert_and_lab` | `POST /v1/cert-lab-verify` | 24 (`$0.24`) | `<800ms` | Live openFDA 510(k) / registration checks + CPSC-accepted lab & UL/FCC certificate fraud screening |
-| 9 | `calculate_max_fob_reverse` | `POST /v1/max-fob-reverse-calc` | 3 (`$0.03`) | Local | Set a whole-cent FOB counteroffer. Compare minimum sales by MOQ, required retail price, freight alternatives and net savings from resizing. |
-| 16 | `normalize_unit_prices` | `POST /v1/unit-price-normalize` | 3 (`$0.03`) | Offline or optional FX quote | Find the lowest checkout cost with minimum orders, quantity caps, tax and delivery. Check whether an extra pack earns free shipping. Optional FX uses [free European Central Bank rates](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml). |
-| 21 | `wholesale_1688_moq_margin_room` | `POST /v1/wholesale-1688-moq-margin-room` | 8 (`$0.08`) | `<2s snapshot` | Choose a same-SKU order under a landed cash budget and sales cap. Read decision.action, target units and break-even sales after freight, losses, commissions and returns. US quotes use the reverse FOB engine. Supply import costs for other markets. |
-| 31 | `customs_bol_budget_probe` | `POST /v1/customs-bol-budget-probe` | 4 (`$0.04`) | `<2s snapshot` | Use local HTS candidates, result counts and flat or source-tier quotes to size a shipment search, including worst-case record costs. No purchase is made. |
-| 33 | `collectible_bid_grading_suite` | `POST /v1/collectible-bid-grading-suite` | 8 (`$0.08`) | `<2s snapshot` | Use matched realized sales to cap a dealer offer after fees, returns and shipping. Model grading hurdles, sell-through, reissue exposure and verified alternative printings. |
-| 34 | `overseas_pain_to_sourcing_brief` | `POST /v1/overseas-pain-to-sourcing-brief` | 6 (`$0.06`) | `<2s snapshot` | Check measurable sample tolerances against independent local requests. Flag conflicting feedback, licensing restrictions and scheduled restocks before commissioning a run. |
-
-### Group 2 — Compliance, HR & Ad QA
-
-| # | MCP Tool Name | REST Route (Standby) | Apify PPE Units | Latency Target | What It Does |
-| --- | --- | --- | --- | --- | --- |
-| 3 | `check_us_product_compliance` | `POST /v1/us-compliance-guard` | 12 (`$0.12`) | `<100ms` | 2026-07 CPSC eFiling readiness, EPA/FDA/FTC/Prop 65 listing copy linter & SaferProducts recall matching |
-| 6 | `check_us_job_posting_compliance` | `POST /v1/us-job-posting-compliance` | 12 (`$0.12`) | `<20ms` | US multi-state pay transparency statutory audit & ATS vs. job-board salary drift detection |
-| 7 | `check_promo_price_compliance` | `POST /v1/promo-price-compliance` | 12 (`$0.12`) | `<15ms` | EU Omnibus Art. 6a (`Aldi Süd C-330/23` 30-day lowest prior price) & UK/US promotional pricing verifier |
-| 14 | `verify_job_board_listing` | `POST /v1/job-board-verify` | 6 (`$0.06`) | Snapshot or live ATS | Match the official posting ID and deadline. Separate remote work eligibility from the office address and flag incomplete boards or conflicting listings. |
-| 15 | `check_ad_landing_drift` | `POST /v1/ad-landing-drift` | 6 (`$0.06`) | Snapshot or live landing page | Check the advertised variant, public price and stock. Separate member and old prices, verify coupon conditions and flag conflicts before pausing an ad. |
-| 25 | `eu_global_entity_kyb_graph` | `POST /v1/eu-global-entity-kyb-graph` | 8 (`$0.08`) | `<2s snapshot` | Check a payee and claimed direct parent against LEIs, VAT holder, UK history, domain and local sanctions data. Read decision.action for the next verification. A name alone cannot confirm identity. Stale or incomplete sanctions data stops the check. |
-| 35 | `vehicle_recall_complaint_roi` | `POST /v1/vehicle-recall-complaint-roi` | 6 (`$0.06`) | `<2s snapshot` | Prioritize model-year recalls for VIN checks, time pre-campaign complaints, compare source medians and find the charging mix that recovers an EV premium within ownership_years. |
-| 36 | `food_allergen_recall_qa` | `POST /v1/food-allergen-recall-qa` | 5 (`$0.05`) | `<2s snapshot` | Separate allergen declarations, trace warnings and contradictory claims. Check the GTIN and lot against supplied openFDA notices before reviewing the package. |
-| 38 | `outdoor_event_weather_guard` | `POST /v1/outdoor-event-weather-guard` | 4 (`$0.04`) | `<2s snapshot` | Find the highest-priority overlap between an event and NWS alerts. Use a supplied snapshot or opt in to an official US point lookup. Missing coverage stays unknown. |
-
-### Group 3 — DevSecOps, Mobile & RAG
-
-| # | MCP Tool Name | REST Route (Standby) | Apify PPE Units | Latency Target | What It Does |
-| --- | --- | --- | --- | --- | --- |
-| 8 | `check_app_sdk_privacy_diff` | `POST /v1/app-sdk-privacy-diff` | 12 (`$0.12`) | `<20ms` | Cross-platform iOS `PrivacyInfo.xcprivacy` & Google Play Data Safety SDK diff auditor for CI pipelines |
-| 11 | `audit_oss_package_health` | `POST /v1/oss-package-health-audit` | 4 (`$0.04`) | Offline or live | Check exact npm and PyPI releases against OSV, license policy and maintenance evidence. Compare stable upgrades in the same batch. Use extended_report for up to 16 KiB. |
-| 17 | `check_citation_freshness` | `POST /v1/citation-freshness-check` | 5 (`$0.05`) | Snapshots or bounded parallel fetches | Check 1–10 sources for broken links, stale quotes, negated figures or values from the wrong table row. Compare Crossref and Europe PMC notices by DOI. |
-| 23 | `academic_citation_integrity` | `POST /v1/academic-citation-integrity` | 5 (`$0.05`) | `<2s snapshot` | Prioritize retraction, update and duplicate-study checks. Keep each DOI and trial endpoint separate. Use snapshots or check up to ten distinct DOIs in one live batch. Read decision.action and citation_index first. |
-| 26 | `app_market_review_triage` | `POST /v1/app-market-review-triage` | 5 (`$0.05`) | `<2s snapshot` | Triage release-specific reviews, device complaints and missing features. Optionally verify iOS storefront versions with Apple. Read decision.action to separate observed differences from regions worth investigating. |
-| 29 | `oss_major_upgrade_risk` | `POST /v1/oss-major-upgrade-risk` | 4 (`$0.04`) | `<2s snapshot` | Isolate new migration blockers and find the first published patch worth retesting. Supply registry versions or opt in to official npm verification. |
-| 32 | `ai_site_readiness_audit` | `POST /v1/ai-site-readiness-audit` | 5 (`$0.05`) | `<2s snapshot` | Separate root crawl rules from homepage noindex, sitemap XML and JSON-LD issues using snapshots or public HTTPS files. These checks cannot establish indexing. |
-
-### Group 4 — Market, Pricing & Content Intel
-
-| # | MCP Tool Name | REST Route (Standby) | Apify PPE Units | Latency Target | What It Does |
-| --- | --- | --- | --- | --- | --- |
-| 10 | `check_entity_domain_consistency` | `POST /v1/entity-domain-consistency` | 8 (`$0.08`) | Local or live | Flag changed payees and lookalike Reply-To domains. Review DNS, RDAP, website and sanctions evidence before a wire. No payment authorization. |
-| 12 | `diff_shopify_catalog` | `POST /v1/shopify-catalog-diff` | 5 (`$0.05`) | Snapshot or live | Compare matched prices and the basket in stock both times. Separate promotions and stockouts from missing pages in authorized Shopify exports. |
-| 13 | `diff_saas_pricing` | `POST /v1/saas-pricing-diff` | 5 (`$0.05`) | Offline or live vendor page | Reprice the same seats and usage under both contracts. Check billed blocks against invoices and find the discount or usage cap that preserves the budget. |
-| 18 | `check_local_hours_holiday` | `POST /v1/local-hours-holiday-check` | 3 (`$0.03`) | Snapshot or live calendar and hours | Plan a continuous visit across split shifts, seasonal hours and holidays. See the earliest arrival, latest feasible start and finish, including daylight saving checks. |
-| 19 | `analyze_serp_intent_overlap` | `POST /v1/serp-intent-overlap` | 4 (`$0.04`) | Offline or optional web check | Cluster only when all keyword pairs agree. Compare two rankings and optional first-party page clicks to catch competing targets before consolidation. |
-| 20 | `analyze_cross_platform_topics` | `POST /v1/cross-platform-topic-echo` | 4 (`$0.04`) | Offline or optional live search | Exclude reposts and known cross-posting authors. Require repeat mentions on different dates and see how many more independent reports are needed. |
-| 22 | `return_vs_rewrite_triage` | `POST /v1/return-vs-rewrite-triage` | 6 (`$0.06`) | `<2s snapshot` | Route de-identified returns to inspection, listing edits or review. Match the version at purchase, count one defect per linked order and keep verified evidence ahead of reposts. Read decision.action and tickets. |
-| 24 | `local_review_inflection` | `POST /v1/local-review-inflection` | 4 (`$0.04`) | `<2s snapshot` | Prioritize branch visits and chain issues using time-stamped reviews against lifetime and prior-window ratings. Check dated receipts against the applicable menu. Read decision.action and affected branch indexes. |
-| 27 | `tutorial_faq_gap_falsifier` | `POST /v1/tutorial-faq-gap-falsifier` | 5 (`$0.05`) | `<2s snapshot` | Choose whether to reuse, update, translate or investigate a tutorial, FAQ or replacement part. Check language, aliases, model and version. Optional Monid web discovery finds leads for manual verification. |
-| 28 | `brand_channel_price_gap` | `POST /v1/brand-channel-price-gap` | 5 (`$0.05`) | `<2s snapshot` | Choose a public, deliverable offer by total cost for the exact variant and pack. Check both delivery dates before claiming savings. Read decision.action and channel_index. Substitutions require manual review. |
-| 30 | `place_dedupe_increment` | `POST /v1/place-dedupe-increment` | 4 (`$0.04`) | `<2s snapshot` | Compare up to 2,000 places by source and ID, isolate conflicting branches and calculate how many skips recover the lookup cost. Large results pack two statuses per character. |
-| 37 | `music_catalog_split_audit` | `POST /v1/music-catalog-split-audit` | 5 (`$0.05`) | `<2s snapshot` | Check release delivery by ISRC, track version and platform artist ID. Separate a possible second recording code from a remix, title-only candidate or duplicate delivery. |
-
----
-
-## Usage Mode 1 — Apify Standby Mode (Remote MCP & REST)
-
-Connect any MCP client (Claude Desktop, Cursor, n8n, LangGraph, CrewAI, or Apify MCP Client) directly to the Standby Actor `/mcp` endpoint using your Apify API token.
-
-- **MCP Endpoint**: `https://<actor-standby-url>/mcp` (Streamable HTTP JSON-RPC 2.0)
-- **REST Endpoints**: `POST https://<actor-standby-url>/v1/<tool-slug>`
-- **OpenAPI Discovery**: `GET https://<actor-standby-url>/openapi.json`
-- **Health Check**: `GET https://<actor-standby-url>/health`
-
-Example Standby REST request:
-
-```bash
-curl -X POST "https://<actor-standby-url>/v1/max-fob-reverse-calc" \
-  -H "Authorization: Bearer $APIFY_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "retail_price_usd": 44.99,
-    "target_net_margin_pct": 22,
-    "hts_code": "9503.00.0073",
-    "origin_country": "CN",
-    "quantity": 1000,
-    "shipping_mode": "ocean_lcl",
-    "freight_per_unit_usd": 0.95,
-    "fulfillment_fee_usd": 12.93,
-    "supplier_quotes": [{ "moq": 1000, "quoted_fob_usd": 6.15 }]
-  }'
-```
-
----
-
-## Usage Mode 2 — Standard Actor Run & Apify Public Tasks (Dataset Output)
-
-Run the Actor directly from Apify Console, Apify API, Apify Schedules, or any saved **Apify Public Task** by passing `{ "tool", "payload" }` in Actor Input:
+Choose a tool in Apify Console or submit an input object like this. Replace the example with your own request.
 
 ```json
 {
-  "tool": "calculate_max_fob_reverse",
+  "tool": "analyze_amazon_asin_profit_compliance",
   "payload": {
-    "retail_price_usd": 44.99,
-    "target_net_margin_pct": 22,
-    "hts_code": "9503.00.0073",
+    "asin": "B0F3PQHWTZ",
+    "amazon_domain": "amazon.com",
     "origin_country": "CN",
-    "quantity": 1000,
-    "shipping_mode": "ocean_lcl",
-    "freight_per_unit_usd": 0.95,
-    "fulfillment_fee_usd": 12.93,
-    "supplier_quotes": [{ "moq": 1000, "quoted_fob_usd": 6.15 }]
+    "quantity": 500,
+    "target_margin_pct": 25,
+    "include_reviews": false
   }
 }
 ```
 
-For backward compatibility, omitting `tool` and `payload` executes `calculate_cn_us_landed_cost` using top-level input fields.
+A successful run writes one Dataset item with tool, route, verdict, price_usd, credits_charged, latency_ms and output. The OUTPUT record summarizes delivery. If settlement is unconfirmed, check the Actor run before retrying.
 
-Every successful Standard Run pushes a structured item to the default Dataset:
+## Choose a tool
 
-```json
-{
-  "tool": "calculate_max_fob_reverse",
-  "route": "/v1/max-fob-reverse-calc",
-  "verdict": "FEASIBLE",
-  "credits_charged": 3,
-  "price_usd": 0.03,
-  "latency_ms": 2,
-  "output": { "...": "full deterministic JSON report" }
-}
-```
+| ID | MCP tool | REST route | PPE units | Task and input |
+| --- | --- | --- | --- | --- |
+| R01 | `analyze_amazon_asin_profit_compliance` | `POST /v1/recipes/amazon-asin-profit-compliance` | 20 (`$0.20`) | Live Amazon ASIN sourcing audit: BuyBox offers, 2026 FBA fee cliff, US tariff stack, compliance & max FOB. Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). |
+| R02 | `audit_company_live_due_diligence` | `POST /v1/recipes/company-live-due-diligence` | 25 (`$0.25`) | Live company & supplier due diligence: LinkedIn headcount/jobs, Similarweb traffic, customs & sanctions. Supply domain and/or company_name (optional country, include_trade_signals). |
+| R03 | `audit_competitor_ads_and_landing` | `POST /v1/recipes/competitor-ad-and-landing-intel` | 20 (`$0.20`) | Live competitor ad spy (Meta/Google/TikTok) + longest-running hooks + landing-page offer drift audit. Supply brand_or_domain (optional country, platforms, verify_landing_pages). |
+| R04 | `measure_geo_ai_search_visibility` | `POST /v1/recipes/geo-ai-search-visibility` | 25 (`$0.25`) | Live GEO / AI search visibility across Google SERP, AI Overview, ChatGPT citations & robots.txt blockers. Supply brand_domain and 1–3 queries (optional brand_aliases, country, check_site_crawler_access). |
+| R05 | `price_collectible_live_market_bid` | `POST /v1/recipes/collectible-live-market-bid` | 15 (`$0.15`) | Live collectible eBay real accepted-offer comps, noise/grade filtering & max safe buy / counter-offer bid. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). |
+| R06 | `app_release_review_triage` | `POST /v1/recipes/app-release-review-triage` | 15 (`$0.15`) | App Store release regression, crash and billing complaints by version with optional Google Play reviews. Supply numeric Apple app_id and optionally google_play_id for Android. |
+| R07 | `saas_renewal_churn_intel` | `POST /v1/recipes/saas-renewal-churn-intel` | 25 (`$0.25`) | Screen SaaS churn signals and find renewal negotiation leverage. Supply the vendor domain. |
+| R08 | `sec_insider_filings_audit` | `POST /v1/recipes/sec-insider-filings-audit` | 25 (`$0.25`) | US SEC insider trading, Form 4 clusters, recent filings and sentiment. Supply one ticker or SEC CIK. |
+| R09 | `retail_channel_arbitrage` | `POST /v1/recipes/retail-channel-arbitrage` | 20 (`$0.20`) | US retail arbitrage by UPC or model across Amazon, Walmart and Google Shopping with 1688 sourcing. Supply one UPC or exact model number. |
+| R10 | `local_storefront_reputation` | `POST /v1/recipes/local-storefront-reputation` | 15 (`$0.15`) | Google Maps and Yelp branch review spikes, owner replies and holiday opening hours. Supply Google Maps place_id. Add yelp_place_id or the branch URL, name and date for hours. |
+| R11 | `patent_prior_art_landscape` | `POST /v1/recipes/patent-prior-art-landscape` | 20 (`$0.20`) | Patent prior art search, claim terms, CPC clusters and academic overlap. Supply invention keywords or a publication number, optionally a patent office. |
+| R12 | `hiring_funding_velocity` | `POST /v1/recipes/hiring-funding-velocity` | 20 (`$0.20`) | Screen hiring acceleration and recent SEC Form D sales by employer domain. Supply the company domain. |
+| R13 | `underwrite_us_str_vs_ltr_property` | `POST /v1/recipes/us-str-vs-ltr-property-underwrite` | 75 (`$0.75`) | Underwrite US residential property STR Airbnb cash flow vs Zillow long-term rent and live mortgage PITI. Requires numeric Zillow zpid and location (city/state or ZIP). |
+| R14 | `audit_us_equity_altdata_divergence` | `POST /v1/recipes/us-equity-altdata-divergence` | 99 (`$0.99`) | Detect divergence between Wall Street equity consensus and live insider trading, web traffic, hiring and social alt-data. Requires US stock ticker (plus optional domain, company_name and exchange). |
+| R15 | `audit_prediction_market_alpha` | `POST /v1/recipes/prediction-market-alpha-audit` | 50 (`$0.50`) | Audit Polymarket and Kalshi cross-venue arbitrage spreads, smart-money wallet flow and UMA resolution rule traps. Requires market_slug, polymarket_condition_id, kalshi_market_ticker, category, or query. |
+| R16 | `scan_cn_to_global_product_arbitrage` | `POST /v1/recipes/cn-to-global-product-arbitrage` | 50 (`$0.50`) | Discover cross-border arbitrage gaps between China Xiaohongshu/Douyin/1688 trends and overseas retail supply. Requires cn_keyword (Chinese term) and en_keyword (English term). |
+| R17 | `audit_creator_sponsorship_roi` | `POST /v1/recipes/creator-sponsorship-roi-audit` | 40 (`$0.40`) | Audit TikTok creator authenticity, cross-platform reach, TikTok Shop sales and fair sponsorship CPM. Requires creator handle (optional quoted_fee_usd, country, benchmark_cpm_usd). |
+| R18 | `build_b2b_account_attack_brief` | `POST /v1/recipes/b2b-account-attack-brief` | 60 (`$0.60`) | Build an outbound B2B enterprise account brief from tech stack, funding, hiring departments and G2 sentiment. Requires company domain (optional company_name and product_pitch_category). |
+| R19 | `audit_domain_acquisition_risk` | `POST /v1/recipes/domain-acquisition-risk-audit` | 50 (`$0.50`) | Audit domain acquisition value, SEO de-indexation penalty, PBN link decay and spam anchor risk. Requires target domain (optional asking_price_usd and include_anchors). |
+| R20 | `audit_used_car_value_and_recalls` | `POST /v1/recipes/used-car-true-value-recall-audit` | 40 (`$0.40`) | Audit a US used car VIN across CARFAX value/history, Edmunds comps and NHTSA safety recalls. Requires a 17-character vin (optional asking_price_usd and 5-digit zip). |
+| R21 | `score_cre_retail_site_selection` | `POST /v1/recipes/cre-retail-site-selection-score` | 85 (`$0.85`) | Score a US commercial retail location using Crexi comps, Census ACS demographics and Zillow neighborhood wealth. Requires city_state and state_code (optional annual_rent_usd, sqft). |
+| R22 | `audit_employer_offer_truth` | `POST /v1/recipes/employer-offer-truth-audit` | 45 (`$0.45`) | Audit a tech employer job offer against Levels.fyi bands, H-1B wages and employee morale reviews. Requires company_slug and company_name (optional offer_total_comp_usd, offer_base_usd). |
+| R23 | `route_llm_cost_quality_pareto` | `POST /v1/recipes/llm-model-cost-quality-router` | 40 (`$0.40`) | Compute the live LLM API cost-quality-latency Pareto frontier across Artificial Analysis and LMArena. Requires workload (coding, reasoning, general_chat, high_throughput_extraction, agentic_tool_use). |
+| R24 | `scan_activist_13d_and_congress_flow` | `POST /v1/recipes/hedge-fund-activist-13d-radar` | 75 (`$0.75`) | Scan SEC 13D activist filings, US Congress STOCK Act trades and Form 4 insider convergence by ticker. Requires a US stock ticker (optional hedge_fund_cik, chamber, date_range). |
+| R25 | `audit_defi_protocol_real_yield` | `POST /v1/recipes/defi-protocol-real-yield-audit` | 45 (`$0.45`) | Audit a DeFi protocol real revenue yield versus token unlock emissions and crypto social mindshare. Requires protocol slug/name (optional token_symbol, x_handle, chain). |
+| R26 | `audit_b2b_agency_credibility` | `POST /v1/recipes/agency-vendor-credibility-audit` | 50 (`$0.50`) | Audit a B2B dev shop or marketing agency across Clutch, Trustpilot, Ahrefs DR, LinkedIn and RDAP age. Requires clutch_slug and domain (optional linkedin_url, quoted_hourly_rate_usd). |
+| R27 | `measure_multi_model_ai_brand_sov` | `POST /v1/recipes/multi-model-brand-share-of-voice` | 60 (`$0.60`) | Benchmark brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors. Requires prompt, brand and brand_domain (optional competitors, country). |
+| R28 | `audit_startup_breakout_diligence` | `POST /v1/recipes/startup-breakout-vc-diligence` | 75 (`$0.75`) | Run early-stage startup VC diligence across Vela Breakout, Y Combinator, Wellfound, Fundable and SimilarWeb. Requires domain and company_name (optional yc_slug, wellfound_slug). |
+| R29 | `audit_ipo_s1_market_readiness` | `POST /v1/recipes/ipo-s1-market-readiness-brief` | 85 (`$0.85`) | Audit a pre-IPO issuer S-1 readiness against IPO calendar pricing, SimilarWeb demand and customer/employee reviews. Requires company_name and domain (optional ticker, sec_cik, g2_url, app_store_id). |
+| R30 | `score_us_neighborhood_relocation_cost` | `POST /v1/recipes/us-neighborhood-relocation-cost-index` | 50 (`$0.50`) | Score real US city relocation affordability and livability across Zillow, Homes.com, Census, AAA gas and IQAir. Requires city_state and state_code (optional household_income_usd, property_type). |
+| R31 | `scan_douyin_live_to_tiktok_shop` | `POST /v1/recipes/douyin-live-trend-to-tiktok-shop` | 55 (`$0.55`) | Spot Douyin live-stream breakout SKUs, 1688 factory costs and US Google Trends demand for TikTok Shop. Requires cn_keyword and en_keyword (optional target_us_retail_usd, target_country, tiktok_creator_handle). |
+| R32 | `audit_youtube_sponsor_saturation` | `POST /v1/recipes/youtube-sponsored-ad-saturation` | 45 (`$0.45`) | Audit YouTube video transcript sponsor reads and viewer comment intent vs ad fatigue in a category. Requires category_query (optional brand_name, video_url, country). |
+| R33 | `detect_brand_channel_price_leak` | `POST /v1/recipes/brand-counterfeit-channel-leak` | 50 (`$0.50`) | Detect brand MAP violations, unauthorized seller price leaks and 1688 counterfeit supply across retail channels. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). |
+| R34 | `track_tiktok_viral_product_velocity` | `POST /v1/recipes/tiktok-viral-sound-product-velocity` | 40 (`$0.40`) | Track TikTok product hashtag post velocity, trending-board rank and Google Trends search spillover. Requires hashtag and product_keyword (optional country, time_window, creator_handle, creator_user_id). |
+| R35 | `audit_xiaohongshu_seeding_roi` | `POST /v1/recipes/xiaohongshu-seeding-roi-audit` | 45 (`$0.45`) | Audit Xiaohongshu note seeding ratio, buyer reviews and Taobao/Tmall price gaps for China consumer brands. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). |
+| R36 | `xray_shopify_dtc_brand` | `POST /v1/recipes/shopify-dtc-brand-xray` | 60 (`$0.60`) | Run a full Shopify DTC brand X-ray combining traffic, Meta/Google/TikTok ads, tech stack, catalog and Trustpilot. Requires domain (optional brand_name, country). |
+| R37 | `build_saas_switching_matrix` | `POST /v1/recipes/saas-category-switching-matrix` | 55 (`$0.55`) | Build a SaaS category switching matrix across G2 alternatives, Capterra reviews and Reddit migration threads. Requires product_name (optional g2_slug, capterra_product_id, capterra_slug). |
+| R38 | `audit_china_factory_export_truth_deep` | `POST /v1/recipes/china-factory-export-truth-deep` | 85 (`$0.85`) | Verify a China factory via live Tendata customs exports, 1688 wholesale pricing, USCC checksum and DHS UFLPA/OFAC sanctions. Requires supplier_name and product_keyword_cn (optional uscc, alibaba_1688_url). |
+| R39 | `audit_hotel_ota_pricing_and_risks` | `POST /v1/recipes/travel-hotel-pricing-parity-audit` | 35 (`$0.35`) | Compare hotel and short-term rental nightly pricing parity across Google Hotels, Booking and Airbnb plus complaint risks. Requires destination_or_hotel, check_in and check_out (optional adults, google_maps_place_id). |
+| R40 | `find_ai_resistant_seo_keyword_gaps` | `POST /v1/recipes/seo-content-moat-keyword-gap` | 55 (`$0.55`) | Identify AI-resistant, winnable SEO keyword gaps via Ahrefs volume/KD, Domain Rating, Google AI Overview and Trends. Requires domain and 1–3 keywords (optional country). |
+| #1 | `calculate_cn_us_landed_cost` | `POST /v1/cn-us-landed-cost` | 12 (`$0.12`) | China/HK -> US landed cost, HTSUS 2026 tariffs, Sec 301/232, CBP fees, AD/CVD or carrier comparison. Supply unit_fob_usd, quantity, and an HTS code or English/Chinese product description. |
+| #3 | `check_us_product_compliance` | `POST /v1/us-compliance-guard` | 12 (`$0.12`) | Screen US product listing claims, CPSC eFiling, CPC certificate triggers & model/GTIN recalls. Supply product_description (plus optional brand, model, UPC, or listing copy). |
+| #4 | `audit_china_supplier` | `POST /v1/china-supplier-audit` | 24 (`$0.24`) | Screen Chinese suppliers, payees, owners or 18-digit USCCs against DHS UFLPA, OFAC SDN & BIS. Supply supplier_name (plus optional USCC, exporter/beneficiary names, or business_scope). |
+| #5 | `verify_product_cert_and_lab` | `POST /v1/cert-lab-verify` | 24 (`$0.24`) | Forensically verify FDA 510(k)/recalls, UL certificate scope, FCC IDs & CPSC test-lab accreditation. Supply certificate/lab fields (product_scope, lab_name, FCC/FDA/UL IDs, holder vs manufacturer). |
+| #10 | `check_entity_domain_consistency` | `POST /v1/entity-domain-consistency` | 8 (`$0.08`) | Detect B2B BEC/payee swaps, free webmail, sanctions & newly registered RDAP/DNS domains. Supply claimed_entity_name plus website_domain, contact_email, or payee_or_beneficiary_name. |
+| #11 | `audit_oss_package_health` | `POST /v1/oss-package-health-audit` | 4 (`$0.04`) | Audit exact npm/PyPI package versions for OSV CVEs, SPDX copyleft policy & deps.dev health. Supply packages array (ecosystem npm/pypi, name, exact version or candidate upgrades). |
+| #12 | `diff_shopify_catalog` | `POST /v1/shopify-catalog-diff` | 5 (`$0.05`) | Diff Shopify storefront snapshots/URLs for SKU launches, in-stock price cuts, promos & stockouts. Supply baseline_products and current_products arrays (or authorized store_domain). |
+| #13 | `diff_saas_pricing` | `POST /v1/saas-pricing-diff` | 5 (`$0.05`) | Compare SaaS renewal costs at the same usage and find the discount needed to stay on budget. Send current.pricing_url or USD plans/HTML. Add a baseline for changes and a roster, floor and cutoff for seat_review. |
+| #14 | `verify_job_board_listing` | `POST /v1/job-board-verify` | 6 (`$0.06`) | Check a job ID, deadline and remote work limits against the employer’s official ATS feed. Supply official ATS board/company details, claimed title/ID, and optional applicant location. |
+| #17 | `check_citation_freshness` | `POST /v1/citation-freshness-check` | 5 (`$0.05`) | Prioritize repairs for broken links, changed quotes and drifted figures across 1–10 web citations. Supply 1–10 URL or snapshot citations with optional quotes or figures. |
+| #18 | `check_local_hours_holiday` | `POST /v1/local-hours-holiday-check` | 3 (`$0.03`) | Check whether a visit fits official store hours, split shifts, map conflicts and holidays. Send business_name, target_date and official_url or a schedule. Add target_time for a visit. |
+| #23 | `academic_citation_integrity` | `POST /v1/academic-citation-integrity` | 5 (`$0.05`) | Audit academic DOIs and JATS proofs for retractions, errata, trials and press holds. Send works with up to 10 DOIs and live=true, or a JATS proof with registry evidence. |
+| #25 | `eu_global_entity_kyb_graph` | `POST /v1/eu-global-entity-kyb-graph` | 8 (`$0.08`) | Verify EU/UK corporate payees via GLEIF LEI, parent lineage, VIES VAT and sanctions. Send payee_name, LEI or EU VAT ID and live=true for lookup. UK records need a snapshot. |
+| #26 | `app_market_review_triage` | `POST /v1/app-market-review-triage` | 5 (`$0.05`) | Fetch iOS reviews by app ID or triage App Store and Google Play release complaints. Send app_id with live_ios_reviews country codes, stores or rollout data. |
+| #32 | `ai_site_readiness_audit` | `POST /v1/ai-site-readiness-audit` | 5 (`$0.05`) | Audit robots.txt, llms.txt, redirects, canonicals, sitemaps & JSON-LD for AI crawler readiness. Supply domain (plus live=true for public probes or an offline snapshot object). |
+| #38 | `outdoor_event_weather_guard` | `POST /v1/outdoor-event-weather-guard` | 4 (`$0.04`) | Match US NWS weather alert polygons/UGC zones against outdoor event and curfew hours. Send US venue coordinates, country, ISO starts/ends, time_zone and live_nws=true or an alert snapshot. |
 
----
+## Billing
 
-## Pay-Per-Event Billing & Zero-Charge Guarantee
-
-- **Single unified PPE event**: `unitcost-credit` (`$0.01` per unit).
-- **Tool rates**: `3` units (`$0.03`) to `24` units (`$0.24`) depending on the tool invoked.
-- **Post-success settlement only**: Events are charged strictly **after** a valid calculation succeeds (and after the Dataset item is written in Standard Run mode).
-- **Zero-charge failures**: Invalid inputs (`HTTP 400`), schema validation errors, unknown tools, and temporary external upstream timeouts (`HTTP 503`) emit **zero** PPE charge events.
+One `unitcost-credit` costs $0.01. Each successful tool call costs $0.03–$0.99, as listed above. Standby charges after validating the result. Dataset Runs charge after the item is written. Discovery, invalid input, required-source outages and failed Dataset writes incur no PPE charge.

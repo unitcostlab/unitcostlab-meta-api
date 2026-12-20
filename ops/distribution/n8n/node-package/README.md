@@ -1,35 +1,9 @@
 # n8n-nodes-unitcostlab
 
-Official n8n community node for **UnitCostLab** — 38 deterministic decision and live-verification APIs covering trade & landed cost, US/EU compliance, China supplier & lab audits, DevOps security, e-commerce intelligence, and live data checks.
+Connect n8n to 40 [live-data recipes](https://api.unitcostlab.com/recipes) and 16 [official data APIs](https://api.unitcostlab.com/tools).
+This package is built locally. Verify the package version and deployment before installing or sending data.
 
-## Installation
+Select a tool, add a UnitCostLab API credential and use the matching [JSON request schema](https://api.unitcostlab.com/openapi/live-data.json).
+Supply a unique idempotency key per logical operation. A successful report costs the listed price. Missing required upstreams return HTTP 503 at zero charge.
 
-Install directly from n8n (**Settings → Community Nodes → Install**):
-
-```text
-n8n-nodes-unitcostlab
-```
-
-Or via npm for self-hosted n8n instances:
-
-```bash
-npm install n8n-nodes-unitcostlab
-```
-
-## Credentials
-
-Create a **UnitCostLab API** credential in n8n:
-
-- **API Key**: `ama_live_...` (get a key at [api.unitcostlab.com/docs](https://api.unitcostlab.com/docs))
-- **Base URL**: `https://api.unitcostlab.com` (default)
-
-## Resources
-
-- **All 38 Tools & Interactive Docs**: [https://api.unitcostlab.com/tools](https://api.unitcostlab.com/tools)
-- **OpenAPI 3.1 Spec**: [https://api.unitcostlab.com/openapi.json](https://api.unitcostlab.com/openapi.json)
-- **Source Code**: [https://github.com/unitcostlab/unitcostlab-meta-api](https://github.com/unitcostlab/unitcostlab-meta-api)
-- **Support**: `support@unitcostlab.com`
-
-## License
-
-MIT
+[Source](https://github.com/unitcostlab/unitcostlab-meta-api) · [Prepaid keys](https://api.unitcostlab.com/pricing) · support@unitcostlab.com

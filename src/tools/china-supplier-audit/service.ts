@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import type { AppConfig } from '../../config.js';
 import type { BoundedTtlCache } from '../../core/cache.js';
 import { RequestCostGuard, type UpstreamPricingModel } from '../../core/cost-guard.js';
+import { readBoundedText } from '../../core/safe-http.js';
+import { checkPaymentDocuments, type PaymentParties } from './payment-documents.js';
 import { normalizeEntityName, type SanctionsStore } from './sanctions-store.js';
 import { configuredTradeSignals, UnconfirmedCompanyPage, type TradeSignalFetcher } from './trade-signals.js';
 import { RegistrationLookup, type RegistrationCheck, type RegistrationFetcher } from './registration.js';
@@ -99,8 +101,13 @@ function createDefaultExternalTradeFetcher(config: AppConfig): ExternalTradeFetc
       redirect: 'error',
       signal: AbortSignal.timeout(timeoutMs),
     });
-    if (!res.ok) throw new Error('Trade lookup failed');
-    const data = (await res.json()) as { bol_count?: number; cost_usd?: number; matched_name?: string };
+    if (!res.ok) {
+      await res.body?.cancel();
+      throw new Error('Trade lookup failed');
+    }
+    const receipt = await readBoundedText(res, 64 * 1024);
+    if (receipt.truncated || receipt.text.includes('\ufffd')) throw new Error('Invalid trade receipt. No charge.');
+    const data = JSON.parse(receipt.text) as { bol_count?: number; cost_usd?: number; matched_name?: string };
     if (typeof data.cost_usd !== 'number' || !Number.isFinite(data.cost_usd) || data.cost_usd < 0 || data.cost_usd > maxCost) {
       throw new Error('Invalid trade cost receipt');
     }
@@ -170,10 +177,13 @@ export class ChinaSupplierAuditService {
 
     const redFlags: string[] = [];
     const sources = ['DHS UFLPA', 'OFAC SDN organizations', 'Trade.gov EL/MEU/UVL/DPL/CMIC'];
-    const uscc = verifyChinaUscc(input.uscc, this.compiled.raw.uscc_registration_authorities, this.compiled.raw.uscc_entity_types_amr);
-    if (uscc.provided) sources.push('GB 32100');
-    const parties = purchaseParties(input);
+    const packet = checkPaymentDocuments(input);
+    const documents = packet?.result;
+    const parties = purchaseParties(input, packet?.parties);
     const seller = parties[0]!;
+    const uscc = verifyChinaUscc(seller.uscc, this.compiled.raw.uscc_registration_authorities, this.compiled.raw.uscc_entity_types_amr);
+    if (uscc.provided) sources.push('GB 32100');
+    if (documents) sources.push('Caller payment excerpts');
     let screen = screenParties(parties, sanctionsStore);
     let registration: RegistrationCheck | undefined;
     if (input.verify_registration && input.uscc) {
@@ -195,15 +205,17 @@ export class ChinaSupplierAuditService {
     const controls = this.controls.screen([...parties, ...owners], input.city_or_address);
     const controlHit = controls.status === 'REVIEW';
     const stop = screen.exact_parties.length > 0;
+    const listConflicts = [...new Set(screen.hits.flatMap(h => h.different_listed_uscc && h.party ? [h.party] : []))];
     const possible = screen.review_parties.length > 0;
     const verifiedNames = registration?.status === 'MATCHED' ? seller.names : [input.supplier_name, input.supplier_name_en ?? ''];
-    const different = parties.slice(1).filter(p => !verifiedNames.some(n =>
+    const different = parties.slice(1).filter(p => p.names.length && !verifiedNames.some(n =>
       normalizeEntityName(n) === normalizeEntityName(p.names[0]!))).map(p => p.role);
-    const conflicts = parties.slice(1).filter(p => p.uscc && (
-      verifyChinaUscc(p.uscc, {}, {}).checksum_valid !== true ||
-      (input.uscc && (p.uscc === input.uscc) === different.includes(p.role))
-    )).map(p => p.role);
-    const payeeConflict = different.includes('beneficiary');
+    const conflicts = conflictingIds(parties, different);
+    const agentLinked = documents?.status === 'ALIGNED_FOR_CALLBACK' && documents.mode === 'AGENT';
+    const unresolved = different.filter(role => role !== 'beneficiary' || !agentLinked);
+    const payeeConflict = unresolved.includes('beneficiary');
+    const documentaryHold = documents?.status === 'HOLD';
+    if (documents) screen.screened_queries = []; // Never echo submitted bank or contract text.
     const invalid = uscc.checksum_valid === false;
     const limited = screen.status === 'LIMITED_COVERAGE' || screen.refresh_required || controls.refresh_required
       || controls.status === 'LIMITED_COVERAGE';
@@ -220,6 +232,7 @@ export class ChinaSupplierAuditService {
     if (controls.hits.some(h => h.list === 'CMIC')) redFlags.push('Non-SDN CMIC securities restriction. Review transaction scope separately.');
     if (controls.refresh_required) redFlags.push('Refresh Trade.gov lists before relying on results.');
     if (payeeConflict) redFlags.push('Different payee. Confirm authority by independent callback.');
+    if (documentaryHold) redFlags.push('Resolve mismatched or missing payment documents.');
     if (different.includes('exporter') && input.claimed_direct_us_exports) redFlags.push('Different shipper conflicts with direct export claim.');
 
     const profile = this.profile(input);
@@ -233,11 +246,11 @@ export class ChinaSupplierAuditService {
 
     // Use the payment decision before either trade lookup, even for a cache hit.
     // Limited coverage or a different factory need not imply fraud.
-    const blocked = stop || possible || invalid || payeeConflict || !!conflicts.length || !!registrationIssue || ownerIssue || controlHit;
+    const blocked = stop || possible || invalid || payeeConflict || documentaryHold || !!conflicts.length || !!registrationIssue || ownerIssue || controlHit;
     const exportConflict = 'Direct exports claimed. Request the named shipper and B/L.';
     const checkClaim = !stop && input.claimed_direct_us_exports;
     if (checkClaim && input.provided_bol_count === 0) redFlags.push(exportConflict);
-    const hold = () => blocked || limited || different.length > 0 || redFlags.length >= 2;
+    const hold = () => blocked || limited || unresolved.length > 0 || redFlags.length >= 2;
     const trade = await this.resolveTrade(input, costGuard, sources, blocked, hold());
     if (stop) trade.status = 'sanctioned_block';
     const count = trade.direct_us_bol_count;
@@ -256,7 +269,10 @@ export class ChinaSupplierAuditService {
         ? 'No exact name in the sample. Verify the legal shipper and agency mandate against the original B/L.'
         : 'Name and customs lines are leads only. Match the shipper and shipment on the original B/L.';
     if (redFlags.length >= 2) next = 'Resolve the red flags and verify the plant and shipper independently before payment.';
-    if (different.length) next = 'Obtain a signed agency agreement linking seller, exporter, factory and payee to this invoice.';
+    if (documents?.status === 'ALIGNED_FOR_CALLBACK') {
+      next = 'Reconcile posted and pending wires. Call the known seller and bank independently to confirm signatures, account and deposit.';
+    }
+    if (unresolved.length) next = 'Obtain a signed agency agreement linking seller, exporter, factory and payee to this invoice.';
     if (limited) next = 'Recheck current lists with English legal names and ownership records.';
     if (controlHit) next = controls.review?.some(s => !s.endsWith(':CMIC'))
       ? 'Review BIS entries, item jurisdiction, destination, end use and any license or statement required.'
@@ -264,10 +280,19 @@ export class ChinaSupplierAuditService {
     if (registrationIssue) next = 'Obtain a current GSXT extract and reconcile both legal names and USCC. LEI coverage is partial.';
     if (ownerIssue) next = 'Confirm each owner, aggregate direct and indirect blocked interests, and review with sanctions counsel.';
     if (payeeConflict) next = 'Hold wire. Confirm payee via a known phone number and obtain a signed collection mandate.';
+    if (documentaryHold) next = documents.gaps.includes('invoice.deposit_already_paid')
+      ? 'Do not pay again. Reconcile the receipt with the bank and invoice.'
+      : documents.gaps.some(gap => gap.startsWith('payables.') || gap === 'invoice.paid_amount_required')
+      ? 'Hold wire. Reconcile all posted and pending transfers by invoice revision, payee and bank before redrafting.'
+      : documents.gaps.includes('mandate.limit_below_deposit')
+      ? 'Hold wire. Obtain authority covering the exact deposit for this invoice. Do not split the payment.'
+      : documents.gaps.includes('wire.deposit.conflict') ? 'Correct the draft to the invoice deposit and verify the beneficiary independently.'
+      : 'Hold wire. Reconcile the listed fields against originals and rerun before callback.';
     if (conflicts.length) next = 'Hold wire. Compare licenses, contract and payee IDs via an independent callback.';
     if (invalid) next = 'Request a fresh license and validate the USCC in GSXT before payment.';
     if (possible) next = 'Disambiguate list candidates using registered address and government identifiers.';
     if (stop) next = 'Stop onboarding. Resolve listed parties and IDs with a sanctions specialist.';
+    if (listConflicts.length) next = 'Stop. Listed name has a different USCC. Reconcile both original registry IDs with sanctions counsel.';
 
     const output: ChinaSupplierAuditOutput = {
       meta: {
@@ -291,6 +316,8 @@ export class ChinaSupplierAuditService {
       ...(ownership ? { ownership_review: ownership } : {}),
       payment_review: {
         action: stop ? 'STOP' : hold() ? 'HOLD' : 'VERIFY_BEFORE_PAYMENT',
+        ...(listConflicts.length && { list_id_conflicts: listConflicts }),
+        ...(documents && { documents }),
         different_names: different, ...(conflicts.length ? { conflicting_ids: conflicts } : {}), next_step: next,
       },
       uscc_verification: uscc,
@@ -424,14 +451,47 @@ export class ChinaSupplierAuditService {
 
 type PurchaseParty = PartyEvidence & { role: Party };
 
-function purchaseParties(input: ChinaSupplierAuditInput): PurchaseParty[] {
+function purchaseParties(input: ChinaSupplierAuditInput, documents?: Map<Party, PaymentParties>): PurchaseParty[] {
   const names = [...new Set([input.supplier_name, input.supplier_name_en].filter((s): s is string => !!s))];
   const parties: PurchaseParty[] = [{ role: 'supplier', names, uscc: input.uscc }];
   for (const role of ['beneficiary', 'exporter', 'manufacturer'] as const) {
     const name = input[`${role}_name`];
     if (name) parties.push({ role, names: [name], uscc: input[`${role}_uscc`] });
   }
+  for (const [role, data] of documents ?? []) {
+    let item = parties.find(p => p.role === role);
+    if (!item) {
+      item = { role, names: [] };
+      parties.push(item);
+    }
+    item.names = [...new Set([...item.names, ...data.names])];
+    const codes = [...data.codes];
+    item.uscc ??= codes[0];
+    item.otherCodes = codes.filter(id => id !== item.uscc);
+  }
   return parties;
+}
+
+// Reconcile each pair, even when the seller has not supplied a code. Never
+// silently treat an ID as authoritative if a different ID appears on the wire.
+function conflictingIds(parties: PurchaseParty[], different: Party[]) {
+  const conflicts = new Set<Party>();
+  const [seller, ...others] = parties;
+  if (seller?.otherCodes?.length) conflicts.add('supplier');
+  for (const [i, party] of others.entries()) {
+    if (!party.uscc) continue;
+    if (party.otherCodes?.length || !verifyChinaUscc(party.uscc, {}, {}).checksum_valid ||
+        (seller?.uscc && (party.uscc === seller.uscc) === different.includes(party.role))) conflicts.add(party.role);
+    for (const earlier of others.slice(0, i)) {
+      if (!earlier.uscc) continue;
+      const sameName = earlier.names.some(a => party.names.some(b => normalizeEntityName(a) === normalizeEntityName(b)));
+      if (sameName !== (earlier.uscc === party.uscc)) {
+        conflicts.add(earlier.role);
+        conflicts.add(party.role);
+      }
+    }
+  }
+  return parties.filter(p => conflicts.has(p.role)).map(p => p.role);
 }
 
 // OFAC FAQ 398/401. Only exact SDN organization candidates count. Names alone
@@ -451,7 +511,7 @@ function screenOwners(owners: ChinaSupplierAuditInput['owners'], store: Sanction
     const first = exact[0] ?? records[0];
     if (first) candidates.push({ party, id: first.id, basis: first.match_type });
     if (!exact.length) return;
-    if (exact.length > 1 || seen.has(exact[0]!.id)) ambiguous = true;
+    if (exact.length > 1 || exact[0]!.different_listed_uscc || seen.has(exact[0]!.id)) ambiguous = true;
     seen.add(exact[0]!.id);
     potential += share;
   });
@@ -468,24 +528,24 @@ function screenParties(parties: PurchaseParty[], store: SanctionsStore): ChinaSu
   const exact: Party[] = [], review: Party[] = [];
   const queries: string[] = [];
   let limited = false;
-  const check = (party: Party, names: string[], uscc?: string) => {
+  const check = (party: Party, names: string[], uscc?: string, otherCodes?: string[]) => {
     queries.push(...names);
     if (!names.some(s => /[a-z]{2}/i.test(normalizeEntityName(s)) && !/\p{Script=Han}/u.test(s))) limited = true;
-    const records = store.screen(names, uscc);
+    const records = store.screen(names, uscc, otherCodes);
     if (records.length) {
       if (records.some(r => r.match_type !== 'FUZZY_TOKEN_OVERLAP')) exact.push(party);
       else review.push(party);
       hits.push(...records.map(h => ({ ...h, party })));
     }
   };
-  for (const { role, names, uscc } of parties) check(role, names, uscc);
+  for (const { role, names, uscc, otherCodes } of parties) check(role, names, uscc, otherCodes);
   const age = Date.now() - Date.parse(store.syncedAt);
-  const stale = !Number.isFinite(age) || age > 7 * 86400_000 || age < -86400_000;
+  const stale = !store.complete || !Number.isFinite(age) || age > 7 * 86400_000 || age < -60_000;
   hits.sort((a, b) => b.match_score - a.match_score);
   const strong = hits.filter(h => h.match_type !== 'FUZZY_TOKEN_OVERLAP');
   return {
     status: exact.length ? 'SANCTIONED_MATCH_FOUND' : review.length ? 'POSSIBLE_MATCH_REVIEW'
-      : limited ? 'LIMITED_COVERAGE' : 'CLEAR_IN_SNAPSHOT',
+      : limited || stale ? 'LIMITED_COVERAGE' : 'CLEAR_IN_SNAPSHOT',
     refresh_required: stale,
     exact_parties: exact, review_parties: review,
     uflpa_hit: strong.some(h => h.list === 'DHS_UFLPA'),
@@ -493,7 +553,7 @@ function screenParties(parties: PurchaseParty[], store: SanctionsStore): ChinaSu
     hits, screened_queries: [...new Set(queries)],
     note: exact.length ? 'Exact identifier or name hit. Confirm identity before drawing legal conclusions.'
       : review.length ? 'Token similarity only. Identity unresolved.'
-      : stale ? 'Snapshot older than seven days or undated. Refresh before relying on it.'
+      : stale ? 'Snapshot stale or incomplete. Refresh both lists.'
       : limited ? 'Partial native-name coverage. Supply English names for all parties.'
       : 'No direct party match. Indirect ownership and individuals not checked.',
   };

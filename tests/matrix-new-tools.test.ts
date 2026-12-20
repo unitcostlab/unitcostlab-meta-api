@@ -6,13 +6,12 @@ import { createAppRuntime, type AppRuntime } from '../src/core/runtime.js';
 import { isBlockedIpAddress, normalizePublicDomain } from '../src/core/safe-http.js';
 import { createHttpApp } from '../src/shells/http-server.js';
 import { ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA } from '../src/tools/entity-domain-consistency/schema.js';
-import { MAX_FOB_REVERSE_SEO_METADATA } from '../src/tools/max-fob-reverse-calc/schema.js';
 import { OSS_PACKAGE_HEALTH_SEO_METADATA } from '../src/tools/oss-package-health-audit/schema.js';
 import { SHOPIFY_CATALOG_DIFF_SEO_METADATA } from '../src/tools/shopify-catalog-diff/schema.js';
 
 process.env.LOG_SILENT = '1';
 
-describe('Matrix Expansion Tools (#9-#12) & SSRF Safe-HTTP Guard', () => {
+describe('Matrix Expansion Tools (#10-#12) & SSRF Safe-HTTP Guard', () => {
   describe('Safe-HTTP SSRF protection primitives', () => {
     it('Blocks loopback, private RFC1918, metadata 169.254, IP literals and internal TLDs', () => {
       assert.equal(isBlockedIpAddress('127.0.0.1'), true);
@@ -31,79 +30,6 @@ describe('Matrix Expansion Tools (#9-#12) & SSRF Safe-HTTP Guard', () => {
       assert.equal(normalizePublicDomain('169.254.169.254'), null);
       assert.equal(normalizePublicDomain('internal.local'), null);
       assert.equal(normalizePublicDomain('https://Shop.Example.COM/products.json'), 'shop.example.com');
-    });
-  });
-
-  describe('#9 Max FOB Reverse Calculator (/v1/max-fob-reverse-calc)', () => {
-    let runtime: AppRuntime;
-
-    before(() => {
-      runtime = createAppRuntime({ configOverrides: { ledgerDbPath: ':memory:' } });
-    });
-
-    after(() => runtime.close());
-
-    it('Solves exact max FOB USD with 2026 USITC HTS, FBA fee-cliff trim headroom, and MOQ quote verdicts', async () => {
-      const app = createHttpApp(runtime);
-      const res = await app.request('/v1/max-fob-reverse-calc', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(MAX_FOB_REVERSE_SEO_METADATA.inputExample),
-      });
-      assert.equal(res.status, 200);
-      const out = (await res.json()) as {
-        verdict: string;
-        duty_and_clearance_basis: { duty_source: string; effective_total_duty_pct: number };
-        unit_economics: { fulfillment_source: string; max_landed_cost_usd: number; break_even_roas: number | null };
-        max_fob_result: { max_unit_fob_usd: number; total_landed_cost_at_max_fob_usd: number };
-        packaging_headroom_opportunity: { evaluated: boolean; fba_fee_savings_usd: number; unlocked_extra_fob_usd: number };
-        quote_tier_comparisons: Array<{ label: string; verdict: string; required_fob_discount_pct: number }>;
-      };
-
-      assert.equal(out.verdict, 'FEASIBLE');
-      assert.equal(out.duty_and_clearance_basis.duty_source, 'usitc_2026_hts');
-      assert.equal(out.duty_and_clearance_basis.effective_total_duty_pct, 12.5);
-      assert.equal(out.unit_economics.fulfillment_source, 'fba_2026_dims');
-      assert.ok(out.max_fob_result.max_unit_fob_usd > 5 && out.max_fob_result.max_unit_fob_usd < 12);
-      const unitLandedAtMax =
-        out.max_fob_result.total_landed_cost_at_max_fob_usd / MAX_FOB_REVERSE_SEO_METADATA.inputExample.quantity;
-      assert.ok(unitLandedAtMax <= out.unit_economics.max_landed_cost_usd + 0.02);
-      assert.equal(out.packaging_headroom_opportunity.evaluated, true);
-      assert.ok(out.packaging_headroom_opportunity.fba_fee_savings_usd > 1.5);
-      assert.ok(out.packaging_headroom_opportunity.unlocked_extra_fob_usd > 1.2);
-      assert.equal(out.quote_tier_comparisons.length, 3);
-      assert.ok(out.unit_economics.break_even_roas && out.unit_economics.break_even_roas > 1);
-    });
-
-    it('Flags UNFEASIBLE_NEGATIVE_HEADROOM when fees exceed retail budget and returns 400 zero-charge on unknown HTS', async () => {
-      const app = createHttpApp(runtime);
-      const unfeasible = await app.request('/v1/max-fob-reverse-calc', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          retail_price_usd: 12.0,
-          target_net_margin_pct: 30,
-          platform_referral_fee_pct: 15,
-          target_acos_pct: 20,
-          returns_allowance_pct: 5,
-          fulfillment_fee_usd: 6.5,
-          freight_per_unit_usd: 1.5,
-        }),
-      });
-      assert.equal(unfeasible.status, 200);
-      const uOut = (await unfeasible.json()) as { verdict: string; max_fob_result: { max_unit_fob_usd: number } };
-      assert.equal(uOut.verdict, 'UNFEASIBLE_NEGATIVE_HEADROOM');
-      assert.equal(uOut.max_fob_result.max_unit_fob_usd, 0);
-
-      const unknownHts = await app.request('/v1/max-fob-reverse-calc', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          retail_price_usd: 25,
-          hts_code: '9999.99.9999',
-        }),
-      });
-      assert.equal(unknownHts.status, 400);
     });
   });
 
@@ -460,7 +386,7 @@ describe('Matrix Expansion Tools (#9-#12) & SSRF Safe-HTTP Guard', () => {
     });
   });
 
-  describe('End-to-End 4-Shell Fine-Grained Billing (#9=3cr, #10=8cr, #11=4cr, #12=5cr)', () => {
+  describe('End-to-End 4-Shell Fine-Grained Billing (#10=8cr, #11=4cr, #12=5cr)', () => {
     const mockFacilitator: FacilitatorClient = {
       async verify() {
         return { isValid: true, payer: '0x1111111111111111111111111111111111111111' };
@@ -482,7 +408,7 @@ describe('Matrix Expansion Tools (#9-#12) & SSRF Safe-HTTP Guard', () => {
       },
     };
 
-    it('Debits 3, 8, 4, 5 Stripe credits, fires matching Apify PPE counts, and challenges exact Base USDC x402 amounts', async () => {
+    it('Debits 8, 4, 5 Stripe credits, fires matching Apify PPE counts, and challenges exact Base USDC x402 amounts', async () => {
       const runtime = createAppRuntime({
         configOverrides: {
           ledgerDbPath: ':memory:',
@@ -507,7 +433,6 @@ describe('Matrix Expansion Tools (#9-#12) & SSRF Safe-HTTP Guard', () => {
         };
 
         const cases = [
-          { meta: MAX_FOB_REVERSE_SEO_METADATA, expectedUsdc: '30000' },
           { meta: ENTITY_DOMAIN_CONSISTENCY_SEO_METADATA, expectedUsdc: '80000' },
           { meta: OSS_PACKAGE_HEALTH_SEO_METADATA, expectedUsdc: '40000' },
           { meta: SHOPIFY_CATALOG_DIFF_SEO_METADATA, expectedUsdc: '50000' },
@@ -539,10 +464,10 @@ describe('Matrix Expansion Tools (#9-#12) & SSRF Safe-HTTP Guard', () => {
           assert.equal(paid.headers.get('x-credits-remaining'), String(expectedBalance));
         }
 
-        // Remaining balance: 30 - (3 + 8 + 4 + 5) = 10
-        assert.equal(expectedBalance, 10);
+        // Remaining balance: 30 - (8 + 4 + 5) = 13
+        assert.equal(expectedBalance, 13);
 
-        // Apify PPE via MCP fires unitcost-credit with counts 3, 8, 4, 5
+        // Apify PPE via MCP fires unitcost-credit with counts 8, 4, 5
         const ppeCharges: Array<{ eventName: string; count: number }> = [];
         const standbyApp = createHttpApp(runtime, {
           apifyChargeFn: async ({ eventName, count }) => {
@@ -565,7 +490,6 @@ describe('Matrix Expansion Tools (#9-#12) & SSRF Safe-HTTP Guard', () => {
           assert.notEqual(json.result?.isError, true, `MCP failed for ${item.meta.mcpName}`);
         }
         assert.deepEqual(ppeCharges, [
-          { eventName: APIFY_PPE_EVENT_NAME, count: 3 },
           { eventName: APIFY_PPE_EVENT_NAME, count: 8 },
           { eventName: APIFY_PPE_EVENT_NAME, count: 4 },
           { eventName: APIFY_PPE_EVENT_NAME, count: 5 },

@@ -8,14 +8,12 @@ import { APIFY_PPE_EVENT_NAME, CREDIT_UNIT_USD } from '../src/core/credits.js';
 import { createAppRuntime } from '../src/core/runtime.js';
 import { computePortalShowcase } from '../src/portal/presets.js';
 import { createHttpApp } from '../src/shells/http-server.js';
-import { PACKAGING_CLIFF_SEO_METADATA, PackagingFeeCliffInputBaseSchema, PackagingFeeCliffInputSchema } from '../src/tools/packaging-fee-cliff/schema.js';
 import { COMPLIANCE_GUARD_SEO_METADATA, UsComplianceGuardInputSchema } from '../src/tools/us-compliance-guard/schema.js';
 import { SUPPLIER_AUDIT_SEO_METADATA, ChinaSupplierAuditInputBaseSchema, ChinaSupplierAuditInputSchema } from '../src/tools/china-supplier-audit/schema.js';
 import { CERT_LAB_VERIFY_SEO_METADATA, CertLabVerifyInputBaseSchema, CertLabVerifyInputSchema } from '../src/tools/cert-lab-verify/schema.js';
 
 process.env.LOG_SILENT = '1';
 const tools = [
-  [PACKAGING_CLIFF_SEO_METADATA, PackagingFeeCliffInputBaseSchema.shape],
   [COMPLIANCE_GUARD_SEO_METADATA, UsComplianceGuardInputSchema.shape],
   [SUPPLIER_AUDIT_SEO_METADATA, ChinaSupplierAuditInputBaseSchema.shape],
   [CERT_LAB_VERIFY_SEO_METADATA, CertLabVerifyInputBaseSchema.shape],
@@ -24,11 +22,6 @@ type Shape = { properties: Record<string, unknown> };
 type Path = { post: { requestBody: { content: { 'application/json': { schema: Shape } } } } };
 type Call = { result: { tools?: Array<{ name: string; inputSchema: Shape }>; isError?: boolean; structuredContent?: unknown } };
 const fields = (path: Path) => Object.keys(path.post.requestBody.content['application/json'].schema.properties).sort();
-const quote = {
-  channel: 'ups_ground', current_fee_usd: 19.99, target_fee_usd: 12.29,
-  target_outer_mm: { length: 340.7, width: 285, height: 90.3 },
-};
-const parcel = { length_cm: 36, width_cm: 30, height_cm: 10, unit_weight_kg: 1, channels: ['ups_ground'] };
 const seller = { supplier_name: 'Sample Retail Ltd.' };
 const listing = { listing_id: 'A', active: true, brand: 'ExampleCo', model: 'RB-30', lot: 'A23' };
 const recallComparison = {
@@ -46,7 +39,7 @@ const badListing = { ...recallComparison, recall_watch: {
 } };
 const badRecord = { ...deviceComparison, device_record: { ...deviceComparison.device_record, model: 'FT-02' } };
 
-describe('UnitCostLab #2–5 distribution and zero-charge failures', () => {
+describe('UnitCostLab #3–5 distribution and zero-charge failures', () => {
   const runtime = createAppRuntime({
     configOverrides: { ledgerDbPath: ':memory:' },
     precisionRecallFetcher: async () => null,
@@ -85,8 +78,7 @@ describe('UnitCostLab #2–5 distribution and zero-charge failures', () => {
       assert.equal(endpoint.max_payload_bytes, 3072);
       assert.equal(endpoint.price_usd, tool.priceUsd);
       assert.equal(endpoint.credits_per_call, tool.creditsPerCall);
-      const example = tool === PACKAGING_CLIFF_SEO_METADATA ? { ...parcel, merchant_quotes: [quote] }
-        : tool === SUPPLIER_AUDIT_SEO_METADATA ? { ...seller, owners: [{ name: 'Sample Holding', share_pct: 19.99 }] }
+      const example = tool === SUPPLIER_AUDIT_SEO_METADATA ? { ...seller, owners: [{ name: 'Sample Holding', share_pct: 19.99 }] }
         : tool.inputExample;
       for (const schema of [
         spec.paths[tool.routePath]!.post.requestBody.content['application/json'].schema,
@@ -98,9 +90,7 @@ describe('UnitCostLab #2–5 distribution and zero-charge failures', () => {
         const valid = gate(example);
         assert.ok(valid.valid, tool.routePath + ' ' + valid.errorMessage);
         assert.equal(gate({ ...example, typo_in_material: true }).valid, false);
-        if (tool === PACKAGING_CLIFF_SEO_METADATA) {
-          assert.equal(gate({ ...example, min_inner_mm: { length: 100, width: 20, height: 20, depth: 40 } }).valid, false);
-        } else if (tool === COMPLIANCE_GUARD_SEO_METADATA) {
+        if (tool === COMPLIANCE_GUARD_SEO_METADATA) {
           assert.equal(gate(recallComparison).valid, true);
           assert.equal(gate(badListing).valid, false);
         } else if (tool === CERT_LAB_VERIFY_SEO_METADATA) {
@@ -179,19 +169,18 @@ describe('UnitCostLab #2–5 distribution and zero-charge failures', () => {
     }
   });
 
-  it('accepts cent amounts, tenths of a millimetre and hundredths of a percentage point without rounding inputs', async () => {
+  it('accepts hundredths of a percentage point without rounding inputs', async () => {
     const start = charges.length;
     for (const [tool, args] of [
-      [PACKAGING_CLIFF_SEO_METADATA, { ...parcel, merchant_quotes: [quote] }],
       [SUPPLIER_AUDIT_SEO_METADATA, { ...seller, owners: [{ name: 'Sample Holding', share_pct: 19.99 }] }],
     ] as const) {
       const result = await mcp('tools/call', { name: tool.mcpName, arguments: args });
       assert.ok(!result.isError && result.structuredContent);
     }
-    assert.deepEqual(charges.slice(start), [12, 24]);
+    assert.deepEqual(charges.slice(start), [24]);
   });
 
-  it('runs the four standard calls through MCP with one post-success charge each', async () => {
+  it('runs the three standard calls through MCP with one post-success charge each', async () => {
     const start = charges.length;
     for (const [tool] of tools) {
       const result = await mcp('tools/call', {
@@ -201,19 +190,19 @@ describe('UnitCostLab #2–5 distribution and zero-charge failures', () => {
       assert.ok(!result.isError && result.structuredContent);
       assert.ok(Buffer.byteLength(JSON.stringify(result.structuredContent)) <= 3072);
     }
-    assert.deepEqual(charges.slice(start), [12, 12, 24, 24]);
+    assert.deepEqual(charges.slice(start), [12, 24, 24]);
     const ppe = JSON.parse(readFileSync(new URL('../.actor/pay_per_event.json', import.meta.url), 'utf8')) as {
       events: Array<{ eventName: string; eventPriceUsd: number }>;
     };
     const event = ppe.events.find(e => e.eventName === APIFY_PPE_EVENT_NAME);
     assert.ok(event);
-    assert.deepEqual(charges.slice(start).map(n => n * event.eventPriceUsd), [0.12, 0.12, 0.24, 0.24]);
+    assert.deepEqual(charges.slice(start).map(n => n * event.eventPriceUsd), [0.12, 0.24, 0.24]);
   });
 
   it('keeps public task examples independent of unrelated products and measurement units', () => {
     const tasks = JSON.parse(readFileSync(new URL('../ops/apify-matrix/public-tasks.json', import.meta.url), 'utf8')).tasks as
       Array<{ input: { tool: string; payload: Record<string, unknown> } }>;
-    const parsers = [PackagingFeeCliffInputSchema, UsComplianceGuardInputSchema, ChinaSupplierAuditInputSchema, CertLabVerifyInputSchema];
+    const parsers = [UsComplianceGuardInputSchema, ChinaSupplierAuditInputSchema, CertLabVerifyInputSchema];
     for (const [i, [tool]] of tools.entries()) {
       const examples = tasks.filter(t => t.input.tool === tool.mcpName);
       assert.ok(examples.length >= 2);
@@ -228,14 +217,6 @@ describe('UnitCostLab #2–5 distribution and zero-charge failures', () => {
   it('keeps the public decision examples aligned with actual fees, compacted findings and manual checks', async () => {
     const { workbenchPresets, matrix } = await computePortalShowcase(runtime);
     const card = (key: string) => workbenchPresets.find(p => p.id === key)!;
-    const box = card('packaging-cliff');
-    const result = matrix.packaging.output;
-    const lane = result.channels.find(c => c.channel === result.best_action.best_channel)!;
-    const cents = box.rulerSegments.map(s => Math.round(Number(s.legend.split('$')[1]) * 100));
-    assert.equal(cents.reduce((n, c) => n + c, 0), Math.round(lane.current_fee_usd * 100));
-    assert.equal(result.best_action.first_year_net_usd, 19320);
-    assert.equal(result.best_action.break_even_units, 702);
-    assert.equal(box.kpis[0].value, '$19,320');
     const compliance = card('compliance-guard');
     const guard = matrix.compliance.output;
     assert.equal(compliance.kpis[2].value, String(guard.mandatory_documents.length + (guard.omitted?.documents.length ?? 0)));
@@ -248,7 +229,7 @@ describe('UnitCostLab #2–5 distribution and zero-charge failures', () => {
     assert.deepEqual(matrix.supplier.output.payment_review.different_names, ['beneficiary']);
     assert.match(card('cert-lab-verify').calloutText, /UL and FCC directories/);
     assert.doesNotMatch(card('cert-lab-verify').stripText, /FRAUD|SANCTIONS CLEAR/);
-    const decisions = ['factory_outer_mm', 'decision.action', 'payment_review.action', 'fda_verification.recall.status'];
+    const decisions = ['decision.action', 'payment_review.action', 'fda_verification.recall.status'];
     for (const [i, [tool]] of tools.entries()) {
       const field = decisions[i]!;
       for (const accept of ['text/html', 'text/markdown']) {
@@ -265,10 +246,14 @@ describe('UnitCostLab #2–5 distribution and zero-charge failures', () => {
     const html = await (await app.request('/', { headers: { Accept: 'text/html' } })).text();
     const raw = html.match(/<script id="portal-presets-data" type="application\/json">([^<]+)<\/script>/);
     assert.ok(raw?.[1]);
-    const { purchaseSnippets, liveDefaults } = JSON.parse(raw[1]);
+    const { presets, presetSnippets, liveDefaults } = JSON.parse(raw[1]);
     for (const [tool] of tools) {
-      const code = purchaseSnippets[tool.routePath];
+      const preset = presets.find((p: { endpointPath: string }) => p.endpointPath === tool.routePath);
+      assert.ok(preset, tool.routePath);
+      const code = presetSnippets[preset.id];
+      assert.ok(code, tool.routePath);
       const input = liveDefaults[tool.routePath].payload;
+      assert.deepEqual(preset.requestPayload, input);
       assert.equal(liveDefaults[tool.routePath].credits, tool.creditsPerCall);
       assert.ok(code.curl.code.includes(tool.routePath + ' '));
       assert.ok(code.curl.code.includes("--data-raw '" + JSON.stringify(input) + "'"));
@@ -285,10 +270,10 @@ describe('UnitCostLab #2–5 distribution and zero-charge failures', () => {
   });
 
   it('debits each tool once across prepaid REST and HTTP MCP retries including the final credit', async () => {
-    const acct = runtime.creditLedger.createAccount({ label: 'four-retries', initialCredits: 72 });
+    const acct = runtime.creditLedger.createAccount({ label: 'three-retries', initialCredits: 60 });
     const headers = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream',
       Authorization: 'Bearer ' + acct.rawKey, 'Idempotency-Key': 'purchase-check-007' };
-    let remaining = 72;
+    let remaining = 60;
     for (const [tool] of tools) {
       const payload = tool === COMPLIANCE_GUARD_SEO_METADATA ? { ...tool.inputExample, include_cpsc_recalls: false } : tool.inputExample;
       const run = () => app.request(tool.routePath, { method: 'POST', headers, body: JSON.stringify(payload) });
@@ -317,12 +302,12 @@ describe('UnitCostLab #2–5 distribution and zero-charge failures', () => {
     const api = createHttpApp(limited);
     const account = limited.creditLedger.createAccount({ label: 'limited-four', initialCredits: 24 });
     const headers = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream',
-      Authorization: 'Bearer ' + account.rawKey, 'Idempotency-Key': 'same-parcel-on-retry' };
-    const rest = () => api.request(PACKAGING_CLIFF_SEO_METADATA.routePath, {
-      method: 'POST', headers, body: JSON.stringify(parcel),
+      Authorization: 'Bearer ' + account.rawKey, 'Idempotency-Key': 'same-check-on-retry' };
+    const rest = () => api.request(COMPLIANCE_GUARD_SEO_METADATA.routePath, {
+      method: 'POST', headers, body: JSON.stringify(recallComparison),
     });
     const mcpRetry = () => api.request('/mcp', { method: 'POST', headers, body: JSON.stringify({
-      jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: PACKAGING_CLIFF_SEO_METADATA.mcpName, arguments: parcel },
+      jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: COMPLIANCE_GUARD_SEO_METADATA.mcpName, arguments: recallComparison },
     }) });
     let now = Date.now();
     t.mock.method(Date, 'now', () => now);
@@ -392,7 +377,7 @@ describe('UnitCostLab #2–5 distribution and zero-charge failures', () => {
 
   it('charges prepaid REST calls exactly the advertised USD price in credits', async () => {
     const acct = runtime.creditLedger.createAccount({ label: 'four-prices', initialCredits: 120 });
-    const prices = [0.12, 0.12, 0.24, 0.24];
+    const prices = [0.12, 0.24, 0.24];
     let remaining = 120;
     for (const [i, [tool]] of tools.entries()) {
       const payload = tool === COMPLIANCE_GUARD_SEO_METADATA
@@ -415,12 +400,7 @@ describe('UnitCostLab #2–5 distribution and zero-charge failures', () => {
     const start = charges.length;
     for (const [tool, body, status] of [
       ...tools.map(([tool]) => [tool, { ...tool.inputExample, typo_in_material: true }, 400] as const),
-      [PACKAGING_CLIFF_SEO_METADATA, { ...parcel, min_inner_mm: { length: 100, width: 20, height: 20, depth: 40 } }, 400],
-      [PACKAGING_CLIFF_SEO_METADATA, { ...parcel, merchant_quotes: [{ ...quote, current_fee_usd: 19.999 }] }, 400],
-      [PACKAGING_CLIFF_SEO_METADATA, { ...parcel, merchant_quotes: [{ ...quote, target_outer_mm: { ...quote.target_outer_mm, height: 90.32 } }] }, 400],
       [SUPPLIER_AUDIT_SEO_METADATA, { ...seller, owners: [{ name: 'Sample Holding', share_pct: 19.999 }] }, 400],
-      [PACKAGING_CLIFF_SEO_METADATA, { ...PACKAGING_CLIFF_SEO_METADATA.inputExample, unit_weight_lb: 1 }, 400],
-      [PACKAGING_CLIFF_SEO_METADATA, { ...PACKAGING_CLIFF_SEO_METADATA.inputExample, ground_zone: 9 }, 400],
       [COMPLIANCE_GUARD_SEO_METADATA, badListing, 400],
       [CERT_LAB_VERIFY_SEO_METADATA, badRecord, 400],
       [CERT_LAB_VERIFY_SEO_METADATA, { ...deviceComparison, fda_510k_number: 'P000001' }, 400],

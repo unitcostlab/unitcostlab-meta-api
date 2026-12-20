@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Creator Sponsorship Fraud, Cross-Platform Reach & Fair-CPM Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-creator-sponsorship-roi-audit",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/creator-sponsorship-roi-audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"creator-sponsorship-roi-audit-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"handle\": \"mkbhd\",\n  \"quoted_fee_usd\": 8500,\n  \"country\": \"US\",\n  \"benchmark_cpm_usd\": 22\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-creator-sponsorship-roi-audit",
+      "name": "Creator Sponsorship ROI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Creator Sponsorship Fraud, Cross-Platform Reach & Fair-CPM Audit\n\nUse when vetting a TikTok creator before a paid brand sponsorship or affiliate deal for real views, engagement fraud and fair CPM. Requires creator handle (optional quoted_fee_usd, country, benchmark_cpm_usd). Fuses TikTok profile stats, video view dispersion, cross-platform reach and TikTok Shop sales into a fair-rate band and fraud flags. $0.40/call ($0 on errors). Not for paid ad libraries or B2B company due diligence.\n\n- **Pricing**: $0.40 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/creator-sponsorship-roi-audit",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-creator-sponsorship-roi-audit",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Creator Sponsorship ROI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "creator-sponsorship-roi-audit",
+    "unitcostlab_mcp_tool": "audit_creator_sponsorship_roi",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/creator-sponsorship-roi-audit"
+  }
+}

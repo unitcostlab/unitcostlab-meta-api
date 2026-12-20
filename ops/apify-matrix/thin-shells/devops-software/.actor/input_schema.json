@@ -1,0 +1,36 @@
+{
+  "title": "UnitCostLab Dataset Run",
+  "description": "Select a tool and supply one request as payload. Standby reads request bodies directly.",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "tool": {
+      "title": "MCP tool",
+      "type": "string",
+      "editor": "select",
+      "description": "Run one check. Each option lists the price per delivered result.",
+      "enum": [
+        "audit_oss_package_health",
+        "check_citation_freshness",
+        "academic_citation_integrity",
+        "app_market_review_triage",
+        "ai_site_readiness_audit"
+      ],
+      "enumTitles": [
+        "#11 npm & PyPI Package Security (OSV), License & Health Gate ($0.04 / 4 units)",
+        "#17 RAG & Web Citation Link-Rot, Quote & Number Drift Verifier ($0.05 / 5 units)",
+        "#23 Academic DOI Retraction & Study Lineage Audit ($0.05 / 5 units)",
+        "#26 App release review triage by region and platform ($0.05 / 5 units)",
+        "#32 AI crawler and structured data readiness ($0.05 / 5 units)"
+      ],
+      "default": "audit_oss_package_health"
+    },
+    "payload": {
+      "title": "Tool input (JSON)",
+      "type": "object",
+      "editor": "json",
+      "description": "Use the request fields for the selected tool. See the examples in the Actor README."
+    }
+  },
+  "required": []
+}

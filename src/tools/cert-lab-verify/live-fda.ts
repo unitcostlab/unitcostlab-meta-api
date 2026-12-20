@@ -1,5 +1,6 @@
 import type { BoundedTtlCache } from '../../core/cache.js';
 import type { DeviceIndex } from './device-evidence.js';
+import { isoDay, today } from './certificate-excerpts.js';
 
 export interface OpenFdaRegistrationRecord {
   found: boolean;
@@ -109,7 +110,7 @@ export async function query<T>(endpoint: 'registrationlisting' | '510k' | 'pma' 
     throw new Error('Invalid openFDA payload');
   }
   const date = data.meta?.last_updated;
-  if (date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Invalid openFDA data date');
+  if (date !== undefined && (!date || isoDay(date) !== date || date > today())) throw new Error('Invalid openFDA data date');
   const total = data.meta?.results?.total;
   if (total !== undefined && (!Number.isSafeInteger(total) || total < data.results.length)) {
     throw new Error('Invalid openFDA result count');
@@ -135,9 +136,12 @@ export async function fetchOpenFdaRegistrationLive(
     if (!sample && !pair) return empty;
     const rows = [...(pair?.rows ?? []), ...(sample?.rows ?? [])];
     const reg = rows[0]?.registration;
-    if (!reg || !sample || (pair && pair.rows[0]?.[field] !== premarket) || rows.some(({ registration: r }) =>
+    if (!reg || !sample || (pair && (pair.rows[0]?.[field] !== premarket || pair.updated !== sample.updated)) ||
+      rows.some(({ registration: r }) =>
       !r || (r.registration_number !== registrationNumber && r.fei_number !== registrationNumber) ||
-      r.registration_number !== reg.registration_number || r.status_code !== reg.status_code || r.name !== reg.name
+      r.registration_number !== reg.registration_number || r.status_code !== reg.status_code || r.name !== reg.name ||
+      r.fei_number !== reg.fei_number || r.reg_expiry_date_year !== reg.reg_expiry_date_year ||
+      r.iso_country_code !== reg.iso_country_code
     )) throw new Error('Inconsistent FDA registration');
     const types = new Set<string>(), products = new Set<string>();
     for (const item of rows) {

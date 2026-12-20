@@ -99,6 +99,16 @@ export function prioritize(
     return { action: 'HOLD_RECALL', next_step: 'Pause sales. Compare item, lot and dates with CPSC notices.' };
   }
   if (change?.status === 'RETEST_OR_RECERTIFY') {
+    if (change.documents) {
+      const next_step = change.test_scope === 'CONFIRM_CERTIFICATE_TYPE'
+        ? 'Confirm age and certificate type before applying a factory-change CPC review.'
+        : change.missing.includes('scope_review') ? 'Reconcile the prior CPC and new plant, model and lot record.'
+        : change.documents.lab_evidence === 'CALLER_RECORD_HOLD' ? 'Match the lab site, scope revision and each test date with the original accreditation schedule and CPSC acceptance.'
+        : change.missing.includes('accepted_lab_retest') ? 'Check the new lot test, branch and flagged clauses against the CPSC directory.'
+        : change.missing.includes('replacement_cpc') ? 'Reconcile the replacement CPC with the lot and retest report.'
+        : 'Match a current Registry version to this replacement CPC. Recheck the three IDs.';
+      return { action: 'HOLD_CERTIFICATE', next_step };
+    }
     return { action: 'HOLD_CERTIFICATE', next_step: 'Hold affected units. Confirm test scope and replace the prior CPC before filing.' };
   }
   if (copy.violations.length) {
@@ -118,6 +128,9 @@ export function prioritize(
   }
   if (change?.status === 'VERIFY_SCOPE') {
     return { action: 'REVIEW', next_step: 'Confirm age grade and applicable safety rules before reusing a certificate.' };
+  }
+  if (change?.documents?.status === 'ALIGNED_FOR_REVIEW') {
+    return { action: 'REVIEW', next_step: 'Check originals, lab approval on test date, applicable rules and recalls before filing.' };
   }
   if (recall.status === 'NO_MATCHES') {
     return { action: 'REVIEW', next_step: 'No indexed match. Check label, model, lot and applicable agency before sale.' };

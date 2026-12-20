@@ -1,7 +1,8 @@
 import { extractJsonLdObjects } from '../../core/text-extract.js';
 import { isValidIsoDate, subtractDaysFromIsoDate } from '../../core/temporal-rules.js';
-import { WEEKDAYS, type DayScheduleInput, type WeekdayKey } from './schema.js';
+import { WEEKDAYS, type DayScheduleInput, type WeekdayKey, type LocalHoursHolidayInput } from './schema.js';
 import { normalizeHoursWindow } from './windows.js';
+import { US_STATES } from '../job-board-verify/remote.js';
 
 type RecordLike = Record<string, unknown>;
 const labels = ['mo mon monday', 'tu tue tues tuesday', 'we wed wednesday', 'th thu thur thurs thursday',
@@ -65,14 +66,46 @@ function venueKey(name: string) {
   return name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
-export function readPageSchedule(html: string, businessName?: string, date?: string): PageSchedule {
-  const stores = extractJsonLdObjects(html).filter(obj =>
+function property(value: unknown) {
+  if (value && typeof value === 'object') {
+    const obj = value as RecordLike;
+    value = obj.value ?? obj.name ?? obj['@id'];
+  }
+  return typeof value === 'string' ? value.trim() : undefined;
+}
+
+function locationProblem(store: RecordLike, source: LocalHoursHolidayInput) {
+  const address = store.address as RecordLike | undefined;
+  const rawCountry = property(address?.addressCountry)?.toUpperCase();
+  const expectedCountry = new Intl.DisplayNames('en', { type: 'region' }).of(source.country_code);
+  const country = rawCountry === expectedCountry?.toUpperCase() ? source.country_code :
+    rawCountry === 'USA' ? 'US' : rawCountry === 'UK' ? 'GB' : rawCountry;
+  const region = property(address?.addressRegion)?.toUpperCase();
+  const state = source.subdivision_code?.startsWith('US-') ? US_STATES[source.subdivision_code.slice(3)] : undefined;
+  const zone = property(store.timeZone ?? store.timezone);
+  if (country && country !== source.country_code) return 'BRANCH_COUNTRY_MISMATCH';
+  if (region && source.subdivision_code && region !== state?.toUpperCase() && region !== source.subdivision_code &&
+      source.country_code + '-' + region !== source.subdivision_code) return 'BRANCH_REGION_MISMATCH';
+  if (source.appointment && (!country || (source.subdivision_code && !region))) return 'BRANCH_ADDRESS_MISSING';
+  if (zone && source.time_zone && zone !== source.time_zone) return 'BRANCH_TIME_ZONE_MISMATCH';
+}
+
+export function readPageSchedule(html: string, businessName?: string, date?: string, source?: LocalHoursHolidayInput): PageSchedule {
+  let stores = extractJsonLdObjects(html).filter(obj =>
     obj.openingHoursSpecification || obj.openingHours || obj.specialOpeningHoursSpecification);
+  if (source?.branch_id) {
+    stores = stores.filter(obj => [obj.branchCode, ...list(obj.identifier), obj['@id']].some(v => property(v) === source.branch_id));
+    if (stores.length !== 1) return { weekly: null, problem: stores.length ? 'AMBIGUOUS_BRANCH' : 'BRANCH_ID_MISMATCH' };
+  }
   const same = businessName ? stores.filter(obj => typeof obj.name === 'string' && venueKey(obj.name) === venueKey(businessName)) : [];
   // Never blend another location's hours with the intended branch.
   if (stores.length > 1 && same.length !== 1) return { weekly: null, problem: 'AMBIGUOUS_BRANCH' };
   const store = same[0] ?? stores[0];
   if (!store) return { weekly: null, problem: 'NO_OPENING_HOURS' };
+  if (source) {
+    const problem = locationProblem(store, source);
+    if (problem) return { weekly: null, problem };
+  }
   if (businessName && typeof store.name === 'string' && store.name && !same.length) {
     return { weekly: null, problem: 'BUSINESS_NAME_MISMATCH' };
   }

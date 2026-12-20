@@ -1,6 +1,7 @@
 import type { BoundedTtlCache } from '../../core/cache.js';
 import { gtin } from '../us-compliance-guard/recall-index.js';
 import { query, type OpenFdaCacheEntry } from './live-fda.js';
+import { current } from './certificate-excerpts.js';
 import type { CertLabVerifyInput } from './schema.js';
 
 interface UdiRow {
@@ -72,8 +73,9 @@ function parseDevice(row: UdiRow, number: string, di?: string): Device {
   if (!Array.isArray(ids) || !ids.length || (di ? !ids.some(i => i.id === di) : !linked) || !row.record_status) {
     throw new Error('Inconsistent UDI response');
   }
-  const primary = ids.find(i => i.type === 'Primary');
-  if (!primary?.id) throw new Error('Missing UDI primary identifier');
+  const primaries = ids.filter(i => i.type === 'Primary');
+  const primary = primaries[0];
+  if (!primary?.id || primaries.length !== 1) throw new Error('Missing or ambiguous UDI primary identifier');
   const ended = row.commercial_distribution_end_date;
   const model = key(row.version_or_model_number ?? '');
   return {
@@ -135,22 +137,23 @@ function decide(index: DeviceIndex, input: CertLabVerifyInput): DeviceEvidence {
   const status = !index.devices.length ? 'NOT_IN_RESULTS' : !matches.length ? (di ? 'NON_PRIMARY_DI' : 'MODEL_UNRESOLVED')
     : !device ? 'AMBIGUOUS' : !device.published ? 'NOT_PUBLISHED' : !device.linked ? 'SUBMISSION_UNCONFIRMED' : 'LINKED';
   const udi: DeviceEvidence['udi'] = { status };
-  if (index.partialUdi) udi.partial = true;
+  if (index.partialUdi || (index.udiDate && !current(index.udiDate, 60))) udi.partial = true;
+  const partialRecall = index.partialRecall || !!(index.recallDate && !current(index.recallDate, 60));
   if (status === 'LINKED' && device) {
     udi.distribution = device.distribution;
     if (device.distribution === 'ENDED' && device.ended) udi.ended = device.ended;
   }
-  const target = di ?? (status === 'LINKED' && !index.partialUdi ? device?.primary : undefined);
+  const target = di ?? (status === 'LINKED' && !udi.partial ? device?.primary : undefined);
   const byDevice = target ? index.notices.filter(n => n.identifiers.includes(target)) : [];
   const lot = input.fda_lot?.toUpperCase();
   const byLot = lot ? byDevice.find(n => n.lots.includes(lot)) : undefined;
   const notice = byLot ?? byDevice[0] ?? index.notices.find(n => n.submission);
   const recall: DeviceEvidence['recall'] = {
     status: byLot ? 'DI_AND_LOT_IN_NOTICE' : byDevice.length ? 'DI_IN_NOTICE' : notice ? 'SUBMISSION_ONLY' :
-      index.partialRecall ? 'LIMITED_RESULTS' : 'NO_OPEN_RECORD',
+      partialRecall ? 'LIMITED_RESULTS' : 'NO_OPEN_RECORD',
   };
   if (notice) recall.notice = notice.id;
-  if (index.partialRecall) recall.partial = true;
+  if (partialRecall) recall.partial = true;
   return {
     udi, recall,
     model: model && device?.model ? (model === device.model ? 'UDI_MATCH' : 'UDI_CONFLICT') : undefined,

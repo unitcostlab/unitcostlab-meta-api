@@ -1,0 +1,255 @@
+import { z } from 'zod';
+import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipes.js';
+import {
+  asArray,
+  asRecord,
+  defineRecipe,
+  pickString,
+  RecipeMetaSchema,
+  RecipeSourceReceiptSchema,
+  round2,
+  truncateStr,
+} from './types.js';
+
+const CAP_USD = 0.12;
+const MAX_PAYLOAD_BYTES = 4096;
+
+const inputSchema = z.strictObject({
+  prompt: z.string().trim().min(5).max(300)
+    .describe('Commercial buyer-intent question to test across 4 AI answer engines (e.g. "best warehouse WMS for mid-market 3PL").'),
+  brand: z.string().trim().min(2).max(80)
+    .describe('Target brand name to measure Share-of-Voice in AI answers (e.g. "ShipBob").'),
+  brand_domain: z.string().trim().toLowerCase().regex(/^[a-z0-9.-]+\.[a-z]{2,}$/)
+    .describe('Target brand root domain to verify citation URLs across engines (e.g. "shipbob.com").'),
+  competitors: z.array(z.string().trim().min(2).max(60)).max(4).default([])
+    .describe('Optional list of up to 4 competitor brand names to benchmark AI answer share-of-voice against.'),
+  country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/).default('US')
+    .describe('Uppercase ISO-3166 alpha-2 country code for logged-out consumer AI queries (default "US").'),
+  include_google_aio: z.boolean().default(false)
+    .describe('Set true to also probe classic Google AI Overview alongside the 4 core conversational AI engines (ChatGPT, Gemini, Google AI Mode, Bing AI Mode).'),
+});
+
+const EngineResultSchema = z.object({
+  engine: z.enum(['chatgpt', 'gemini', 'google_ai_mode', 'bing_ai_mode', 'google_ai_overview']),
+  available: z.boolean(),
+  brand_mentioned: z.boolean(),
+  brand_domain_cited: z.boolean(),
+  total_citations: z.number().int(),
+  competitors_mentioned: z.array(z.string()).max(4),
+});
+
+const outputSchema = z.object({
+  verdict: z.enum([
+    'DOMINANT_AI_SOV',
+    'PARTIAL_ENGINE_COVERAGE',
+    'COMPETITOR_DOMINATED_AI',
+    'INVISIBLE_IN_AI_ANSWERS',
+    'LIMITED_EVIDENCE',
+  ]),
+  brand: z.string(),
+  prompt: z.string(),
+  summary: z.string(),
+  share_of_voice: z.object({
+    engines_checked: z.number().int(),
+    engines_mentioning_brand: z.number().int(),
+    engines_citing_domain: z.number().int(),
+    brand_mention_rate_pct: z.number(),
+    brand_citation_rate_pct: z.number(),
+    top_competitor_by_mentions: z.string().nullable(),
+    top_competitor_engine_count: z.number().int(),
+  }),
+  engine_matrix: z.array(EngineResultSchema).max(5),
+  blind_spot_engines: z.array(z.string()).max(5),
+  limitations: z.array(z.string()).max(6),
+  sources: z.array(RecipeSourceReceiptSchema).max(8),
+  meta: RecipeMetaSchema,
+});
+
+function inspectAiEngine(
+  engine: z.infer<typeof EngineResultSchema>['engine'],
+  payload: unknown | null,
+  brand: string,
+  domain: string,
+  competitors: readonly string[],
+): z.infer<typeof EngineResultSchema> {
+  if (!payload) {
+    return {
+      engine,
+      available: false,
+      brand_mentioned: false,
+      brand_domain_cited: false,
+      total_citations: 0,
+      competitors_mentioned: [],
+    };
+  }
+  const obj = asRecord(payload);
+  const text = (
+    pickString(obj, ['text', 'answer', 'markdown', 'ai_overview', 'summary']) ?? JSON.stringify(payload)
+  ).toLowerCase();
+  const sources = [
+    ...asArray(obj?.sources),
+    ...asArray(obj?.citationPills),
+    ...asArray(obj?.citations),
+    ...asArray(obj?.references),
+  ];
+  const sourceBlob = sources.map((s) => JSON.stringify(s)).join(' ').toLowerCase();
+  const brandLower = brand.toLowerCase();
+  const domLower = domain.toLowerCase().replace(/^www\./, '');
+
+  return {
+    engine,
+    available: true,
+    brand_mentioned: text.includes(brandLower),
+    brand_domain_cited: sourceBlob.includes(domLower) || text.includes(domLower),
+    total_citations: sources.length,
+    competitors_mentioned: competitors.filter((c) => text.includes(c.toLowerCase())).slice(0, 4),
+  };
+}
+
+export const r27 = defineRecipe({
+  id: 'R27',
+  slug: 'multi-model-brand-share-of-voice',
+  mcpName: 'measure_multi_model_ai_brand_sov',
+  shortLabel: 'Multi-Model AI SOV',
+  title: 'Multi-Model AI Brand Share-of-Voice (ChatGPT × Gemini × Google AI × Bing AI)',
+  domain: 'GEO & Multi-Model AI Search Analytics',
+  audience: 'CMOs, GEO growth teams, PR agencies, and category marketing leads',
+  matrixGroup: 'ecommerce-intel',
+  creditsPerCall: 60,
+  upstreamCostCapUsd: CAP_USD,
+  latencyTarget: '10–28s parallel 4-engine live probe',
+  maxPayloadBytes: MAX_PAYLOAD_BYTES,
+  tags: ['recipes', 'pro', 'geo', 'chatgpt', 'gemini', 'google-ai-mode', 'bing-ai-mode'],
+  requiredIngredients: ['chatgpt_ask', 'gemini_ask', 'google_ai_mode', 'bing_ai_mode'],
+  optionalIngredients: ['google_ai_overview'],
+  freeSources: ['Cross-engine brand mention, citation attribution & competitor SOV matrix'],
+  description: 'Runs one buyer-intent prompt live across ChatGPT, Gemini, Google AI Mode, Bing AI Mode and Google AI Overview to benchmark brand citations and competitor Share-of-Voice.',
+  inputExample: {
+    prompt: 'best cloud data warehouse for enterprise analytics',
+    brand: 'Snowflake',
+    brand_domain: 'snowflake.com',
+    competitors: ['Databricks', 'BigQuery', 'Redshift'],
+    country: 'US',
+  },
+  inputSchema,
+  outputSchema,
+  discoverability: {
+    slug: 'multi-model-brand-share-of-voice',
+    mcpName: 'measure_multi_model_ai_brand_sov',
+    useWhen: 'Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors.',
+    minimumInput: 'Requires prompt, brand and brand_domain (optional competitors, country).',
+    valueAndOutput: 'Probes 4 live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots.',
+    scopeBoundary: 'Not for classic SEO backlinks, paid ads, or site crawl checks.',
+    llmsRoutingTask: 'Benchmark brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors',
+    registryTitle: 'Multi-Model AI Brand Share-of-Voice Benchmark | UnitCostLab',
+    registryDescription: 'ChatGPT × Gemini × Google AI × Bing AI live brand SOV benchmark — $0.60/call ($0 on err).',
+  },
+  async execute(runtime, input) {
+    if (!runtime.recipeRunner) {
+      throw new RecipeUpstreamError('Monid recipe runner is not configured.');
+    }
+    const startedAt = Date.now();
+    const scope = createRecipeCallScope({
+      runner: runtime.recipeRunner,
+      cache: runtime.recipeCache,
+      maxUpstreamCostUsd: CAP_USD,
+    });
+
+    const [cg, gm, gai, bai, aio] = await Promise.all([
+      scope.callMonid('chatgpt_ask', { prompt: input.prompt, country: input.country, include: { markdown: true } }),
+      scope.callMonid('gemini_ask', { prompt: input.prompt, country: input.country }),
+      scope.callMonid('google_ai_mode', { prompt: input.prompt, country: input.country }),
+      scope.callMonid('bing_ai_mode', { prompt: input.prompt, country: input.country }),
+      input.include_google_aio
+        ? scope.callMonid('google_ai_overview', { q: input.prompt, gl: input.country.toLowerCase() })
+        : Promise.resolve(null),
+    ]);
+
+    const matrix = [
+      inspectAiEngine('chatgpt', cg?.value ?? null, input.brand, input.brand_domain, input.competitors),
+      inspectAiEngine('gemini', gm?.value ?? null, input.brand, input.brand_domain, input.competitors),
+      inspectAiEngine('google_ai_mode', gai?.value ?? null, input.brand, input.brand_domain, input.competitors),
+      inspectAiEngine('bing_ai_mode', bai?.value ?? null, input.brand, input.brand_domain, input.competitors),
+      ...(input.include_google_aio
+        ? [inspectAiEngine('google_ai_overview', aio?.value ?? null, input.brand, input.brand_domain, input.competitors)]
+        : []),
+    ];
+
+    const available = matrix.filter((m) => m.available);
+    if (available.length === 0) {
+      throw new RecipeUpstreamError('All live AI answer engine probes failed ($0.00 charged).');
+    }
+
+    const mentioned = available.filter((m) => m.brand_mentioned).length;
+    const cited = available.filter((m) => m.brand_domain_cited).length;
+    const mentionPct = round2((mentioned / available.length) * 100);
+    const citationPct = round2((cited / available.length) * 100);
+
+    const compCounts = new Map<string, number>();
+    for (const row of available) {
+      for (const comp of row.competitors_mentioned) {
+        compCounts.set(comp, (compCounts.get(comp) ?? 0) + 1);
+      }
+    }
+    const topComp = [...compCounts.entries()].sort((a, b) => b[1] - a[1])[0] ?? null;
+    const blindSpots = available.filter((m) => !m.brand_mentioned).map((m) => m.engine);
+
+    let verdict: z.infer<typeof outputSchema>['verdict'] = 'PARTIAL_ENGINE_COVERAGE';
+    if (available.length < 2) {
+      verdict = 'LIMITED_EVIDENCE';
+    } else if (mentioned === 0) {
+      verdict = topComp && topComp[1] >= 2 ? 'COMPETITOR_DOMINATED_AI' : 'INVISIBLE_IN_AI_ANSWERS';
+    } else if (mentionPct >= 75 && citationPct >= 50) {
+      verdict = 'DOMINANT_AI_SOV';
+    } else if (topComp && topComp[1] > mentioned) {
+      verdict = 'COMPETITOR_DOMINATED_AI';
+    }
+
+    const limitations: string[] = [];
+    const failed = matrix.filter((m) => !m.available).map((m) => m.engine);
+    if (failed.length) limitations.push(`Unavailable engine(s) during this probe: ${failed.join(', ')}.`);
+    limitations.push('Consumer AI outputs are stochastic; run across 3–5 prompt phrasings for campaign baselines.');
+
+    const summary = truncateStr(
+      `${input.brand} across ${available.length} live AI engines: ${verdict}. Mentioned on ${mentioned}/${available.length} (${mentionPct}%), domain cited on ${cited}/${available.length} (${citationPct}%)${topComp ? `; top competitor=${topComp[0]} (${topComp[1]}/${available.length})` : ''}.`,
+      360,
+    );
+
+    const output = outputSchema.parse({
+      verdict,
+      brand: input.brand,
+      prompt: input.prompt,
+      summary,
+      share_of_voice: {
+        engines_checked: available.length,
+        engines_mentioning_brand: mentioned,
+        engines_citing_domain: cited,
+        brand_mention_rate_pct: mentionPct,
+        brand_citation_rate_pct: citationPct,
+        top_competitor_by_mentions: topComp ? topComp[0] : null,
+        top_competitor_engine_count: topComp ? topComp[1] : 0,
+      },
+      engine_matrix: matrix,
+      blind_spot_engines: blindSpots.slice(0, 5),
+      limitations: limitations.slice(0, 6),
+      sources: scope.receipts.slice(0, 8),
+      meta: {
+        recipe_id: 'R27',
+        schema_version: '1.0',
+        generated_at: new Date().toISOString(),
+        latency_ms: Math.max(0, Date.now() - startedAt),
+        upstream_cost_usd: scope.upstreamCostUsd,
+        upstream_cost_cap_usd: CAP_USD,
+        cache_hits: scope.cacheHits,
+        sources_succeeded: scope.receipts.filter((r) => r.status === 'OK' || r.status === 'CACHED').length,
+        sources_total: scope.receipts.length,
+      },
+    });
+
+    return {
+      output,
+      upstreamCostUsd: scope.upstreamCostUsd,
+      responseBytes: Buffer.byteLength(JSON.stringify(output), 'utf8'),
+    };
+  },
+});

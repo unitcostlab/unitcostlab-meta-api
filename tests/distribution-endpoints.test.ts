@@ -1,18 +1,22 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { after, describe, it } from 'node:test';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { getStudioToolCatalog } from '../src/core/catalog.js';
 import { createAppRuntime } from '../src/core/runtime.js';
+import { RECIPES } from '../src/recipes/index.js';
 import { createHttpApp } from '../src/shells/http-server.js';
 
 process.env.LOG_SILENT = '1';
 
-describe('38-tool distribution endpoints, marketplace proxy auth & OAuth 2.1', () => {
+describe('28-tool distribution endpoints, marketplace proxy auth & OAuth 2.1', () => {
   const runtime = createAppRuntime({
     configOverrides: {
       publicBaseUrl: 'https://api.unitcostlab.com',
       htsDbPath: ':memory:',
       ledgerDbPath: ':memory:',
+      rateLimit: { windowMs: 60_000, maxHits: 300, maxBuckets: 200 },
       auth: {
         required: true,
         stripeWebhookSecret: '',
@@ -39,8 +43,140 @@ describe('38-tool distribution endpoints, marketplace proxy auth & OAuth 2.1', (
     runtime.close();
   });
 
-  it('serves all 38 dedicated single-tool OpenAPI 3.1 specs at /openapi/:slug.json', async () => {
-    assert.equal(catalog.length, 38);
+  it('recommends the 12 recipes, with the same order and wire schemas in the aggregate and dedicated collections', async () => {
+    const rpc = async (path: string, method: string) => {
+      const res = await app.request(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: method === 'initialize'
+          ? { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1' } } : {} }),
+      });
+      assert.equal(res.status, 200, path);
+      return (await res.json() as { result: {
+        instructions: string; tools: { name: string; inputSchema: object; outputSchema?: object }[];
+      } }).result;
+    };
+    const names = RECIPES.map(t => t.mcpName);
+    assert.equal(names.length, 40);
+    assert.equal(RECIPES.at(-1)?.slug, 'seo-content-moat-keyword-gap');
+    const all = [...names, ...catalog.map(t => t.mcpName)];
+    const index = await (await app.request('/mcp-index.json')).json() as {
+      recommended: string; studio_tools: string[]; tools: { id: string }[];
+    };
+    assert.equal(index.recommended, '/mcp/recipes');
+    assert.deepEqual(index.studio_tools, all);
+    assert.deepEqual(index.tools.map(t => t.id), catalog.map(t => '#' + t.index));
+    const card = await (await app.request('/.well-known/mcp/server-card.json')).json() as {
+      endpoint: string; remotes: { url: string }[]; tools: { name: string }[];
+    };
+    assert.equal(card.endpoint, runtime.config.publicBaseUrl + index.recommended);
+    assert.equal(card.remotes[0]?.url, card.endpoint);
+    assert.deepEqual(card.tools.map(t => t.name), names);
+    const init = await rpc('/mcp', 'initialize');
+    assert.match(init.instructions, /^UnitCostLab Flagship Live-Data Recipes/);
+    assert.match(init.instructions, /503.*\$0\.00/);
+    const aggregate = (await rpc('/mcp', 'tools/list')).tools;
+    assert.deepEqual(aggregate.map(t => t.name), all);
+    const recipes = (await rpc(index.recommended, 'tools/list')).tools;
+    assert.deepEqual(recipes.map(t => t.name), names);
+    for (const [i, t] of recipes.entries()) {
+      assert.deepEqual(t.inputSchema, aggregate[i]?.inputSchema);
+      assert.deepEqual(t.outputSchema, aggregate[i]?.outputSchema);
+    }
+    const data = (await rpc('/mcp/pack/data', 'tools/list')).tools;
+    assert.deepEqual(data.map(t => t.name), catalog.map(t => t.mcpName));
+    for (const recipe of RECIPES) {
+      const path = '/mcp/recipes/' + recipe.slug;
+      const single = await rpc(path, 'tools/list');
+      assert.deepEqual(single.tools.map(t => t.name), [recipe.mcpName], path);
+      const spec = await (await app.request('/openapi/recipes/' + recipe.slug + '.json')).json() as { paths: object };
+      assert.deepEqual(Object.keys(spec.paths), [recipe.routePath]);
+    }
+  });
+
+  it('runs stdio with the same recipe-first default and a recipe-only mode', async () => {
+    for (const recipesOnly of [false, true]) {
+      const client = new Client({ name: 'stdio-contract-test', version: '1' });
+      const transport = new StdioClientTransport({
+        command: process.execPath,
+        args: ['--import', 'tsx', 'src/shells/mcp-stdio.ts', ...(recipesOnly ? ['--recipes'] : [])],
+        env: { HTS_DB_PATH: ':memory:', LEDGER_DB_PATH: ':memory:' },
+      });
+      try {
+        await client.connect(transport);
+        assert.equal(client.getServerVersion()?.version, '2.0.0');
+        const list = await client.listTools();
+        const expected = recipesOnly ? RECIPES : [...RECIPES, ...catalog];
+        assert.deepEqual(list.tools.map(t => t.name), expected.map(t => t.mcpName));
+      } finally {
+        await client.close();
+      }
+    }
+  });
+
+  it('unmounts all 30 retired routes from HTTP, dedicated MCP and OpenAPI', async () => {
+    const retired = [
+      'packaging-fee-cliff', 'us-job-posting-compliance', 'promo-price-compliance', 'app-sdk-privacy-diff',
+      'max-fob-reverse-calc', 'ad-landing-drift', 'unit-price-normalize', 'serp-intent-overlap',
+      'cross-platform-topic-echo', 'wholesale-1688-moq-margin-room', 'return-vs-rewrite-triage',
+      'local-review-inflection', 'tutorial-faq-gap-falsifier', 'brand-channel-price-gap', 'oss-major-upgrade-risk',
+      'place-dedupe-increment', 'customs-bol-budget-probe', 'collectible-bid-grading-suite',
+      'overseas-pain-to-sourcing-brief', 'vehicle-recall-complaint-roi', 'food-allergen-recall-qa',
+      'music-catalog-split-audit', 'parcel-billing-adjustments', 'purchase-event-reconciliation',
+      'chargeback-evidence-gaps', 'negative-keyword-replay', 'game-localization-preflight',
+      'site-migration-redirects', 'dst-schedule-preview', 'tls-renewal-coverage',
+    ];
+    assert.equal(new Set(retired).size, 30);
+    for (const slug of retired) {
+      const post = { method: 'POST', headers: { 'x-real-ip': '192.0.2.91' }, body: '{}' };
+      assert.equal((await app.request('/v1/' + slug, post)).status, 404, slug);
+      assert.equal((await app.request('/mcp/' + slug, post)).status, 404, slug);
+      assert.equal((await app.request('/openapi/' + slug + '.json')).status, 404, slug);
+    }
+  });
+
+  it('limits a mixed Actor to mounted operations and its own payment contract', async () => {
+    const previous = process.env.UNITCOSTLAB_ENABLED_TOOLS;
+    const recipe = RECIPES.find(r => r.id === 'R05')!;
+    const data = catalog.find(t => t.index === 38)!;
+    const names = [recipe.mcpName, data.mcpName];
+    process.env.UNITCOSTLAB_ENABLED_TOOLS = names.join(',');
+    try {
+      const scoped = createHttpApp(runtime, { apifyChargeFn: async () => assert.fail('Discovery cannot bill PPE') });
+      const index = await (await scoped.request('/mcp-index.json')).json() as { studio_tools: string[] };
+      assert.deepEqual(index.studio_tools, names);
+      const card = await (await scoped.request('/.well-known/mcp/server-card.json')).json() as { tools: { name: string }[] };
+      assert.deepEqual(card.tools.map(t => t.name), [recipe.mcpName]);
+      const offPlatform = /bearerCreditKey|\bx402\b|PAYMENT-(SIGNATURE|REQUIRED)|ama_live_|analyze_amazon_asin_profit_compliance/i;
+      const specs = new Map([
+        ['/openapi.json', [recipe.routePath, data.routePath, '/health']],
+        ['/openapi/live-data.json', [recipe.routePath, data.routePath]],
+        ['/openapi/recipes.json', [recipe.routePath]],
+        ['/openapi/recipes/' + recipe.slug + '.json', [recipe.routePath]],
+        ['/openapi/' + data.slug + '.json', [data.routePath]],
+      ]);
+      for (const url of [...specs.keys(), '/monid-connector.json', '/', '/llms.txt']) {
+        const res = await scoped.request(url);
+        assert.equal(res.status, 200, url);
+        const text = await res.text();
+        assert.doesNotMatch(text, offPlatform, url);
+        if (specs.has(url)) {
+          const doc = JSON.parse(text);
+          assert.deepEqual(doc.security, [{ apifyToken: [] }]);
+          assert.deepEqual(Object.keys(doc.paths), specs.get(url));
+        }
+      }
+      assert.equal((await scoped.request('/v1/account/balance')).status, 404);
+      assert.equal((await scoped.request(RECIPES[0]!.routePath, { method: 'POST', body: '{}' })).status, 404);
+      assert.equal((await scoped.request('/mcp/recipes/' + RECIPES[0]!.slug, { method: 'POST' })).status, 404);
+    } finally {
+      if (previous === undefined) delete process.env.UNITCOSTLAB_ENABLED_TOOLS;
+      else process.env.UNITCOSTLAB_ENABLED_TOOLS = previous;
+    }
+  });
+
+  it('serves all 16 dedicated official single-tool OpenAPI 3.1 specs at /openapi/:slug.json', async () => {
+    assert.deepEqual(catalog.map(t => t.index), [1, 3, 4, 5, 10, 11, 12, 13, 14, 17, 18, 23, 25, 26, 32, 38]);
     for (const tool of catalog) {
       const res = await app.request(`/openapi/${tool.slug}.json`);
       assert.equal(res.status, 200, `expected 200 for ${tool.slug}`);
@@ -60,9 +196,8 @@ describe('38-tool distribution endpoints, marketplace proxy auth & OAuth 2.1', (
   });
 
   it('serves isolated single-tool MCP endpoints at /mcp/:slug with public tools/list discovery', async () => {
-    const sampleSlugs = [catalog[0]!.slug, catalog[15]!.slug, catalog[37]!.slug];
-    for (const slug of sampleSlugs) {
-      const expectedTool = catalog.find((t) => t.slug === slug)!;
+    for (const expectedTool of catalog) {
+      const { slug } = expectedTool;
       const res = await app.request(`/mcp/${slug}`, {
         method: 'POST',
         headers: {
@@ -86,23 +221,23 @@ describe('38-tool distribution endpoints, marketplace proxy auth & OAuth 2.1', (
   });
 
   it('returns RFC 9728 WWW-Authenticate header on unauthenticated MCP tools/call', async () => {
-    const res = await app.request('/mcp/max-fob-reverse-calc', {
+    const res = await app.request('/mcp/local-hours-holiday-check', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
         jsonrpc: '2.0',
         id: 2,
         method: 'tools/call',
-        params: { name: 'calculate_max_fob_reverse', arguments: {} },
+        params: { name: 'check_local_hours_holiday', arguments: {} },
       }),
     });
     assert.equal(res.status, 401);
     const wwwAuth = res.headers.get('www-authenticate') ?? '';
-    assert.ok(wwwAuth.includes('resource_metadata="https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/max-fob-reverse-calc"'));
+    assert.ok(wwwAuth.includes('resource_metadata="https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/local-hours-holiday-check"'));
   });
 
   it('authorizes RapidAPI / Zyla / MCPize proxy secrets cleanly without Stripe debit', async () => {
-    const tool = catalog.find((t) => t.slug === 'max-fob-reverse-calc')!;
+    const tool = catalog.find((t) => t.slug === 'local-hours-holiday-check')!;
     const badRes = await app.request(tool.routePath, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-RapidAPI-Proxy-Secret': 'wrong-secret' },
@@ -126,7 +261,7 @@ describe('38-tool distribution endpoints, marketplace proxy auth & OAuth 2.1', (
     assert.equal(zylaRes.status, 200);
     assert.equal(zylaRes.headers.get('x-billing-channel'), 'zyla');
 
-    const mcpizeRes = await app.request('/mcp/max-fob-reverse-calc', {
+    const mcpizeRes = await app.request('/mcp/local-hours-holiday-check', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -148,10 +283,10 @@ describe('38-tool distribution endpoints, marketplace proxy auth & OAuth 2.1', (
   it('completes full OAuth 2.1 DCR + PKCE S256 flow bound to a verified ama_live_ key', async () => {
     const provisioned = runtime.creditLedger.createAccount({ label: 'oauth-test', initialCredits: 50 });
 
-    const prMeta = await app.request('/.well-known/oauth-protected-resource/mcp/max-fob-reverse-calc');
+    const prMeta = await app.request('/.well-known/oauth-protected-resource/mcp/local-hours-holiday-check');
     assert.equal(prMeta.status, 200);
     const prJson = (await prMeta.json()) as { resource: string; authorization_servers: string[] };
-    assert.equal(prJson.resource, 'https://api.unitcostlab.com/mcp/max-fob-reverse-calc');
+    assert.equal(prJson.resource, 'https://api.unitcostlab.com/mcp/local-hours-holiday-check');
     assert.deepEqual(prJson.authorization_servers, ['https://api.unitcostlab.com']);
 
     const asMeta = await app.request('/.well-known/oauth-authorization-server');
@@ -229,66 +364,5 @@ describe('38-tool distribution endpoints, marketplace proxy auth & OAuth 2.1', (
       }).toString(),
     });
     assert.equal(replayRes.status, 400);
-  });
-
-  it('exposes x402scan OpenAPI discovery metadata and returns 402 for unauthenticated empty probes', async () => {
-    const specRes = await app.request('/openapi.json');
-    assert.equal(specRes.status, 200);
-    const spec = (await specRes.json()) as {
-      info: { contact?: { email?: string }; 'x-guidance'?: string };
-      paths: Record<string, { post?: { 'x-payment-info'?: { price?: { amount?: string } } }; get?: { security?: unknown[] } }>;
-    };
-    assert.equal(spec.info.contact?.email, 'support@unitcostlab.com');
-    assert.ok(spec.info['x-guidance'] && spec.info['x-guidance'].length > 20);
-    assert.deepEqual(spec.paths['/v1/account/balance']?.get?.security, []);
-    for (const tool of catalog) {
-      const pi = spec.paths[tool.routePath]?.post?.['x-payment-info'];
-      assert.equal(pi?.price?.amount, tool.priceUsd.toFixed(6), tool.slug);
-    }
-
-    const x402Runtime = createAppRuntime({
-      configOverrides: {
-        publicBaseUrl: 'https://api.unitcostlab.com',
-        htsDbPath: ':memory:',
-        ledgerDbPath: ':memory:',
-        x402: {
-          enabled: true,
-          payTo: '0x1111111111111111111111111111111111111111',
-          network: 'eip155:8453',
-          facilitatorUrl: 'https://facilitator.payai.network',
-          facilitatorApiKey: '',
-          cdpApiKeyName: '',
-          cdpApiKeyPrivateKey: '',
-        },
-      },
-    });
-    try {
-      const mockFacilitator = {
-        verify: async () => ({ isValid: false }),
-        settle: async () => ({ success: false }),
-        getSupported: async () => ({
-          kinds: [{ x402Version: 2, scheme: 'exact', network: 'eip155:8453' }],
-          extensions: ['bazaar'],
-          signers: {},
-        }),
-      };
-      const x402App = createHttpApp(x402Runtime, {
-        x402FacilitatorClient: mockFacilitator as never,
-        x402SyncOnStart: true,
-      });
-
-      const emptyProbe = await x402App.request('/v1/cn-us-landed-cost', { method: 'POST' });
-      assert.equal(emptyProbe.status, 402);
-      assert.ok(emptyProbe.headers.get('payment-required'));
-
-      const emptyObjReq = await x402App.request('/v1/packaging-fee-cliff', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: '{}',
-      });
-      assert.equal(emptyObjReq.status, 400);
-    } finally {
-      x402Runtime.close();
-    }
   });
 });

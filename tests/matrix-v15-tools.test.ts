@@ -7,20 +7,10 @@ import { APIFY_PPE_EVENT_NAME } from '../src/core/credits.js';
 import { createAppRuntime, type AppRuntime } from '../src/core/runtime.js';
 import { createHttpApp } from '../src/shells/http-server.js';
 import {
-  AD_LANDING_DRIFT_SEO_METADATA,
-  AdLandingDriftInputSchema,
-  type AdLandingDriftOutput,
-} from '../src/tools/ad-landing-drift/schema.js';
-import {
   CITATION_FRESHNESS_SEO_METADATA,
   CitationFreshnessInputSchema,
   type CitationFreshnessOutput,
 } from '../src/tools/citation-freshness-check/schema.js';
-import {
-  CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA,
-  CrossPlatformTopicEchoInputSchema,
-  type CrossPlatformTopicEchoOutput,
-} from '../src/tools/cross-platform-topic-echo/schema.js';
 import {
   JOB_BOARD_VERIFY_SEO_METADATA,
   JobBoardVerifyInputSchema,
@@ -36,22 +26,12 @@ import {
   SaasPricingDiffInputSchema,
   type SaasPricingDiffOutput,
 } from '../src/tools/saas-pricing-diff/schema.js';
-import {
-  SERP_INTENT_OVERLAP_SEO_METADATA,
-  SerpIntentOverlapInputSchema,
-  type SerpIntentOverlapOutput,
-} from '../src/tools/serp-intent-overlap/schema.js';
-import {
-  UNIT_PRICE_NORMALIZE_SEO_METADATA,
-  UnitPriceNormalizeInputSchema,
-  type UnitPriceNormalizeOutput,
-} from '../src/tools/unit-price-normalize/schema.js';
 
 process.env.LOG_SILENT = '1';
 
 const ROOT_DIR = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 
-describe('Matrix Expansion v1.5.0 Tools (#13–#20) — Engines, Live Fetch Guards & Four Shells', () => {
+describe('Matrix Expansion Official Tools (#13, #14, #17 and #18) — Engines, Live Fetch Guards & Four Shells', () => {
   describe('#13 SaaS Pricing Diff (/v1/saas-pricing-diff)', () => {
     let runtime: AppRuntime;
     let liveMode: 'ok' | 'down' = 'ok';
@@ -250,120 +230,6 @@ describe('Matrix Expansion v1.5.0 Tools (#13–#20) — Engines, Live Fetch Guar
     });
   });
 
-  describe('#15 Ad Landing Drift (/v1/ad-landing-drift)', () => {
-    let runtime: AppRuntime;
-
-    before(() => {
-      runtime = createAppRuntime({
-        configOverrides: { ledgerDbPath: ':memory:' },
-        adLandingPageFetcher: async (url) => ({
-          ok: true,
-          status: 200,
-          finalUrl: url,
-          contentType: 'text/html',
-          bodyText: `<html><head><script type="application/ld+json">${JSON.stringify({
-            '@context': 'https://schema.org',
-            '@type': 'Product',
-            name: 'Ergonomic Chair',
-            offers: { '@type': 'Offer', price: '199.00', priceCurrency: 'USD', availability: 'https://schema.org/InStock' },
-          })}</script></head><body><h1>Ergonomic Chair — $199</h1><p>Free shipping on all orders. Use code CHAIR20.</p></body></html>`,
-          truncated: false,
-        }),
-      });
-    });
-
-    after(() => runtime.close());
-
-    it('Detects critical price/stock/expiry/threshold conflicts and confirms aligned live JSON-LD landing page', async () => {
-      const app = createHttpApp(runtime);
-      const conflictRes = await app.request('/v1/ad-landing-drift', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(AD_LANDING_DRIFT_SEO_METADATA.inputExample),
-      });
-      assert.equal(conflictRes.status, 200);
-      const conflictOut = (await conflictRes.json()) as AdLandingDriftOutput;
-      assert.equal(conflictOut.verdict, 'CRITICAL_AD_WASTE_STOP');
-      assert.equal(conflictOut.recommended_action, 'PAUSE_AD_IMMEDIATELY');
-      assert.ok(conflictOut.summary.critical_count >= 1);
-
-      const alignedRes = await app.request('/v1/ad-landing-drift', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ad_platform: 'google',
-          as_of_date: '2026-12-20',
-          ad_headline: 'Ergonomic Chair — $199 + Free Shipping',
-          ad_body: 'Use code CHAIR20 today.',
-          landing_url: 'https://shop.example.com/chair',
-        }),
-      });
-      assert.equal(alignedRes.status, 200);
-      const alignedOut = (await alignedRes.json()) as AdLandingDriftOutput;
-      assert.equal(alignedOut.verdict, 'ALIGNED');
-      assert.equal(alignedOut.observed_landing.price, 199);
-
-      const ssrf = await app.request('/v1/ad-landing-drift', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ad_headline: '$29 Sale',
-          landing_url: 'http://169.254.169.254/latest/meta-data/',
-        }),
-      });
-      assert.equal(ssrf.status, 400);
-    });
-  });
-
-  describe('#16 Unit Price Normalize (/v1/unit-price-normalize)', () => {
-    let runtime: AppRuntime;
-
-    before(() => {
-      runtime = createAppRuntime({
-        configOverrides: { ledgerDbPath: ':memory:' },
-        fxRatesFetcher: async () => ({
-          ok: true,
-          status: 200,
-          finalUrl: 'https://api.frankfurter.dev/v1/latest?base=USD',
-          contentType: 'application/json',
-          bodyText: JSON.stringify({ date: '2026-12-19', base: 'USD', rates: { EUR: 0.92 } }),
-          truncated: false,
-        }),
-      });
-    });
-
-    after(() => runtime.close());
-
-    it('Flags sticker-vs-landed rank reversal across imperial/metric packs and detects incomparable dimensions', async () => {
-      const app = createHttpApp(runtime);
-      const res = await app.request('/v1/unit-price-normalize', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(UNIT_PRICE_NORMALIZE_SEO_METADATA.inputExample),
-      });
-      assert.equal(res.status, 200);
-      const out = (await res.json()) as UnitPriceNormalizeOutput;
-      assert.equal(out.verdict, 'RANK_REVERSAL_DETECTED');
-      assert.equal(out.summary.rank_reversal_vs_sticker, true);
-      assert.equal(out.summary.best_value_id, 'sku-twin-pack');
-
-      const mixed = await app.request('/v1/unit-price-normalize', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          target_currency: 'USD',
-          items: [
-            { id: 'a', title: 'Olive Oil 500ml Bottle', price: 12 },
-            { id: 'b', title: 'Organic Flour 1kg Bag', price: 6 },
-          ],
-        }),
-      });
-      assert.equal(mixed.status, 200);
-      const mixedOut = (await mixed.json()) as UnitPriceNormalizeOutput;
-      assert.ok(mixedOut.summary.incomparable_items >= 1);
-    });
-  });
-
   describe('#17 Citation Freshness Check (/v1/citation-freshness-check)', () => {
     let runtime: AppRuntime;
 
@@ -489,86 +355,7 @@ describe('Matrix Expansion v1.5.0 Tools (#13–#20) — Engines, Live Fetch Guar
     });
   });
 
-  describe('#19 SERP Intent Overlap (/v1/serp-intent-overlap)', () => {
-    let runtime: AppRuntime;
-
-    before(() => {
-      runtime = createAppRuntime({ configOverrides: { ledgerDbPath: ':memory:' } });
-    });
-
-    after(() => runtime.close());
-
-    it('Strips tracking params, merges overlapping keywords, splits distinct intents, and abstains on tiny samples', async () => {
-      const app = createHttpApp(runtime);
-      const res = await app.request('/v1/serp-intent-overlap', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(SERP_INTENT_OVERLAP_SEO_METADATA.inputExample),
-      });
-      assert.equal(res.status, 200);
-      const out = (await res.json()) as SerpIntentOverlapOutput;
-      assert.equal(out.verdict, 'MERGE_OPPORTUNITIES_FOUND');
-      assert.ok(out.meta.tracking_params_stripped_count >= 1);
-      assert.equal(out.summary.recommended_page_clusters, 2);
-      assert.ok(out.summary.merge_pairs_count >= 1);
-      assert.ok(out.summary.split_pairs_count >= 1);
-
-      const abstainRes = await app.request('/v1/serp-intent-overlap', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          min_urls_per_query: 5,
-          queries: [
-            { keyword: 'kw a', urls: ['https://a.com/1', 'https://a.com/2'] },
-            { keyword: 'kw b', urls: ['https://a.com/1', 'https://a.com/2'] },
-          ],
-        }),
-      });
-      assert.equal(abstainRes.status, 200);
-      const abstainOut = (await abstainRes.json()) as SerpIntentOverlapOutput;
-      assert.equal(abstainOut.verdict, 'INSUFFICIENT_SAMPLE');
-      assert.equal(abstainOut.summary.abstained_pairs_count, 1);
-    });
-  });
-
-  describe('#20 Cross-Platform Topic Echo (/v1/cross-platform-topic-echo)', () => {
-    let runtime: AppRuntime;
-
-    before(() => {
-      runtime = createAppRuntime({ configOverrides: { ledgerDbPath: ':memory:' } });
-    });
-
-    after(() => runtime.close());
-
-    it('Deduplicates duplicate URLs, applies anchor filter, and separates cross-platform echoes from single-platform noise', async () => {
-      const app = createHttpApp(runtime);
-      const res = await app.request('/v1/cross-platform-topic-echo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.inputExample,
-          items: [
-            ...CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA.inputExample.items,
-            {
-              platform: 'reddit',
-              id: 'rd-off-topic',
-              title: 'Best office chair caster wheel wobble fix',
-              engagement: 80,
-            },
-          ],
-        }),
-      });
-      assert.equal(res.status, 200);
-      const out = (await res.json()) as CrossPlatformTopicEchoOutput;
-      assert.equal(out.verdict, 'CROSS_PLATFORM_SIGNALS_FOUND');
-      assert.ok(out.summary.duplicates_removed >= 1);
-      assert.equal(out.summary.anchor_filtered_out, 1);
-      assert.equal(out.summary.confirmed_cross_platform_topics, 2);
-      assert.equal(out.summary.single_platform_topics, 1);
-    });
-  });
-
-  describe('Four-Shell Billing, x402, MCP, Idempotency, Metrics & Public Tasks for #13–#20', () => {
+  describe('Four-Shell Billing, x402, MCP, Idempotency, Metrics & Public Tasks for #13, #14, #17 and #18', () => {
     const mockFacilitator: FacilitatorClient = {
       async verify() {
         return { isValid: true, payer: '0x1111111111111111111111111111111111111111' };
@@ -593,12 +380,8 @@ describe('Matrix Expansion v1.5.0 Tools (#13–#20) — Engines, Live Fetch Guar
     const newToolCases = [
       { meta: SAAS_PRICING_DIFF_SEO_METADATA, schema: SaasPricingDiffInputSchema, expectedUsdc: '50000', credits: 5 },
       { meta: JOB_BOARD_VERIFY_SEO_METADATA, schema: JobBoardVerifyInputSchema, expectedUsdc: '60000', credits: 6 },
-      { meta: AD_LANDING_DRIFT_SEO_METADATA, schema: AdLandingDriftInputSchema, expectedUsdc: '60000', credits: 6 },
-      { meta: UNIT_PRICE_NORMALIZE_SEO_METADATA, schema: UnitPriceNormalizeInputSchema, expectedUsdc: '30000', credits: 3 },
       { meta: CITATION_FRESHNESS_SEO_METADATA, schema: CitationFreshnessInputSchema, expectedUsdc: '50000', credits: 5 },
       { meta: LOCAL_HOURS_HOLIDAY_SEO_METADATA, schema: LocalHoursHolidayInputSchema, expectedUsdc: '30000', credits: 3 },
-      { meta: SERP_INTENT_OVERLAP_SEO_METADATA, schema: SerpIntentOverlapInputSchema, expectedUsdc: '40000', credits: 4 },
-      { meta: CROSS_PLATFORM_TOPIC_ECHO_SEO_METADATA, schema: CrossPlatformTopicEchoInputSchema, expectedUsdc: '40000', credits: 4 },
     ] as const;
 
     it('Enforces exact Stripe credits, x402 USDC 402 (with 400 before 402), idempotency 409, MCP PPE, and /metrics per-tool counters', async () => {
@@ -618,7 +401,7 @@ describe('Matrix Expansion v1.5.0 Tools (#13–#20) — Engines, Live Fetch Guar
         },
       });
       try {
-        const acct = runtime.creditLedger.createAccount({ label: 'matrix-v15-8tools', initialCredits: 50 });
+        const acct = runtime.creditLedger.createAccount({ label: 'matrix-4tools', initialCredits: 50 });
         const app = createHttpApp(runtime, { x402FacilitatorClient: mockFacilitator, x402SyncOnStart: true });
         const authHeaders = {
           'Content-Type': 'application/json',
@@ -668,10 +451,9 @@ describe('Matrix Expansion v1.5.0 Tools (#13–#20) — Engines, Live Fetch Guar
           assert.equal(runtime.creditLedger.getBalanceByRawKey(acct.rawKey).creditsRemaining, expectedBalance);
         }
 
-        // 50 - (5 + 6 + 6 + 3 + 5 + 3 + 4 + 4) = 14
-        assert.equal(expectedBalance, 14);
+        assert.equal(expectedBalance, 31);
 
-        // 4. Apify Standby MCP fires exact unitcost-credit counts for #13–#20
+        // 4. Apify Standby MCP fires exact unitcost-credit counts for #13, #14, #17 and #18
         const ppeCharges: Array<{ eventName: string; count: number }> = [];
         const standbyApp = createHttpApp(runtime, {
           apifyChargeFn: async ({ eventName, count }) => {
@@ -698,7 +480,7 @@ describe('Matrix Expansion v1.5.0 Tools (#13–#20) — Engines, Live Fetch Guar
           newToolCases.map((c) => ({ eventName: APIFY_PPE_EVENT_NAME, count: c.credits })),
         );
 
-        // 5. /metrics exposes requestsByTool and all 5 new bounded TTL caches
+        // 5. /metrics exposes requestsByTool and bounded TTL caches
         const metricsRes = await app.request('/metrics', {
           headers: { Authorization: 'Bearer adm_v15_test' },
         });
@@ -707,25 +489,26 @@ describe('Matrix Expansion v1.5.0 Tools (#13–#20) — Engines, Live Fetch Guar
           metrics: { requestsByTool: Record<string, { total: number; success200: number; charged: number }> };
           caches: Record<string, unknown>;
         };
-        for (const cacheKey of ['web_snapshots', 'ats_boards', 'fx_rates', 'holiday_calendars', 'reddit_topics']) {
+        for (const cacheKey of ['web_snapshots', 'ats_boards', 'holiday_calendars']) {
           assert.ok(cacheKey in metricsJson.caches, `Expected cache "${cacheKey}" in /metrics`);
         }
-        assert.ok((metricsJson.metrics.requestsByTool['diff_saas_pricing']?.charged ?? 0) >= 1);
-        assert.ok((metricsJson.metrics.requestsByTool['analyze_cross_platform_topics']?.charged ?? 0) >= 1);
+        for (const { meta } of newToolCases) {
+          assert.ok((metricsJson.metrics.requestsByTool[meta.mcpName]?.charged ?? 0) >= 1, meta.slug);
+        }
       } finally {
         runtime.close();
       }
     });
 
-    it('Validates the #13–#20 presets in the 160-task Apify manifest against their Zod schemas', () => {
+    it('Validates the #13, #14, #17 and #18 presets in the 79-task Apify manifest against their Zod schemas', () => {
       const publicTasksPath = path.join(ROOT_DIR, 'ops/apify-matrix/public-tasks.json');
       const parsed = JSON.parse(fs.readFileSync(publicTasksPath, 'utf8')) as {
         task_count: number;
         tasks: Array<{ input: { tool: string; payload: Record<string, unknown> } }>;
       };
-      assert.equal(parsed.task_count, 160);
-      assert.equal(parsed.tasks.length, 160);
-      const expectedByTool = [3, 5, 4, 7, 3, 7, 3, 5];
+      assert.equal(parsed.task_count, 107);
+      assert.equal(parsed.tasks.length, 107);
+      const expectedByTool = [4, 5, 3, 7];
       for (const [i, item] of newToolCases.entries()) {
         const matching = parsed.tasks.filter((t) => t.input.tool === item.meta.mcpName);
         assert.equal(matching.length, expectedByTool[i], item.meta.mcpName);

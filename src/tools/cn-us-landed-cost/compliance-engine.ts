@@ -49,9 +49,12 @@ export async function fetchCpscRecallsLive(keyword: string, timeoutMs: number): 
   try {
     const res = await fetch(url, {
       headers: { Accept: 'application/json', 'User-Agent': 'agent-meta-api/1.0' },
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: AbortSignal.timeout(Math.min(timeoutMs, 5000)), redirect: 'error',
     });
-    if (!res.ok || !res.body) return null;
+    if (!res.ok || !res.body) {
+      await res.body?.cancel();
+      return null;
+    }
     const chunks: Uint8Array[] = [];
     let bytes = 0;
     for await (const chunk of res.body) {

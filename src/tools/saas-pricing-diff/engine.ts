@@ -1,3 +1,5 @@
+import { evaluateSeats, SeatReviewOutput } from './seat-review.js';
+import { DomainNotFoundError } from '../cn-us-landed-cost/service.js';
 import { round2 } from '../../core/text-extract.js';
 import { fitResponse } from './compact.js';
 import { normalizePlanKey } from './plans.js';
@@ -180,7 +182,7 @@ export function diffSaasPricing(params: {
   latencyMs: number;
 }): Output {
   const { input, baselinePlans, currentPlans, baselineSource, currentSource } = params;
-  const benchmark: Benchmark = input.workload_benchmark ?? { seats: 1, billing_cycle: 'monthly' };
+  const benchmark: Benchmark = input.workload_benchmark ?? { seats: input.seat_review?.purchased ?? 1, billing_cycle: 'monthly' };
   const initial = baselineSource === 'none';
   const rows = initial ? [] : align(baselinePlans, currentPlans).map(pair => describe(pair, benchmark, currentSource !== 'plans'));
   const signals = new Set(rows.flatMap(row => row.entry.flags));
@@ -194,6 +196,10 @@ export function diffSaasPricing(params: {
   const blocker = !matches.length ? (target || targetId ? 'TARGET_PLAN_NOT_FOUND' : 'NO_MATCHED_PLANS')
     : matches.length > 1 ? (target || targetId ? 'AMBIGUOUS_TARGET_PLAN' : 'SELECT_PLAN')
     : !chosen?.prior ? 'NO_BASELINE_FOR_PLAN' : !chosen.current ? 'CURRENT_PLAN_NOT_FOUND' : undefined;
+  if (input.seat_review && blocker) {
+    throw new DomainNotFoundError('INVALID_INPUT',
+      'Seat review requires one matching plan in both snapshots. Set workload_benchmark.target_plan_id or target_plan_name.', 400);
+  }
   const decision: Output['decision'] = initial ? {
     action: 'SAVE_BASELINE', plan_name: null, reasons: ['BASELINE_CAPTURED'],
     old_annual_usd: null, new_annual_usd: null, annual_delta_usd: null,
@@ -204,7 +210,9 @@ export function diffSaasPricing(params: {
   if (invoice?.status === 'MISMATCH') {
     signals.add('INVOICE_MISMATCH');
     decision.reasons.push('INVOICE_MISMATCH');
-    if (decision.action === 'NO_CHANGE') decision.action = 'REVIEW_CHANGE';
+    // Keep the negotiation target when an independently priced renewal costs more.
+    // An invoice mismatch still blocks acceptance and appears in next_action.
+    if (decision.action !== 'VERIFY_TERMS' && decision.action !== 'NEGOTIATE') decision.action = 'REVIEW_CHANGE';
   }
   for (const plan of currentPlans) if (plan.capture_warning) signals.add(plan.capture_warning);
   const hikes = rows.map(r => r.entry.effective_workload_delta_pct).filter((p): p is number => p != null && p > 0);
@@ -223,7 +231,26 @@ export function diffSaasPricing(params: {
   else if (!rows.some(r => r.old?.annualCents != null && r.next?.annualCents != null)) verdict = 'INSUFFICIENT_EVIDENCE';
   else verdict = 'NO_MATERIAL_CHANGE';
 
+  // Isolate price changes at fixed volume from reductions in seat quantity.
+  // The contract and the published plan may both impose a binding floor.
+  const review = input.seat_review;
+  let seat_review: Output['seat_review'];
+  if (review) {
+    const current = chosen?.current;
+    const minimum = Math.max(review.minimum, current?.minimum_seats ?? 0);
+    const result = SeatReviewOutput.parse(evaluateSeats({ ...review, minimum }));
+    const after = current && result.renewal_quantity > 0 && decision.new_annual_usd !== null
+      ? quote(current, { ...benchmark, seats: result.renewal_quantity }).annualCents : null;
+    const before = chosen?.next?.annualCents;
+    seat_review = {
+      ...result,
+      renewal_annual_usd: after == null ? null : after / 100,
+      annual_savings_usd: before == null || after == null ? null : (before - after) / 100,
+    };
+  }
+
   return fitResponse({
+    ...(seat_review && { seat_review }),
     meta: {
       rules_version: SAAS_PRICING_DIFF_RULES_VERSION, latency_ms: params.latencyMs,
       mode: initial ? 'LIVE_BASELINE_SNAPSHOT' : currentSource === 'live_url' || baselineSource === 'live_url' ? 'LIVE_DIFF' : 'SNAPSHOT_DIFF',

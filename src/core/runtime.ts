@@ -2,11 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadConfig, type AppConfig } from '../config.js';
 import { webLimiter } from '../kit/workbench.js';
-import { AdLandingDriftService, type LandingPageFetcher } from '../tools/ad-landing-drift/service.js';
-import type { AppSdkPrivacyRules } from '../tools/app-sdk-privacy-diff/engine.js';
-import { AppSdkPrivacyDiffService } from '../tools/app-sdk-privacy-diff/service.js';
+import { AdLandingDriftService, type LandingPageFetcher } from '../tools/internal/landing/service.js';
 import { loadEvidence } from './evidence.js';
-import { configuredMarketSamples, type MarketSamples } from './market-samples.js';
+import { configuredDataReader, type DataReader } from './monid-data.js';
+import {
+  configuredRecipeRunner,
+  recipeSourcePolicy,
+  type RecipeCachedPayload,
+  type RecipeIngredientRunner,
+} from './monid-recipes.js';
+import type { safePublicFetch } from './safe-http.js';
 import type { CertLabRules } from '../tools/cert-lab-verify/engine.js';
 import type {
   OpenFda510kFetcher,
@@ -32,11 +37,6 @@ import { compileChapter99Rules, type Chapter99Config, type Chapter99Index } from
 import { HtsStore } from '../tools/cn-us-landed-cost/hts-store.js';
 import { CnUsLandedCostService } from '../tools/cn-us-landed-cost/service.js';
 import type { TradeRemedyRules } from '../tools/cn-us-landed-cost/trade-remedy-engine.js';
-import type { PlatformContentItem } from '../tools/cross-platform-topic-echo/schema.js';
-import {
-  CrossPlatformTopicEchoService,
-  type RedditSearchFetcher,
-} from '../tools/cross-platform-topic-echo/service.js';
 import type {
   DnsMailResolver,
   LiveDomainCheckBundle,
@@ -53,35 +53,24 @@ import {
   LocalHoursHolidayService,
   type HolidayApiFetcher,
 } from '../tools/local-hours-holiday-check/service.js';
-import { MaxFobReverseCalcService } from '../tools/max-fob-reverse-calc/service.js';
+import { MaxFobReverseCalcService } from '../tools/internal/fob/service.js';
 import type {
   OsvBatchFetcher,
   RegistryPackageEvidence,
   RegistryPackageFetcher,
 } from '../tools/oss-package-health-audit/engine.js';
 import { OssPackageHealthAuditService } from '../tools/oss-package-health-audit/service.js';
-import type { PackagingCliffRules } from '../tools/packaging-fee-cliff/engine.js';
-import { PackagingFeeCliffService } from '../tools/packaging-fee-cliff/service.js';
-import type { PromoPriceRules } from '../tools/promo-price-compliance/engine.js';
-import { PromoPriceComplianceService } from '../tools/promo-price-compliance/service.js';
+import type { PackagingCliffRules } from '../tools/internal/packaging/engine.js';
+import { PackagingFeeCliffService } from '../tools/internal/packaging/service.js';
 import {
   SaasPricingDiffService,
   type PublicPageFetcher,
 } from '../tools/saas-pricing-diff/service.js';
-import { SerpIntentOverlapService } from '../tools/serp-intent-overlap/service.js';
 import type { ShopifyCatalogFetcher } from '../tools/shopify-catalog-diff/snapshot.js';
 import { ShopifyCatalogDiffService } from '../tools/shopify-catalog-diff/service.js';
-import type { ReferenceFetcher } from '../tools/unit-price-normalize/fx.js';
-import {
-  UnitPriceNormalizeService,
-  type CachedFxTable,
-  type FxRatesFetcher,
-} from '../tools/unit-price-normalize/service.js';
 import type { ComplianceEfilingRules, PrecisionRecallFetcher } from '../tools/us-compliance-guard/engine.js';
 import type { ListingComplianceRules } from '../tools/us-compliance-guard/listing-linter.js';
 import { UsComplianceGuardService } from '../tools/us-compliance-guard/service.js';
-import type { UsPayTransparencyRules } from '../tools/us-job-posting-compliance/engine.js';
-import { UsJobPostingComplianceService } from '../tools/us-job-posting-compliance/service.js';
 import { BoundedTtlCache } from './cache.js';
 import { CreditLedger } from './credits.js';
 import type { SafeFetchResult } from './safe-http.js';
@@ -96,6 +85,7 @@ export interface RuntimeMetrics {
   rateLimited429: number;
   serverErrors5xx: number;
   chargedByChannel: Record<string, number>;
+  mcpByEntry: Record<string, { lists: number; successes: number; charged: number }>;
   requestsByTool: Record<string, { total: number; success200: number; charged: number }>;
   totalUpstreamCostUsd: number;
 }
@@ -113,9 +103,8 @@ export interface AppRuntime {
   ossPackageCache: BoundedTtlCache<RegistryPackageEvidence>;
   webSnapshotCache: BoundedTtlCache<SafeFetchResult>;
   atsBoardCache: BoundedTtlCache<CachedAtsBoard>;
-  fxRateCache: BoundedTtlCache<CachedFxTable>;
   holidayCalendarCache: BoundedTtlCache<Record<string, string>>;
-  redditTopicCache: BoundedTtlCache<PlatformContentItem[]>;
+  recipeCache: BoundedTtlCache<RecipeCachedPayload>;
   oauthStores: OAuthStores;
   rateLimiter: ReturnType<typeof webLimiter.createBoundedRateLimiter>;
   landedCostService: CnUsLandedCostService;
@@ -123,9 +112,6 @@ export interface AppRuntime {
   complianceGuardService: UsComplianceGuardService;
   supplierAuditService: ChinaSupplierAuditService;
   certLabVerifyService: CertLabVerifyService;
-  jobPostingComplianceService: UsJobPostingComplianceService;
-  promoPriceComplianceService: PromoPriceComplianceService;
-  appSdkPrivacyDiffService: AppSdkPrivacyDiffService;
   maxFobReverseCalcService: MaxFobReverseCalcService;
   entityDomainConsistencyService: EntityDomainConsistencyService;
   ossPackageHealthAuditService: OssPackageHealthAuditService;
@@ -133,14 +119,13 @@ export interface AppRuntime {
   saasPricingDiffService: SaasPricingDiffService;
   jobBoardVerifyService: JobBoardVerifyService;
   adLandingDriftService: AdLandingDriftService;
-  unitPriceNormalizeService: UnitPriceNormalizeService;
   citationFreshnessService: CitationFreshnessService;
   citationRegistryFetcher?: RegistryFetcher;
   iosVersionFetcher?: RegistryFetcher;
-  marketSamples?: Partial<MarketSamples>;
+  dataReader?: DataReader;
+  recipeRunner?: RecipeIngredientRunner;
+  recipePublicFetcher?: typeof safePublicFetch;
   localHoursHolidayService: LocalHoursHolidayService;
-  serpIntentOverlapService: SerpIntentOverlapService;
-  crossPlatformTopicEchoService: CrossPlatformTopicEchoService;
   metrics: RuntimeMetrics;
   recordMetric(params: {
     status: number;
@@ -171,15 +156,14 @@ export interface CreateRuntimeOptions {
   saasPricingPageFetcher?: PublicPageFetcher;
   atsBoardFetcher?: AtsBoardFetcher;
   adLandingPageFetcher?: LandingPageFetcher;
-  fxRatesFetcher?: FxRatesFetcher;
-  fxReferenceFetcher?: ReferenceFetcher;
   citationPageFetcher?: CitationPageFetcher;
   citationRegistryFetcher?: RegistryFetcher;
   iosVersionFetcher?: RegistryFetcher;
   holidayApiFetcher?: HolidayApiFetcher;
   officialCalendarFetcher?: HolidayApiFetcher;
-  redditSearchFetcher?: RedditSearchFetcher;
-  marketSamples?: Partial<MarketSamples>;
+  dataReader?: DataReader;
+  recipeRunner?: RecipeIngredientRunner;
+  recipePublicFetcher?: typeof safePublicFetch;
 }
 
 function loadJsonRuleOnce<T>(rulesDir: string, filename: string): T {
@@ -207,19 +191,6 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
   const { sanctions: sanctionsSnapshot, labs: cpscLabs } = loadEvidence(config.rulesDir);
   const tradeRemedyRules = loadJsonRuleOnce<TradeRemedyRules>(config.rulesDir, 'us_trade_remedy_2026.json');
   const certLabRules = loadJsonRuleOnce<CertLabRules>(config.rulesDir, 'us_cert_lab_rules_2026.json');
-  const payTransparencyRules = loadJsonRuleOnce<UsPayTransparencyRules>(
-    config.rulesDir,
-    'us_pay_transparency_2026.json',
-  );
-  const promoPriceRules = loadJsonRuleOnce<PromoPriceRules>(
-    config.rulesDir,
-    'promo_price_rules_2026.json',
-  );
-  const appSdkPrivacyRules = loadJsonRuleOnce<AppSdkPrivacyRules>(
-    config.rulesDir,
-    'app_sdk_privacy_2026.json',
-  );
-
   const htsStore = new HtsStore(config.htsDbPath);
   const sanctionsStore = new SanctionsStore(sanctionsSnapshot);
   const creditLedger = new CreditLedger(config.ledgerDbPath);
@@ -264,19 +235,15 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
     defaultTtlMs: 15 * 60 * 1000,
   });
 
-  const fxRateCache = new BoundedTtlCache<CachedFxTable>({
-    maxEntries: 64,
-    defaultTtlMs: 6 * 60 * 60 * 1000,
-  });
-
   const holidayCalendarCache = new BoundedTtlCache<Record<string, string>>({
     maxEntries: 128,
     defaultTtlMs: 24 * 60 * 60 * 1000,
   });
 
-  const redditTopicCache = new BoundedTtlCache<PlatformContentItem[]>({
-    maxEntries: 128,
-    defaultTtlMs: 10 * 60 * 1000,
+  const recipePolicy = recipeSourcePolicy();
+  const recipeCache = new BoundedTtlCache<RecipeCachedPayload>({
+    maxEntries: 512,
+    defaultTtlMs: recipePolicy.cacheTtlMs,
   });
 
   // Real runtime wiring of workbench_kit @website/limiter
@@ -305,6 +272,7 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
   const complianceGuardService = new UsComplianceGuardService({
     config,
     htsStore,
+    cpscLabs,
     pgaRules,
     complianceRules,
     listingComplianceRules,
@@ -332,9 +300,6 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
     fda510kFetcher: options.fda510kFetcher,
   });
 
-  const jobPostingComplianceService = new UsJobPostingComplianceService(payTransparencyRules);
-  const promoPriceComplianceService = new PromoPriceComplianceService(promoPriceRules);
-  const appSdkPrivacyDiffService = new AppSdkPrivacyDiffService(appSdkPrivacyRules);
   const maxFobReverseCalcService = new MaxFobReverseCalcService({
     htsStore,
     chapter99Rules,
@@ -368,11 +333,6 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
     fetcher: options.adLandingPageFetcher,
     cache: webSnapshotCache,
   });
-  const unitPriceNormalizeService = new UnitPriceNormalizeService({
-    fxFetcher: options.fxRatesFetcher,
-    referenceFetcher: options.fxReferenceFetcher,
-    cache: fxRateCache,
-  });
   const citationFreshnessService = new CitationFreshnessService({
     fetcher: options.citationPageFetcher,
     registryFetcher: options.citationRegistryFetcher,
@@ -383,15 +343,6 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
     officialCalendarFetcher: options.officialCalendarFetcher,
     holidayCache: holidayCalendarCache,
   });
-  const market = options.marketSamples ?? configuredMarketSamples();
-  const serpIntentOverlapService = new SerpIntentOverlapService(market);
-  const crossPlatformTopicEchoService = new CrossPlatformTopicEchoService({
-    samples: market,
-    fetcher: options.redditSearchFetcher,
-    redditAccessToken: process.env.INTEL_REDDIT_ACCESS_TOKEN,
-    cache: redditTopicCache,
-  });
-
   const oauthStores = createOAuthStores();
 
   const metrics: RuntimeMetrics = {
@@ -403,6 +354,7 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
     rateLimited429: 0,
     serverErrors5xx: 0,
     chargedByChannel: {},
+    mcpByEntry: {},
     requestsByTool: {},
     totalUpstreamCostUsd: 0,
   };
@@ -422,9 +374,8 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
     ossPackageCache,
     webSnapshotCache,
     atsBoardCache,
-    fxRateCache,
     holidayCalendarCache,
-    redditTopicCache,
+    recipeCache,
     oauthStores,
     rateLimiter,
     landedCostService,
@@ -432,9 +383,6 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
     complianceGuardService,
     supplierAuditService,
     certLabVerifyService,
-    jobPostingComplianceService,
-    promoPriceComplianceService,
-    appSdkPrivacyDiffService,
     maxFobReverseCalcService,
     entityDomainConsistencyService,
     ossPackageHealthAuditService,
@@ -442,14 +390,13 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
     saasPricingDiffService,
     jobBoardVerifyService,
     adLandingDriftService,
-    unitPriceNormalizeService,
     citationFreshnessService,
     citationRegistryFetcher: options.citationRegistryFetcher,
     iosVersionFetcher: options.iosVersionFetcher,
-    marketSamples: market,
+    dataReader: options.dataReader ?? configuredDataReader(),
+    recipeRunner: options.recipeRunner ?? configuredRecipeRunner(recipeCache),
+    recipePublicFetcher: options.recipePublicFetcher,
     localHoursHolidayService,
-    serpIntentOverlapService,
-    crossPlatformTopicEchoService,
     metrics,
     recordMetric({ status, channel, tool, charged, upstreamCostUsd }) {
       metrics.requestsTotal += 1;
@@ -462,7 +409,7 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
       if (charged && channel) {
         metrics.chargedByChannel[channel] = (metrics.chargedByChannel[channel] ?? 0) + 1;
       }
-      if (tool && (Object.hasOwn(metrics.requestsByTool, tool) || Object.keys(metrics.requestsByTool).length < 64)) {
+      if (tool && (Object.hasOwn(metrics.requestsByTool, tool) || Object.keys(metrics.requestsByTool).length < 192)) {
         const bucket = metrics.requestsByTool[tool] ?? { total: 0, success200: 0, charged: 0 };
         bucket.total += 1;
         if (status >= 200 && status < 300) bucket.success200 += 1;
@@ -484,9 +431,8 @@ export function createAppRuntime(options: CreateRuntimeOptions = {}): AppRuntime
       ossPackageCache.clear();
       webSnapshotCache.clear();
       atsBoardCache.clear();
-      fxRateCache.clear();
       holidayCalendarCache.clear();
-      redditTopicCache.clear();
+      recipeCache.clear();
       oauthStores.clear();
       rateLimiter.clear();
       htsStore.close();

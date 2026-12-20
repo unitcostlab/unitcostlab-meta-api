@@ -5,6 +5,7 @@ import { RequestCostGuard } from '../../core/cost-guard.js';
 import type { CbpFeesRules } from './cbp-engine.js';
 import {
   createOpenAiCompatClassifier,
+  deterministicFtsPick,
   type ClassificationPick,
   type LlmClassifierFn,
 } from './classifier.js';
@@ -19,6 +20,9 @@ import type { HtsRecord, HtsStore } from './hts-store.js';
 import { amountCents, AmountPrecisionError, usd } from './money.js';
 import { evaluateQuote } from './quote-engine.js';
 import { compactQuote } from './compact.js';
+import { tariffWindow } from './tariff-window.js';
+import { assessBooking } from './booking.js';
+import { conflictingCap } from './broker-caps.js';
 import { productHint } from './sourcing.js';
 import { normalizeHtsDigits } from './schema.js';
 import {
@@ -353,8 +357,9 @@ export class CnUsLandedCostService {
     const costGuard = new RequestCostGuard(Math.min(config.maxRequestUpstreamCostUsd, 0.005), config.endpointPriceUsd);
 
     const origin = input.origin_country as 'CN' | 'HK';
-    if (htsStore.meta.releaseName !== chapter99Rules.release) {
-      throw new DomainNotFoundError('TARIFF_VERSION_MISMATCH', 'Commodity schedule and Chapter 99 index must use the same revision.', 503);
+    const covers = tariffWindow(htsStore.meta, chapter99Rules, cbpRules);
+    if (!covers) {
+      throw new DomainNotFoundError('TARIFF_VERSION_MISMATCH', 'Check HTS/Chapter 99 revision, source and CBP effective dates.', 503);
     }
     const warnings = new Set<string>();
     if (/seed/i.test(htsStore.meta.source)) warnings.add('SEED_SCHEDULE');
@@ -381,7 +386,9 @@ export class CnUsLandedCostService {
       // Mode B: L1 Semantic Classification Cache (7d TTL) -> FTS5 Top 12 -> Low-cost LLM
       warnings.add('CONFIRM_CLASSIFICATION');
       const desc = input.product_description!;
-      const cacheKey = buildClassificationCacheKey({
+      // Quote attachments always stay on the local FTS path, including
+      // when a paid classifier is configured for general description queries.
+      const cacheKey = (input.carrier_book ? 'carrier:' : '') + buildClassificationCacheKey({
         description: desc,
         materialFlags: input.material_flags,
         targetAudience: input.target_audience,
@@ -410,7 +417,7 @@ export class CnUsLandedCostService {
         if (this.pendingClassifications.size >= 128) {
           throw new DomainNotFoundError('CLASSIFIER_BUSY', 'Too many outstanding lookups. Retry or supply the HTS.', 503);
         }
-        const task = this.classifier({
+        const task = input.carrier_book ? Promise.resolve(deterministicFtsPick(candidates)) : this.classifier({
           description: desc,
           materialFlags: input.material_flags,
           targetAudience: input.target_audience,
@@ -452,6 +459,15 @@ export class CnUsLandedCostService {
       throw err;
     }
     for (const code of [...dutyStack.warnings, ...quote.warnings]) warnings.add(code);
+    for (const bid of input.carrier_book?.bids ?? []) {
+      if (!bid.cap) continue;
+      const row = conflictingCap(bid, cbpRules, covers(bid.entry) ? {
+        chapter99: dutyStack.section_301_applies || !!dutyStack.section_232_heading,
+        rate: dutyStack.adValoremPct, specific: dutyStack.specificCents,
+      } : undefined);
+      if (row) throw new DomainNotFoundError('BROKER_FEE_MISMATCH', 'broker_csv[' + row + '] conflicts with covered duties or fees');
+      warnings.add('BROKER_CAP_SCENARIO');
+    }
     if (input.target_audience === 'adult_collectible_14plus' && /^95030000[17][13]$/.test(primaryRecord.hts_digits)) {
       warnings.add('HTS_CHILD_AGE_CONFLICT');
     }
@@ -467,6 +483,7 @@ export class CnUsLandedCostService {
       recallTimeoutMs: config.cpscRecallsTimeoutMs,
       recallFetcher: this.deps.recallFetcher,
     });
+    if (input.carrier_book && compliance.recall_status === 'unavailable') warnings.add('RECALL_CHECK_UNAVAILABLE');
 
     const alternatives: ClassificationAlternative[] = [];
     for (const alt of alternativeRecords.slice(0, 2)) {
@@ -510,7 +527,7 @@ export class CnUsLandedCostService {
       forcedLaborEffectiveFrom: chapter99Rules.section_301_forced_labor.effective_from,
     });
 
-    if (transitTariffRisk && (transitTariffRisk.entry_date_used < '2026-12-07' || transitTariffRisk.entry_date_used > chapter99Rules.as_of_date)) {
+    if (transitTariffRisk && !covers(transitTariffRisk.entry_date_used)) {
       warnings.add('SNAPSHOT_NOT_ENTRY_DATE');
     }
     if (transitTariffRisk?.window_alerts.some((a) => a.code === 'SEC301_EXCLUSION_EXPIRY')) warnings.add('CHECK_301_EXPIRY');
@@ -528,6 +545,17 @@ export class CnUsLandedCostService {
         : undefined;
 
     if (tradeRemedyRadar && tradeRemedyRadar.risk_level !== 'LOW') warnings.add('VERIFY_TRADE_REMEDIES');
+    const booking = assessBooking(input, quote, dutyStack, cbpRules, fobCents, covers, warnings,
+      transitTariffRisk?.entry_date_used);
+    // Keep the dated amounts for reconciliation. They cannot establish a
+    // positive margin decision outside the covered dates or at private caps.
+    if (input.carrier_book?.enter_by && input.entry_date && input.entry_date > input.carrier_book.enter_by && quote.pricing) {
+      delete quote.pricing.meets_target;
+    }
+    if (warnings.has('SNAPSHOT_NOT_ENTRY_DATE') || warnings.has('301_CLAIM_EXPIRED') || warnings.has('BROKER_CAP_SCENARIO')) {
+      if (quote.pricing) delete quote.pricing.meets_target;
+      if (quote.comparison) delete quote.comparison.lowest_meets_target;
+    }
     const latencyMs = Math.max(1, Math.round(performance.now() - startMs));
 
     const output: CnUsLandedCostOutput = {
@@ -569,13 +597,22 @@ export class CnUsLandedCostService {
       landed_cost_summary: quote.summary,
       ...(quote.pricing ? { pricing: quote.pricing } : {}),
       ...(quote.comparison ? { shipping_comparison: quote.comparison } : {}),
+      ...(booking && { booking }),
       compliance_red_flags: compliance,
       ...(transitTariffRisk ? { transit_tariff_risk: transitTariffRisk } : {}),
       ...(tradeRemedyRadar ? { trade_remedy_radar: tradeRemedyRadar } : {}),
       disclaimer: DISCLAIMER,
     };
 
-    const responseBytes = compactQuote(output);
+    let responseBytes: number;
+    try {
+      responseBytes = compactQuote(output);
+    } catch (err) {
+      if (err instanceof Error && err.message === 'QUOTE_RESPONSE_LIMIT') {
+        throw new DomainNotFoundError('QUOTE_RESPONSE_LIMIT', 'Separate freight comparison and ancillary screening. No charge.', 413);
+      }
+      throw err;
+    }
     return {
       output,
       upstreamCostUsd: costGuard.totalSpentUsd,

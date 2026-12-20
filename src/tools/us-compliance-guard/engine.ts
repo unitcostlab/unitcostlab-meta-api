@@ -1,4 +1,6 @@
 import type { BoundedTtlCache } from '../../core/cache.js';
+import { checkChangeDocuments } from './change-documents.js';
+import type { CpscLabSnapshot } from '../cert-lab-verify/cpsc-labs.js';
 import type { CpscRecallSummary, PgaTriggerRules } from '../cn-us-landed-cost/compliance-engine.js';
 import type { HtsRecord } from '../cn-us-landed-cost/hts-store.js';
 import {
@@ -154,6 +156,7 @@ export async function evaluateUsComplianceGuard(params: {
   recallTimeoutMs: number;
   recallFetcher?: PrecisionRecallFetcher;
   recallIndex?: RecallIndex;
+  cpscLabs?: CpscLabSnapshot;
 }): Promise<Omit<UsComplianceGuardOutput, 'meta' | 'disclaimer'>> {
   const {
     input,
@@ -317,7 +320,9 @@ export async function evaluateUsComplianceGuard(params: {
   if (docTriggers.has('CPC')) docTriggers.delete('GCC');
   const certificate = docTriggers.has('CPC') || docTriggers.has('GCC');
   const filing = planFiling(input, raw, certificate, htsTriggersCpscEfiling || reviewScope);
-  const change = reviewChange(input, filing, docTriggers.has('CPC'));
+  const change = input.change_documents
+    ? checkChangeDocuments(input, filing, docTriggers.has('CPC'), params.cpscLabs, docTriggers.has('REESES_LAW_16CFR1263'))
+    : reviewChange(input, filing, docTriggers.has('CPC'));
   if (change?.status === 'RETEST_OR_RECERTIFY') raiseSeverity('HIGH');
   if (change?.status === 'VERIFY_SCOPE') raiseSeverity('MEDIUM');
   if (!filing.filing_method) {

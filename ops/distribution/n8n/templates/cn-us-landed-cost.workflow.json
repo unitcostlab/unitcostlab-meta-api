@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — China to US Landed Cost, Tariff, Freight & Margin Calculator",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-cn-us-landed-cost",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/cn-us-landed-cost",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"cn-us-landed-cost-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"hts_code\": \"9504.40.0000\",\n  \"origin_country\": \"CN\",\n  \"destination_country\": \"US\",\n  \"unit_fob_usd\": 2.4,\n  \"quantity\": 500,\n  \"shipping_mode\": \"express_air\",\n  \"unit_weight_kg\": 0.08,\n  \"carton_cm\": {\n    \"length\": 50,\n    \"width\": 40,\n    \"height\": 30\n  },\n  \"units_per_carton\": 100,\n  \"target_audience\": \"adult_collectible_14plus\",\n  \"include_cpsc_recalls\": false,\n  \"compare_shipping\": true,\n  \"other_costs_usd\": 150,\n  \"pricing\": {\n    \"sale_price_usd\": 12.99,\n    \"selling_fee_pct\": 15,\n    \"fulfillment_per_unit_usd\": 2.5,\n    \"sellable_units\": 480,\n    \"target_margin_pct\": 30\n  }\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-cn-us-landed-cost",
+      "name": "#1 Landed Cost",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## China to US Landed Cost, Tariff, Freight & Margin Calculator\n\nUse when quoting China/HK-to-US landed cost, 2026 HTSUS MFN + Sec. 301 (9903.05.31)/232 duties, CBP MPF/HMF, or air/ocean freight. Supply unit_fob_usd, quantity, and an HTS code or English/Chinese product description. Returns itemized landed cost, duty stack, freight quotes, margin math, and AD/CVD/UFLPA flags. $0.12/call ($0 on errors). Dated USITC estimate; confirm final entry with a licensed broker.\n\n- **Pricing**: $0.12 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/tools/cn-us-landed-cost",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-cn-us-landed-cost",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "#1 Landed Cost",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "cn-us-landed-cost",
+    "unitcostlab_mcp_tool": "calculate_cn_us_landed_cost",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/tools/cn-us-landed-cost"
+  }
+}

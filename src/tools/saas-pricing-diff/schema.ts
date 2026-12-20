@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SeatReviewInput, SeatReviewOutput } from './seat-review.js';
 import { CREDIT_UNIT_USD } from '../../core/credits.js';
 
 export const SAAS_PRICING_BILLING_UNITS = [
@@ -50,7 +51,7 @@ export const SaasPlanItemSchema = z.strictObject({
   usage_metric_label: Metric.nullable().optional().describe('Monthly usage unit, e.g. API calls or events/mo.'),
   overage_quote: SaasOverageQuoteSchema.optional(),
   overage_billing: z.enum(['per_block', 'prorated']).optional()
-    .describe('Confirm only when the contract permits uncapped overage at overage_quote. Per block bills every started block. Prorated bills the exact fraction of each block. Never inferred from page text.'),
+    .describe('Requires overage_quote and uncapped terms. Per block bills each started block. Prorated bills exact fractions. Text import requires explicit email billing rules. Review unclear rounding.'),
   usage_overage_per_unit_usd: Usd.optional().describe('Linear charge per unit beyond included_usage_limit. Zero explicitly means no surcharge.'),
   usage_tiers: z.array(z.strictObject({
     through: z.number().finite().positive().max(1e12).nullable(),
@@ -75,14 +76,26 @@ const SnapshotPlan = SaasPlanItemSchema.transform((plan, ctx) => {
 });
 
 export const SaasPricingSnapshotSchema = z.strictObject({
-  captured_at: z.string().trim().max(40).optional(),
+  captured_at: z.string().trim().max(40).refine(v => z.string().date().safeParse(v).success ||
+    z.string().datetime({ offset: true }).safeParse(v).success && Number.isFinite(Date.parse(v)), 'Use an ISO day or instant.').optional(),
+  stripe_invoice_json: z.string().min(10).max(80000).optional()
+    .describe('De-identified monthly USD invoice JSON with lines.data.price, quantity, period and expanded percentage discounts. Paid then draft/open, no tax.'),
+  billing_text: z.string().min(10).max(16000).optional()
+    .describe('USD receipt then renewal. Vendor, account, subscription, ID, dates, monthly seats or email usage and block terms, subtotal, zero tax, paid/due.'),
   pricing_url: z.string().trim().url().max(500).optional(),
   page_html: z.string().min(10).max(120_000).optional(),
   page_text: z.string().min(10).max(60_000).optional(),
   plans: z.array(SnapshotPlan).min(1).max(20).optional(),
 });
 
+export const SeatReviewResult = SeatReviewOutput.extend({
+  renewal_annual_usd: z.number().nullable().describe('Same current plan after approved seat changes, null for unpriced or zero-seat cancellation.'),
+  annual_savings_usd: z.number().nullable().describe('Current plan at purchased quantity less renewal cost. Negative for a required increase.'),
+});
 export const SaasPricingDiffInputBaseSchema = z.strictObject({
+  seat_review: SeatReviewInput.optional().describe('Optional inactive seat review. Supply both plan snapshots, the purchased count, contract minimum, cutoff and anonymous candidates. Benchmark seats must equal purchased.'),
+  as_of_at: z.string().datetime({ offset: true }).refine(v => Number.isFinite(Date.parse(v))).optional()
+    .describe('Replay instant for invoice verification.'),
   response_detail: z.enum(['auto', 'full']).default('auto')
     .describe('Auto keeps decisions and workload amounts within 12 KiB. For very large caller snapshots meta.snapshot_ref points back to current.plans. Full includes every field.'),
   vendor_name: z.string().trim().min(1).max(120).optional().describe('Optional SaaS vendor name for report clarity.'),
@@ -120,6 +133,30 @@ function hasSnapshotSource(snap: z.infer<typeof SaasPricingSnapshotSchema>): boo
 }
 
 export const SaasPricingDiffInputSchema = SaasPricingDiffInputBaseSchema.superRefine((val, ctx) => {
+  const invoices = val.baseline?.stripe_invoice_json || val.current.stripe_invoice_json;
+  const texts = val.baseline?.billing_text || val.current.billing_text;
+  if (val.seat_review) {
+    const r = val.seat_review;
+    if (!val.baseline || invoices || texts || r.purchased > 10000 || r.minimum > 10000 ||
+        (val.workload_benchmark && val.workload_benchmark.seats !== r.purchased)) {
+      ctx.addIssue({ code: 'custom', path: ['seat_review'], message: 'Compare two plan snapshots for the purchased quantity, up to 10000 seats. Invoice exports are a separate review.' });
+    }
+  }
+  if (invoices || texts) {
+    for (const side of ['baseline', 'current'] as const) {
+      const snap = val[side];
+      const kind = invoices ? 'stripe_invoice_json' : 'billing_text';
+      if (!snap?.[kind] || invoices && texts || hasSnapshotSource(snap) || snap.captured_at || val.workload_benchmark)
+        ctx.addIssue({ code: 'custom', path: [side, kind], message: 'Use two standalone invoices of the same format. Times and workload come from their lines.' });
+    }
+    return;
+  }
+  if (val.as_of_at) ctx.addIssue({ code: 'custom', path: ['as_of_at'], message: 'Only invoice comparisons support dated renewal verification.' });
+  if (val.baseline?.pricing_url && val.current.pricing_url) {
+    const provider = (url: string) => URL.parse(url)?.hostname.replace(/^www\./, '');
+    if (provider(val.baseline.pricing_url) !== provider(val.current.pricing_url))
+      ctx.addIssue({ code: 'custom', path: ['current', 'pricing_url'], message: 'Check that both pricing sources belong to the same provider.' });
+  }
   const benchmark = val.workload_benchmark;
   if (benchmark?.invoice && (benchmark.billing_cycle !== 'monthly' || benchmark.monthly_usage === undefined || !(benchmark.target_plan_name || benchmark.target_plan_id))) {
     ctx.addIssue({ code: 'custom', path: ['workload_benchmark', 'invoice'], message: 'A monthly receipt requires a target plan and monthly_usage.' });
@@ -227,7 +264,12 @@ export const SaasRenewalDecisionSchema = z.object({
   reasons: z.array(z.string()),
   old_annual_usd: z.number().finite().nullable(),
   new_annual_usd: z.number().finite().nullable(),
-  annual_delta_usd: z.number().finite().nullable().describe('12 identical workload months on the selected cycle. Excludes tax and one-off fees.'),
+  annual_delta_usd: z.number().finite().nullable().describe('12 workload months. Invoices include renewal one-offs and dated discounts relative to the prior recurring budget.'),
+  first_invoice_usd: z.number().optional(),
+  one_time_usd: z.number().optional(),
+  month_12_usd: z.number().optional(),
+  year_discount_usd: z.number().optional(),
+  required_credit_usd: z.number().optional(),
   break_even_seats: z.number().int().nonnegative().optional().describe('Maximum seats at the new per-seat terms without exceeding the old flat monthly budget.'),
   break_even_monthly_usage: z.number().int().nonnegative().optional()
     .describe('On a price increase, maximum whole monthly usage at the new rates and same seats within the prior annual budget. Omitted if even zero usage cannot fit or the limit is uncertain.'),
@@ -302,6 +344,7 @@ export interface SaasPricingDiffOutput {
     | 'MATERIAL_PRICE_OR_PACKAGING_SHIFT'
     | 'SIGNIFICANT_EFFECTIVE_HIKE';
   next_action: string;
+  seat_review?: z.infer<typeof SeatReviewResult>;
   decision: z.infer<typeof SaasRenewalDecisionSchema>;
   summary: {
     baseline_plan_count: number;
@@ -335,7 +378,7 @@ export const SAAS_PRICING_DIFF_SEO_METADATA = {
   creditsPerCall: 5,
   priceUsd: Number((5 * CREDIT_UNIT_USD).toFixed(2)),
   description:
-    'Check SaaS renewals at the same seats, cycle and monthly usage. Compare USD plans, HTML/text or pricing pages for rate changes, flat-to-seat shifts, quota cuts, paywalls and removed tiers. Confirm graduated, per-block or prorated overages to reconcile an invoice. Get the annual delta, discount or seat and usage limits to keep the budget. Reuse compact_current_snapshot as baseline.plans. For Shopify catalogs use diff_shopify_catalog. For physical packs use normalize_unit_prices.',
+    'Check SaaS renewals at the same seats, cycle and monthly usage. Compare USD plans, HTML/text or pricing pages for rate changes, flat-to-seat shifts, quota cuts, paywalls and removed tiers. Confirm graduated, per-block or prorated overages to reconcile an invoice. Get the annual delta, discount or seat and usage limits to keep the budget. Reuse compact_current_snapshot as baseline.plans. For Shopify catalogs use diff_shopify_catalog.',
   tags: [
     'saas-pricing',
     'pricing-diff',

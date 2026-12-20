@@ -1,28 +1,55 @@
-# UnitCostLab — Trade, Tariffs & Sourcing
+For multi-source checks, see [UnitCostLab Live-Data Recipes](https://apify.com/unitcostlab/unitcostlab-live-data-recipes).
 
-US tariffs, FBA/parcel cliffs, reverse FOB math, supplier/lab verification & pack unit pricing.
+# UnitCostLab Trade, Tariffs & Sourcing $0.12–$0.24
 
-## Included Deterministic Tools (10)
+Connect to `/mcp` for all 3 tools. In Standby, authenticate with an Apify token. Call `tools/list` to check required fields or read `GET /openapi.json`. For REST, send just the payload object to the chosen endpoint.
 
-| MCP Tool | REST Endpoint | Apify PPE Cost (`unitcost-credit`) | Typical Latency |
-| --- | --- | --- | --- |
-| `calculate_cn_us_landed_cost` | `POST /v1/cn-us-landed-cost` | 12 credits (`$0.12`) | <150ms deterministic / <3s Mode B |
-| `check_packaging_fee_cliff` | `POST /v1/packaging-fee-cliff` | 12 credits (`$0.12`) | <25ms deterministic |
-| `audit_china_supplier` | `POST /v1/china-supplier-audit` | 24 credits (`$0.24`) | <50ms local / 4s GLEIF timeout |
-| `verify_product_cert_and_lab` | `POST /v1/cert-lab-verify` | 24 credits (`$0.24`) | <50ms local / <1.5s live openFDA |
-| `calculate_max_fob_reverse` | `POST /v1/max-fob-reverse-calc` | 3 credits (`$0.03`) | <15ms deterministic |
-| `normalize_unit_prices` | `POST /v1/unit-price-normalize` | 3 credits (`$0.03`) | <15ms deterministic / <2s live ECB FX |
-| `wholesale_1688_moq_margin_room` | `POST /v1/wholesale-1688-moq-margin-room` | 8 credits (`$0.08`) | <2s snapshot |
-| `customs_bol_budget_probe` | `POST /v1/customs-bol-budget-probe` | 4 credits (`$0.04`) | <2s snapshot |
-| `collectible_bid_grading_suite` | `POST /v1/collectible-bid-grading-suite` | 8 credits (`$0.08`) | <2s snapshot |
-| `overseas_pain_to_sourcing_brief` | `POST /v1/overseas-pain-to-sourcing-brief` | 6 credits (`$0.06`) | <2s snapshot |
+## Dataset Run example
 
-## Usage Modes on Apify
+Choose a tool in Apify Console or submit an input object like this. Replace the example with your own request.
 
-1. **Standby Mode (Remote MCP & REST)**: Connect any MCP client to `/mcp` or send JSON `POST` requests to the routes above.
-2. **Standard Run / Apify Public Tasks**: Pass `{ "tool": "<mcp_tool>", "payload": { ... } }` in Actor Input to receive a structured Dataset item.
+```json
+{
+  "tool": "calculate_cn_us_landed_cost",
+  "payload": {
+    "hts_code": "9504.40.0000",
+    "origin_country": "CN",
+    "destination_country": "US",
+    "unit_fob_usd": 2.4,
+    "quantity": 500,
+    "shipping_mode": "express_air",
+    "unit_weight_kg": 0.08,
+    "carton_cm": {
+      "length": 50,
+      "width": 40,
+      "height": 30
+    },
+    "units_per_carton": 100,
+    "target_audience": "adult_collectible_14plus",
+    "include_cpsc_recalls": false,
+    "compare_shipping": true,
+    "other_costs_usd": 150,
+    "pricing": {
+      "sale_price_usd": 12.99,
+      "selling_fee_pct": 15,
+      "fulfillment_per_unit_usd": 2.5,
+      "sellable_units": 480,
+      "target_margin_pct": 30
+    }
+  }
+}
+```
 
-## Billing Guarantee
+A successful run writes one Dataset item with tool, route, verdict, price_usd, credits_charged, latency_ms and output. The OUTPUT record summarizes delivery. If settlement is unconfirmed, check the Actor run before retrying.
 
-- Billed strictly via Apify Pay-Per-Event (`unitcost-credit` at `$0.01` per credit) **only after a successful result**.
-- Validation errors (`HTTP 400`) and external upstream outages (`HTTP 503`) are **never charged**.
+## Choose a tool
+
+| ID | MCP tool | REST route | PPE units | Task and input |
+| --- | --- | --- | --- | --- |
+| #1 | `calculate_cn_us_landed_cost` | `POST /v1/cn-us-landed-cost` | 12 credits (`$0.12`) | China/HK -> US landed cost, HTSUS 2026 tariffs, Sec 301/232, CBP fees, AD/CVD or carrier comparison. Supply unit_fob_usd, quantity, and an HTS code or English/Chinese product description. |
+| #4 | `audit_china_supplier` | `POST /v1/china-supplier-audit` | 24 credits (`$0.24`) | Screen Chinese suppliers, payees, owners or 18-digit USCCs against DHS UFLPA, OFAC SDN & BIS. Supply supplier_name (plus optional USCC, exporter/beneficiary names, or business_scope). |
+| #5 | `verify_product_cert_and_lab` | `POST /v1/cert-lab-verify` | 24 credits (`$0.24`) | Forensically verify FDA 510(k)/recalls, UL certificate scope, FCC IDs & CPSC test-lab accreditation. Supply certificate/lab fields (product_scope, lab_name, FCC/FDA/UL IDs, holder vs manufacturer). |
+
+## Billing
+
+One `unitcost-credit` costs $0.01. Each successful tool call costs $0.12–$0.24, as listed above. Standby charges after validating the result. Dataset Runs charge after the item is written. Discovery, invalid input, required-source outages and failed Dataset writes incur no PPE charge.

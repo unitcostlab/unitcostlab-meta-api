@@ -21,7 +21,41 @@ export const KnownHolidaySchema = z.strictObject({
   name: z.string().trim().min(1).max(120),
 });
 
+const branchKey = z.string().trim().min(1).max(120);
+const stamp = z.string().datetime({ offset: true }).refine(value => Number.isFinite(Date.parse(value)), 'Invalid UTC offset.');
+const fee = z.number().int().nonnegative().max(1e10);
+const confirmation = z.strictObject({
+  booking_id: branchKey, branch_id: branchKey, service_id: branchKey,
+  status: z.enum(['confirmed', 'pending', 'cancelled']),
+  country_code: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/),
+  time_zone: z.string().trim().min(1).max(64),
+  captured_at: stamp, start: stamp, end: stamp,
+  free_cancel_before: stamp,
+  prepaid_minor: fee, late_nonrefundable_minor: fee,
+  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/),
+});
+const appointment = z.strictObject({
+  confirmation: confirmation.optional().describe('Existing booking receipt with an exclusive free cancellation cutoff and the deposit retained after cutoff. Supply instead of availability.'),
+  service_id: branchKey,
+  as_of: stamp.optional().describe('Fixed replay cutoff. Omit to check travel and cancellation at server time after collection.'),
+  official_captured_at: stamp.optional(),
+  travel_minutes: z.number().int().min(0).max(1440),
+  check_in_minutes: z.number().int().min(0).max(180).default(0),
+  availability: z.strictObject({
+    branch_id: branchKey, service_id: branchKey,
+    country_code: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/),
+    time_zone: z.string().trim().min(1).max(64),
+    date: z.string().date(), captured_at: stamp,
+    slots: z.array(z.strictObject({
+      start: stamp, end: stamp, remaining: z.number().int().nonnegative().max(100000),
+      book_until: stamp.optional(),
+    })).max(48),
+  }).optional(),
+});
+
 export const LocalHoursHolidayInputBaseSchema = z.strictObject({
+  branch_id: branchKey.optional().describe('Exact branchCode, identifier or @id in the official JSON-LD.'),
+  appointment: appointment.optional().describe('Check fixed service slots against branch-specific dated JSON-LD. At as_of, page age ≤24h and availability age ≤15min. No booking is made.'),
   branches: z.array(z.strictObject({
     branch_id: z.string().trim().min(1).max(48),
     official_hours: DayScheduleSchema,
@@ -102,6 +136,10 @@ export const LocalHoursHolidayInputBaseSchema = z.strictObject({
 });
 
 export const LocalHoursHolidayInputSchema = LocalHoursHolidayInputBaseSchema.superRefine((val, ctx) => {
+  if (val.appointment?.confirmation && val.appointment.availability)
+    ctx.addIssue({ code: 'custom', path: ['appointment'], message: 'Check either an existing booking or unreserved slots.' });
+  if (val.appointment && (!val.target_time || !val.visit_minutes || !val.time_zone || !val.branch_id))
+    ctx.addIssue({ code: 'custom', path: ['appointment'], message: 'Supply branch_id, time_zone, target_time and visit_minutes.' });
   if (val.branches && new Set(val.branches.map(b => b.branch_id)).size !== val.branches.length)
     ctx.addIssue({ code: 'custom', path: ['branches'], message: 'Use a distinct branch_id per location.' });
   if (val.dispatch && !val.time_zone)
@@ -150,6 +188,21 @@ const VisitPlanSchema = z.strictObject({
 }).describe('Only for a fitting visit_minutes request. With time_zone, use UTC instants to distinguish repeated wall times.');
 
 export const VisitDecisionSchema = z.strictObject({
+  appointment: z.strictObject({
+    action: z.enum(['CHECK_SOURCE', 'NO_FIT', 'REQUEST_SLOT', 'KEEP_BOOKING']),
+    evaluated_at_utc: stamp.optional(), notice_observed_at_utc: stamp.optional(),
+    cancellation: z.strictObject({
+      action: z.enum(['KEEP_BOOKING', 'CANCEL_WHILE_FREE', 'REQUEST_WAIVER', 'CANCEL_WITHOUT_LOSS']),
+      currency: z.string(), free_cancel_before_utc: stamp, last_choice_utc: stamp,
+      loss_if_cancel_now_minor: fee, loss_after_cutoff_minor: fee, avoidable_minor: fee,
+    }).optional(),
+    slot_index: z.number().int().nonnegative().optional(),
+    check_in_utc: stamp.optional(), latest_departure_utc: stamp.optional(),
+    max_fit_minutes: z.number().int().nonnegative().optional(),
+    minutes_short: z.number().int().nonnegative().optional(),
+    arrive_earlier_minutes: z.number().int().nonnegative().optional(),
+    rejected: z.record(z.array(z.number().int().min(0).max(47))).optional(),
+  }).optional(),
   action: z.enum(['PLAN_VISIT', 'CHANGE_TIME', 'DO_NOT_VISIT', 'CALL_FIRST', 'CHECK_HOURS'])
     .describe('Schedule-based advice only. Never a live guarantee of entry.'),
   status: z.enum(['IN_WINDOW', 'OUTSIDE_WINDOW', 'TOO_SHORT', 'CLOSED', 'SCHEDULE_ONLY', 'UNKNOWN']),

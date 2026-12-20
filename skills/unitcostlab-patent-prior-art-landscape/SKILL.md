@@ -1,29 +1,72 @@
 ---
 name: unitcostlab-patent-prior-art-landscape
-description: "Use when scouting patent prior art, invention claims or competing assignees before filing. Supply invention keywords or a publication number, optionally a patent office. Returns Google Patents leads, priority dates, CPC clusters, claim term hits and related papers by DOI. $0.20/call ($0 on errors). Screening only. No patentability, novelty or freedom-to-operate opinion. The first release check returned HTTP 503. A repeat request succeeded."
+description: "Patent Prior Art, Claims & Academic Overlap — Use when scouting patent prior art, invention claims or competing assignees before filing. Supply invention keywords or a publication number, optionally a patent office. Returns Google Patents leads, priority dates, CPC clusters, claim term hits and related papers by DOI. $0.20/call ($0 on errors). Screening only. No patentability, novelty or freedom-to-operate opinion."
 homepage: https://api.unitcostlab.com/recipes/patent-prior-art-landscape
 metadata:
   author: UnitCostLab
   version: "2.0.0"
+  category: compliance-legal
   pricing_usd: "0.20"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/patent-prior-art-landscape
   openapi_url: https://api.unitcostlab.com/openapi/recipes/patent-prior-art-landscape.json
 ---
 
-# Patent Prior Art
+# Patent Prior Art, Claims & Academic Overlap
 
 Use when scouting patent prior art, invention claims or competing assignees before filing. Supply invention keywords or a publication number, optionally a patent office. Returns Google Patents leads, priority dates, CPC clusters, claim term hits and related papers by DOI. $0.20/call ($0 on errors). Screening only. No patentability, novelty or freedom-to-operate opinion.
 
-**Verified call**. The first release check returned HTTP 503. A repeat request succeeded. Required source failures may return HTTP 503 at no charge. Optional evidence can be missing.
+- **Audience**: Inventors, IP researchers and R&D teams
+- **Domain**: Patent and literature search
+- **Pricing**: 20 credits (`$0.20` per successful HTTP 200 delivery; strictly `$0` on 400/401/402/409/429/503)
+- **Latency Target**: 3–22s live patent search
+- **Live Tool Page**: https://api.unitcostlab.com/recipes/patent-prior-art-landscape
+- **OpenAPI 3.1**: https://api.unitcostlab.com/openapi/recipes/patent-prior-art-landscape.json
 
-Use `patent_prior_art_landscape` with [Streamable HTTP](https://api.unitcostlab.com/mcp/recipes/patent-prior-art-landscape) or send `POST https://api.unitcostlab.com/v1/recipes/patent-prior-art-landscape`. Store the UnitCostLab prepaid key in the client's credential store and send it as a Bearer token. Obtain approval before a billable call.
+## Option 1 — Remote MCP (Streamable HTTP)
 
-[Parameters](https://github.com/unitcostlab/unitcostlab-meta-api/blob/main/docs/recipes/patent-prior-art-landscape.md) · [OpenAPI](https://api.unitcostlab.com/openapi/recipes/patent-prior-art-landscape.json) · [Pricing](https://api.unitcostlab.com/pricing)
+Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) directly to the dedicated single-tool server:
 
-## Example request body
+```json
+{
+  "mcpServers": {
+    "unitcostlab-patent-prior-art-landscape": {
+      "url": "https://api.unitcostlab.com/mcp/recipes/patent-prior-art-landscape",
+      "headers": {
+        "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+- MCP Tool Name: `patent_prior_art_landscape`
+- Annotations: `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`
+- OAuth 2.1 Discovery: `https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/patent-prior-art-landscape`
+
+## Option 2 — REST API (Prepaid Key or x402 Base Mainnet USDC)
+
+- **Prepaid API key**: obtain `ama_live_...` at https://api.unitcostlab.com/pricing
+- **Autonomous x402 payment**: send unpaid `POST` to receive HTTP `402 Payment Required` with Base Mainnet USDC (`eip155:8453`) exact price and Bazaar discovery metadata, then retry with signed `PAYMENT-SIGNATURE`.
+
+```bash
+curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/patent-prior-art-landscape" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{"query":"wireless charging"}'
+```
+
+### Example Input JSON
 
 ```json
 {
   "query": "wireless charging"
 }
 ```
+
+## Error & Retry Semantics
+
+- `400 VALIDATION_ERROR`: malformed payload — fix input before retrying (`$0` charged).
+- `402 PAYMENT_REQUIRED`: either top up credits or settle via x402 Base USDC.
+- `409 DUPLICATE_IDEMPOTENCY_KEY`: key already billed — use a fresh `Idempotency-Key` for a new calculation.
+- `503 UPSTREAM_UNAVAILABLE`: upstream source unavailable — safe to retry with backoff (`$0` charged).

@@ -1,12 +1,12 @@
 {
   "purpose": "Directory submission worksheet. Check each remote and listing before reporting availability.",
-  "version": "1.6.0",
+  "version": "2.0.0",
   "aggregate": "https://api.unitcostlab.com/mcp/monitors",
   "listings": [
     {
       "name": "com.unitcostlab.api/geo-vs-seo-visibility-monitor",
       "title": "AI citations & search rankings",
-      "description": "Compare AI citations against organic search rankings across authorized snapshots.",
+      "description": "Schedule AI citation and organic ranking checks, or compare uploaded visibility snapshots.",
       "repository": "https://github.com/unitcostlab/unitcostlab-meta-api",
       "websiteUrl": "https://api.unitcostlab.com/monitors/geo-vs-seo-visibility-monitor",
       "remote": {
@@ -32,7 +32,7 @@
     {
       "name": "com.unitcostlab.api/funded-hiring-velocity-monitor",
       "title": "Hiring after funding or an award",
-      "description": "Track hiring changes after a funding round or federal award using workforce snapshots.",
+      "description": "Schedule hiring checks by domain, or compare workforce snapshots after a funding event.",
       "repository": "https://github.com/unitcostlab/unitcostlab-meta-api",
       "websiteUrl": "https://api.unitcostlab.com/monitors/funded-hiring-velocity-monitor",
       "remote": {
@@ -58,7 +58,7 @@
     {
       "name": "com.unitcostlab.api/sec-rumor-earnings-clock",
       "title": "SEC filings & earnings calendar",
-      "description": "Check rumors, earnings dates and revisions against time-stamped SEC disclosure snapshots.",
+      "description": "Schedule SEC filing and insider checks, or compare earnings and rumor snapshots.",
       "repository": "https://github.com/unitcostlab/unitcostlab-meta-api",
       "websiteUrl": "https://api.unitcostlab.com/monitors/sec-rumor-earnings-clock",
       "remote": {
@@ -85,7 +85,7 @@
     {
       "name": "com.unitcostlab.api/competitor-ad-angle-tracker",
       "title": "Competitor ads & brand searches",
-      "description": "Compare ad claims and sponsored brand-search appearances in supplied snapshots.",
+      "description": "Schedule competitor ad checks by brand, or compare claims in uploaded campaign snapshots.",
       "repository": "https://github.com/unitcostlab/unitcostlab-meta-api",
       "websiteUrl": "https://api.unitcostlab.com/monitors/competitor-ad-angle-tracker",
       "remote": {
@@ -111,7 +111,7 @@
     {
       "name": "com.unitcostlab.api/saas-churn-trigger-digest",
       "title": "SaaS churn & switching reasons",
-      "description": "Track why customers switch SaaS products using de-identified reports.",
+      "description": "Schedule SaaS renewal risk checks by domain, or compare de-identified churn reports.",
       "repository": "https://github.com/unitcostlab/unitcostlab-meta-api",
       "websiteUrl": "https://api.unitcostlab.com/monitors/saas-churn-trigger-digest",
       "remote": {
@@ -136,7 +136,7 @@
     {
       "name": "com.unitcostlab.api/patent-prior-art-timeline",
       "title": "Patents & prior art",
-      "description": "Check potential prior art against public disclosure dates using supplied evidence.",
+      "description": "Schedule patent searches by keyword, or compare disclosure dates in supplied evidence.",
       "repository": "https://github.com/unitcostlab/unitcostlab-meta-api",
       "websiteUrl": "https://api.unitcostlab.com/monitors/patent-prior-art-timeline",
       "remote": {

@@ -1,29 +1,80 @@
-# R11 Patent Prior Art
+# R11: Patent Prior Art, Claims & Academic Overlap
 
-[Catalog](../tools/) · [Home](../../README.md)
+[Recipe index](./README.md) · [All tools](../tools/README.md)
+
+> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/patent-prior-art-landscape` · MCP `patent_prior_art_landscape` · **20 credits (`$0.20`)** · Upstream Cost Cap `$0.0100` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
+
+## Overview
 
 Use when scouting patent prior art, invention claims or competing assignees before filing. Supply invention keywords or a publication number, optionally a patent office. Returns Google Patents leads, priority dates, CPC clusters, claim term hits and related papers by DOI. $0.20/call ($0 on errors). Screening only. No patentability, novelty or freedom-to-operate opinion.
 
-**Verified call**. The first release check returned HTTP 503. A repeat request succeeded. Required source failures may return HTTP 503 at no charge. Optional evidence can be missing.
+- **Domain**: Patent and literature search
+- **Built For**: Inventors, IP researchers and R&D teams
+- **Latency Target**: 3–22s live patent search
+- **Portal Page**: https://api.unitcostlab.com/recipes/patent-prior-art-landscape
+- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/patent-prior-art-landscape`
+- **Bundle Remote MCP**: `https://api.unitcostlab.com/mcp/recipes`
+- **OpenAPI 3.1 Spec**: https://api.unitcostlab.com/openapi/recipes/patent-prior-art-landscape.json
 
-- REST · `POST https://api.unitcostlab.com/v1/recipes/patent-prior-art-landscape`
-- [Single-tool MCP](https://api.unitcostlab.com/mcp/recipes/patent-prior-art-landscape) · `patent_prior_art_landscape`
-- [OpenAPI](https://api.unitcostlab.com/openapi/recipes/patent-prior-art-landscape.json) · [MCP setup](../../mcp-servers/patent-prior-art-landscape/README.md) · [Agent skill](../../skills/unitcostlab-patent-prior-art-landscape/SKILL.md)
-- [Apify publisher](https://apify.com/unitcostlab) (check individual listings)
+## Input Parameters
 
-## Input parameters
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `query` | string | yes | Invention keywords or one patent publication number including kind code, e.g. wireless charging or US11303135B2. |
+| `country` | string | no | Optional two-letter patent office code, e.g. US, EP or WO. Filters patent hits only. |
 
-See the [request schema](https://api.unitcostlab.com/openapi/recipes/patent-prior-art-landscape.json) for nested fields and conditional requirements. Fields marked “conditional or optional” can depend on other inputs.
+## Monid Ingredients
 
-| Field | Type | Required | Constraints | Description |
-| --- | --- | --- | --- | --- |
-| `query` | string | yes | minLength 2, maxLength 160 | Invention keywords or one patent publication number including kind code, e.g. wireless charging or US11303135B2. |
-| `country` | string | conditional or optional | — | Optional two-letter patent office code, e.g. US, EP or WO. Filters patent hits only. |
+The recipe can use these sources when enabled. A missing required feed returns HTTP 503 at zero charge. Check the source receipts on each successful result.
 
-## Example request body
+| Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
+|---|---|---|---:|---|---|
+| `google_patents` | `litescrape:/google/patents` | Required | `$0.00015` | `default` | Google Patents publication search |
+| `google_patents_serper` | `anyapi:/google.patents` | Optional | `$0.00099` | `serper` | Patent metadata cross-check using the locked Serper route |
+
+## Free Official Feeds & Local Engines
+
+- Google Patents publication pages
+- Crossref
+- OpenAlex
+- Europe PMC
+
+## Example Request
+
+```bash
+curl -sS -X POST https://api.unitcostlab.com/v1/recipes/patent-prior-art-landscape \
+  -H "Authorization: Bearer $UNITCOSTLAB_API_KEY" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  --data-raw '{"query":"wireless charging"}'
+```
+
+## Example Input
 
 ```json
 {
   "query": "wireless charging"
 }
 ```
+
+## Remote MCP Invocation
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "patent_prior_art_landscape",
+    "arguments": {
+      "query": "wireless charging"
+    }
+  }
+}
+```
+
+## Billing & Fail-Closed Contract
+
+- Valid HTTP 200 results debit **20 credits** (`$0.20` list) or settle via x402 Base Mainnet USDC.
+- Upstream Monid spend is hard-capped at **`$0.0100`** per request (<= 25% of list price) with server-locked routes and TTL caching.
+- Validation failures (`400`), auth failures (`401`/`402`), duplicate `Idempotency-Key` (`409`), rate limits (`429`), and unconfigured/unavailable upstream feeds (`503`) always charge **`$0.00`**.

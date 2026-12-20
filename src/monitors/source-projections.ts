@@ -15,8 +15,11 @@ import { visibility } from './visibility.js';
 
 // Provider errors can carry empty result arrays or stale payloads. Never
 // convert an explicit failure into an observation of zero results.
-const upstream = z.object({ success: z.literal(true).optional(), error: z.never().nullish() });
-const observed_at = z.string().max(40).datetime({ offset: true });
+const upstream = z.object({
+  success: z.literal(true).optional(), error: z.never().nullish(),
+  partial: z.literal(false).optional(), truncated: z.literal(false).optional(),
+});
+const observed_at = z.string().max(40).datetime({ offset: true }).refine(t => Number.isFinite(Date.parse(t)));
 const id = z.string().regex(/^[a-zA-Z0-9._-]{1,64}$/);
 const rawId = z.union([id, z.number().positive().int().safe()]).transform(String);
 const epoch = z.number().int().min(1).max(253402300799).transform(n => new Date(n * 1000).toISOString());
@@ -208,6 +211,44 @@ function projectSec(s: z.output<typeof sec>): Prepared {
   });
 }
 
+export const cloroSurface = 'chatgpt-consumer-web';
+// Verify echoed fields on both envelopes before Zod drops provider extras.
+// A receipt can omit the model ID. A changed or explicitly null ID is not
+// evidence that two answers used the same version.
+export function cloroScope(raw: unknown, market: string, prompt?: string) {
+  const fail = () => { throw new MonitorError(400, 'ANSWER_SCOPE_MISMATCH'); };
+  const country = market.split('-')[0]!.toUpperCase();
+  const key = new Map<string, string>();
+  const extract = (data: unknown) => {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+    const row = data as Record<string, unknown>;
+    const agrees = (k: string, v: unknown) => !Object.hasOwn(row, k) || row[k] === v;
+    if (!agrees('country', country) || (prompt !== undefined && !agrees('prompt', prompt)) ||
+        !agrees('disableWebSearch', false) || !agrees('webSearchEnabled', true) ||
+        !agrees('device', 'desktop') || ['state', 'city', 'region', 'location'].some(k => Object.hasOwn(row, k)) ||
+        ('language' in row && (typeof row.language !== 'string' || !row.language ||
+          market !== country + '-' + row.language + '-desktop'))) fail();
+    if ('include' in row) {
+      const fields = row.include as Record<string, unknown>;
+      if (!fields || typeof fields !== 'object' || Array.isArray(fields) ||
+          Object.entries(fields).some(([k,v]) => k === 'shopping' ? v !== false : k !== 'searchQueries' || v !== true)) fail();
+    }
+    for (const [field, name] of [['model', 'model'], ['modelVersion', 'version'], ['model_version', 'version']] as const) {
+      if (!Object.hasOwn(row, field)) continue;
+      const value = row[field];
+      if (typeof value !== 'string' || !/^[a-z0-9][a-z0-9._:-]{0,127}$/i.test(value) ||
+          (key.has(name) && key.get(name) !== value)) return fail();
+      key.set(name, value);
+    }
+  };
+  extract(raw);
+  extract((raw as { result?: unknown } | null)?.result);
+  const versions = [key.get('model'), key.get('version')];
+  const suffix = key.size ? '.' + createHash('sha256').update(JSON.stringify(versions)).digest('hex').slice(0, 32) : '';
+  return { model: cloroSurface + suffix,
+    supplied: key.size === 1 ? versions.find(Boolean) : undefined, explicit: key.size > 0 };
+}
+
 function projectCloro(s: z.output<typeof cloro>): Prepared {
   const { site_domain, model, market, query_id, observed_at, rank_source } = s;
   const ranked = s.ranking?.organic_results?.toSorted((a, b) => a.position - b.position);
@@ -297,7 +338,11 @@ export function projectCapture(raw: unknown): Prepared {
   switch (s.source) {
     case 'greenhouse': return projectBoard(s);
     case 'sec': return projectSec(s);
-    case 'cloro': return projectCloro(s);
+    case 'cloro': {
+      const scope = cloroScope((raw as { response: unknown }).response, s.market);
+      check(!scope.explicit || s.model === scope.supplied || s.model === scope.model, 'ANSWER_SCOPE_MISMATCH');
+      return projectCloro(s);
+    }
     case 'anyapi-capterra': return projectCapterra(s);
     case 'anyapi-meta': return projectMeta(s);
     case 'cloro-ads': {

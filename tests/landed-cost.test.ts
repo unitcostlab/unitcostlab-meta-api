@@ -3,8 +3,6 @@ import { after, before, describe, it } from 'node:test';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { JsonSchemaType } from '@modelcontextprotocol/sdk/validation';
-import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv';
 import { loadConfig, PROJECT_ROOT } from '../src/config.js';
 import { createAppRuntime, type AppRuntime } from '../src/core/runtime.js';
 import { flattenUsitcHierarchy, runHtsSyncCli } from '../src/cli/sync-usitc-hts.js';
@@ -12,8 +10,7 @@ import { buildHtsSqlite, loadSeedRows } from '../src/tools/cn-us-landed-cost/hts
 import { CnUsLandedCostInputSchema as schema, MATERIAL_FLAGS, SHIPPING_MODES } from '../src/tools/cn-us-landed-cost/schema.js';
 import { parseMfnRate } from '../src/tools/cn-us-landed-cost/duty-engine.js';
 import { amountCents } from '../src/tools/cn-us-landed-cost/money.js';
-import { MaxFobReverseCalcInputSchema } from '../src/tools/max-fob-reverse-calc/schema.js';
-import { MAX_FOB_REVERSE_INPUT_JSON_SCHEMA } from '../src/shells/monid-connector.js';
+import { MaxFobReverseCalcInputSchema } from '../src/tools/internal/fob/schema.js';
 
 const demo = {
   hts_code: '9503000090', unit_fob_usd: 2.4, quantity: 500, include_cpsc_recalls: false,
@@ -377,7 +374,7 @@ describe('Landed cost quote contract', () => {
     }
   });
 
-  it('passes cent prices and percentages from a carrier comparison to the reverse quote client', async () => {
+  it('passes cent prices and percentages from a carrier comparison to the R01 reverse calculation', async () => {
     const shipment = {
       hts_code: '9504400000', quantity: 500, other_costs_usd: 150,
       freight_quotes_usd: { express_air: 750.07, air_freight: 640.29, ocean_lcl: 639.5 },
@@ -392,9 +389,6 @@ describe('Landed cost quote contract', () => {
       target_net_margin_pct: pricing.target_margin_pct, fulfillment_fee_usd: pricing.fulfillment_per_unit_usd,
       target_acos_pct: 0, returns_allowance_pct: 0,
     };
-    const gate = new AjvJsonSchemaValidator().getValidator(MAX_FOB_REVERSE_INPUT_JSON_SCHEMA as JsonSchemaType);
-    const accepted = gate(input);
-    assert.ok(accepted.valid, accepted.errorMessage);
     const reverse = rt.maxFobReverseCalcService.evaluate(MaxFobReverseCalcInputSchema.parse(input)).output;
     assert.equal(reverse.max_fob_result.max_unit_fob_usd, routes.lowest_max_unit_fob_usd);
     assert.equal(MaxFobReverseCalcInputSchema.safeParse({ ...input, target_net_margin_pct: 29.0815 }).success, true);

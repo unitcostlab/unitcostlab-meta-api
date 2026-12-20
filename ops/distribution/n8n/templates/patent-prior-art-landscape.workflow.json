@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Patent Prior Art, Claims & Academic Overlap",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-patent-prior-art-landscape",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/patent-prior-art-landscape",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"patent-prior-art-landscape-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"query\": \"wireless charging\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-patent-prior-art-landscape",
+      "name": "R11 Patent Prior Art",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Patent Prior Art, Claims & Academic Overlap\n\nUse when scouting patent prior art, invention claims or competing assignees before filing. Supply invention keywords or a publication number, optionally a patent office. Returns Google Patents leads, priority dates, CPC clusters, claim term hits and related papers by DOI. $0.20/call ($0 on errors). Screening only. No patentability, novelty or freedom-to-operate opinion.\n\n- **Pricing**: $0.20 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/patent-prior-art-landscape",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-patent-prior-art-landscape",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "R11 Patent Prior Art",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "patent-prior-art-landscape",
+    "unitcostlab_mcp_tool": "patent_prior_art_landscape",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/patent-prior-art-landscape"
+  }
+}

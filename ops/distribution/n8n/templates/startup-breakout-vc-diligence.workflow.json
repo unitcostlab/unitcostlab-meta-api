@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Early-Stage Startup Breakout & VC Diligence Pack",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-startup-breakout-vc-diligence",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/startup-breakout-vc-diligence",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"startup-breakout-vc-diligence-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"domain\": \"supabase.com\",\n  \"company_name\": \"Supabase\",\n  \"yc_slug\": \"supabase\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-startup-breakout-vc-diligence",
+      "name": "Startup Breakout VC Pack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Early-Stage Startup Breakout & VC Diligence Pack\n\nUse when screening early-stage startups for VC diligence to fuse Vela Breakout growth signals, YC/Wellfound and traffic. Requires domain and company_name (optional yc_slug, wellfound_slug). Joins Vela Breakout percentiles, YC/Wellfound metadata, Fundable funding and SimilarWeb traffic into a 0-100 score. $0.75/call ($0 on errors). Not for public-equity SEC filings, cap-table audits, or background checks.\n\n- **Pricing**: $0.75 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/startup-breakout-vc-diligence",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-startup-breakout-vc-diligence",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Startup Breakout VC Pack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "startup-breakout-vc-diligence",
+    "unitcostlab_mcp_tool": "audit_startup_breakout_diligence",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/startup-breakout-vc-diligence"
+  }
+}

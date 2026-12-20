@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-brand-counterfeit-channel-leak",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/brand-counterfeit-channel-leak",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"brand-counterfeit-channel-leak-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"brand_name\": \"Stanley\",\n  \"product_query\": \"Stanley Quencher H2.0 40oz\",\n  \"map_price_usd\": 45,\n  \"cn_wholesale_query\": \"史丹利 保温杯 40oz\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-brand-counterfeit-channel-leak",
+      "name": "Brand MAP & Leak Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit\n\nUse when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Scans Amazon, Walmart, eBay, Google Shopping, Channel3 and 1688 to quantify undercut %, violating listings and leak risk. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.\n\n- **Pricing**: $0.50 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/brand-counterfeit-channel-leak",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-brand-counterfeit-channel-leak",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Brand MAP & Leak Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "brand-counterfeit-channel-leak",
+    "unitcostlab_mcp_tool": "detect_brand_channel_price_leak",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/brand-counterfeit-channel-leak"
+  }
+}
