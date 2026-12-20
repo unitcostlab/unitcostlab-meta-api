@@ -1,20 +1,41 @@
-name: Publish n8n-nodes-unitcostlab with npm provenance
+name: Package n8n-nodes-unitcostlab with npm provenance
 on:
   workflow_dispatch:
 permissions:
   contents: read
   id-token: write
 jobs:
-  publish:
+  pack:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-          registry-url: https://registry.npmjs.org
-      - run: npm install -g npm@latest
-      - working-directory: ops/distribution/n8n/node-package
-        run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          node-version: 24
+      - run: npm install -g npm@11.19.0 --ignore-scripts
+      - name: Package the reviewed client and generate npm's signed provenance for interactive publishing
+        working-directory: ops/distribution/n8n/node-package
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/client"
+          chmod 600 dist/credentials/UnitCostLabApi.credentials.js dist/nodes/UnitCostLab/UnitCostLab.node.js
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/client"
+          cd "$RUNNER_TEMP/client"
+          export NPM_DIR="$(npm root -g)/npm"
+          node <<'JS'
+          const fs = require('node:fs')
+          const crypto = require('node:crypto')
+          const { generateProvenance } = require(process.env.NPM_DIR + '/node_modules/libnpmpublish/lib/provenance.js')
+          const sha512 = crypto.createHash('sha512').update(fs.readFileSync('n8n-nodes-unitcostlab-2.0.1.tgz')).digest('hex')
+          if (sha512 !== 'a1f401b450e99756a37608228db134a15173c716fdf01433318ad6c7b41ed9a8a39a82a2e5fd6506712aa474a8fbd616615b7b6e4364eaaf40402625235209e0') throw Error('Package differs from the reviewed tarball')
+          generateProvenance([{name:'pkg:npm/n8n-nodes-unitcostlab@2.0.1',digest:{sha512}}],{}).then(bundle => fs.writeFileSync('n8n.sigstore', JSON.stringify(bundle)))
+          JS
+          test -s n8n.sigstore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: n8n-release
+          path: ${{ runner.temp }}/client
+          if-no-files-found: error
+          retention-days: 3
