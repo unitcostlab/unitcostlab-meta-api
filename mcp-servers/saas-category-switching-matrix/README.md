@@ -1,6 +1,6 @@
 # UnitCostLab — SaaS Category Churn & Switching Matrix (G2 × Capterra × Reddit) (Remote MCP Server)
 
-Use when building a SaaS competitor switching matrix comparing G2 alternatives, Capterra cons and Reddit migration discussions. Requires product_name (optional g2_slug, capterra_product_id, capterra_slug). Fuses live G2 alternatives, Capterra buyer reviews and Reddit migration chatter into top challengers and churn drivers. $0.55/call ($0 on errors). Not for single-vendor SaaS renewal leverage checks or B2B agency Clutch audits.
+Use when building a SaaS competitor switching matrix comparing G2 alternatives, Capterra cons and Reddit migration discussions. Requires product_name (optional g2_slug, capterra_product_id, capterra_slug). Fuses live G2 alternatives, Capterra buyer reviews and Reddit migration chatter into top challengers and churn drivers. $0.55/call ($0 on errors). Not for single-vendor contract negotiation or B2B agency Clutch audits.
 
 G2 catalog & alternatives × Capterra reviews × Reddit switching threads matrix — $0.55/call.
 

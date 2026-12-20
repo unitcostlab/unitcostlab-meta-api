@@ -2,7 +2,7 @@
 
 [Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
-> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/youtube-sponsored-ad-saturation` · MCP `audit_youtube_sponsor_saturation` · **45 credits (`$0.45`)** · Upstream Cost Cap `$0.0900` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
+> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/youtube-sponsored-ad-saturation` · MCP `audit_youtube_sponsor_saturation` · **45 credits (`$0.45`)** · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
 ## Overview
 
@@ -25,18 +25,17 @@ Use when evaluating YouTube category sponsor saturation, transcript ad reads and
 | `video_url` | string | no | Optional specific YouTube video URL (https://www.youtube.com/watch?v=...) to inspect directly. |
 | `country` | string | no | Two-letter ISO country code for YouTube search ranking (default "US"). |
 
-## Monid Ingredients
+## Data Sources & Composition
 
-Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
+Delivery requires independent external evidence across multiple live sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source provenance, coverage and limitations before acting.
 
-| Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
-|---|---|---|---:|---|---|
-| `youtube_search` | `litescrape:/youtube/search` | Required | `$0.00015` | `default` | YouTube video search returning ranked video_id, title, channel, link and publish metadata |
-| `youtube_transcript` | `scrapecreators:/youtube/video-transcript` | Required | `$0.00188` | `default` | YouTube timed captions and plain-text transcript by video URL for sponsor-read extraction |
-| `youtube_comments` | `scrapecreators:/youtube/video-comments` | Required | `$0.00188` | `default` | YouTube top or newest viewer comments with likes and reply counts by video URL |
-| `dataforseo_youtube_comments` | `dataforseo:/serp/youtube-comments` | Optional | `$0.002` | `default` | DataForSEO YouTube SERP comments by video_id (depth 20) with pinned/hearted and author signals |
+### Live Market Data Sources
 
-## Free Official Feeds & Local Engines
+- YouTube Channel & Video Search
+- YouTube Video Transcripts
+- YouTube Video Comments
+
+### Official, Public & Analytical Sources
 
 - Deterministic sponsor-read parser & viewer intent/fatigue classifier
 
@@ -57,6 +56,72 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/youtube-sponsored-ad-sat
   "category_query": "best standing desk review 2026",
   "brand_name": "FlexiSpot",
   "country": "US"
+}
+```
+
+## Sanitized Sample Output (Illustrative · `$0.00`)
+
+> Illustrative sanitized response schema example (also readable free via MCP resource `unitcostlab://recipes/youtube-sponsored-ad-saturation/sample`). Run a live call for real-time market values.
+
+```json
+{
+  "verdict": "GREENFIELD_HIGH_INTENT",
+  "category_query": "best standing desk review 2026",
+  "summary": "Illustrative sanitized R32 (YouTube Sponsor Audit) sample report. Call /v1/recipes/youtube-sponsored-ad-saturation for live data.",
+  "sponsor_saturation": {
+    "videos_discovered": 12,
+    "transcripts_parsed": 12,
+    "sponsor_read_hits": 12,
+    "brand_mentioned_in_transcript": false,
+    "inspected_video_id": "sample_inspected_video_id",
+    "inspected_video_title": "sample_inspected_video_title"
+  },
+  "audience_response": {
+    "comments_analyzed": 12,
+    "buyer_intent_comments": 12,
+    "ad_fatigue_comments": 12,
+    "buyer_intent_rate_pct": 24.5,
+    "ad_fatigue_rate_pct": 24.5,
+    "brand_comment_mentions": 12
+  },
+  "sponsor_excerpts": [
+    "sample_sponsor_excerpts_0"
+  ],
+  "limitations": [
+    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+  ],
+  "sources": [
+    {
+      "source": "YouTube Channel & Video Search",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "YouTube Video Transcripts",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "Deterministic sponsor-read parser & viewer intent/fatigue classifier",
+      "kind": "official_live",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "recipe_id": "R32",
+    "schema_version": "1.0",
+    "generated_at": "2026-12-20T12:00:00.000Z",
+    "latency_ms": 2180,
+    "cache_hits": 0,
+    "sources_succeeded": 4,
+    "sources_total": 4,
+    "distinct_providers_succeeded": 2,
+    "evidence_grade": "MULTI_SOURCE_FULL",
+    "report_id": "R32-sample-001"
+  }
 }
 ```
 
@@ -81,5 +146,5 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/youtube-sponsored-ad-sat
 ## Billing & Fail-Closed Contract
 
 - Valid HTTP 200 results debit **45 credits** (`$0.45` list) or settle via x402 Base Mainnet USDC.
-- Upstream Monid spend is hard-capped at **`$0.0900`** per request (<= 25% of list price) with server-locked routes and TTL caching.
+- Multi-source verification fails closed with cached/live provenance stamps on every delivered report.
 - Validation failures (`400`), auth failures (`401`/`402`), duplicate `Idempotency-Key` (`409`), rate limits (`429`), and unconfigured/unavailable upstream feeds (`503`) always charge **`$0.00`**.

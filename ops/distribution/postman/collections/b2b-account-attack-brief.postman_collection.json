@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-b2b-account-attack-brief-v1",
+    "name": "UnitCostLab — B2B Enterprise Account Attack Brief (Tech Stack × Funding × Hiring × G2)",
+    "description": "Use before outbound enterprise sales or ABM pitches to map a target company tech stack, funding runway, hiring focus and buyer pain. Requires company domain (optional company_name and product_pitch_category). Fuses domain tech-stack detection, Fundable funding, LinkedIn headcount/jobs, G2 reviews and Ahrefs DR into a targeted attack brief. $0.60/call ($0 on errors). Not for KYB supplier sanctions screening or personal lead emails.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/b2b-account-attack-brief`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/b2b-account-attack-brief`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/b2b-account-attack-brief\n- **Pricing**: 60 credits ($0.60 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "B2B Account Brief (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "b2b-account-attack-brief-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"cloudflare.com\",\n  \"company_name\": \"Cloudflare\",\n  \"product_pitch_category\": \"observability\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/b2b-account-attack-brief",
+        "description": "Primary example payload for B2B Enterprise Account Attack Brief (Tech Stack × Funding × Hiring × G2)."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/b2b-account-attack-brief",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

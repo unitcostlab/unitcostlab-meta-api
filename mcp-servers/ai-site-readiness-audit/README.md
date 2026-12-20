@@ -1,6 +1,6 @@
 # UnitCostLab — AI crawler and structured data readiness (Remote MCP Server)
 
-Use when diagnosing why ChatGPT, Claude, or Perplexity cannot crawl a site by auditing HTTPS redirects, robots.txt (GPTBot/ClaudeBot), llms.txt, canonicals, sitemaps, and JSON-LD. Supply domain (plus live=true for public probes or an offline snapshot object). Returns prioritized crawler blockers, header/canonical conflicts, and structured-data fixes. $0.05/call ($0 on errors). Crawlability audit only; no indexing or ranking guarantee.
+Use when diagnosing why ChatGPT, Claude, or Perplexity cannot crawl a site via HTTPS redirects, robots.txt, llms.txt, canonicals, sitemaps, and JSON-LD. Supply domain (plus live=true for public probes or an offline snapshot object). Returns prioritized crawler blockers, header/canonical conflicts, and structured-data fixes. $0.05/call ($0 on errors). Crawlability audit only; no indexing or ranking guarantee.
 
 Audit GPTBot/ClaudeBot robots.txt, llms.txt, redirects, canonicals, sitemap & JSON-LD ($0.05/call).
 

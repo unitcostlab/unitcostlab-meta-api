@@ -26,6 +26,10 @@
               "value": "application/json"
             },
             {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
               "name": "Idempotency-Key",
               "value": "={{ \"app-release-review-triage-\" + $execution.id }}"
             }
@@ -49,7 +53,7 @@
     },
     {
       "parameters": {
-        "content": "## Mobile App Release, Crash & Review Triage\n\nUse when App Store ratings drop after an iOS update or users report crashes and billing issues. Supply numeric Apple app_id and optionally google_play_id for Android. Checks Apple Lookup and recent reviews for version rating changes and low-star complaint counts by store. $0.15/call ($0 on errors). Review samples only. No crash telemetry or causal diagnosis.\n\n- **Pricing**: $0.15 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/app-release-review-triage",
+        "content": "## Mobile App Release, Crash & Review Triage\n\nUse when App Store ratings drop after an iOS update or users report crashes and billing issues. Supply numeric Apple app_id or app_name, and optionally google_play_id for Android. Checks Apple Lookup and recent reviews for version rating changes and low-star complaint counts by store. $0.15/call ($0 on errors). Review samples only. No crash telemetry or causal diagnosis.\n\n- **Pricing**: $0.15 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/app-release-review-triage",
         "height": 260,
         "width": 440
       },

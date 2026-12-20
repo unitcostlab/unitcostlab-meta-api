@@ -26,6 +26,10 @@
               "value": "application/json"
             },
             {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
               "name": "Idempotency-Key",
               "value": "={{ \"brand-counterfeit-channel-leak-\" + $execution.id }}"
             }
@@ -49,7 +53,7 @@
     },
     {
       "parameters": {
-        "content": "## Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit\n\nUse when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.\n\n- **Pricing**: $0.50 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/brand-counterfeit-channel-leak",
+        "content": "## Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit\n\nUse when auditing a brand SKU for MAP violations, unauthorized sellers, gray-market cuts and 1688 leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.\n\n- **Pricing**: $0.50 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/brand-counterfeit-channel-leak",
         "height": 260,
         "width": 440
       },

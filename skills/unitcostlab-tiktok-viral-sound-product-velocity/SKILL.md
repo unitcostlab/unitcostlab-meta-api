@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-tiktok-viral-sound-product-velocity
-description: "TikTok Viral Hashtag & Product Inflection Velocity Tracker — Use when checking whether a TikTok product hashtag is accelerating into mainstream search demand or already plateauing. Requires hashtag and product_keyword (optional country, time_window, creator_handle, creator_user_id). Fuses TikTok hashtag posts, trending-board rank, Google Trends spillover and creator milestones into a velocity verdict. $0.40/call ($0 on errors). Not for single-creator fake-follower CPM audits or China 1688 factory cost sourcing."
+description: "TikTok Viral Hashtag & Product Inflection Velocity Tracker — Use when checking if a TikTok product hashtag is accelerating into search demand or plateauing. Requires hashtag and product_keyword (optional country, time_window, creator_handle, creator_user_id). Fuses TikTok hashtag posts, trending-board rank, Google Trends spillover and creator milestones into a velocity verdict. $0.40/call ($0 on errors). Not for single-creator fake-follower CPM audits or China 1688 factory cost sourcing."
 homepage: https://api.unitcostlab.com/recipes/tiktok-viral-sound-product-velocity
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: ecommerce-intel
+  category: ecommerce-sourcing
   pricing_usd: "0.40"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/tiktok-viral-sound-product-velocity
   openapi_url: https://api.unitcostlab.com/openapi/recipes/tiktok-viral-sound-product-velocity.json
@@ -13,7 +13,7 @@ metadata:
 
 # TikTok Viral Hashtag & Product Inflection Velocity Tracker
 
-Use when checking whether a TikTok product hashtag is accelerating into mainstream search demand or already plateauing. Requires hashtag and product_keyword (optional country, time_window, creator_handle, creator_user_id). Fuses TikTok hashtag posts, trending-board rank, Google Trends spillover and creator milestones into a velocity verdict. $0.40/call ($0 on errors). Not for single-creator fake-follower CPM audits or China 1688 factory cost sourcing.
+Use when checking if a TikTok product hashtag is accelerating into search demand or plateauing. Requires hashtag and product_keyword (optional country, time_window, creator_handle, creator_user_id). Fuses TikTok hashtag posts, trending-board rank, Google Trends spillover and creator milestones into a velocity verdict. $0.40/call ($0 on errors). Not for single-creator fake-follower CPM audits or China 1688 factory cost sourcing.
 
 - **Audience**: DTC founders, TikTok Shop merchandisers, and consumer trend analysts
 - **Domain**: Social Commerce & Trend Intelligence
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-tiktok-viral-sound-product-velocity": {
       "url": "https://api.unitcostlab.com/mcp/recipes/tiktok-viral-sound-product-velocity",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/tiktok-viral-sound-product-velocity" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"hashtag":"ledfacemask","product_keyword":"led face mask","country":"US","time_window":"30d"}'

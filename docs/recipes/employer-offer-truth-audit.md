@@ -2,7 +2,7 @@
 
 [Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
-> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/employer-offer-truth-audit` · MCP `audit_employer_offer_truth` · **45 credits (`$0.45`)** · Upstream Cost Cap `$0.1000` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
+> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/employer-offer-truth-audit` · MCP `audit_employer_offer_truth` · **45 credits (`$0.45`)** · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
 ## Overview
 
@@ -29,20 +29,20 @@ Use before accepting or negotiating a tech job offer to audit Levels.fyi comp ba
 | `glassdoor_url` | string | no | Optional full Glassdoor company Overview/Reviews URL (containing numeric E/IE ID) for employer profile enrichment. |
 | `h1b_year` | integer | no | H-1B LCA filing year to query on Levels.fyi (2020–2025). |
 
-## Monid Ingredients
+## Data Sources & Composition
 
-Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
+Delivery requires independent external evidence across multiple live sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source provenance, coverage and limitations before acting.
 
-| Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
-|---|---|---|---:|---|---|
-| `levels_company` | `levels.fyi:/get_company_overview` | Required | `$0.01` | `default` | Levels.fyi tech employer overview, vesting schedule, HQ, ticker and supported job families |
-| `levels_salary_data` | `levels.fyi:/get_salary_data` | Required | `$0.01` | `default` | Levels.fyi company & job-family level bands with base/bonus/stock total-comp percentiles |
-| `indeed_company_reviews` | `everyinfra:/indeed/company_reviews` | Required | `$0.001389` | `default` | Indeed employee reviews capped to 20 rows: pay, culture, job security, management & work-life sub-ratings |
-| `levels_h1b_salaries` | `levels.fyi:/get_h1b_salaries` | Optional | `$0.01` | `default` | Levels.fyi verified H-1B visa LCA salary filings by year with wage, title, location and status |
-| `glassdoor_profile` | `everyinfra:/glassdoor/profile` | Optional | `$0.001389` | `default` | Glassdoor employer overview, headcount/revenue band, awards and competitor benchmarks |
-| `linkedin_jobs` | `litescrape:/linkedin/jobs` | Optional | `$0.00015` | `default` | Active LinkedIn job postings as live operational hiring signal |
+### Live Market Data Sources
 
-## Free Official Feeds & Local Engines
+- Levels.fyi Employer Profiles
+- Levels.fyi Compensation Benchmarks
+- Indeed Employee Reviews
+- Levels.fyi H-1B LCA Wage Filings
+- Glassdoor Employer Profiles
+- LinkedIn Job Postings
+
+### Official, Public & Analytical Sources
 
 - Deterministic offer-percentile & paper-equity morale risk scorer
 
@@ -65,6 +65,75 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/employer-offer-truth-aud
   "job_family_slug": "software-engineer",
   "offer_total_comp_usd": 265000,
   "offer_base_usd": 185000
+}
+```
+
+## Sanitized Sample Output (Illustrative · `$0.00`)
+
+> Illustrative sanitized response schema example (also readable free via MCP resource `unitcostlab://recipes/employer-offer-truth-audit/sample`). Run a live call for real-time market values.
+
+```json
+{
+  "verdict": "STRONG_COMPETITIVE_OFFER",
+  "company": "sample_company",
+  "job_family": "sample_job_family",
+  "summary": "Illustrative sanitized R22 (Employer Offer Truth) sample report. Call /v1/recipes/employer-offer-truth-audit for live data.",
+  "compensation_benchmark": {
+    "levels_median_total_comp_usd": 49.99,
+    "levels_median_base_usd": 49.99,
+    "vesting_schedule": "sample_vesting_schedule",
+    "h1b_matched_filings": 12,
+    "h1b_median_base_usd": 49.99,
+    "offer_vs_median_pct": 24.5,
+    "negotiation_target_tc_usd": 49.99
+  },
+  "morale_and_hiring": {
+    "indeed_reviews_sampled": 12,
+    "indeed_avg_rating": 4.4,
+    "indeed_job_security_rating": 4.4,
+    "indeed_wlb_rating": 4.4,
+    "indeed_comp_rating": 4.4,
+    "active_linkedin_openings": 12,
+    "glassdoor_size_band": "sample_glassdoor_size_band"
+  },
+  "risk_flags": [
+    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+  ],
+  "limitations": [
+    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+  ],
+  "sources": [
+    {
+      "source": "Levels.fyi Employer Profiles",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "Levels.fyi Compensation Benchmarks",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "Deterministic offer-percentile & paper-equity morale risk scorer",
+      "kind": "official_live",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "recipe_id": "R22",
+    "schema_version": "1.0",
+    "generated_at": "2026-12-20T12:00:00.000Z",
+    "latency_ms": 2180,
+    "cache_hits": 0,
+    "sources_succeeded": 4,
+    "sources_total": 4,
+    "distinct_providers_succeeded": 2,
+    "evidence_grade": "MULTI_SOURCE_FULL",
+    "report_id": "R22-sample-001"
+  }
 }
 ```
 
@@ -91,5 +160,5 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/employer-offer-truth-aud
 ## Billing & Fail-Closed Contract
 
 - Valid HTTP 200 results debit **45 credits** (`$0.45` list) or settle via x402 Base Mainnet USDC.
-- Upstream Monid spend is hard-capped at **`$0.1000`** per request (<= 25% of list price) with server-locked routes and TTL caching.
+- Multi-source verification fails closed with cached/live provenance stamps on every delivered report.
 - Validation failures (`400`), auth failures (`401`/`402`), duplicate `Idempotency-Key` (`409`), rate limits (`429`), and unconfigured/unavailable upstream feeds (`503`) always charge **`$0.00`**.

@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-hiring-funding-velocity-v1",
+    "name": "UnitCostLab — Hiring Velocity and SEC Form D Funding Signals",
+    "description": "Use when qualifying B2B leads before outreach by hiring velocity, new job openings month over month, or recent US funding. Supply the company domain. Matches LinkedIn to the employer, compares two 30-day ATS posting windows and checks SEC Form D sales. $0.20/call ($0 on errors). Open jobs cannot prove hires. Form D cannot prove a closed round.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/hiring-funding-velocity`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/hiring-funding-velocity`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/hiring-funding-velocity\n- **Pricing**: 20 credits ($0.20 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "R12 Hiring & Funding (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "hiring-funding-velocity-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"cloudflare.com\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/hiring-funding-velocity",
+        "description": "Primary example payload for Hiring Velocity and SEC Form D Funding Signals."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/hiring-funding-velocity",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

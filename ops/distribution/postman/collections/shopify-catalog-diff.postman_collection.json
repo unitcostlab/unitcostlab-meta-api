@@ -1,0 +1,149 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-shopify-catalog-diff-v1",
+    "name": "UnitCostLab — Shopify Store Catalog Price, Promo & Stockout Diff API",
+    "description": "Use when comparing baseline vs current Shopify product JSON snapshots (or permitted /products.json) to detect variant price cuts, compare_at_price promos, stockouts, restocks, and new SKUs. Supply baseline_products and current_products arrays (or authorized store_domain). Returns variant price/stock diffs, confirmed launches, and reusable compact_snapshot. $0.05/call ($0 on errors). Single market/currency; partial pages suppress unconfirmed removals.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/shopify-catalog-diff`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/shopify-catalog-diff`\n- **Tool Landing Page**: https://api.unitcostlab.com/tools/shopify-catalog-diff\n- **Pricing**: 5 credits ($0.05 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "#12 Shopify Diff (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "shopify-catalog-diff-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"price_change_threshold_pct\": 1,\n  \"baseline_context\": {\n    \"currency\": \"USD\",\n    \"market\": \"US\",\n    \"complete\": true\n  },\n  \"current_context\": {\n    \"currency\": \"USD\",\n    \"market\": \"US\",\n    \"complete\": true\n  },\n  \"baseline_products\": [\n    {\n      \"id\": \"p-1\",\n      \"handle\": \"merino-runner-black\",\n      \"title\": \"Merino Runner — Obsidian Black\",\n      \"vendor\": \"StrideLab\",\n      \"variants\": [\n        {\n          \"id\": \"v-9\",\n          \"title\": \"US 9\",\n          \"price\": \"110.00\",\n          \"compare_at_price\": null,\n          \"available\": true\n        },\n        {\n          \"id\": \"v-10\",\n          \"title\": \"US 10\",\n          \"price\": \"110.00\",\n          \"compare_at_price\": null,\n          \"available\": true\n        }\n      ]\n    },\n    {\n      \"id\": \"p-2\",\n      \"handle\": \"canvas-slip-sand\",\n      \"title\": \"Canvas Slip-On — Sand\",\n      \"vendor\": \"StrideLab\",\n      \"variants\": [\n        {\n          \"id\": \"v-s9\",\n          \"title\": \"US 9\",\n          \"price\": \"88.00\",\n          \"compare_at_price\": null,\n          \"available\": false\n        }\n      ]\n    }\n  ],\n  \"current_products\": [\n    {\n      \"id\": \"p-1\",\n      \"handle\": \"merino-runner-black\",\n      \"title\": \"Merino Runner — Obsidian Black\",\n      \"vendor\": \"StrideLab\",\n      \"variants\": [\n        {\n          \"id\": \"v-9\",\n          \"title\": \"US 9\",\n          \"price\": \"95.00\",\n          \"compare_at_price\": \"110.00\",\n          \"available\": true\n        },\n        {\n          \"id\": \"v-10\",\n          \"title\": \"US 10\",\n          \"price\": \"110.00\",\n          \"compare_at_price\": null,\n          \"available\": false\n        }\n      ]\n    },\n    {\n      \"id\": \"p-2\",\n      \"handle\": \"canvas-slip-sand\",\n      \"title\": \"Canvas Slip-On — Sand\",\n      \"vendor\": \"StrideLab\",\n      \"variants\": [\n        {\n          \"id\": \"v-s9\",\n          \"title\": \"US 9\",\n          \"price\": \"92.00\",\n          \"compare_at_price\": null,\n          \"available\": true\n        }\n      ]\n    },\n    {\n      \"id\": \"p-3\",\n      \"handle\": \"trail-knit-olive\",\n      \"title\": \"Trail Knit Waterproof — Olive\",\n      \"vendor\": \"StrideLab\",\n      \"variants\": [\n        {\n          \"id\": \"v-t10\",\n          \"title\": \"US 10\",\n          \"price\": \"138.00\",\n          \"compare_at_price\": null,\n          \"available\": true\n        }\n      ]\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/shopify-catalog-diff",
+        "description": "Primary example payload for Shopify Store Catalog Price, Promo & Stockout Diff API."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/shopify-catalog-diff",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    },
+    {
+      "name": "Scenario: Shopify Competitor Price Drop, Promo & Stockout Diff ($0.05)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "shopify-catalog-diff-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"price_change_threshold_pct\": 1,\n  \"baseline_context\": {\n    \"currency\": \"USD\",\n    \"market\": \"US\",\n    \"complete\": true\n  },\n  \"current_context\": {\n    \"currency\": \"USD\",\n    \"market\": \"US\",\n    \"complete\": true\n  },\n  \"baseline_products\": [\n    {\n      \"id\": \"p-1\",\n      \"handle\": \"merino-runner-black\",\n      \"title\": \"Merino Runner — Obsidian Black\",\n      \"vendor\": \"StrideLab\",\n      \"variants\": [\n        {\n          \"id\": \"v-9\",\n          \"title\": \"US 9\",\n          \"price\": \"110.00\",\n          \"compare_at_price\": null,\n          \"available\": true\n        },\n        {\n          \"id\": \"v-10\",\n          \"title\": \"US 10\",\n          \"price\": \"110.00\",\n          \"compare_at_price\": null,\n          \"available\": true\n        }\n      ]\n    },\n    {\n      \"id\": \"p-2\",\n      \"handle\": \"canvas-slip-sand\",\n      \"title\": \"Canvas Slip-On — Sand\",\n      \"vendor\": \"StrideLab\",\n      \"variants\": [\n        {\n          \"id\": \"v-s9\",\n          \"title\": \"US 9\",\n          \"price\": \"88.00\",\n          \"compare_at_price\": null,\n          \"available\": false\n        }\n      ]\n    }\n  ],\n  \"current_products\": [\n    {\n      \"id\": \"p-1\",\n      \"handle\": \"merino-runner-black\",\n      \"title\": \"Merino Runner — Obsidian Black\",\n      \"vendor\": \"StrideLab\",\n      \"variants\": [\n        {\n          \"id\": \"v-9\",\n          \"title\": \"US 9\",\n          \"price\": \"95.00\",\n          \"compare_at_price\": \"110.00\",\n          \"available\": true\n        },\n        {\n          \"id\": \"v-10\",\n          \"title\": \"US 10\",\n          \"price\": \"110.00\",\n          \"compare_at_price\": null,\n          \"available\": false\n        }\n      ]\n    },\n    {\n      \"id\": \"p-2\",\n      \"handle\": \"canvas-slip-sand\",\n      \"title\": \"Canvas Slip-On — Sand\",\n      \"vendor\": \"StrideLab\",\n      \"variants\": [\n        {\n          \"id\": \"v-s9\",\n          \"title\": \"US 9\",\n          \"price\": \"92.00\",\n          \"compare_at_price\": null,\n          \"available\": true\n        }\n      ]\n    },\n    {\n      \"id\": \"p-3\",\n      \"handle\": \"trail-knit-olive\",\n      \"title\": \"Trail Knit Waterproof — Olive\",\n      \"vendor\": \"StrideLab\",\n      \"variants\": [\n        {\n          \"id\": \"v-t10\",\n          \"title\": \"US 10\",\n          \"price\": \"138.00\",\n          \"compare_at_price\": null,\n          \"available\": true\n        }\n      ]\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/shopify-catalog-diff",
+        "description": "Separate in-stock price cuts from reference-only promotions. Compare the same variants across complete snapshots."
+      }
+    },
+    {
+      "name": "Scenario: Shopify Storefront API Baseline for the Next Catalog Diff",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "shopify-catalog-diff-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"include_compact_snapshot\": true,\n  \"current_products\": {\n    \"pageInfo\": {\n      \"hasNextPage\": true,\n      \"hasPreviousPage\": false\n    },\n    \"nodes\": [\n      {\n        \"id\": \"gid://shopify/Product/100\",\n        \"handle\": \"limited-print\",\n        \"title\": \"Limited print\",\n        \"variants\": {\n          \"pageInfo\": {\n            \"hasNextPage\": false,\n            \"hasPreviousPage\": false\n          },\n          \"nodes\": [\n            {\n              \"id\": \"gid://shopify/ProductVariant/101\",\n              \"title\": \"A4\",\n              \"availableForSale\": true,\n              \"price\": {\n                \"amount\": \"24.00\",\n                \"currencyCode\": \"USD\"\n              },\n              \"compareAtPrice\": null\n            }\n          ]\n        }\n      }\n    ]\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/shopify-catalog-diff",
+        "description": "Normalize a Storefront API export for replay. For a public page, replace current_products with store_domain."
+      }
+    }
+  ]
+}

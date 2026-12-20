@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-vc-fund-dry-powder-thesis-radar
-description: "VC Fund Dry Powder, Recent Deals & Thesis Fit Radar — Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Reports fundraising and lead deals. Remaining capital requires disclosed amounts raised and deployed. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings."
+description: "VC Fund Dry Powder, Recent Deals & Thesis Fit Radar — Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Returns fresh fund closes, SEC Form D filings, lead-deal pace, sector thesis fit and pitch-readiness verdict. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings."
 homepage: https://api.unitcostlab.com/recipes/vc-fund-dry-powder-thesis-radar
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: trade-sourcing
+  category: b2b-revops
   pricing_usd: "0.75"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/vc-fund-dry-powder-thesis-radar
   openapi_url: https://api.unitcostlab.com/openapi/recipes/vc-fund-dry-powder-thesis-radar.json
@@ -13,12 +13,12 @@ metadata:
 
 # VC Fund Dry Powder, Recent Deals & Thesis Fit Radar
 
-Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Reports fundraising and lead deals. Remaining capital requires disclosed amounts raised and deployed. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.
+Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Returns fresh fund closes, SEC Form D filings, lead-deal pace, sector thesis fit and pitch-readiness verdict. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.
 
 - **Audience**: Startup founders raising Seed–Series B, IR advisors, and placement agents
 - **Domain**: Fundraising Intelligence & VC Investor Targeting
 - **Pricing**: 75 credits (`$0.75` per successful HTTP 200 delivery; strictly `$0` on 400/401/402/409/429/503)
-- **Latency Target**: 5–16s live FundMomentum × Fundable × Surf × YC × SEC Form D
+- **Latency Target**: 5–16s live VC Funds × Fundable × Surf × YC × SEC Form D
 - **Live Tool Page**: https://api.unitcostlab.com/recipes/vc-fund-dry-powder-thesis-radar
 - **OpenAPI 3.1**: https://api.unitcostlab.com/openapi/recipes/vc-fund-dry-powder-thesis-radar.json
 
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-vc-fund-dry-powder-thesis-radar": {
       "url": "https://api.unitcostlab.com/mcp/recipes/vc-fund-dry-powder-thesis-radar",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/vc-fund-dry-powder-thesis-radar" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"investor_name":"a16z","stage":"seed","industry":"ai_ml","country":"United States"}'

@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Company & Supplier Live Multi-Source Due Diligence Recipe | UnitCostLab",
+    "title": "Company & Supplier Live Multi-Source Due Diligence Dossier | UnitCostLab",
     "version": "2.0.0",
     "description": "Use when vetting a B2B supplier, vendor or counterparty for KYB before wiring a deposit: LinkedIn headcount/hiring, web traffic, domain age, DNS SPF/DMARC, customs and OFAC/UFLPA sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses LinkedIn, Similarweb, Tendata customs, RDAP & OFAC/UFLPA into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Not wire approval; $0 HTTP 503 if feeds fail.",
     "contact": {
@@ -29,7 +29,7 @@
     "/v1/recipes/company-live-due-diligence": {
       "post": {
         "operationId": "audit_company_live_due_diligence",
-        "summary": "Company & Supplier Live Multi-Source Due Diligence Recipe",
+        "summary": "Company & Supplier Live Multi-Source Due Diligence Dossier",
         "description": "Use when vetting a B2B supplier, vendor or counterparty for KYB before wiring a deposit: LinkedIn headcount/hiring, web traffic, domain age, DNS SPF/DMARC, customs and OFAC/UFLPA sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses LinkedIn, Similarweb, Tendata customs, RDAP & OFAC/UFLPA into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Not wire approval; $0 HTTP 503 if feeds fail.",
         "tags": [
           "kyb",
@@ -39,18 +39,20 @@
           "similarweb",
           "sanctions",
           "rdap",
-          "monid-recipe"
+          "live-recipe"
         ],
         "x-unitcostlab-recipe-id": "R02",
         "x-unitcostlab-credits": 25,
         "x-unitcostlab-price-usd": 0.25,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.025,
-        "x-unitcostlab-monid-ingredients": [
-          "linkedin_company",
-          "similarweb_overview",
-          "linkedin_jobs",
-          "tendata_company_list",
-          "tendata_row_count"
+        "x-unitcostlab-data-sources": [
+          "LinkedIn Company Profiles",
+          "Similarweb Web Traffic",
+          "LinkedIn Job Postings",
+          "Tendata Global Trade Directory",
+          "Tendata Customs Shipment Records",
+          "Live DNS (MX/SPF/DMARC)",
+          "Live RDAP Domain Age",
+          "DHS UFLPA & OFAC SDN Sanctions Store"
         ],
         "security": [
           {
@@ -113,7 +115,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -158,53 +160,33 @@
                           ]
                         },
                         "employee_count": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "open_jobs_count": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "monthly_web_visits": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "global_web_rank": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "customs_trade_rows": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         }
                       },
@@ -218,20 +200,15 @@
                         "monthly_web_visits",
                         "global_web_rank",
                         "customs_trade_rows"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "infrastructure_and_sanctions": {
                       "type": "object",
                       "properties": {
                         "domain_age_days": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "mx_valid": {
@@ -270,8 +247,7 @@
                         "dmarc_present",
                         "sanctions_hit",
                         "sanctions_lists"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "cross_source_conflicts": {
                       "type": "array",
@@ -306,13 +282,9 @@
                           ]
                         },
                         "exporter_verified_rows": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "declared_manufacturer": {
@@ -340,8 +312,7 @@
                         "declared_manufacturer",
                         "unresolved_links",
                         "conflict_veto"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "sources": {
                       "type": "array",
@@ -354,7 +325,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -369,13 +340,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -385,10 +350,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       }
                     },
                     "meta": {
@@ -407,14 +370,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -442,6 +397,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -449,13 +437,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -467,8 +452,81 @@
                     "coverage_gaps",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "PASS_LOW_RISK",
+                  "summary": "Illustrative sanitized R02 (R02 Company Due Diligence) sample report. Call /v1/recipes/company-live-due-diligence for live data.",
+                  "entity_profile": {
+                    "input_domain": "example.com",
+                    "input_company_name": "sample_input_company_name",
+                    "linkedin_name": "sample_linkedin_name",
+                    "linkedin_website_domain": "example.com",
+                    "employee_count": 12,
+                    "open_jobs_count": 12,
+                    "monthly_web_visits": 12,
+                    "global_web_rank": 12,
+                    "customs_trade_rows": 12
+                  },
+                  "infrastructure_and_sanctions": {
+                    "domain_age_days": 12,
+                    "mx_valid": false,
+                    "spf_present": false,
+                    "dmarc_present": false,
+                    "sanctions_hit": false,
+                    "sanctions_lists": [
+                      "sample_sanctions_lists_0"
+                    ]
+                  },
+                  "cross_source_conflicts": [
+                    "sample_cross_source_conflicts_0"
                   ],
-                  "additionalProperties": false
+                  "coverage_gaps": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "counterparty_roles": {
+                    "contracting_entity": "sample_contracting_entity",
+                    "declared_payee": "sample_declared_payee",
+                    "payee_matches_contracting": false,
+                    "exporter_verified_rows": 12,
+                    "declared_manufacturer": "sample_declared_manufacturer",
+                    "unresolved_links": [
+                      "sample_unresolved_links_0"
+                    ],
+                    "conflict_veto": false
+                  },
+                  "sources": [
+                    {
+                      "source": "LinkedIn Company Profiles",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Similarweb Web Traffic",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Live DNS (MX/SPF/DMARC)",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R02",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R02-sample-001"
+                  }
                 }
               }
             }
@@ -489,7 +547,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

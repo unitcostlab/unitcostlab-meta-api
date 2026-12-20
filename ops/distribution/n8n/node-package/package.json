@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-unitcostlab",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "UnitCostLab for n8n: 50 live-data recipes and 16 supporting data APIs.",
   "keywords": [
     "n8n-community-node-package",

@@ -15,7 +15,7 @@
       "post": {
         "operationId": "check_entity_domain_consistency",
         "summary": "B2B Vendor Payee, Email Domain, RDAP Age & Sanctions Check",
-        "description": "Use before wiring B2B funds or accepting changed payee details to spot BEC spoofing, lookalike Reply-To domains, webmail, new RDAP domains, MX/SPF/DMARC gaps, and sanctions. Supply claimed_entity_name plus website_domain, contact_email, or payee_or_beneficiary_name. Returns payment_review.action, BEC risk flags, RDAP/DNS findings, and evidence gaps. $0.08/call ($0 on errors). Never send bank numbers; screening only, no payment authorization.",
+        "description": "Use before wiring B2B funds or payee changes to spot BEC spoofing, lookalike domains, webmail, new RDAP, MX/SPF/DMARC gaps, and sanctions. Supply claimed_entity_name plus website_domain, contact_email, or payee_or_beneficiary_name. Returns payment_review.action, BEC risk flags, RDAP/DNS findings, and evidence gaps. $0.08/call ($0 on errors). Never send bank numbers; screening only, no payment authorization.",
         "tags": [
           "vendor-verification",
           "counterparty-due-diligence",
@@ -2966,7 +2966,7 @@
                         "description": "Only with events. Current Admin data.shop{myshopifyDomain primaryDomain{host} currencyCode}, publication{id name} and products{pageInfo nodes{id title handle status updatedAt publishedAt publishedOnPublication resourcePublicationsV2{pageInfo nodes{publication{id} isPublished}} variants{pageInfo nodes{id title price}}}}. Use the same Online Store publication ID. Set current_context.captured_at."
                       }
                     ],
-                    "description": "Structured object input for current products.",
+                    "description": "Current Shopify products array (or Storefront API data.products) to compare against baseline_products.",
                     "example": [
                       {
                         "id": "p-1",
@@ -6057,7 +6057,7 @@
       "post": {
         "operationId": "check_local_hours_holiday",
         "summary": "Local Business Hours vs. Map Conflict & Holiday Risk Checker",
-        "description": "Use before dispatching a visit or delivery to reconcile official LocalBusiness JSON-LD hours, map conflicts, split shifts, DST, and CN/UK/US public holidays or makeup workdays. Send business_name, target_date and official_url or a schedule. Add target_time for a visit. Returns decision.action, remaining open minutes, next valid window, and source conflict flags. $0.03/call ($0 on errors). Check published exceptions before traveling. Entry is never guaranteed.",
+        "description": "Use before a visit or delivery to reconcile LocalBusiness JSON-LD hours, map conflicts, split shifts, DST, and CN/UK/US holidays. Send business_name, target_date and official_url or a schedule. Add target_time for a visit. Returns decision.action, remaining open minutes, next valid window, and source conflict flags. $0.03/call ($0 on errors). Check published exceptions before traveling. Entry is never guaranteed.",
         "tags": [
           "local-business",
           "store-hours",

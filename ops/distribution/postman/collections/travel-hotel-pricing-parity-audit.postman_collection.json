@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-travel-hotel-pricing-parity-audit-v1",
+    "name": "UnitCostLab — Hotel & STR Cross-OTA Pricing Parity & Hidden Complaint Audit",
+    "description": "Use when comparing live hotel/STR nightly rates across Google Hotels, Booking and Airbnb plus guest complaint risks. Requires destination_or_hotel, check_in and check_out (optional adults, google_maps_place_id). Fuses live Google Hotels, Booking, Airbnb and Google Maps reviews into cheapest channel, OTA spread % and complaint risk. $0.35/call ($0 on errors). Not for US residential real-estate STR vs LTR investment underwriting.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/travel-hotel-pricing-parity-audit`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/travel-hotel-pricing-parity-audit`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/travel-hotel-pricing-parity-audit\n- **Pricing**: 35 credits ($0.35 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Hotel OTA Parity Audit (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "travel-hotel-pricing-parity-audit-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"destination_or_hotel\": \"Downtown Austin TX\",\n  \"check_in\": \"2027-02-10\",\n  \"check_out\": \"2027-02-13\",\n  \"adults\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/travel-hotel-pricing-parity-audit",
+        "description": "Primary example payload for Hotel & STR Cross-OTA Pricing Parity & Hidden Complaint Audit."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/travel-hotel-pricing-parity-audit",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

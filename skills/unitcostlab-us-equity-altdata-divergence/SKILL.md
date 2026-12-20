@@ -5,7 +5,7 @@ homepage: https://api.unitcostlab.com/recipes/us-equity-altdata-divergence
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: compliance-legal
+  category: equities-defi
   pricing_usd: "0.99"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/us-equity-altdata-divergence
   openapi_url: https://api.unitcostlab.com/openapi/recipes/us-equity-altdata-divergence.json
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-us-equity-altdata-divergence": {
       "url": "https://api.unitcostlab.com/mcp/recipes/us-equity-altdata-divergence",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/us-equity-altdata-divergence" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"ticker":"DUOL","company_domain":"duolingo.com","company_name":"Duolingo","exchange":"NASDAQ"}'

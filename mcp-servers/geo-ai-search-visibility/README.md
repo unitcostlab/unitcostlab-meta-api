@@ -1,4 +1,4 @@
-# UnitCostLab — Live Google SERP, AI Overview & ChatGPT Brand Citation Recipe (Remote MCP Server)
+# UnitCostLab — Live Google SERP, AI Overview & ChatGPT GEO Visibility (Remote MCP Server)
 
 Use when measuring brand citations in Google AI Overview and ChatGPT Search vs organic SERP, rival cited domains, and robots.txt AI crawler blocks. Supply brand_domain and 1–3 queries (optional brand_aliases, country, check_site_crawler_access). Separates search hits, mentions and citations across Google and ChatGPT, with a 0–100 GEO score. $0.25/call ($0 on errors). Incomplete required probes return HTTP 503 with no charge.
 

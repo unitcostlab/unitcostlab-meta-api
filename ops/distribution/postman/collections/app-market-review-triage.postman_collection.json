@@ -1,0 +1,219 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-app-market-review-triage-v1",
+    "name": "UnitCostLab — App release review triage by region and platform",
+    "description": "Use when comparing recent iPhone App Store reviews across storefronts by country and iOS version, or triaging Google Play complaints. Send app_id with live_ios_reviews country codes, stores or rollout data. Groups low ratings and customer complaints by market and app version, with counts and rates. $0.05/call ($0 on errors). One recent page per market. Rollout decisions require telemetry.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/app-market-review-triage`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/app-market-review-triage`\n- **Tool Landing Page**: https://api.unitcostlab.com/tools/app-market-review-triage\n- **Pricing**: 5 credits ($0.05 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "#26 App Reviews (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "app-market-review-triage-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"app_id\": \"design-notes\",\n  \"stores\": [\n    {\n      \"platform\": \"ios\",\n      \"country\": \"US\",\n      \"version\": \"3.2\",\n      \"reviews\": [\n        {\n          \"id\": \"us-0\",\n          \"version\": \"3.2\",\n          \"rating\": 5,\n          \"body\": \"Works\"\n        }\n      ]\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/app-market-review-triage",
+        "description": "Primary example payload for App release review triage by region and platform."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/app-market-review-triage",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    },
+    {
+      "name": "Scenario: Prioritize a same-version regional regression",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "app-market-review-triage-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"app_id\": \"design-notes\",\n  \"stores\": [\n    {\n      \"platform\": \"ios\",\n      \"version\": \"3.2\",\n      \"country\": \"US\",\n      \"release_id\": \"R7\",\n      \"features\": [\n        \"sync\",\n        \"offline\"\n      ],\n      \"reviews\": [\n        {\n          \"id\": \"us-0\",\n          \"version\": \"3.2\",\n          \"rating\": 5,\n          \"body\": \"Works\"\n        },\n        {\n          \"id\": \"us-1\",\n          \"version\": \"3.2\",\n          \"rating\": 4,\n          \"body\": \"Works\"\n        },\n        {\n          \"id\": \"us-2\",\n          \"version\": \"3.2\",\n          \"rating\": 3,\n          \"body\": \"Works\"\n        },\n        {\n          \"id\": \"us-3\",\n          \"version\": \"3.2\",\n          \"rating\": 1,\n          \"body\": \"Sync crash\"\n        },\n        {\n          \"id\": \"us-4\",\n          \"version\": \"3.2\",\n          \"rating\": 5,\n          \"body\": \"Works\"\n        }\n      ]\n    },\n    {\n      \"platform\": \"ios\",\n      \"version\": \"3.2\",\n      \"country\": \"JP\",\n      \"release_id\": \"R7\",\n      \"features\": [\n        \"sync\",\n        \"offline\"\n      ],\n      \"reviews\": [\n        {\n          \"id\": \"jp-0\",\n          \"version\": \"3.2\",\n          \"rating\": 2,\n          \"body\": \"Sync\"\n        },\n        {\n          \"id\": \"jp-1\",\n          \"version\": \"3.2\",\n          \"rating\": 2,\n          \"body\": \"Sync\"\n        },\n        {\n          \"id\": \"jp-2\",\n          \"version\": \"3.2\",\n          \"rating\": 2,\n          \"body\": \"Sync\"\n        },\n        {\n          \"id\": \"jp-3\",\n          \"version\": \"3.2\",\n          \"rating\": 5,\n          \"body\": \"Sync\"\n        },\n        {\n          \"id\": \"jp-4\",\n          \"version\": \"3.2\",\n          \"rating\": 5,\n          \"body\": \"Sync\"\n        }\n      ]\n    }\n  ],\n  \"min_reviews\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/app-market-review-triage",
+        "description": "Compare US and Japan reviews on one iOS build."
+      }
+    },
+    {
+      "name": "Scenario: Compare feature parity across mobile releases",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "app-market-review-triage-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"app_id\": \"design-notes\",\n  \"stores\": [\n    {\n      \"platform\": \"ios\",\n      \"version\": \"3.2\",\n      \"country\": \"US\",\n      \"release_id\": \"R7\",\n      \"features\": [\n        \"sync\",\n        \"offline\"\n      ],\n      \"reviews\": [\n        {\n          \"id\": \"us-0\",\n          \"version\": \"3.2\",\n          \"rating\": 5,\n          \"body\": \"Works\"\n        },\n        {\n          \"id\": \"us-1\",\n          \"version\": \"3.2\",\n          \"rating\": 4,\n          \"body\": \"Works\"\n        },\n        {\n          \"id\": \"us-2\",\n          \"version\": \"3.2\",\n          \"rating\": 3,\n          \"body\": \"Works\"\n        },\n        {\n          \"id\": \"us-3\",\n          \"version\": \"3.2\",\n          \"rating\": 1,\n          \"body\": \"Sync crash\"\n        },\n        {\n          \"id\": \"us-4\",\n          \"version\": \"3.2\",\n          \"rating\": 5,\n          \"body\": \"Works\"\n        }\n      ]\n    },\n    {\n      \"platform\": \"android\",\n      \"version\": \"7.1\",\n      \"country\": \"US\",\n      \"release_id\": \"R7\",\n      \"features\": [\n        \"sync\"\n      ],\n      \"reviews\": [\n        {\n          \"id\": \"and-0\",\n          \"version\": \"7.1\",\n          \"rating\": 5,\n          \"body\": \"Export failed\",\n          \"device\": \"Tablet\",\n          \"resolved\": true\n        },\n        {\n          \"id\": \"and-1\",\n          \"version\": \"7.1\",\n          \"rating\": 4,\n          \"body\": \"Export failed\",\n          \"device\": \"Tablet\",\n          \"resolved\": false\n        },\n        {\n          \"id\": \"and-2\",\n          \"version\": \"7.1\",\n          \"rating\": 3,\n          \"body\": \"Export failed\",\n          \"device\": \"Tablet\",\n          \"resolved\": false\n        },\n        {\n          \"id\": \"and-3\",\n          \"version\": \"7.1\",\n          \"rating\": 1,\n          \"body\": \"Export failed\",\n          \"device\": \"Tablet\",\n          \"resolved\": false\n        },\n        {\n          \"id\": \"and-4\",\n          \"version\": \"7.1\",\n          \"rating\": 5,\n          \"body\": \"Export failed\",\n          \"device\": \"Tablet\",\n          \"resolved\": false\n        }\n      ]\n    }\n  ],\n  \"min_reviews\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/app-market-review-triage",
+        "description": "Use the release manifest to align different iOS and Android version numbers."
+      }
+    },
+    {
+      "name": "Scenario: Check store keywords against negative reviews",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "app-market-review-triage-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"app_id\": \"design-notes\",\n  \"stores\": [\n    {\n      \"platform\": \"ios\",\n      \"version\": \"3.2\",\n      \"country\": \"US\",\n      \"release_id\": \"R7\",\n      \"features\": [\n        \"sync\",\n        \"offline\"\n      ],\n      \"reviews\": [\n        {\n          \"id\": \"us-0\",\n          \"version\": \"3.2\",\n          \"rating\": 5,\n          \"body\": \"Works\"\n        },\n        {\n          \"id\": \"us-1\",\n          \"version\": \"3.2\",\n          \"rating\": 4,\n          \"body\": \"Works\"\n        },\n        {\n          \"id\": \"us-2\",\n          \"version\": \"3.2\",\n          \"rating\": 3,\n          \"body\": \"Works\"\n        },\n        {\n          \"id\": \"us-3\",\n          \"version\": \"3.2\",\n          \"rating\": 1,\n          \"body\": \"Sync crash\"\n        },\n        {\n          \"id\": \"us-4\",\n          \"version\": \"3.2\",\n          \"rating\": 5,\n          \"body\": \"Works\"\n        }\n      ]\n    }\n  ],\n  \"min_reviews\": 5,\n  \"keywords\": [\n    \"sync\",\n    \"offline\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/app-market-review-triage",
+        "description": "Find unresolved sync complaints in current US reviews."
+      }
+    },
+    {
+      "name": "Scenario: Locate Android review pain by device",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "app-market-review-triage-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"app_id\": \"design-notes\",\n  \"stores\": [\n    {\n      \"platform\": \"android\",\n      \"version\": \"7.1\",\n      \"country\": \"US\",\n      \"release_id\": \"R7\",\n      \"features\": [\n        \"sync\"\n      ],\n      \"reviews\": [\n        {\n          \"id\": \"and-0\",\n          \"version\": \"7.1\",\n          \"rating\": 5,\n          \"body\": \"Export failed\",\n          \"device\": \"Tablet\",\n          \"resolved\": true\n        },\n        {\n          \"id\": \"and-1\",\n          \"version\": \"7.1\",\n          \"rating\": 4,\n          \"body\": \"Export failed\",\n          \"device\": \"Tablet\",\n          \"resolved\": false\n        },\n        {\n          \"id\": \"and-2\",\n          \"version\": \"7.1\",\n          \"rating\": 3,\n          \"body\": \"Export failed\",\n          \"device\": \"Tablet\",\n          \"resolved\": false\n        },\n        {\n          \"id\": \"and-3\",\n          \"version\": \"7.1\",\n          \"rating\": 1,\n          \"body\": \"Export failed\",\n          \"device\": \"Tablet\",\n          \"resolved\": false\n        },\n        {\n          \"id\": \"and-4\",\n          \"version\": \"7.1\",\n          \"rating\": 5,\n          \"body\": \"Export failed\",\n          \"device\": \"Tablet\",\n          \"resolved\": false\n        }\n      ]\n    }\n  ],\n  \"min_reviews\": 5,\n  \"keywords\": [\n    \"export\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/app-market-review-triage",
+        "description": "Exclude resolved export issues before listing device classes."
+      }
+    }
+  ]
+}

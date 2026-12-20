@@ -3,7 +3,7 @@
   "info": {
     "title": "B2B Org Mail-Pattern, Activity & Funding Reachability Pack | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Checks Hunter.io contacts, Apollo and DNS. LinkedPulse or Fundable may supplement the result. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.",
+    "description": "Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Checks Hunter.io contacts, Apollo and DNS. LinkedIn profile activity or Fundable may supplement the result. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "verify_b2b_org_reachability",
         "summary": "B2B Org Mail-Pattern, Activity & Funding Reachability Pack",
-        "description": "Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Checks Hunter.io contacts, Apollo and DNS. LinkedPulse or Fundable may supplement the result. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.",
+        "description": "Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Checks Hunter.io contacts, Apollo and DNS. LinkedIn profile activity or Fundable may supplement the result. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.",
         "tags": [
           "recipes",
           "pro",
@@ -38,18 +38,18 @@
           "sales-ops",
           "hunterio",
           "apollo",
-          "linkedpulse",
+          "linkedin",
           "fundable"
         ],
         "x-unitcostlab-recipe-id": "R41",
         "x-unitcostlab-credits": 65,
         "x-unitcostlab-price-usd": 0.65,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.12,
-        "x-unitcostlab-monid-ingredients": [
-          "hunterio_domain_search",
-          "apollo_org_enrich",
-          "linkedpulse_activity_check",
-          "fundable_company"
+        "x-unitcostlab-data-sources": [
+          "Corporate Email Pattern Verification",
+          "B2B Organization Firmographics",
+          "Executive Public Profile Activity",
+          "Fundable Startup Profiles",
+          "Live DNS MX, SPF & DMARC mail-deliverability check"
         ],
         "security": [
           {
@@ -95,7 +95,7 @@
                   "linkedin_profile_url": {
                     "type": "string",
                     "format": "uri",
-                    "description": "Optional personal LinkedIn profile URL (https://www.linkedin.com/in/...) to verify recent posting activity via LinkedPulse."
+                    "description": "Optional personal LinkedIn profile URL (https://www.linkedin.com/in/...) to verify recent posting activity."
                   }
                 },
                 "required": [
@@ -113,7 +113,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -221,13 +221,9 @@
                                 ]
                               },
                               "confidence": {
-                                "anyOf": [
-                                  {
-                                    "type": "integer"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
+                                "type": [
+                                  "integer",
+                                  "null"
                                 ]
                               }
                             },
@@ -239,8 +235,7 @@
                               "email_masked",
                               "verification_status",
                               "confidence"
-                            ],
-                            "additionalProperties": false
+                            ]
                           },
                           "maxItems": 5
                         }
@@ -254,8 +249,7 @@
                         "dns_has_spf",
                         "dns_has_dmarc",
                         "top_contacts"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "org_and_activity": {
                       "type": "object",
@@ -267,13 +261,9 @@
                           ]
                         },
                         "estimated_employees": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "annual_revenue_usd": {
@@ -301,13 +291,9 @@
                           ]
                         },
                         "linkedin_last_activity_days": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         }
                       },
@@ -319,8 +305,7 @@
                         "latest_funding_stage",
                         "linkedin_active_recently",
                         "linkedin_last_activity_days"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "limitations": {
                       "type": "array",
@@ -340,7 +325,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -355,13 +340,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -371,10 +350,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -394,14 +371,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -429,6 +398,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -436,13 +438,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -456,8 +455,78 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "HIGH_REACHABILITY_DECISION_READY",
+                  "domain": "linear.app",
+                  "company_name": "Linear",
+                  "reachability_score_0_to_100": 72,
+                  "summary": "Illustrative sanitized R41 (B2B Reachability Pack) sample report. Call /v1/recipes/b2b-decision-maker-verify-pack for live data.",
+                  "mail_and_contacts": {
+                    "email_pattern": "sample_email_pattern",
+                    "accept_all_catchall": false,
+                    "decision_makers_found": 12,
+                    "valid_verified_count": 12,
+                    "dns_has_mx": false,
+                    "dns_has_spf": false,
+                    "dns_has_dmarc": false,
+                    "top_contacts": [
+                      {
+                        "full_name": "sample_full_name",
+                        "position": "sample_position",
+                        "department": "executive",
+                        "seniority": "sample_seniority",
+                        "email_masked": "sample_email_masked",
+                        "verification_status": "sample_verification_status",
+                        "confidence": 12
+                      }
+                    ]
+                  },
+                  "org_and_activity": {
+                    "industry": "sample_industry",
+                    "estimated_employees": 12,
+                    "annual_revenue_usd": 49.99,
+                    "total_funding_usd": 49.99,
+                    "latest_funding_stage": "sample_latest_funding_stage",
+                    "linkedin_active_recently": false,
+                    "linkedin_last_activity_days": 12
+                  },
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "sources": [
+                    {
+                      "source": "Corporate Email Pattern Verification",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "B2B Organization Firmographics",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Live DNS MX, SPF & DMARC mail-deliverability check",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R41",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R41-sample-001"
+                  }
                 }
               }
             }
@@ -478,7 +547,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

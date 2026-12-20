@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-saas-pricing-diff": {
       "url": "https://api.unitcostlab.com/mcp/saas-pricing-diff",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/saas-pricing-diff" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"vendor_name":"CloudMetrics AI","workload_benchmark":{"seats":4,"billing_cycle":"monthly","target_plan_name":"Starter"},"baseline":{"captured_at":"2026-09-01","plans":[{"name":"Free","monthly_price_usd":0,"billing_unit":"free","included_usage_limit":5000,"usage_metric_label":"events/mo"},{"name":"Starter","monthly_price_usd":29,"annual_price_usd":24,"billing_unit":"flat_workspace","included_seats":5,"included_usage_limit":100000,"usage_metric_label":"events/mo"},{"name":"Pro","monthly_price_usd":99,"annual_price_usd":82,"billing_unit":"flat_workspace","included_usage_limit":500000,"usage_metric_label":"events/mo"}]},"current":{"captured_at":"2026-12-18","plans":[{"name":"Starter","monthly_price_usd":25,"annual_price_usd":21,"billing_unit":"per_seat","included_seats":1,"included_usage_limit":50000,"usage_metric_label":"events/mo"},{"name":"Pro","monthly_price_usd":129,"annual_price_usd":115,"billing_unit":"flat_workspace","included_usage_limit":400000,"usage_metric_label":"events/mo"},{"name":"Enterprise","monthly_price_usd":null,"billing_unit":"custom_sales","contact_sales_only":true}]},"include_compact_snapshot":true}'

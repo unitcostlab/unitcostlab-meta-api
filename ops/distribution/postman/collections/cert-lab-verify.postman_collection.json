@@ -1,0 +1,184 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-cert-lab-verify-v1",
+    "name": "UnitCostLab — UL, FCC, FDA 510(k)/UDI & CPSC Lab Certificate Verifier",
+    "description": "Use before buying electronics, batteries, medical devices, or kids goods to audit UL cell-vs-product scope, FCC Covered List labs, live openFDA 510(k)/recalls, and CPSC labs. Supply certificate/lab fields (product_scope, lab_name, FCC/FDA/UL IDs, holder vs manufacturer). Returns risk level, scope/holder conflicts, lab restrictions, and verification checklists. $0.24/call ($0 on errors). Records alone do not authenticate PDFs; confirm marks on official portals.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/cert-lab-verify`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/cert-lab-verify`\n- **Tool Landing Page**: https://api.unitcostlab.com/tools/cert-lab-verify\n- **Pricing**: 24 credits ($0.24 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "#5 Cert & Lab (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "cert-lab-verify-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_type\": \"10000mAh portable lithium power bank with Bluetooth tracker\",\n  \"product_scope\": \"end_product\",\n  \"has_wireless_rf\": true,\n  \"claim_type\": \"certification_mark_listing\",\n  \"fcc_authorization_type\": \"fcc_sdoc\",\n  \"ul_standard\": \"UL 1642\",\n  \"lab_name\": \"Shenzhen Huatongwei Testing Lab\",\n  \"lab_country\": \"CN\",\n  \"lab_accreditations\": [\n    \"CNAS\"\n  ],\n  \"certificate_holder_name\": \"Dongguan Xinyuan Energy Co., Ltd.\",\n  \"listing_manufacturer_name\": \"ApexVolt USA Brand LLC\",\n  \"target_marketplace\": \"amazon_us\",\n  \"include_live_fda_lookup\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/cert-lab-verify",
+        "description": "Primary example payload for UL, FCC, FDA 510(k)/UDI & CPSC Lab Certificate Verifier."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/cert-lab-verify",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    },
+    {
+      "name": "Scenario: UL 1642 vs. UL 2056 & FCC Lab Scope Mismatch Detector",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "cert-lab-verify-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_type\": \"10000mAh portable lithium power bank with Bluetooth tracker\",\n  \"product_scope\": \"end_product\",\n  \"has_wireless_rf\": true,\n  \"claim_type\": \"certification_mark_listing\",\n  \"fcc_authorization_type\": \"fcc_sdoc\",\n  \"ul_standard\": \"UL 1642\",\n  \"lab_name\": \"Shenzhen Huatongwei Testing Lab\",\n  \"lab_country\": \"CN\",\n  \"lab_accreditations\": [\n    \"CNAS\"\n  ],\n  \"certificate_holder_name\": \"Dongguan Xinyuan Energy Co., Ltd.\",\n  \"listing_manufacturer_name\": \"ApexVolt USA Brand LLC\",\n  \"target_marketplace\": \"amazon_us\",\n  \"include_live_fda_lookup\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/cert-lab-verify",
+        "description": "Check the UL scope for the finished product. Review FCC grants and the specific test site in the official directories."
+      }
+    },
+    {
+      "name": "Scenario: Live openFDA 510(k) & Establishment Registration Cross-Check",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "cert-lab-verify-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_type\": \"Medical device\",\n  \"fda_registration_number\": \"3013300026\",\n  \"fda_510k_number\": \"K193632\",\n  \"fda_product_code\": \"DRF\",\n  \"product_model\": \"D139001\",\n  \"fda_udi_di\": \"10846835020236\",\n  \"include_live_fda_lookup\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/cert-lab-verify",
+        "description": "Compare establishment and authorization, then verify the exact primary DI, current distribution status and open recall notices."
+      }
+    },
+    {
+      "name": "Scenario: Check an FDA 510(k) claim against a device record",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "cert-lab-verify-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"product_type\": \"Digital thermometer\",\n  \"product_model\": \"FT-02\",\n  \"fda_510k_number\": \"K000001\",\n  \"fda_product_code\": \"FLL\",\n  \"include_live_fda_lookup\": false,\n  \"device_record\": {\n    \"number\": \"K000001\",\n    \"product_code\": \"FLL\",\n    \"models\": [\n      \"FT-01\"\n    ],\n    \"status\": \"CLEARED\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/cert-lab-verify",
+        "description": "Flag a borrowed clearance number when the label model conflicts with the supplied record. Keep FDA verification separate."
+      }
+    }
+  ]
+}

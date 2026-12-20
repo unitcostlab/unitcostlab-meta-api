@@ -45,11 +45,14 @@
         "x-unitcostlab-recipe-id": "R50",
         "x-unitcostlab-credits": 50,
         "x-unitcostlab-price-usd": 0.5,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.1,
-        "x-unitcostlab-monid-ingredients": [
-          "open_meteo_forecast",
-          "accuweather_get_weather",
-          "aaa_state_gas_prices"
+        "x-unitcostlab-data-sources": [
+          "Open-Meteo Weather Forecast",
+          "AccuWeather Local Conditions",
+          "AAA State Fuel Price Averages",
+          "Open-Meteo Direct Geocoding & Forecast API",
+          "US NWS Active Weather Alerts API",
+          "GDELT Port/Freight News API",
+          "USITC HTSUS Tariff Store"
         ],
         "security": [
           {
@@ -109,7 +112,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -163,13 +166,9 @@
                           ]
                         },
                         "nws_active_alerts_count": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "top_nws_alert": {
@@ -186,8 +185,7 @@
                         "accuweather_temp_c",
                         "nws_active_alerts_count",
                         "top_nws_alert"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "fuel_tariff_and_news": {
                       "type": "object",
@@ -217,13 +215,9 @@
                           ]
                         },
                         "gdelt_disruption_articles": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "top_disruption_headlines": {
@@ -241,8 +235,7 @@
                         "hts_general_rate",
                         "gdelt_disruption_articles",
                         "top_disruption_headlines"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "limitations": {
                       "type": "array",
@@ -262,7 +255,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -277,13 +270,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -293,10 +280,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -316,14 +301,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -351,6 +328,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -358,13 +368,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -377,8 +384,66 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "HIGH_DISRUPTION_REROUTE_ALERT",
+                  "hub_city": "Savannah",
+                  "disruption_risk_0_to_100": 12,
+                  "summary": "Illustrative sanitized R50 (Freight Weather & Tariff Radar) sample report. Call /v1/recipes/global-commodity-freight-weather-risk for live data.",
+                  "weather_and_alerts": {
+                    "open_meteo_max_wind_kmh": 15,
+                    "open_meteo_precip_sum_mm": 15,
+                    "accuweather_condition": "sample_accuweather_condition",
+                    "accuweather_temp_c": 15,
+                    "nws_active_alerts_count": 12,
+                    "top_nws_alert": "sample_top_nws_alert"
+                  },
+                  "fuel_tariff_and_news": {
+                    "aaa_state_diesel_usd_gal": 49.99,
+                    "aaa_national_or_state_regular_usd_gal": 49.99,
+                    "hts_matched_code": "sample_hts_matched_code",
+                    "hts_general_rate": "sample_hts_general_rate",
+                    "gdelt_disruption_articles": 12,
+                    "top_disruption_headlines": [
+                      "sample_top_disruption_headlines"
+                    ]
+                  },
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "sources": [
+                    {
+                      "source": "Open-Meteo Weather Forecast",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "AccuWeather Local Conditions",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Open-Meteo Direct Geocoding & Forecast API",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R50",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R50-sample-001"
+                  }
                 }
               }
             }
@@ -399,7 +464,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

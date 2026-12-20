@@ -44,13 +44,13 @@
         "x-unitcostlab-recipe-id": "R30",
         "x-unitcostlab-credits": 50,
         "x-unitcostlab-price-usd": 0.5,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.1,
-        "x-unitcostlab-monid-ingredients": [
-          "zillow_neighborhood",
-          "homes_for_rent",
-          "census_query",
-          "aaa_gas_metro",
-          "iqair_city"
+        "x-unitcostlab-data-sources": [
+          "Zillow Neighborhood Housing Data",
+          "Homes.com Rental Listings",
+          "U.S. Census Bureau ACS Demographics",
+          "AAA Metro Fuel Price Index",
+          "IQAir City Air Quality Index",
+          "Deterministic 30%-rent-burden & household housing+commute fuel budget calculator"
         ],
         "security": [
           {
@@ -120,7 +120,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -191,8 +191,7 @@
                         "homes_median_rent_usd",
                         "home_price_to_income_multiple",
                         "rent_to_income_burden_pct"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "cost_and_environment": {
                       "type": "object",
@@ -222,13 +221,9 @@
                           ]
                         },
                         "iqair_aqi_us": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         }
                       },
@@ -238,8 +233,7 @@
                         "aaa_matched_metro",
                         "est_monthly_housing_plus_fuel_usd",
                         "iqair_aqi_us"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "risk_flags": {
                       "type": "array",
@@ -266,7 +260,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -281,13 +275,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -297,10 +285,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -320,14 +306,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -355,6 +333,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -362,13 +373,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -382,8 +390,66 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "HIGH_LIVABILITY_AFFORDABLE",
+                  "location": "sample_location",
+                  "livability_affordability_score": 72,
+                  "summary": "Illustrative sanitized R30 (US Relocation Cost Index) sample report. Call /v1/recipes/us-neighborhood-relocation-cost-index for live data.",
+                  "housing_market": {
+                    "zillow_typical_home_usd": 49.99,
+                    "zillow_typical_rent_usd": 49.99,
+                    "homes_rental_listings_sampled": 12,
+                    "homes_median_rent_usd": 49.99,
+                    "home_price_to_income_multiple": 49.99,
+                    "rent_to_income_burden_pct": 24.5
+                  },
+                  "cost_and_environment": {
+                    "census_median_income_usd": 49.99,
+                    "aaa_metro_gas_regular_usd": 49.99,
+                    "aaa_matched_metro": "sample_aaa_matched_metro",
+                    "est_monthly_housing_plus_fuel_usd": 49.99,
+                    "iqair_aqi_us": 12
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Zillow Neighborhood Housing Data",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Homes.com Rental Listings",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Deterministic 30%-rent-burden & household housing+commute fuel budget calculator",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R30",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R30-sample-001"
+                  }
                 }
               }
             }
@@ -404,7 +470,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

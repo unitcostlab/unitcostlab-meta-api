@@ -1,11 +1,11 @@
 ---
 name: unitcostlab-podcast-newsletter-sponsor-fit
-description: "Podcast, Long-Form Video & Newsletter Sponsor Fit Audit — Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. Returns reach. Fit and pricing require audience evidence and a linked episode with views. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation."
+description: "Podcast, Long-Form Video & Newsletter Sponsor Fit Audit — Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. Returns cross-channel reach, transcript ad density, press safety checks, fair-CPM band and sponsor-fit verdict. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation."
 homepage: https://api.unitcostlab.com/recipes/podcast-newsletter-sponsor-fit
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: ecommerce-intel
+  category: seo-geo-creator
   pricing_usd: "0.40"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/podcast-newsletter-sponsor-fit
   openapi_url: https://api.unitcostlab.com/openapi/recipes/podcast-newsletter-sponsor-fit.json
@@ -13,12 +13,12 @@ metadata:
 
 # Podcast, Long-Form Video & Newsletter Sponsor Fit Audit
 
-Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. Returns reach. Fit and pricing require audience evidence and a linked episode with views. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.
+Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. Returns cross-channel reach, transcript ad density, press safety checks, fair-CPM band and sponsor-fit verdict. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.
 
 - **Audience**: Growth marketers, podcast media buyers, and B2B newsletter sponsors
 - **Domain**: Creator Media Buying & Sponsorship Diligence
 - **Pricing**: 40 credits (`$0.40` per successful HTTP 200 delivery; strictly `$0` on 400/401/402/409/429/503)
-- **Latency Target**: 4–16s live ScrapeCreators × YouTube Transcript × Exa × SimilarWeb
+- **Latency Target**: 4–16s live Creator Profiles × YouTube Transcript × Exa × SimilarWeb
 - **Live Tool Page**: https://api.unitcostlab.com/recipes/podcast-newsletter-sponsor-fit
 - **OpenAPI 3.1**: https://api.unitcostlab.com/openapi/recipes/podcast-newsletter-sponsor-fit.json
 
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-podcast-newsletter-sponsor-fit": {
       "url": "https://api.unitcostlab.com/mcp/recipes/podcast-newsletter-sponsor-fit",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/podcast-newsletter-sponsor-fit" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"creator_name":"Lenny Rachitsky","handle":"lennyspodcast","platform":"youtube","newsletter_or_site_domain":"lennysnewsletter.com","sponsor_category":"B2B SaaS"}'

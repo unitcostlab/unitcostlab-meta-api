@@ -5,7 +5,7 @@ homepage: https://api.unitcostlab.com/recipes/creator-sponsorship-roi-audit
 metadata:
   author: UnitCostLab
   version: "2.0.0"
-  category: ecommerce-intel
+  category: seo-geo-creator
   pricing_usd: "0.40"
   mcp_url: https://api.unitcostlab.com/mcp/recipes/creator-sponsorship-roi-audit
   openapi_url: https://api.unitcostlab.com/openapi/recipes/creator-sponsorship-roi-audit.json
@@ -32,6 +32,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
     "unitcostlab-creator-sponsorship-roi-audit": {
       "url": "https://api.unitcostlab.com/mcp/recipes/creator-sponsorship-roi-audit",
       "headers": {
+        "X-UnitCostLab-Source": "skills",
         "Authorization": "Bearer ${UNITCOSTLAB_API_KEY}"
       }
     }
@@ -51,6 +52,7 @@ Connect any MCP client (Claude, ChatGPT, Cursor, VS Code, Cline, Windsurf) direc
 ```bash
 curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/creator-sponsorship-roi-audit" \
   -H "Content-Type: application/json" \
+  -H "X-UnitCostLab-Source: skills" \
   -H "Authorization: Bearer ${UNITCOSTLAB_API_KEY}" \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"handle":"mkbhd","quoted_fee_usd":8500,"country":"US","benchmark_cpm_usd":22}'

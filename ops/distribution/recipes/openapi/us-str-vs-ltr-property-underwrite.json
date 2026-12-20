@@ -3,7 +3,7 @@
   "info": {
     "title": "US Property STR vs LTR Cash-Flow Underwriting | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when underwriting a US property purchase for Airbnb short-term rental versus long-term lease cash flow. Requires numeric Zillow zpid and location (city/state or ZIP). Fuses Zillow price, Zestimate, rent index, mortgage rates, Airbnb comps and Booking hotels into PITI, cash-on-cash yield and break-even occupancy. $0.75/call ($0 on errors). Not for non-US properties, HOA bylaws legal review, or generic mortgage theory.",
+    "description": "Use when underwriting a US property purchase for Airbnb short-term rental versus long-term lease cash flow. Requires Zillow zpid (or Zillow listing URL) and location (city/state or ZIP). Fuses Zillow price, Zestimate, rent index, mortgage rates, Airbnb comps and Booking hotels into PITI, cash-on-cash yield and break-even occupancy. $0.75/call ($0 on errors). Not for non-US properties, HOA bylaws legal review, or generic mortgage theory.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "underwrite_us_str_vs_ltr_property",
         "summary": "US Property STR vs LTR Cash-Flow Underwriting",
-        "description": "Use when underwriting a US property purchase for Airbnb short-term rental versus long-term lease cash flow. Requires numeric Zillow zpid and location (city/state or ZIP). Fuses Zillow price, Zestimate, rent index, mortgage rates, Airbnb comps and Booking hotels into PITI, cash-on-cash yield and break-even occupancy. $0.75/call ($0 on errors). Not for non-US properties, HOA bylaws legal review, or generic mortgage theory.",
+        "description": "Use when underwriting a US property purchase for Airbnb short-term rental versus long-term lease cash flow. Requires Zillow zpid (or Zillow listing URL) and location (city/state or ZIP). Fuses Zillow price, Zestimate, rent index, mortgage rates, Airbnb comps and Booking hotels into PITI, cash-on-cash yield and break-even occupancy. $0.75/call ($0 on errors). Not for non-US properties, HOA bylaws legal review, or generic mortgage theory.",
         "tags": [
           "recipes",
           "executive",
@@ -41,14 +41,16 @@
         "x-unitcostlab-recipe-id": "R13",
         "x-unitcostlab-credits": 75,
         "x-unitcostlab-price-usd": 0.75,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.15,
-        "x-unitcostlab-monid-ingredients": [
-          "zillow_property",
-          "airbnb_search",
-          "zillow_zestimate",
-          "zillow_neighborhood",
-          "zillow_mortgage_rates",
-          "booking_search"
+        "x-unitcostlab-data-sources": [
+          "Zillow Property Records",
+          "Airbnb Short-Term Rental Listings",
+          "Zillow Valuation & Rent Estimates",
+          "Zillow Neighborhood Housing Data",
+          "US Mortgage Rate Benchmark",
+          "Booking.com Hotel & Lodging Rates",
+          "FRED MORTGAGE30US official 30-year fixed rate",
+          "US Census ACS state effective property tax table",
+          "Deterministic 30-year PITI amortization, cash-on-cash and break-even STR occupancy model"
         ],
         "security": [
           {
@@ -64,8 +66,9 @@
                 "properties": {
                   "zpid": {
                     "type": "string",
-                    "pattern": "^\\d{4,16}$",
-                    "description": "Numeric Zillow property ID (zpid), e.g. \"29505949\". Used for live property, tax and Zestimate lookups."
+                    "minLength": 4,
+                    "maxLength": 500,
+                    "description": "Numeric Zillow property ID (zpid) or Zillow listing URL (e.g. \"29505949\" or \"https://www.zillow.com/homedetails/.../29505949_zpid/\")."
                   },
                   "location": {
                     "type": "string",
@@ -114,7 +117,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -199,8 +202,7 @@
                         "baths",
                         "sqft",
                         "annual_tax_usd"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "financing": {
                       "type": "object",
@@ -211,6 +213,7 @@
                         "rate_source": {
                           "type": "string",
                           "enum": [
+                            "FRED_OFFICIAL_LIVE",
                             "ZILLOW_LIVE",
                             "BENCHMARK_FALLBACK"
                           ]
@@ -233,8 +236,7 @@
                         "rate_source",
                         "down_payment_usd",
                         "monthly_piti_usd"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "ltr_underwriting": {
                       "type": "object",
@@ -280,8 +282,7 @@
                         "area_typical_rent_usd",
                         "net_monthly_cash_flow_usd",
                         "annual_cash_on_cash_pct"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "str_underwriting": {
                       "type": "object",
@@ -341,8 +342,7 @@
                         "est_monthly_net_at_60pct_occ_usd",
                         "breakeven_occupancy_pct",
                         "annual_cash_on_cash_pct"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "decision_boundaries": {
                       "type": "object",
@@ -370,8 +370,7 @@
                         "max_purchase_price_usd",
                         "min_str_occupancy_pct",
                         "max_tolerable_mortgage_rate_pct"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "stress_scenarios": {
                       "type": "array",
@@ -402,8 +401,7 @@
                           "str_net_monthly_usd",
                           "ltr_net_monthly_usd",
                           "cash_flow_positive"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       "maxItems": 3
                     },
@@ -432,7 +430,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -447,13 +445,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -463,10 +455,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -486,14 +476,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -521,6 +503,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -528,13 +543,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -550,8 +562,98 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "STR_ADVANTAGE",
+                  "zpid": "29505949",
+                  "location": "Austin, TX",
+                  "summary": "Illustrative sanitized R13 (US STR vs LTR Underwriter) sample report. Call /v1/recipes/us-str-vs-ltr-property-underwrite for live data.",
+                  "property": {
+                    "address": "sample_address",
+                    "asking_price_usd": 49.99,
+                    "zestimate_usd": 49.99,
+                    "price_vs_zestimate_pct": 24.5,
+                    "beds": 15,
+                    "baths": 15,
+                    "sqft": 15,
+                    "annual_tax_usd": 49.99
+                  },
+                  "financing": {
+                    "mortgage_rate_30y_pct": 24.5,
+                    "rate_source": "FRED_OFFICIAL_LIVE",
+                    "down_payment_usd": 49.99,
+                    "monthly_piti_usd": 49.99
+                  },
+                  "ltr_underwriting": {
+                    "monthly_rent_usd": 49.99,
+                    "rent_source": "sample_rent_source",
+                    "area_typical_home_usd": 49.99,
+                    "area_typical_rent_usd": 49.99,
+                    "net_monthly_cash_flow_usd": 49.99,
+                    "annual_cash_on_cash_pct": 24.5
+                  },
+                  "str_underwriting": {
+                    "airbnb_comps_count": 12,
+                    "median_nightly_usd": 49.99,
+                    "p25_nightly_usd": 49.99,
+                    "p75_nightly_usd": 49.99,
+                    "booking_hotel_median_usd": 49.99,
+                    "est_monthly_net_at_60pct_occ_usd": 24.5,
+                    "breakeven_occupancy_pct": 24.5,
+                    "annual_cash_on_cash_pct": 24.5
+                  },
+                  "decision_boundaries": {
+                    "max_purchase_price_usd": 49.99,
+                    "min_str_occupancy_pct": 24.5,
+                    "max_tolerable_mortgage_rate_pct": 24.5
+                  },
+                  "stress_scenarios": [
+                    {
+                      "scenario": "sample_scenario",
+                      "str_net_monthly_usd": 49.99,
+                      "ltr_net_monthly_usd": 49.99,
+                      "cash_flow_positive": false
+                    }
                   ],
-                  "additionalProperties": false
+                  "key_risks": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Zillow Property Records",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Airbnb Short-Term Rental Listings",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "FRED MORTGAGE30US official 30-year fixed rate",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R13",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R13-sample-001"
+                  }
                 }
               }
             }
@@ -572,7 +674,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

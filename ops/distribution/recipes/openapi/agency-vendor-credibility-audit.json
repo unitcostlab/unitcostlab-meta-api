@@ -42,14 +42,15 @@
         "x-unitcostlab-recipe-id": "R26",
         "x-unitcostlab-credits": 50,
         "x-unitcostlab-price-usd": 0.5,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.11,
-        "x-unitcostlab-monid-ingredients": [
-          "clutch_company_profile",
-          "clutch_company_reviews",
-          "trustpilot_review_summary",
-          "linkedin_company",
-          "ahrefs_domain_rating",
-          "google_search"
+        "x-unitcostlab-data-sources": [
+          "Clutch Agency Profiles",
+          "Clutch Verified Client Reviews",
+          "Trustpilot Business Review Summary",
+          "LinkedIn Company Profiles",
+          "Ahrefs Domain Authority Metrics",
+          "Google Search Results",
+          "Public RDAP domain registration-age lookup",
+          "Cross-platform rating divergence detector"
         ],
         "security": [
           {
@@ -102,7 +103,7 @@
         },
         "responses": {
           "200": {
-            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -158,13 +159,9 @@
                           ]
                         },
                         "founded_year": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         }
                       },
@@ -175,8 +172,7 @@
                         "min_project_size",
                         "claimed_employees",
                         "founded_year"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "independent_corroboration": {
                       "type": "object",
@@ -188,13 +184,9 @@
                           ]
                         },
                         "trustpilot_review_count": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "rating_gap_clutch_minus_tp": {
@@ -210,13 +202,9 @@
                           ]
                         },
                         "linkedin_headcount": {
-                          "anyOf": [
-                            {
-                              "type": "integer"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "integer",
+                            "null"
                           ]
                         },
                         "domain_age_years": {
@@ -233,8 +221,7 @@
                         "ahrefs_domain_rating",
                         "linkedin_headcount",
                         "domain_age_years"
-                      ],
-                      "additionalProperties": false
+                      ]
                     },
                     "risk_flags": {
                       "type": "array",
@@ -261,7 +248,7 @@
                           "kind": {
                             "type": "string",
                             "enum": [
-                              "monid",
+                              "live_market_data",
                               "official_live",
                               "local_rules",
                               "public_web"
@@ -276,13 +263,7 @@
                               "SKIPPED"
                             ]
                           },
-                          "cost_usd": {
-                            "type": "number"
-                          },
                           "fetched_at": {
-                            "type": "string"
-                          },
-                          "route": {
                             "type": "string"
                           },
                           "note": {
@@ -292,10 +273,8 @@
                         "required": [
                           "source",
                           "kind",
-                          "status",
-                          "cost_usd"
-                        ],
-                        "additionalProperties": false
+                          "status"
+                        ]
                       },
                       "maxItems": 8
                     },
@@ -315,14 +294,6 @@
                         "latency_ms": {
                           "type": "integer",
                           "minimum": 0
-                        },
-                        "upstream_cost_usd": {
-                          "type": "number",
-                          "minimum": 0
-                        },
-                        "upstream_cost_cap_usd": {
-                          "type": "number",
-                          "exclusiveMinimum": 0
                         },
                         "cache_hits": {
                           "type": "integer",
@@ -350,6 +321,39 @@
                         },
                         "compacted": {
                           "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -357,13 +361,10 @@
                         "schema_version",
                         "generated_at",
                         "latency_ms",
-                        "upstream_cost_usd",
-                        "upstream_cost_cap_usd",
                         "cache_hits",
                         "sources_succeeded",
                         "sources_total"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "required": [
@@ -377,8 +378,67 @@
                     "limitations",
                     "sources",
                     "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "VERIFIED_CREDIBLE_AGENCY",
+                  "agency": "sample_agency",
+                  "domain": "simform.com",
+                  "summary": "Illustrative sanitized R26 (Agency Credibility Audit) sample report. Call /v1/recipes/agency-vendor-credibility-audit for live data.",
+                  "clutch_signals": {
+                    "rating": 4.4,
+                    "reviews_sampled": 12,
+                    "hourly_rate_band": "https://example.com/public-evidence",
+                    "min_project_size": "sample_min_project_size",
+                    "claimed_employees": "sample_claimed_employees",
+                    "founded_year": 12
+                  },
+                  "independent_corroboration": {
+                    "trustpilot_rating": 4.4,
+                    "trustpilot_review_count": 12,
+                    "rating_gap_clutch_minus_tp": 4.4,
+                    "ahrefs_domain_rating": 4.4,
+                    "linkedin_headcount": 12,
+                    "domain_age_years": 15
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
                   ],
-                  "additionalProperties": false
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Clutch Agency Profiles",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Clutch Verified Client Reviews",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Public RDAP domain registration-age lookup",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R26",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R26-sample-001"
+                  }
                 }
               }
             }
@@ -399,7 +459,7 @@
             "description": "Rate limit exceeded ($0.00 charged)."
           },
           "503": {
-            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+            "description": "Required live data source unavailable ($0.00 charged)."
           }
         }
       }

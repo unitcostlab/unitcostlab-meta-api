@@ -1,5 +1,5 @@
 {
-  "name": "UnitCostLab — Collectible Live eBay Accepted-Offer Comps & Max Safe Bid Recipe",
+  "name": "UnitCostLab — Collectible Live eBay Accepted-Offer Comps & Max Safe Bid",
   "nodes": [
     {
       "parameters": {},
@@ -26,6 +26,10 @@
               "value": "application/json"
             },
             {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
               "name": "Idempotency-Key",
               "value": "={{ \"collectible-live-market-bid-\" + $execution.id }}"
             }
@@ -49,7 +53,7 @@
     },
     {
       "parameters": {
-        "content": "## Collectible Live eBay Accepted-Offer Comps & Max Safe Bid Recipe\n\nUse when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Bids require matching sales and current listings.\n\n- **Pricing**: $0.15 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/collectible-live-market-bid",
+        "content": "## Collectible Live eBay Accepted-Offer Comps & Max Safe Bid\n\nUse when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Bids require matching sales and current listings.\n\n- **Pricing**: $0.15 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/collectible-live-market-bid",
         "height": 260,
         "width": 440
       },

@@ -1,6 +1,6 @@
 # UnitCostLab — TikTok Viral Hashtag & Product Inflection Velocity Tracker (Remote MCP Server)
 
-Use when checking whether a TikTok product hashtag is accelerating into mainstream search demand or already plateauing. Requires hashtag and product_keyword (optional country, time_window, creator_handle, creator_user_id). Fuses TikTok hashtag posts, trending-board rank, Google Trends spillover and creator milestones into a velocity verdict. $0.40/call ($0 on errors). Not for single-creator fake-follower CPM audits or China 1688 factory cost sourcing.
+Use when checking if a TikTok product hashtag is accelerating into search demand or plateauing. Requires hashtag and product_keyword (optional country, time_window, creator_handle, creator_user_id). Fuses TikTok hashtag posts, trending-board rank, Google Trends spillover and creator milestones into a velocity verdict. $0.40/call ($0 on errors). Not for single-creator fake-follower CPM audits or China 1688 factory cost sourcing.
 
 TikTok hashtag posts × trending boards × Google Trends spillover velocity — $0.40/call.
 
@@ -36,7 +36,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `country` — Two-letter ISO market code for TikTok trending boards and Google Trends (default "US").
 - `time_window` — TikTok trending hashtag ranking window: 7d, 30d or 90d (default "30d").
 - `creator_handle` — Optional lead TikTok Shop creator handle (without @) pushing the trend.
-- `creator_user_id` — Optional numeric TikTok creator user_id to pull historical follower milestones via TikHub.
+- `creator_user_id` — Optional numeric TikTok creator user_id to pull historical follower milestones.
 
 ## Get an API Key
 

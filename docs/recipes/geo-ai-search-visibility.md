@@ -1,8 +1,8 @@
-# R04: Live Google SERP, AI Overview & ChatGPT Brand Citation Recipe
+# R04: Live Google SERP, AI Overview & ChatGPT GEO Visibility
 
 [Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
-> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/geo-ai-search-visibility` · MCP `measure_geo_ai_search_visibility` · **25 credits (`$0.25`)** · Upstream Cost Cap `$0.0250` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
+> **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/geo-ai-search-visibility` · MCP `measure_geo_ai_search_visibility` · **25 credits (`$0.25`)** · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
 ## Overview
 
@@ -26,17 +26,17 @@ Use when measuring brand citations in Google AI Overview and ChatGPT Search vs o
 | `country` | string | no | Two-letter ISO country code for Google and ChatGPT localization (default: US). |
 | `check_site_crawler_access` | boolean | no | Set true to fetch live https://<brand_domain>/robots.txt and /llms.txt and flag blocked AI crawlers. |
 
-## Monid Ingredients
+## Data Sources & Composition
 
-Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
+Delivery requires independent external evidence across multiple live sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source provenance, coverage and limitations before acting.
 
-| Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
-|---|---|---|---:|---|---|
-| `google_search` | `litescrape:/google/search` | Required | `$0.00015` | `default` | Google organic SERP top results & rank positions |
-| `google_ai_overview` | `litescrape:/google/ai-overview` | Required | `$0.00015` | `default` | Google AI Overview synthesized answer text & cited sources |
-| `chatgpt_ask` | `cloro:/chatgpt/ask` | Required | `$0.004` | `default` | Live ChatGPT search answer text, brand mentions & cited URLs via Cloro |
+### Live Market Data Sources
 
-## Free Official Feeds & Local Engines
+- Google Search Results
+- Google AI Overview
+- ChatGPT Live Answer
+
+### Official, Public & Analytical Sources
 
 - Live Public robots.txt AI-Crawler Audit
 - Live Public llms.txt Presence Check
@@ -68,6 +68,91 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/geo-ai-search-visibility
 }
 ```
 
+## Sanitized Sample Output (Illustrative · `$0.00`)
+
+> Illustrative sanitized response schema example (also readable free via MCP resource `unitcostlab://recipes/geo-ai-search-visibility/sample`). Run a live call for real-time market values.
+
+```json
+{
+  "verdict": "CRAWLER_BLOCKED",
+  "summary": "Illustrative sanitized R04 (R04 GEO & AI Search Visibility) sample report. Call /v1/recipes/geo-ai-search-visibility for live data.",
+  "geo_score_0_to_100": 72,
+  "brand": {
+    "domain": "example.com",
+    "aliases_checked": [
+      "sample_aliases_checked_0"
+    ],
+    "country": "US"
+  },
+  "query_matrix": [
+    {
+      "query": "sample_query",
+      "google_organic_rank": 12,
+      "google_ai_overview_present": false,
+      "google_ai_overview_cited": false,
+      "chatgpt_mentioned": false,
+      "chatgpt_cited": false,
+      "chatgpt_in_search_results": false,
+      "top_cited_competitors": [
+        "sample_top_cited_competitors_0"
+      ]
+    }
+  ],
+  "top_competing_cited_domains": [
+    {
+      "domain": "example.com",
+      "citations": 12
+    }
+  ],
+  "crawler_readiness": {
+    "checked": false,
+    "robots_txt_status": 12,
+    "llms_txt_present": false,
+    "blocked_ai_crawlers": [
+      "sample_blocked_ai_crawlers_0"
+    ]
+  },
+  "prioritized_fixes": [
+    "sample_prioritized_fixes_0"
+  ],
+  "coverage_gaps": [
+    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+  ],
+  "sources": [
+    {
+      "source": "Google Search Results",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "Google AI Overview",
+      "kind": "live_market_data",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    },
+    {
+      "source": "Live Public robots.txt AI-Crawler Audit",
+      "kind": "official_live",
+      "status": "OK",
+      "fetched_at": "2026-12-20T12:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "recipe_id": "R04",
+    "schema_version": "1.0",
+    "generated_at": "2026-12-20T12:00:00.000Z",
+    "latency_ms": 2180,
+    "cache_hits": 0,
+    "sources_succeeded": 4,
+    "sources_total": 4,
+    "distinct_providers_succeeded": 2,
+    "evidence_grade": "MULTI_SOURCE_FULL",
+    "report_id": "R04-sample-001"
+  }
+}
+```
+
 ## Remote MCP Invocation
 
 ```json
@@ -96,5 +181,5 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/geo-ai-search-visibility
 ## Billing & Fail-Closed Contract
 
 - Valid HTTP 200 results debit **25 credits** (`$0.25` list) or settle via x402 Base Mainnet USDC.
-- Upstream Monid spend is hard-capped at **`$0.0250`** per request (<= 25% of list price) with server-locked routes and TTL caching.
+- Multi-source verification fails closed with cached/live provenance stamps on every delivered report.
 - Validation failures (`400`), auth failures (`401`/`402`), duplicate `Idempotency-Key` (`409`), rate limits (`429`), and unconfigured/unavailable upstream feeds (`503`) always charge **`$0.00`**.
