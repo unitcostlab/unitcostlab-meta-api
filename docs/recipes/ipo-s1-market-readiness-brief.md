@@ -1,6 +1,6 @@
 # R29: Pre-IPO S-1 Narrative vs Live Customer, Traffic & Morale Reality
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/ipo-s1-market-readiness-brief` · MCP `audit_ipo_s1_market_readiness` · **85 credits (`$0.85`)** · Upstream Cost Cap `$0.1800` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 

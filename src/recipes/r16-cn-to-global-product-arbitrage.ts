@@ -3,6 +3,7 @@ import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipe
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   pickNumber,
   RecipeMetaSchema,
@@ -108,8 +109,8 @@ export const r16 = defineRecipe({
   latencyTarget: '8–25s live multi-source',
   maxPayloadBytes: MAX_PAYLOAD_BYTES,
   tags: ['recipes', 'pro', 'cross-border', 'xiaohongshu', 'douyin', '1688'],
-  requiredIngredients: ['xiaohongshu_search', 'amazon_search'],
-  optionalIngredients: ['douyin_product_search', 'alibaba1688_search', 'walmart_search', 'google_shopping'],
+  requiredIngredients: ['xiaohongshu_search', 'alibaba1688_search', 'amazon_search'],
+  optionalIngredients: ['douyin_product_search', 'walmart_search', 'google_shopping'],
   freeSources: ['Deterministic CN-to-US retail-to-factory multiple and supply-gap scoring engine'],
   description: 'Crosses live China social virality (Xiaohongshu, Douyin Mall) and 1688 factory pricing against Amazon, Walmart and Google Shopping supply to spot cross-border arbitrage.',
   inputExample: {
@@ -147,34 +148,35 @@ export const r16 = defineRecipe({
       scope.callMonid(
         'xiaohongshu_search',
         { keyword: input.cn_keyword, sort: 'most_liked', date_range: 'last_30_days' },
-        { required: true, label: 'everyinfra:xiaohongshu' },
+        { required: true },
       ),
       scope.callMonid(
         'douyin_product_search',
         { keyword: input.cn_keyword, page: 1 },
-        { required: false, label: 'everyinfra:douyin-mall' },
+        { required: false },
       ),
       scope.callMonid(
         'alibaba1688_search',
         { keyword: input.cn_keyword, sort: 'popular', limit: 20 },
-        { required: false, label: 'everyinfra:1688-search' },
+        { required: true },
       ),
       scope.callMonid(
         'amazon_search',
-        { q: input.en_keyword, domain: input.amazon_domain },
-        { required: true, label: 'litescrape:amazon-search' },
+        { k: input.en_keyword, amazon_domain: input.amazon_domain, page: 1 },
+        { required: true },
       ),
       scope.callMonid(
         'walmart_search',
-        { q: input.en_keyword },
-        { required: false, label: 'litescrape:walmart-search' },
+        { query: input.en_keyword, page: 1 },
+        { required: false },
       ),
       scope.callMonid(
         'google_shopping',
         { q: input.en_keyword },
-        { required: false, label: 'litescrape:google-shopping' },
+        { required: false },
       ),
     ]);
+    assertMultiSourceQuorum(scope, 2, 'R16 cn-to-global-product-arbitrage');
 
     // Xiaohongshu signals
     const xhsRoot = asRecord(xhsRes?.value);

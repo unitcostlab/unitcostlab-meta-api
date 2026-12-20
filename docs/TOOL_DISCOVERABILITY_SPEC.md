@@ -1,6 +1,6 @@
 # UnitCostLab 工具可发现性与首调转化标准规范
 
-2026-12-20 · v2.0.0 · [项目章程](../CHARTER.md) · [品牌与开发约定](../AGENTS.md) · [产品清单](DATA_PRODUCTS.md) · [矩阵开发指南](MATRIX_DEVELOPMENT.md) · [分发验收](PHASE3_LAUNCH_RUNBOOK.md)
+[50 个配方](recipes/README.md) · [配套接口与定时监测](tools/README.md)
 
 目标是让用户和 Agent 判断工具能做什么、值不值得付费、最少提供什么，以及结果可用于哪些决策。业务指标为每千次相关需求带来的有效付费调用数。离线检索成绩单独记录。
 
@@ -8,12 +8,12 @@
 
 | MCP 入口 | 成员 | 单工具入口 | 选型用例 | 正例 / 反例 |
 | --- | --- | --- | --- | --- |
-| `/mcp` | 12 个实时配方和 16 个官方数据底座 | 按产品类型选择下方入口 | [全集](../evals/tool-selection-eval.json) | 96 / 28 |
-| `/mcp/recipes` | R01 至 R12，含招聘与融资信号 | `/mcp/recipes/:slug` | [配方](../evals/recipes-selection-eval.json) | 48 / 12 |
+| `/mcp` | 50 个实时配方和 16 个官方数据底座 | 按产品类型选择下方入口 | [全集](../evals/tool-selection-eval.json) | 248 / 66 |
+| `/mcp/recipes` | R01 至 R50 | `/mcp/recipes/:slug` | [配方](../evals/recipes-selection-eval.json) | 200 / 50 |
 | `/mcp/pack/data` | 16 个官方数据底座 | `/mcp/:slug` | [底座](../evals/data-lookups.json) | 48 / 16 |
 
 - 配方以 [RECIPES](../src/recipes/index.ts) 和每个配方的 `discoverability`、输入与输出 Schema 为准。官方底座以 [目录](../src/core/catalog.ts)、[结构化文案](../src/core/discoverability-data.ts)及[渠道编译器](../src/core/discoverability.ts)为准。相同工具的标识、路由、价格和输入契约跨渠道一致。
-- 6 个异步监测通过自己的监测入口提供。监测、账户、健康检查等辅助操作不计入 28 个同步工具。已移除工具和原型不得出现在候选集合、对照工具或用例中。
+- 6 个异步监测通过自己的监测入口提供。监测、账户、健康检查等辅助操作不计入 66 个同步工具。已移除工具和原型不得出现在候选集合、对照工具或用例中。
 - 请求用一个对象标识和必要筛选条件描述配方任务。具体工具应写明附加必需项，例如 R04 还需 1 至 3 个检索词。历史比较若依赖基线，应明确说明。只有实际启用的在线来源可以宣称实时取数。
 - 所有渠道都从上述事实源生成。先改源文件，再重新导出。生产接口接受新字段后才同步公开渠道，避免公开文档超前。
 
@@ -51,13 +51,13 @@
 | Agent Skills | YAML frontmatter 的 `name` 和 `description` 应独立说明使用条件、输入、收益、单价与边界。 |
 | Apify | Title、seoTitle、seoDescription 上限分别为 63、60、160 字符。写明任务和单价，所有同步工具均需生成对应的 Public Task。单独核实平台发布状态。 |
 | Portal 与 WebMCP | `/llms.txt` 覆盖同步与监测的意图、端点、价格和边界。WebMCP 的同步工具需与同版聚合契约一致。 |
-| GitHub 与 Monid | `docs/recipes/`、`docs/tools/`、`skills/` 和 `mcp-servers/` 使用对应的单工具链接、参数表、示例和可核实的渠道链接。分别核对 Monid 主清单与配方清单。 |
+| GitHub 与 Monid | `docs/recipes/` 每个配方一页。16 个数据接口和 6 个监测按稳定标识合并到 `docs/tools/README.md`。`skills/` 和 `mcp-servers/` 使用对应的单工具链接、参数表、示例和可核实的渠道链接。分别核对 Monid 主清单与配方清单。 |
 
 ## 5. 自动化门禁
 
 ### 5.1 契约与导出
 
-[发现性测试](../tests/discoverability-gate.test.ts)在内存运行时读取 MCP、OpenAPI、Monid 和 WebMCP 接口。验证真实成员集合及单挂隔离、描述长度、价格、边界、参数说明、输出和 Registry 限制。检查 `/openapi.json` 与 `/openapi/live-data.json` 的 28 个 POST 路由和 `/openapi/recipes.json` 的 12 个 POST 路由。核对发布版本、工具文档、Skill、MCP README、Registry 单卡和导出的单工具 OpenAPI。主分发目录及其配方子集均须与当前运行时契约一致。
+[发现性测试](../tests/discoverability-gate.test.ts)在内存运行时读取 MCP、OpenAPI、Monid 和 WebMCP 接口。验证真实成员集合及单挂隔离、描述长度、价格、边界、参数说明、输出和 Registry 限制。检查 `/openapi.json` 与 `/openapi/live-data.json` 的 66 个 POST 路由和 `/openapi/recipes.json` 的 50 个 POST 路由。核对发布版本、工具文档、Skill、MCP README、Registry 单卡和导出的单工具 OpenAPI。主分发目录及其配方子集均须与当前运行时契约一致。
 
 ### 5.2 选型用例
 

@@ -1,0 +1,481 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Used Car True Value, Dealer Markup & NHTSA Recall Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before buying or negotiating a used US vehicle by VIN to verify CARFAX fair value, accident history, Edmunds comps and open NHTSA recalls. Requires a 17-character vin (optional asking_price_usd and 5-digit zip). Fuses CARFAX valuation/history, Edmunds market comps and NHTSA federal recalls into dealer markup %, hazard flags and a target offer. $0.40/call ($0 on errors). Not for auto insurance quotes, financing approval, or non-US vehicle registrations.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/used-car-true-value-recall-audit": {
+      "post": {
+        "operationId": "audit_used_car_value_and_recalls",
+        "summary": "Used Car True Value, Dealer Markup & NHTSA Recall Audit",
+        "description": "Use before buying or negotiating a used US vehicle by VIN to verify CARFAX fair value, accident history, Edmunds comps and open NHTSA recalls. Requires a 17-character vin (optional asking_price_usd and 5-digit zip). Fuses CARFAX valuation/history, Edmunds market comps and NHTSA federal recalls into dealer markup %, hazard flags and a target offer. $0.40/call ($0 on errors). Not for auto insurance quotes, financing approval, or non-US vehicle registrations.",
+        "tags": [
+          "recipes",
+          "pro",
+          "automotive",
+          "carfax",
+          "edmunds",
+          "nhtsa"
+        ],
+        "x-unitcostlab-recipe-id": "R20",
+        "x-unitcostlab-credits": 40,
+        "x-unitcostlab-price-usd": 0.4,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.08,
+        "x-unitcostlab-monid-ingredients": [
+          "carfax_value",
+          "carfax_history",
+          "edmunds_vehicle",
+          "carfax_listing",
+          "edmunds_inventory"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "vin": {
+                    "type": "string",
+                    "pattern": "^[A-HJ-NPR-Z0-9]{17}$",
+                    "description": "17-character Vehicle Identification Number (VIN), e.g. \"5YJ3E1EA5PF512345\"."
+                  },
+                  "asking_price_usd": {
+                    "type": "number",
+                    "minimum": 500,
+                    "maximum": 500000,
+                    "description": "Optional dealer asking price in USD to calculate markup vs CARFAX & Edmunds fair value."
+                  },
+                  "zip": {
+                    "type": "string",
+                    "pattern": "^\\d{5}$",
+                    "description": "Optional 5-digit US ZIP code to pull nearby Edmunds comparable listings and dealer distance."
+                  },
+                  "make": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 40,
+                    "description": "Optional vehicle make slug (e.g. \"toyota\", \"honda\", \"tesla\") when overriding VIN decode."
+                  },
+                  "model": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "Optional vehicle model slug (e.g. \"camry\", \"civic\", \"model-3\") for comparable search."
+                  },
+                  "year": {
+                    "type": "integer",
+                    "minimum": 1985,
+                    "maximum": 2028,
+                    "description": "Optional model year (e.g. 2023) to narrow Edmunds inventory comps and NHTSA recall checks."
+                  }
+                },
+                "required": [
+                  "vin"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "vin": "5YJ3E1EA5PF512345",
+                "asking_price_usd": 29900,
+                "zip": "94107"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "BUY_GOOD_DEAL",
+                        "FAIR_MARKET",
+                        "NEGOTIATE_OVERPRICED",
+                        "WALK_AWAY_HISTORY_OR_RECALL",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "vin": {
+                      "type": "string"
+                    },
+                    "vehicle": {
+                      "type": "object",
+                      "properties": {
+                        "year": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "make": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "model": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "trim": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "mileage": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "year",
+                        "make",
+                        "model",
+                        "trim",
+                        "mileage"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "valuation": {
+                      "type": "object",
+                      "properties": {
+                        "asking_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "carfax_one_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "carfax_badge": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "edmunds_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "local_comp_median_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "local_comps_sampled": {
+                          "type": "integer"
+                        },
+                        "estimated_fair_value_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "dealer_markup_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "suggested_offer_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "asking_price_usd",
+                        "carfax_one_price_usd",
+                        "carfax_badge",
+                        "edmunds_price_usd",
+                        "local_comp_median_usd",
+                        "local_comps_sampled",
+                        "estimated_fair_value_usd",
+                        "dealer_markup_pct",
+                        "suggested_offer_usd"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "history_and_recalls": {
+                      "type": "object",
+                      "properties": {
+                        "accidents_reported": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "owner_count": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "service_records_count": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "commercial_or_fleet_use": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "nhtsa_recalls_count": {
+                          "type": "integer"
+                        },
+                        "top_recalls": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        }
+                      },
+                      "required": [
+                        "accidents_reported",
+                        "owner_count",
+                        "service_records_count",
+                        "commercial_or_fleet_use",
+                        "nhtsa_recalls_count",
+                        "top_recalls"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "vin",
+                    "vehicle",
+                    "summary",
+                    "valuation",
+                    "history_and_recalls",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

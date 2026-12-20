@@ -36,7 +36,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `brand_domain` *(required)* — Target brand root domain to verify citation URLs across engines (e.g. "shipbob.com").
 - `competitors` — Optional list of up to 4 competitor brand names to benchmark AI answer share-of-voice against.
 - `country` — Uppercase ISO-3166 alpha-2 country code for logged-out consumer AI queries (default "US").
-- `include_google_aio` — Set true to also probe classic Google AI Overview alongside the 4 core conversational AI engines (ChatGPT, Gemini, Google AI Mode, Bing AI Mode).
+- `include_google_aio` — When true (default), also probes live Google AI Overview via LiteScrape alongside the 4 conversational AI engines (ChatGPT, Gemini, Google AI Mode, Bing AI Mode) for cross-provider verification.
 
 ## Get an API Key
 

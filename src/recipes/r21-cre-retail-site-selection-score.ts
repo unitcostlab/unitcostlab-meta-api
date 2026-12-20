@@ -3,6 +3,7 @@ import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipe
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   pickNumber,
   pickString,
@@ -32,6 +33,8 @@ const inputSchema = z.strictObject({
     .describe('Optional IQAir state slug (e.g. "texas") for foot-traffic environmental quality check.'),
   iqair_city_slug: z.string().trim().min(2).max(60).optional()
     .describe('Optional IQAir city slug (e.g. "austin") paired with iqair_state_slug.'),
+  google_maps_place_id: z.string().trim().min(4).max(160).optional()
+    .describe('Optional Google Maps place ID or URL of a nearby anchor/competitor storefront to audit local review volume and average rating.'),
 });
 
 const outputSchema = z.object({
@@ -61,6 +64,17 @@ const outputSchema = z.object({
     local_competitor_reviews_sampled: z.number().int(),
     local_avg_rating: z.number().nullable(),
   }),
+  decision_boundaries: z.object({
+    max_affordable_monthly_rent_usd: z.number().nullable(),
+    min_daily_customers_breakeven: z.number().int().nullable(),
+    max_rent_per_sqft_yr: z.number(),
+  }).optional(),
+  stress_scenarios: z.array(z.object({
+    scenario: z.enum(['traffic_minus_20pct', 'rent_plus_15pct', 'ticket_minus_10pct']),
+    occupancy_cost_pct: z.number(),
+    monthly_sales_needed_usd: z.number(),
+    verdict: z.enum(['PASS', 'PRESSURE', 'UNVIABLE']),
+  })).max(3).optional(),
   risk_flags: z.array(z.string()).max(6),
   limitations: z.array(z.string()).max(6),
   sources: z.array(RecipeSourceReceiptSchema).max(8),
@@ -111,7 +125,7 @@ export const r21 = defineRecipe({
   maxPayloadBytes: MAX_PAYLOAD_BYTES,
   tags: ['recipes', 'executive', 'commercial-real-estate', 'crexi', 'census', 'zillow'],
   requiredIngredients: ['crexi_search', 'census_query', 'zillow_neighborhood'],
-  optionalIngredients: ['crexi_property_detail', 'google_maps_reviews', 'iqair_city'],
+  optionalIngredients: ['crexi_property_detail', 'google_maps_reviews', 'iqair_city', 'homes_for_rent'],
   freeSources: ['Deterministic retail rent-to-revenue (10% occupancy rule) breakeven engine'],
   description: 'Combines Crexi commercial retail listings, US Census ACS household income & population, Zillow neighborhood wealth, Maps competition and IQAir into a site-selection score.',
   inputExample: {
@@ -145,7 +159,7 @@ export const r21 = defineRecipe({
       maxUpstreamCostUsd: CAP_USD,
     });
 
-    const [crexiSearch, crexiDetail, censusRes, zillowRes, iqairRes] = await Promise.all([
+    const [crexiSearch, crexiDetail, censusRes, zillowRes, iqairRes, mapsRes] = await Promise.all([
       scope.callMonid('crexi_search', {
         keyword: input.state_code,
         state: input.state_code,
@@ -167,15 +181,25 @@ export const r21 = defineRecipe({
             city: input.iqair_city_slug,
           })
         : Promise.resolve(null),
+      input.google_maps_place_id
+        ? scope.callMonid('google_maps_reviews', { place: input.google_maps_place_id, sort: 'newest', limit: 15 })
+        : Promise.resolve(null),
     ]);
 
-    const liveOk = [crexiSearch, crexiDetail, censusRes, zillowRes, iqairRes].filter(Boolean).length;
+    const homesFallback = !crexiSearch
+      ? await scope.callMonid('homes_for_rent', { location: input.city_state, page: 1 })
+      : null;
+
+    const liveOk = [crexiSearch, crexiDetail, censusRes, zillowRes, iqairRes, mapsRes, homesFallback].filter(Boolean).length;
     if (liveOk === 0) {
       throw new RecipeUpstreamError('All live commercial real estate & demographic sources failed ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R21 cre-retail-site-selection-score');
 
     const crexiObj = asRecord(crexiSearch?.value);
     const crexiRows = asArray(crexiObj?.results ?? crexiObj?.listings ?? crexiSearch?.value).slice(0, 20);
+    const homesObj = asRecord(homesFallback?.value);
+    const homesRows = asArray(homesObj?.properties ?? homesObj?.listings ?? homesObj?.results ?? homesFallback?.value).slice(0, 20);
     const crexiPrices = crexiRows.map((r) => pickNumber(asRecord(r), ['price', 'asking_price'])).filter((v): v is number => v !== null && v > 0);
     const crexiSqfts = crexiRows.map((r) => pickNumber(asRecord(r), ['area_sqft', 'sqft', 'building_size'])).filter((v): v is number => v !== null && v > 50);
     const ozCount = crexiRows.filter((r) => Boolean(asRecord(r)?.in_opportunity_zone)).length;
@@ -200,6 +224,18 @@ export const r21 = defineRecipe({
     const aqiRaw = pickNumber(asRecord(iqObj?.current ?? iqObj), ['aqi', 'aqius', 'aqi_us']);
     const aqi = aqiRaw !== null ? Math.round(aqiRaw) : null;
 
+    const mapsObj = asRecord(mapsRes?.value);
+    const mapReviews = asArray(mapsObj?.reviews ?? mapsObj?.results ?? mapsObj?.items ?? mapsRes?.value)
+      .slice(0, 20)
+      .map(asRecord)
+      .filter((r): r is Record<string, unknown> => r !== null);
+    const mapRatings = mapReviews
+      .map((r) => pickNumber(r, ['rating', 'stars', 'score']))
+      .filter((v): v is number => v !== null && v > 0 && v <= 5);
+    const localAvgRating = mapRatings.length
+      ? round2(mapRatings.reduce((a, b) => a + b, 0) / mapRatings.length)
+      : null;
+
     const rentToIncome = input.annual_rent_usd && medianIncome ? round2(input.annual_rent_usd / medianIncome) : null;
     // Retail occupancy-cost rule of thumb: sustainable occupancy cost <= 10% of gross sales.
     const breakevenMonthlyRev = input.annual_rent_usd ? round2((input.annual_rent_usd / 0.1) / 12) : null;
@@ -211,6 +247,7 @@ export const r21 = defineRecipe({
     if (rentPerSqft !== null) score += rentPerSqft <= 35 ? 10 : rentPerSqft <= 55 ? 2 : -12;
     if (aqi !== null && aqi > 100) score -= 6;
     if (crexiRows.length >= 5) score += 4;
+    if (localAvgRating !== null) score += localAvgRating >= 4.4 ? 5 : localAvgRating < 3.5 ? -5 : 0;
     const boundedScore = Math.max(0, Math.min(100, Math.round(score)));
 
     const riskFlags: string[] = [];
@@ -218,11 +255,19 @@ export const r21 = defineRecipe({
     if (medianIncome !== null && medianIncome < 55_000) riskFlags.push(`Area median household income ($${Math.round(medianIncome).toLocaleString()}) limits premium-ticket retail pricing power.`);
     if (homeYoyPct !== null && homeYoyPct < -2) riskFlags.push(`Neighborhood home values declined ${homeYoyPct}% YoY — check local vacancy pressure.`);
     if (aqi !== null && aqi > 100) riskFlags.push(`Elevated ambient AQI (${aqi}) can depress outdoor patio/walk-in retail traffic.`);
+    if (localAvgRating !== null && localAvgRating < 3.6 && mapReviews.length >= 3) {
+      riskFlags.push(`Nearby Google Maps benchmark shows weak customer rating (${localAvgRating}/5 across ${mapReviews.length} reviews) — inspect local street quality or competition.`);
+    }
+
+    const hasCommercialOrRentComps = crexiRows.length > 0 || homesRows.length > 0;
+    if (!hasCommercialOrRentComps) {
+      riskFlags.push('Zero Crexi commercial or Homes.com rental comps verified; capped verdict below STRONG_SITE until comps are confirmed.');
+    }
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'NEGOTIATE_LEASE';
-    if (medianIncome === null && typicalHome === null && crexiRows.length === 0) {
+    if (medianIncome === null && typicalHome === null && !hasCommercialOrRentComps) {
       verdict = 'LIMITED_EVIDENCE';
-    } else if (boundedScore >= 72 && (rentPerSqft === null || rentPerSqft <= 55)) {
+    } else if (boundedScore >= 72 && (rentPerSqft === null || rentPerSqft <= 55) && hasCommercialOrRentComps) {
       verdict = 'STRONG_SITE';
     } else if (rentPerSqft !== null && rentPerSqft > 65) {
       verdict = 'HIGH_RENT_RISK';
@@ -230,9 +275,51 @@ export const r21 = defineRecipe({
       verdict = 'WEAK_DEMAND';
     }
 
+    const maxRentPerSqftYr = medianIncome !== null
+      ? (medianIncome >= 90_000 ? 55 : medianIncome >= 70_000 ? 45 : 35)
+      : 55;
+    const maxAffordableMonthlyRentUsd = input.sqft
+      ? round2((maxRentPerSqftYr * input.sqft) / 12)
+      : (input.annual_rent_usd ? round2(input.annual_rent_usd / 12) : null);
+    // Standard specialty-retail / cafe average ticket anchor ($18/customer, 30 operating days/month).
+    const minDailyCustomersBreakeven = breakevenMonthlyRev !== null
+      ? Math.max(1, Math.ceil(breakevenMonthlyRev / (30 * 18)))
+      : null;
+    const decisionBoundaries = {
+      max_affordable_monthly_rent_usd: maxAffordableMonthlyRentUsd,
+      min_daily_customers_breakeven: minDailyCustomersBreakeven,
+      max_rent_per_sqft_yr: maxRentPerSqftYr,
+    };
+
+    const stressVerdict = (occPct: number): 'PASS' | 'PRESSURE' | 'UNVIABLE' =>
+      occPct <= 10.5 ? 'PASS' : occPct <= 12.0 ? 'PRESSURE' : 'UNVIABLE';
+    const stressScenarios = input.annual_rent_usd && breakevenMonthlyRev
+      ? (() => {
+          const monthlyRent = input.annual_rent_usd / 12;
+          const baseSales = breakevenMonthlyRev;
+          const tOcc = round2((monthlyRent / (baseSales * 0.8)) * 100);
+          const rRent = monthlyRent * 1.15;
+          const rOcc = round2((rRent / baseSales) * 100);
+          const kOcc = round2((monthlyRent / (baseSales * 0.9)) * 100);
+          return [
+            { scenario: 'traffic_minus_20pct' as const, occupancy_cost_pct: tOcc, monthly_sales_needed_usd: round2(monthlyRent / 0.1), verdict: stressVerdict(tOcc) },
+            { scenario: 'rent_plus_15pct' as const, occupancy_cost_pct: rOcc, monthly_sales_needed_usd: round2(rRent / 0.1), verdict: stressVerdict(rOcc) },
+            { scenario: 'ticket_minus_10pct' as const, occupancy_cost_pct: kOcc, monthly_sales_needed_usd: round2(monthlyRent / 0.1), verdict: stressVerdict(kOcc) },
+          ];
+        })()
+      : undefined;
+
     const limitations: string[] = [];
+    if (!crexiSearch) {
+      limitations.push(
+        homesFallback
+          ? `Crexi commercial search degraded; automatically corroborated local rental comps via Homes.com (${homesRows.length} listings).`
+          : 'Crexi commercial search unavailable; site score relied on Census ACS and Zillow neighborhood wealth.',
+      );
+    }
     if (!input.crexi_listing_url_or_id) limitations.push('Pass crexi_listing_url_or_id for subject-specific occupancy & tenancy metadata.');
     if (!input.annual_rent_usd) limitations.push('Pass annual_rent_usd & sqft to unlock $/sqft lease benchmarks and 10%-occupancy breakeven math.');
+    if (!input.google_maps_place_id) limitations.push('Pass google_maps_place_id to sample nearby Google Maps competitor reviews and average rating.');
 
     const summary = truncateStr(
       `${input.city_state} (${input.retail_category}): ${verdict} (score ${boundedScore}/100). Census median income ~$${medianIncome ? Math.round(medianIncome) : 'n/a'}, Zillow typical home ~$${typicalHome ? Math.round(typicalHome) : 'n/a'}, ${crexiRows.length} Crexi retail comps${breakevenMonthlyRev ? `, breakeven sales ~$${breakevenMonthlyRev}/mo` : ''}.`,
@@ -263,9 +350,11 @@ export const r21 = defineRecipe({
       underwriting: {
         rent_to_median_income_ratio: rentToIncome,
         estimated_breakeven_monthly_revenue_usd: breakevenMonthlyRev,
-        local_competitor_reviews_sampled: 0,
-        local_avg_rating: null,
+        local_competitor_reviews_sampled: mapReviews.length,
+        local_avg_rating: localAvgRating,
       },
+      decision_boundaries: decisionBoundaries,
+      ...(stressScenarios ? { stress_scenarios: stressScenarios } : {}),
       risk_flags: riskFlags.slice(0, 6),
       limitations: limitations.slice(0, 6),
       sources: scope.receipts.slice(0, 8),

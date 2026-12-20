@@ -57,8 +57,8 @@ describe('28-tool distribution endpoints, marketplace proxy auth & OAuth 2.1', (
       } }).result;
     };
     const names = RECIPES.map(t => t.mcpName);
-    assert.equal(names.length, 40);
-    assert.equal(RECIPES.at(-1)?.slug, 'seo-content-moat-keyword-gap');
+    assert.equal(names.length, 50);
+    assert.equal(RECIPES.at(-1)?.slug, 'global-commodity-freight-weather-risk');
     const all = [...names, ...catalog.map(t => t.mcpName)];
     const index = await (await app.request('/mcp-index.json')).json() as {
       recommended: string; studio_tools: string[]; tools: { id: string }[];

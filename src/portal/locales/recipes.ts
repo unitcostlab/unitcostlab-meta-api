@@ -165,6 +165,46 @@ const recipes: Record<string, readonly [Translation, Translation]> = {
     ['AI-resistant SEO gaps', '抗 AI 侵蚀高价值 SEO 词库蓝图', '抗 AI 侵蝕高價值 SEO 詞庫藍圖', 'KI-resistente SEO-Lücken'],
     ['Cross Ahrefs keyword volume/KD and DR against Google AI Overview and Trends.', '融合 Ahrefs 词量难度、域名权重与 Google AI Overview 筛选可攻占词库。', '融合 Ahrefs 詞量難度、網域權重與 Google AI Overview 篩選可攻佔詞庫。', 'Ahrefs-Keywords und DR mit Google AI Overview und Trends auf Chancen prüfen.'],
   ],
+  R41: [
+    ['B2B reachability pack', 'B2B 决策人邮箱与活跃度核验包', 'B2B 決策人信箱與活躍度核驗包', 'B2B-Erreichbarkeitsprüfung'],
+    ['Verify corporate email patterns, DNS MX/SPF/DMARC, org funding and LinkedIn activity.', '融合 Hunter 邮箱格式、Apollo 企业画像、融资与 DNS 邮局记录核查触达率。', '融合 Hunter 信箱格式、Apollo 企業畫像、融資與 DNS 郵局紀錄查核觸達率。', 'E-Mail-Muster, DNS MX/SPF/DMARC, Finanzierung und LinkedIn-Aktivität prüfen.'],
+  ],
+  R42: [
+    ['US statute & recall brief', '美国法规条文与召回执法简报', '美國法規條文與召回執法簡報', 'US-Gesetze & Rückrufe'],
+    ['Resolve US Bluebook statute citations alongside Exa guidance and CPSC/FDA recalls.', '核验美国联邦/州法条引文，叠加 Exa 监管动态与 CPSC/openFDA 实时召回。', '查驗美國聯邦/州法條引文，疊加 Exa 監管動態與 CPSC/openFDA 即時召回。', 'US-Gesetzeszitate mit Exa-Hinweisen und CPSC/FDA-Rückrufen abgleichen.'],
+  ],
+  R43: [
+    ['US merchant fraud shield', '美国实体地址与空壳公司防诈盾', '美國實體地址與空殼公司防詐盾', 'US-Händler-Betrugsschutz'],
+    ['Detect CMRA virtual mailboxes, vacant addresses, young domains and OFAC risks.', '融合 Lob USPS 地址核验、流量、地图评价、GLEIF LEI、RDAP 与 OFAC 防壳。', '融合 Lob USPS 地址核驗、流量、地圖評價、GLEIF LEI、RDAP 與 OFAC 防殼。', 'USPS/CMRA-Postfächer, Traffic, Maps, GLEIF LEI, RDAP und OFAC prüfen.'],
+  ],
+  R44: [
+    ['Web3/AI comp radar', 'Web3 与 AI 工程薪酬招聘雷达', 'Web3 與 AI 工程薪酬招聘雷達', 'Web3/AI-Gehaltsradar'],
+    ['Benchmark engineering salary bands across Web3.career, Wellfound, Built In and GitHub.', '跨 Web3.career、Wellfound、Built In、Surf 融资与 GitHub 对标工程薪酬。', '跨 Web3.career、Wellfound、Built In、Surf 融資與 GitHub 對標工程薪酬。', 'Gehaltsbänder und Hiring-Tempo über Web3.career, Wellfound, Built In und GitHub.'],
+  ],
+  R45: [
+    ['VC dry powder radar', 'VC 新募基金弹药与主题契合雷达', 'VC 新募基金彈藥與主題契合雷達', 'VC-Dry-Powder-Radar'],
+    ['Track freshly closed VC funds, lead deal velocity, YC partners and SEC Form D.', '追踪近期关账 VC 基金弹药、领投节奏、YC 合伙人与 SEC Form D 备案。', '追蹤近期關帳 VC 基金彈藥、領投節奏、YC 合夥人與 SEC Form D 備案。', 'Frisch geschlossene VC-Fonds, Lead-Deals, YC-Partner und SEC Form D prüfen.'],
+  ],
+  R46: [
+    ['Auto lease vs buy TCO', '美国汽车租赁与购车 36 月总成本', '美國汽車租賃與購車 36 月總成本', 'Auto-Leasing vs. Kauf TCO'],
+    ['Compare 36-month lease vs buy TCO using CARFAX, Edmunds, Cars.com, AAA fuel/EV and NHTSA.', '融合 CARFAX 月供估价、Cars.com 可比、AAA 油电价与 NHTSA 精算 36 月成本。', '融合 CARFAX 月供估價、Cars.com 可比、AAA 油電價與 NHTSA 精算 36 月成本。', '36-Monats-Leasing vs. Kauf mit CARFAX, Cars.com, AAA-Energiepreisen und NHTSA.'],
+  ],
+  R47: [
+    ['Crypto hype vs TVL', '加密叙事心智与链上 TVL 泡沫监测', '加密敘事心智與鏈上 TVL 泡沫監測', 'Krypto-Hype vs. TVL'],
+    ['Contrast X mindshare and sentiment against DefiLlama TVL, 24h fees and Surf valuation.', '对照 X 心智份额与多空情绪、DefiLlama 锁仓手续费与 Surf 估值识别泡沫。', '對照 X 心智份額與多空情緒、DefiLlama 鎖倉手續費與 Surf 估值識別泡沫。', 'X-Mindshare und Stimmung gegen DefiLlama-TVL, Gebühren und Surf-Bewertung prüfen.'],
+  ],
+  R48: [
+    ['Cyber & CVE exposure', '企业外部技术栈与 CVE 暴露审计', '企業外部技術棧與 CVE 暴露審計', 'Cyber- & CVE-Risiko'],
+    ['Audit domain tech stack, TLS expiry, DNS SPF/DMARC and OSV.dev advisories.', '扫描企业域名技术栈、SSL 证书到期、DNS 安全记录与 OSV.dev 开源漏洞。', '掃描企業網域技術棧、SSL 憑證到期、DNS 安全紀錄與 OSV.dev 開源漏洞。', 'Domain-Stack, TLS-Ablauf, DNS SPF/DMARC und OSV.dev-Schwachstellen prüfen.'],
+  ],
+  R49: [
+    ['Podcast/newsletter fit', '播客与专栏赞助匹配度及广告密度审计', '播客與專欄贊助匹配度及廣告密度審計', 'Podcast/Newsletter-Sponsoring'],
+    ['Audit creator reach, episode transcript sponsor density, press safety and web visits.', '核查播客与 Newsletter 受众规模、口播广告密度、舆论安全与站点流量。', '查核播客與 Newsletter 受眾規模、口播廣告密度、輿論安全與站點流量。', 'Reichweite, Transkript-Werbedichte, Brand-Safety und Website-Traffic prüfen.'],
+  ],
+  R50: [
+    ['Freight weather & tariff', '全球货运枢纽气象油价与关税风险雷达', '全球貨運樞紐氣象油價與關稅風險雷達', 'Fracht-Wetter- & Zollradar'],
+    ['Score port/hub weather, US NWS alerts, AAA diesel, GDELT disruption news and HTS tariffs.', '融合两家气象预报、NWS 预警、AAA 柴油价、GDELT 港口中断与 USITC 关税。', '融合兩家氣象預報、NWS 預警、AAA 柴油價、GDELT 港口中斷與 USITC 關稅。', 'Hafenwetter, NWS-Warnungen, AAA-Diesel, GDELT-Meldungen und USITC-Zölle bündeln.'],
+  ],
 };
 
 export function recipeText(recipe: RecipeDefinition, locale: Locale) {

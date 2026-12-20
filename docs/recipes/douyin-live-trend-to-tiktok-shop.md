@@ -1,6 +1,6 @@
 # R31: Douyin Live Breakout to TikTok Shop Arbitrage Scanner
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/douyin-live-trend-to-tiktok-shop` · MCP `scan_douyin_live_to_tiktok_shop` · **55 credits (`$0.55`)** · Upstream Cost Cap `$0.1100` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -35,6 +35,7 @@ The recipe can use these sources when enabled. A missing required feed returns H
 | `douyin_live_product_search` | `everyinfra:/douyin/live_product_search` | Required | `$0.000556` | `default` | Douyin live-stream product search capped to 3 rows with SKU, CNY price, shop ID and live room ID |
 | `alibaba1688_search` | `everyinfra:/alibaba1688/search` | Required | `$0.002778` | `default` | 1688 wholesale offers search capped to 1 block (20 rows) for factory price bands and MOQs |
 | `google_trends_interest` | `everyinfra:/google_trends/interest_over_time` | Required | `$0.008806` | `default` | Google Trends 0-100 interest-over-time series for 1-5 keywords with country and time_window targeting |
+| `amazon_search` | `litescrape:/amazon/search` | Required | `$0.00015` | `default` | Amazon search result page for keyword competition & price bands |
 | `douyin_product_detail` | `everyinfra:/douyin/product_detail` | Optional | `$0.008` | `default` | Douyin Mall product detail by numeric product_id: discount price, sold count, shop name and variants |
 | `tiktok_shop_creator` | `everyinfra:/tiktok/shop_creator` | Optional | `$0.000556` | `default` | TikTok Shop creator commerce profile: promoted products, units sold, average views & categories |
 

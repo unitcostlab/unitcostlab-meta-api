@@ -42,6 +42,16 @@ import { r37 } from './r37-saas-category-switching-matrix.js';
 import { r38 } from './r38-china-factory-export-truth-deep.js';
 import { r39 } from './r39-travel-hotel-pricing-parity-audit.js';
 import { r40 } from './r40-seo-content-moat-keyword-gap.js';
+import { r41 } from './r41-b2b-decision-maker-verify-pack.js';
+import { r42 } from './r42-us-statute-industry-compliance-brief.js';
+import { r43 } from './r43-us-address-business-fraud-shield.js';
+import { r44 } from './r44-web3-talent-compensation-radar.js';
+import { r45 } from './r45-vc-fund-dry-powder-thesis-radar.js';
+import { r46 } from './r46-auto-fleet-lease-vs-buy-tco.js';
+import { r47 } from './r47-crypto-narrative-mindshare-vs-tvl.js';
+import { r48 } from './r48-enterprise-cyber-supplychain-exposure.js';
+import { r49 } from './r49-podcast-newsletter-sponsor-fit.js';
+import { r50 } from './r50-global-commodity-freight-weather-risk.js';
 import {
   recipeInputJsonSchema,
   recipeOutputJsonSchema,
@@ -91,6 +101,16 @@ export {
   r38,
   r39,
   r40,
+  r41,
+  r42,
+  r43,
+  r44,
+  r45,
+  r46,
+  r47,
+  r48,
+  r49,
+  r50,
 };
 
 export const RECIPES: readonly RecipeDefinition[] = [
@@ -134,6 +154,16 @@ export const RECIPES: readonly RecipeDefinition[] = [
   r38,
   r39,
   r40,
+  r41,
+  r42,
+  r43,
+  r44,
+  r45,
+  r46,
+  r47,
+  r48,
+  r49,
+  r50,
 ];
 
 export const RECIPE_BY_SLUG = new Map<string, RecipeDefinition>(

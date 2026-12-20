@@ -1,6 +1,6 @@
 # R30: US Neighborhood Real Relocation Cost, Rent Burden & Livability Audit
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/us-neighborhood-relocation-cost-index` · MCP `score_us_neighborhood_relocation_cost` · **50 credits (`$0.50`)** · Upstream Cost Cap `$0.1000` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 

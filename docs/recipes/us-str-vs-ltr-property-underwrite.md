@@ -1,6 +1,6 @@
 # R13: US Property STR vs LTR Cash-Flow Underwriting
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/us-str-vs-ltr-property-underwrite` · MCP `underwrite_us_str_vs_ltr_property` · **75 credits (`$0.75`)** · Upstream Cost Cap `$0.1500` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 

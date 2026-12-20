@@ -1,0 +1,413 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "US Neighborhood Real Relocation Cost, Rent Burden & Livability Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before moving to a US city or negotiating relocation to audit Zillow values, Homes.com rents, gas and AQI. Requires city_state and state_code (optional household_income_usd, property_type). Fuses Zillow values, Homes.com rents, Census income, AAA gas and IQAir into rent-burden % and a 0-100 score. $0.50/call ($0 on errors). Not for Airbnb investment underwriting, commercial leases, or non-US moves.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/us-neighborhood-relocation-cost-index": {
+      "post": {
+        "operationId": "score_us_neighborhood_relocation_cost",
+        "summary": "US Neighborhood Real Relocation Cost, Rent Burden & Livability Audit",
+        "description": "Use before moving to a US city or negotiating relocation to audit Zillow values, Homes.com rents, gas and AQI. Requires city_state and state_code (optional household_income_usd, property_type). Fuses Zillow values, Homes.com rents, Census income, AAA gas and IQAir into rent-burden % and a 0-100 score. $0.50/call ($0 on errors). Not for Airbnb investment underwriting, commercial leases, or non-US moves.",
+        "tags": [
+          "recipes",
+          "pro",
+          "relocation",
+          "zillow",
+          "homes-com",
+          "census",
+          "aaa-gas",
+          "iqair"
+        ],
+        "x-unitcostlab-recipe-id": "R30",
+        "x-unitcostlab-credits": 50,
+        "x-unitcostlab-price-usd": 0.5,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.1,
+        "x-unitcostlab-monid-ingredients": [
+          "zillow_neighborhood",
+          "homes_for_rent",
+          "census_query",
+          "aaa_gas_metro",
+          "iqair_city"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "city_state": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 80,
+                    "description": "Target US city and state for relocation underwriting (e.g. \"Raleigh, NC\", \"Denver, CO\")."
+                  },
+                  "state_code": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$",
+                    "description": "Two-letter US state postal code for AAA metro fuel prices (e.g. \"NC\", \"CO\")."
+                  },
+                  "household_income_usd": {
+                    "type": "number",
+                    "minimum": 20000,
+                    "maximum": 5000000,
+                    "description": "Optional gross annual household income in USD to compute your true rent-burden % and buy-vs-rent multiple."
+                  },
+                  "property_type": {
+                    "type": "string",
+                    "enum": [
+                      "houses",
+                      "townhouses",
+                      "condos"
+                    ],
+                    "description": "Optional Homes.com rental property filter (\"houses\", \"townhouses\", or \"condos\")."
+                  },
+                  "iqair_state_slug": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60,
+                    "description": "Optional IQAir state slug (e.g. \"north-carolina\") to include live air-quality scoring."
+                  },
+                  "iqair_city_slug": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60,
+                    "description": "Optional IQAir city slug (e.g. \"raleigh\") paired with iqair_state_slug."
+                  }
+                },
+                "required": [
+                  "city_state",
+                  "state_code"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "city_state": "Raleigh, NC",
+                "state_code": "NC",
+                "household_income_usd": 135000,
+                "property_type": "houses"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "HIGH_LIVABILITY_AFFORDABLE",
+                        "BALANCED_RELOCATION_FIT",
+                        "COST_BURDEN_WARNING",
+                        "ENVIRONMENTAL_OR_INCOME_DRAG",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "location": {
+                      "type": "string"
+                    },
+                    "livability_affordability_score": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "housing_market": {
+                      "type": "object",
+                      "properties": {
+                        "zillow_typical_home_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "zillow_typical_rent_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "homes_rental_listings_sampled": {
+                          "type": "integer"
+                        },
+                        "homes_median_rent_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "home_price_to_income_multiple": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "rent_to_income_burden_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "zillow_typical_home_usd",
+                        "zillow_typical_rent_usd",
+                        "homes_rental_listings_sampled",
+                        "homes_median_rent_usd",
+                        "home_price_to_income_multiple",
+                        "rent_to_income_burden_pct"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "cost_and_environment": {
+                      "type": "object",
+                      "properties": {
+                        "census_median_income_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "aaa_metro_gas_regular_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "aaa_matched_metro": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "est_monthly_housing_plus_fuel_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "iqair_aqi_us": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "census_median_income_usd",
+                        "aaa_metro_gas_regular_usd",
+                        "aaa_matched_metro",
+                        "est_monthly_housing_plus_fuel_usd",
+                        "iqair_aqi_us"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "location",
+                    "livability_affordability_score",
+                    "summary",
+                    "housing_market",
+                    "cost_and_environment",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

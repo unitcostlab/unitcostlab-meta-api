@@ -3,6 +3,7 @@ import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipe
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   parseAnyNumber,
   pickString,
@@ -135,7 +136,7 @@ export const r37 = defineRecipe({
     ]);
 
     const g2Hits = rowsOf(g2SearchRes?.value);
-    const g2First = g2Hits[0] ?? asRecord(g2SearchRes?.value);
+    const g2First = g2Hits[0] ?? asRecord(asRecord(g2SearchRes?.value)?.data) ?? asRecord(g2SearchRes?.value);
     const resolvedG2Slug = input.g2_slug
       ?? pickString(g2First, ['slug', 'product_slug'])
       ?? input.product_name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -161,6 +162,7 @@ export const r37 = defineRecipe({
     if (!g2SearchRes && !g2AltRes && !capSearchRes && !capReviewsRes && !redditRes) {
       throw new RecipeUpstreamError('All live G2, Capterra and Reddit SaaS switching feeds failed ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R37 saas-category-switching-matrix');
 
     const g2Rating = parseAnyNumber(g2First?.rating ?? g2First?.average_rating ?? g2First?.star_rating);
     const g2Reviews = parseAnyNumber(g2First?.review_count ?? g2First?.reviews_count ?? g2First?.total_reviews);

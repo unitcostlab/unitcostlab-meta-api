@@ -1,14 +1,14 @@
 # UnitCostLab · Live-data recipes
 
-Give an agent a product ID, domain, ticker, VIN, Zillow ZPID or research question. Get a compact, source-attributed decision report synthesized across **40 live data recipes** (40 Monid providers, 117 verified ingredients) and **16 official/reference data APIs** (**56 sync tools total**), plus **6 scheduled monitors**.
+Give an agent a product ID, domain, ticker, VIN, Zillow ZPID or research question. Choose one of **50 live-data recipes** for a decision report with sources, prices and limitations. Each recipe has one guide below.
 
 ```sh
 claude mcp add --transport http unitcostlab https://api.unitcostlab.com/mcp/recipes
 ```
 
-[Check availability and examples](https://api.unitcostlab.com/v1/recipes) · [All 40 recipe guides](docs/recipes/README.md) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi/live-data.json) · [All tools](https://api.unitcostlab.com/mcp-index.json) · [Monitor API](https://api.unitcostlab.com/v1/monitors)
+[Check availability and examples](https://api.unitcostlab.com/v1/recipes) · [All 50 recipe guides](docs/recipes/README.md) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi/live-data.json) · [Technical reference](docs/tools/README.md) · [Monitor API](https://api.unitcostlab.com/v1/monitors)
 
-## Choose a recipe (40 live-data recipes)
+## Choose a recipe (50 live-data recipes)
 
 | ID | Decision and evidence | Minimum input | Price per success |
 |---|---|---|---:|
@@ -52,6 +52,16 @@ claude mcp add --transport http unitcostlab https://api.unitcostlab.com/mcp/reci
 | R38 | [Deep China Factory Customs, 1688 & Sanctions Penetration Pack](docs/recipes/china-factory-export-truth-deep.md) | `supplier_name`, `product_keyword_cn` | $0.85 |
 | R39 | [Hotel & STR Cross-OTA Pricing Parity & Hidden Complaint Audit](docs/recipes/travel-hotel-pricing-parity-audit.md) | `destination_or_hotel`, `check_in`, `check_out` | $0.35 |
 | R40 | [AI-Resistant High-Value SEO Keyword Gap Blueprint](docs/recipes/seo-content-moat-keyword-gap.md) | `domain`, `keywords` | $0.55 |
+| R41 | [B2B Decision-Maker Reachability, Org Enrichment & Funding Pack](docs/recipes/b2b-decision-maker-verify-pack.md) | `domain` | $0.65 |
+| R42 | [US Federal/State Statute Resolution & Enforcement Brief](docs/recipes/us-statute-industry-compliance-brief.md) | `citations`, `industry_topic` | $0.55 |
+| R43 | [US Business Physical Address, CMRA & Shell-Company Fraud Shield](docs/recipes/us-address-business-fraud-shield.md) | `primary_line`, `city`, `state`, `zip_code` | $0.40 |
+| R44 | [Web3 & Tech Talent Hiring & Compensation Radar](docs/recipes/web3-talent-compensation-radar.md) | `company_slug`, `company_name` | $0.45 |
+| R45 | [VC Fund Dry Powder, Recent Closes & Thesis Match Radar](docs/recipes/vc-fund-dry-powder-thesis-radar.md) | `sector_keyword` | $0.75 |
+| R46 | [Auto Fleet 36-Month Lease vs Buy True TCO Underwriter](docs/recipes/auto-fleet-lease-vs-buy-tco.md) | `vin`, `state_code` | $0.40 |
+| R47 | [Crypto Narrative Mindshare vs On-Chain TVL Bubble Detector](docs/recipes/crypto-narrative-mindshare-vs-tvl.md) | `protocol`, `twitter_handle` | $0.50 |
+| R48 | [Enterprise External Tech Stack, TLS/DNS & Supply-Chain CVE Audit](docs/recipes/enterprise-cyber-supplychain-exposure.md) | `domain` | $0.55 |
+| R49 | [Podcast & Newsletter Creator Sponsor-Fit & Ad-Saturation Audit](docs/recipes/podcast-newsletter-sponsor-fit.md) | `creator_name`, `creator_domain` | $0.40 |
+| R50 | [Global Commodity Freight Hub Weather, Diesel & Tariff Risk Brief](docs/recipes/global-commodity-freight-weather-risk.md) | `hub_city`, `latitude`, `longitude` | $0.50 |
 
 ## Call the API
 
@@ -64,9 +74,9 @@ curl https://api.unitcostlab.com/v1/recipes/llm-model-cost-quality-router \
   -d '{"workload":"coding","max_blended_usd_per_1m":5,"min_tokens_per_sec":60,"monthly_tokens_millions":250}'
 ```
 
-The remote MCP collection at `/mcp` combines **40 recipes** and **[16 official/reference data APIs](docs/tools/README.md)** (56 tools total). Use `/mcp/recipes` for the 40 recipes, `/mcp/pack/data` for the 16 data APIs alone, or `/mcp/recipes/<slug>` for a single recipe. Use a prepaid key for paid MCP calls. REST also supports x402 Base Mainnet USDC where enabled. One credit has a list price of `$0.01`.
+The remote MCP collection at `/mcp` combines **50 recipes** and **[16 official/reference data APIs](docs/tools/README.md)** (66 tools total). Use `/mcp/recipes` for the 50 recipes, `/mcp/pack/data` for the 16 data APIs alone, or `/mcp/recipes/<slug>` for a single recipe. Use a prepaid key for paid MCP calls. REST also supports x402 Base Mainnet USDC where enabled. One credit has a list price of `$0.01`.
 
-## Schedule monitoring
+## Supporting data and monitoring
 
 The **6 asynchronous monitors** (`GET /v1/monitors`) cover ads, search visibility, SaaS churn, filings, patents and hiring. Choose a scheduled recipe with an explicit credit budget or supply authorized snapshots. The prepaid account that created a job owns its reports.
 

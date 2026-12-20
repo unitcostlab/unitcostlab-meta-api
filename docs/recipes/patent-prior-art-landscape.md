@@ -1,6 +1,6 @@
 # R11: Patent Prior Art, Claims & Academic Overlap
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/patent-prior-art-landscape` · MCP `patent_prior_art_landscape` · **20 credits (`$0.20`)** · Upstream Cost Cap `$0.0100` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 

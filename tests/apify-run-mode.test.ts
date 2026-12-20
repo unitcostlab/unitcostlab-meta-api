@@ -567,9 +567,9 @@ describe('Apify Standard Dataset Run mode, Public Tasks & Store Compliance', () 
     });
   }
 
-  it('validates each R01–R40 input and reserves the published PPE units before invoking any ingredient', async () => {
-    assert.deepEqual(RECIPES.map(r => r.id), Array.from({ length: 40 }, (_, i) => 'R' + String(i + 1).padStart(2, '0')));
-    assert.equal(RECIPES.at(-1)!.slug, 'seo-content-moat-keyword-gap');
+  it('validates each R01–R50 input and reserves the published PPE units before invoking any ingredient', async () => {
+    assert.deepEqual(RECIPES.map(r => r.id), Array.from({ length: 50 }, (_, i) => 'R' + String(i + 1).padStart(2, '0')));
+    assert.equal(RECIPES.at(-1)!.slug, 'global-commodity-freight-weather-risk');
     for (const recipe of RECIPES) {
       const counts: number[] = [];
       const stop = new Error('stop before live execution');

@@ -1,6 +1,6 @@
 # R37: SaaS Category Churn & Switching Matrix (G2 × Capterra × Reddit)
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/saas-category-switching-matrix` · MCP `build_saas_switching_matrix` · **55 credits (`$0.55`)** · Upstream Cost Cap `$0.1100` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 

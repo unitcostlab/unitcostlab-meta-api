@@ -3,6 +3,7 @@ import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipe
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   pickNumber,
   pickString,
@@ -152,6 +153,7 @@ export const r22 = defineRecipe({
     if (liveOk === 0) {
       throw new RecipeUpstreamError('All live employer compensation and morale Monid sources failed ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R22 employer-offer-truth-audit');
 
     const ovObj = asRecord(lvlOverview?.value);
     const salObj = asRecord(lvlSalary?.value);
@@ -196,8 +198,9 @@ export const r22 = defineRecipe({
     const avgComp = compRatings.length ? round2(mean(compRatings)!) : null;
 
     const liObj = asRecord(liJobs?.value);
-    const liRows = asArray(liObj?.jobs ?? liObj?.results ?? liJobs?.value);
-    const gdSize = pickString(asRecord(gdProfile?.value), ['size', 'employee_count', 'headcount']);
+    const liRows = asArray(liObj?.jobs ?? liObj?.results ?? liObj?.data ?? liJobs?.value);
+    const gdObj = asRecord(asRecord(gdProfile?.value)?.data) ?? asRecord(gdProfile?.value);
+    const gdSize = pickString(gdObj, ['size', 'employee_count', 'headcount']);
 
     const offerVsMedianPct = input.offer_total_comp_usd && medianTc
       ? round2(((input.offer_total_comp_usd - medianTc) / medianTc) * 100)

@@ -1,6 +1,6 @@
 # R35: Xiaohongshu Seeding Authenticity & Taobao Price-Band Audit
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/xiaohongshu-seeding-roi-audit` · MCP `audit_xiaohongshu_seeding_roi` · **45 credits (`$0.45`)** · Upstream Cost Cap `$0.0900` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -33,6 +33,7 @@ The recipe can use these sources when enabled. A missing required feed returns H
 | `xiaohongshu_search` | `everyinfra:/xiaohongshu/search` | Required | `$0.005556` | `default` | Xiaohongshu trending notes search with likes, collects, comments and commercial tags |
 | `xiaohongshu_product_search` | `everyinfra:/xiaohongshu/product_search` | Required | `$0.005556` | `default` | Xiaohongshu store SKU search returning 24-char product IDs, CNY price, sold count and shop names |
 | `taobao_search` | `everyinfra:/taobao/search` | Required | `$0.0135` | `default` | Taobao/Tmall listings search capped to 20 rows with CNY price, Tmall badge, location and sales |
+| `google_search` | `litescrape:/google/search` | Required | `$0.00015` | `default` | Google organic SERP top results & rank positions |
 | `xiaohongshu_product_detail` | `everyinfra:/xiaohongshu/product_detail` | Optional | `$0.005556` | `default` | Xiaohongshu store SKU detail: price vs original price, sold count, stock and shop rating/followers |
 | `xiaohongshu_reviews` | `everyinfra:/xiaohongshu/reviews` | Optional | `$0.005556` | `default` | Xiaohongshu store buyer reviews (up to 20/page) with 5-star, service/logistics ratings and tags |
 

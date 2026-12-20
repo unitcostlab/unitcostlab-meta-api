@@ -118,7 +118,7 @@ describe('Portal language coverage and API boundaries', () => {
       const page = await read(locale);
       assert.deepEqual(page.liveDefaults, original.liveDefaults);
       assert.equal(page.presets.length, 13);
-      assert.equal(page.recipes.length, 40);
+      assert.equal(page.recipes.length, 50);
       for (const [i, r] of RECIPES.entries()) {
         const copy = recipeText(r, locale);
         assert.notEqual(copy.name, recipeText(r, 'en').name);

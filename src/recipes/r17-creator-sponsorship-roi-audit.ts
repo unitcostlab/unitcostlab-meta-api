@@ -3,6 +3,7 @@ import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipe
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   pickNumber,
   pickString,
@@ -60,6 +61,17 @@ const outputSchema = z.object({
     quoted_effective_cpm_usd: z.number().nullable(),
     quoted_vs_fair_mid_pct: z.number().nullable(),
   }),
+  decision_boundaries: z.object({
+    max_fair_sponsorship_fee_usd: z.number().nullable(),
+    breakeven_orders_needed: z.number().int().nullable(),
+    min_median_views_for_quote: z.number().int().nullable(),
+  }).optional(),
+  stress_scenarios: z.array(z.object({
+    scenario: z.string(),
+    effective_cpm_usd: z.number().nullable(),
+    breakeven_orders: z.number().int().nullable(),
+    roi_viable: z.boolean(),
+  })).max(3).optional(),
   authenticity_flags: z.array(z.string()).max(6),
   limitations: z.array(z.string()).max(6),
   sources: z.array(RecipeSourceReceiptSchema).max(6),
@@ -87,8 +99,8 @@ export const r17 = defineRecipe({
   latencyTarget: '4–12s live multi-source',
   maxPayloadBytes: MAX_PAYLOAD_BYTES,
   tags: ['recipes', 'pro', 'influencer', 'tiktok', 'cpm', 'fraud'],
-  requiredIngredients: ['scrapecreators_tiktok_videos', 'tiktok_profile'],
-  optionalIngredients: ['scrapecreators_social_profiles', 'tiktok_shop_creator'],
+  requiredIngredients: ['scrapecreators_tiktok_videos', 'tiktok_profile', 'tiktok_shop_creator'],
+  optionalIngredients: ['scrapecreators_social_profiles'],
   freeSources: ['Deterministic median-view dispersion, engagement-skew and fair-CPM valuation engine'],
   description: 'Crosses TikTok profile stats, recent video view dispersion, cross-platform identity resolution and TikTok Shop actual sales to flag fake engagement and price fair sponsorship CPM.',
   inputExample: {
@@ -127,24 +139,25 @@ export const r17 = defineRecipe({
       scope.callMonid(
         'scrapecreators_tiktok_videos',
         { handle: cleanHandle, sort_by: 'latest', trim: true },
-        { required: true, label: 'scrapecreators:tiktok-videos' },
+        { required: true },
       ),
       scope.callMonid(
         'tiktok_profile',
         { username: cleanHandle },
-        { required: true, label: 'crawl4ai:tiktok-profile' },
+        { required: true },
       ),
       scope.callMonid(
         'scrapecreators_social_profiles',
         { platform: 'tiktok', handle: cleanHandle },
-        { required: false, label: 'scrapecreators:social-profiles' },
+        { required: false },
       ),
       scope.callMonid(
         'tiktok_shop_creator',
         { username: cleanHandle, country: input.country },
-        { required: false, label: 'everyinfra:tiktok-shop-creator' },
+        { required: true },
       ),
     ]);
+    assertMultiSourceQuorum(scope, 2, 'R17 creator-sponsorship-roi-audit');
 
     // Profile stats
     const profRoot = asRecord(profileRes?.value);
@@ -260,13 +273,45 @@ export const r17 = defineRecipe({
       flags.push(`Suspected like-pod / botted likes: ${medEngRatePct}% engagement with only ${commentToLikePct}% comment-to-like ratio.`);
       fraudScore += 2;
     }
-    if (medEngRatePct !== null && medEngRatePct < 1.2 && viewsList.length >= 5) {
+    if (viewsList.length >= 3 && totalSampleLikes === 0 && totalSampleComments === 0) {
+      flags.push('Zero audience engagement across sampled videos — possible passive or artificially inflated views.');
+      fraudScore += 3;
+    } else if (medEngRatePct !== null && medEngRatePct < 1.2 && viewsList.length >= 5) {
       flags.push(`Low viewer interaction (${medEngRatePct}% median engagement rate) suggests passive or low-intent reach.`);
       fraudScore += 1;
     }
     if (shopActive && shopUnits !== null) {
       flags.push(`Verified TikTok Shop commerce track record (${Math.round(shopUnits).toLocaleString('en-US')} units sold).`);
     }
+
+    // Reverse-solving decision boundaries & 3 stress scenarios (zero upstream cost)
+    const feeBasis = input.quoted_fee_usd ?? fairMid;
+    const maxFairFee = fairHigh !== null ? (fraudScore >= 2 ? fairMid : fairHigh) : null;
+    const baseOrderMarginUsd = 25;
+    const breakevenOrders = feeBasis !== null && feeBasis > 0 ? Math.ceil(feeBasis / baseOrderMarginUsd) : null;
+    const minViewsForQuote = input.quoted_fee_usd !== undefined
+      ? Math.round((input.quoted_fee_usd / input.benchmark_cpm_usd) * 1000)
+      : null;
+    const stressScenarios = medViews !== null && medViews > 0 && feeBasis !== null
+      ? [
+          (() => {
+            const adjViews = medViews * 0.75;
+            const cpm = round2((feeBasis / adjViews) * 1000);
+            const orders = Math.ceil(feeBasis / baseOrderMarginUsd);
+            return { scenario: 'views_minus_25pct', effective_cpm_usd: cpm, breakeven_orders: orders, roi_viable: cpm <= input.benchmark_cpm_usd * 1.35 && fraudScore < 3 };
+          })(),
+          (() => {
+            const cpm = round2((feeBasis / medViews) * 1000);
+            const orders = Math.ceil(feeBasis / (baseOrderMarginUsd * 0.7));
+            return { scenario: 'conversion_minus_30pct', effective_cpm_usd: cpm, breakeven_orders: orders, roi_viable: cpm <= input.benchmark_cpm_usd * 1.15 && fraudScore < 3 };
+          })(),
+          (() => {
+            const cpm = round2((feeBasis / medViews) * 1000);
+            const orders = Math.ceil(feeBasis / (baseOrderMarginUsd * 0.85));
+            return { scenario: 'aov_minus_15pct', effective_cpm_usd: cpm, breakeven_orders: orders, roi_viable: cpm <= input.benchmark_cpm_usd * 1.25 && fraudScore < 3 };
+          })(),
+        ]
+      : undefined;
 
     let verdict: z.output<typeof outputSchema>['verdict'] = 'LIMITED_EVIDENCE';
     if (medViews !== null && viewsList.length >= 1) {
@@ -319,6 +364,12 @@ export const r17 = defineRecipe({
         quoted_effective_cpm_usd: quotedCpm,
         quoted_vs_fair_mid_pct: quotedVsFairMidPct,
       },
+      decision_boundaries: {
+        max_fair_sponsorship_fee_usd: maxFairFee,
+        breakeven_orders_needed: breakevenOrders,
+        min_median_views_for_quote: minViewsForQuote,
+      },
+      ...(stressScenarios ? { stress_scenarios: stressScenarios } : {}),
       authenticity_flags: flags.slice(0, 6),
       limitations,
       sources: scope.receipts.slice(0, 6),

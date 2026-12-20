@@ -1,14 +1,17 @@
 import { z } from 'zod';
 import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipes.js';
-import { normalizePublicDomain } from '../core/safe-http.js';
+import { normalizePublicDomain, safePublicFetch } from '../core/safe-http.js';
+import { isValidIsoDate } from '../core/temporal-rules.js';
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   pickNumber,
   pickString,
   RecipeMetaSchema,
   RecipeSourceReceiptSchema,
+  resolveSecCikForTicker,
   round2,
   truncateStr,
 } from './types.js';
@@ -26,6 +29,10 @@ const inputSchema = z.strictObject({
     .describe('Optional company or brand name (e.g. "Duolingo") for LinkedIn hiring, Reddit and X sentiment sampling.'),
   exchange: z.enum(['NASDAQ', 'NYSE', 'AMEX']).optional()
     .describe('Optional primary exchange (NASDAQ/NYSE/AMEX) for MarketBeat analyst ratings lookup.'),
+  cik: z.string().trim().regex(/^(?!0+$)\d{1,10}$/).optional()
+    .describe('Optional SEC CIK (1-10 digits) to bypass ticker-to-CIK resolution for SECForm4 insider lookup.'),
+  as_of_date: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isValidIsoDate, 'as_of_date must be a valid YYYY-MM-DD date.').optional()
+    .describe('Optional YYYY-MM-DD point-in-time cutoff; excludes Form 4 filings published after this date.'),
 });
 
 const outputSchema = z.object({
@@ -55,17 +62,34 @@ const outputSchema = z.object({
     social_bullish_mentions: z.number().int(),
   }),
   signals: z.array(z.string()).max(6),
+  point_in_time: z.object({
+    as_of_date: z.string(),
+    excluded_post_cutoff_count: z.number().int().nonnegative(),
+  }).optional(),
   limitations: z.array(z.string()).max(6),
   sources: z.array(RecipeSourceReceiptSchema).max(10),
   meta: RecipeMetaSchema,
 });
 
+function formatMetricValue(value: unknown, suffix = ''): string | null {
+  if (typeof value === 'string' && value.trim()) return truncateStr(value.trim(), 24);
+  if (typeof value === 'number' && Number.isFinite(value)) return truncateStr(`${round2(value)}${suffix}`, 24);
+  return null;
+}
+
 function extractStockStats(raw: unknown): { pe: string | null; revGrowth: string | null; margin: string | null } {
   let pe: string | null = null;
   let revGrowth: string | null = null;
   let margin: string | null = null;
+  const root = asRecord(raw);
+  const flat = asRecord(root?.data) ?? root;
+  if (flat) {
+    pe = formatMetricValue(flat.peRatio ?? flat.pe_ratio ?? flat.pe ?? flat.forwardPe);
+    revGrowth = formatMetricValue(flat.revenueGrowth ?? flat.revenue_growth, '%');
+    margin = formatMetricValue(flat.profitMargin ?? flat.profit_margin ?? flat.netMargin ?? flat.operatingMarginPct, '%');
+  }
   const walk = (node: unknown, depth = 0): void => {
-    if (depth > 5 || !node) return;
+    if (depth > 5 || !node || (pe && revGrowth && margin)) return;
     if (Array.isArray(node)) {
       for (const item of node.slice(0, 60)) walk(item, depth + 1);
       return;
@@ -106,24 +130,45 @@ function extractAnalystCounts(raw: unknown): { buy: number | null; hold: number 
   };
 }
 
-function extractInsiderCounts(raw: unknown): { buys: number; sells: number } {
+function extractIsoDay(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const m = /(\d{4}-\d{2}-\d{2})/.exec(value);
+  return m && isValidIsoDate(m[1]!) ? m[1]! : null;
+}
+
+function extractInsiderCounts(raw: unknown, asOfDate?: string): { buys: number; sells: number; excludedPostCutoff: number } {
   const root = asRecord(raw);
-  const rows = asArray(root?.transactions ?? root?.insider_trading ?? root?.trades ?? root?.data ?? raw);
+  const data = asRecord(root?.data) ?? root;
+  const rows = asArray(
+    data?.items ?? data?.transactions ?? data?.insider_trading ?? data?.trades ?? data?.results ?? root?.data ?? raw,
+  );
   let buys = 0;
   let sells = 0;
+  let excludedPostCutoff = 0;
   for (const item of rows.slice(0, 60)) {
     const r = asRecord(item);
     if (!r) continue;
-    const tx = `${pickString(r, ['transaction_type', 'transactionType', 'type', 'code', 'action']) ?? ''}`.toLowerCase();
-    if (tx.includes('buy') || tx.includes('purchase') || tx === 'p') buys += 1;
-    else if (tx.includes('sale') || tx.includes('sell') || tx === 's') sells += 1;
+    if (asOfDate) {
+      const pubDay =
+        extractIsoDay(r.filing_date) ??
+        extractIsoDay(r.filed_at) ??
+        extractIsoDay(r.filed) ??
+        extractIsoDay(r.transaction_date);
+      if (pubDay && pubDay > asOfDate) {
+        excludedPostCutoff += 1;
+        continue;
+      }
+    }
+    const tx = `${pickString(r, ['transaction_type', 'transactionType', 'type', 'code', 'action', 'transaction_date']) ?? ''}`.toLowerCase();
+    if (/\b(buy|purchase)\b/.test(tx) || tx === 'p') buys += 1;
+    else if (/\b(sale|sell)\b/.test(tx) || tx === 's') sells += 1;
   }
-  return { buys, sells };
+  return { buys, sells, excludedPostCutoff };
 }
 
 function extractFinvizSentiment(raw: unknown): { pos: number; neg: number } {
   const root = asRecord(raw);
-  const rows = asArray(root?.news ?? root?.headlines ?? root?.items ?? root?.data ?? raw);
+  const rows = asArray(root?.articles ?? root?.news ?? root?.headlines ?? root?.items ?? root?.data ?? raw);
   let pos = 0;
   let neg = 0;
   for (const item of rows.slice(0, 40)) {
@@ -139,15 +184,16 @@ function extractFinvizSentiment(raw: unknown): { pos: number; neg: number } {
 function scanSocialTone(raw: unknown): { bullish: number; bearish: number } {
   const root = asRecord(raw);
   const data = asRecord(root?.data) ?? root;
-  const rows = asArray(data?.posts ?? data?.items ?? data?.results ?? raw);
+  const rows = asArray(data?.posts ?? data?.tweets ?? data?.items ?? data?.results ?? raw);
   let bullish = 0;
   let bearish = 0;
-  const bearRe = /\b(cancel|cancelled|churn|layoff|overpriced|buggy|broken|unusable|leaving|downgrade|terrible|scam|lawsuit)\b/i;
-  const bullRe = /\b(love|amazing|switched to|growing|record|beat|upgraded|worth every penny|best tool|surge)\b/i;
+  const bearRe = /\b(cancel|cancelled|churn|layoff|overpriced|buggy|broken|unusable|leaving|downgrade|terrible|scam|lawsuit|bearish)\b/i;
+  const bullRe = /\b(love|amazing|switched to|growing|record|beat|upgraded|worth every penny|best tool|surge|surging|bullish|strong)\b/i;
   for (const item of rows.slice(0, 30)) {
     const r = asRecord(item);
     const legacy = asRecord(r?.legacy);
-    const text = `${pickString(r, ['title', 'body', 'text', 'snippet']) ?? ''} ${pickString(legacy, ['full_text']) ?? ''}`;
+    const noteTweet = asRecord(asRecord(asRecord(r?.note_tweet)?.note_tweet_results)?.result);
+    const text = `${pickString(r, ['title', 'body', 'text', 'snippet']) ?? ''} ${pickString(legacy, ['full_text']) ?? ''} ${pickString(noteTweet, ['text']) ?? ''}`;
     if (!text.trim()) continue;
     if (bearRe.test(text)) bearish += 1;
     if (bullRe.test(text)) bullish += 1;
@@ -169,17 +215,15 @@ export const r14 = defineRecipe({
   latencyTarget: '5–15s live multi-source',
   maxPayloadBytes: MAX_PAYLOAD_BYTES,
   tags: ['recipes', 'executive', 'equities', 'altdata', 'earnings'],
-  requiredIngredients: ['stockanalysis_stats', 'sec_insider_trading'],
+  requiredIngredients: ['stockanalysis_stats', 'sec_insider_trading', 'marketbeat_analyst_ratings', 'finviz_news_sentiment'],
   optionalIngredients: [
     'nasdaq_financials',
-    'marketbeat_analyst_ratings',
-    'finviz_news_sentiment',
     'similarweb_overview',
     'linkedin_jobs',
     'reddit_search',
     'x_search_posts',
   ],
-  freeSources: ['Cross-dimensional Wall Street vs Alt-Data divergence scoring engine'],
+  freeSources: ['SEC EDGAR company tickers (CIK resolution)', 'Cross-dimensional Wall Street vs Alt-Data divergence scoring engine'],
   description: 'Compares Wall Street ratings and financial statements against live SEC Form 4 insider flow, Finviz news sentiment, web traffic, hiring and social chatter.',
   inputExample: {
     ticker: 'DUOL',
@@ -214,39 +258,57 @@ export const r14 = defineRecipe({
 
     const domain = input.company_domain ? normalizePublicDomain(input.company_domain) : null;
     const queryTerm = input.company_name ?? input.ticker;
+    const fetcher = runtime.recipePublicFetcher ?? safePublicFetch;
+    const resolvedCik = await resolveSecCikForTicker(input.ticker, input.cik, fetcher, scope);
+    if (!resolvedCik) {
+      throw new RecipeUpstreamError(
+        `Could not resolve SEC CIK for ticker ${input.ticker}; supply explicit cik or retry when SEC EDGAR is reachable ($0.00 charged).`,
+      );
+    }
 
     const [statsRes, insiderRes, nasdaqRes, analystRes, finvizRes, webRes, jobsRes, redditRes, xRes] = await Promise.all([
-      scope.callMonid('stockanalysis_stats', { symbol: input.ticker }, { required: true, label: 'stockanalysis:stats' }),
-      scope.callMonid('sec_insider_trading', { ticker: input.ticker }, { required: true, label: 'secform4:insider' }),
-      scope.callMonid('nasdaq_financials', { symbol: input.ticker, frequency: 2 }, { required: false, label: 'nasdaq:financials' }),
+      scope.callMonid('stockanalysis_stats', { symbol: input.ticker }, { required: true }),
+      scope.callMonid('sec_insider_trading', { cik: resolvedCik.cik }, { required: true }),
+      scope.callMonid('nasdaq_financials', { symbol: input.ticker, frequency: 2 }, { required: false }),
       scope.callMonid(
         'marketbeat_analyst_ratings',
         { ticker: input.ticker, ...(input.exchange ? { exchange: input.exchange } : {}) },
-        { required: false, label: 'marketbeat:analysts' },
+        { required: true },
       ),
-      scope.callMonid('finviz_news_sentiment', { ticker: input.ticker }, { required: false, label: 'finviz:news' }),
+      scope.callMonid('finviz_news_sentiment', { ticker: input.ticker }, { required: true }),
       domain
-        ? scope.callMonid('similarweb_overview', { domain }, { required: false, label: 'similarweb:traffic' })
+        ? scope.callMonid('similarweb_overview', { domain }, { required: false })
         : Promise.resolve(null),
       input.company_name
-        ? scope.callMonid('linkedin_jobs', { keyword: input.company_name }, { required: false, label: 'linkedin:jobs' })
+        ? scope.callMonid('linkedin_jobs', { q: input.company_name, page: 1 }, { required: false })
         : Promise.resolve(null),
-      scope.callMonid('reddit_search', { query: `${queryTerm} stock OR product`, limit: 10 }, { required: false, label: 'reddit:chatter' }),
-      scope.callMonid('x_search_posts', { query: `$${input.ticker} ${queryTerm}` }, { required: false, label: 'x:chatter' }),
+      scope.callMonid(
+        'reddit_search',
+        { query: `${queryTerm} stock OR product`, sort: 'relevance', timeframe: 'month' },
+        { required: false },
+      ),
+      scope.callMonid('x_search_posts', { query: `$${input.ticker} ${queryTerm}` }, { required: false }),
     ]);
+    assertMultiSourceQuorum(scope, 2, 'R14 us-equity-altdata-divergence');
 
     const stats = extractStockStats(statsRes?.value);
     const analysts = extractAnalystCounts(analystRes?.value);
-    const insiders = extractInsiderCounts(insiderRes?.value);
+    const insiders = extractInsiderCounts(insiderRes?.value, input.as_of_date);
     const finviz = extractFinvizSentiment(finvizRes?.value);
     const redditTone = scanSocialTone(redditRes?.value);
     const xTone = scanSocialTone(xRes?.value);
 
     const nasdaqRoot = asRecord(nasdaqRes?.value);
     const nasdaqData = asRecord(nasdaqRoot?.data) ?? nasdaqRoot;
-    const periodsFound = asArray(
+    const nasdaqPeriodsArr = asArray(
       nasdaqData?.incomeStatement ?? nasdaqData?.income_statement ?? nasdaqData?.periods ?? nasdaqData?.rows,
-    ).length;
+    );
+    const periodsFound = nasdaqPeriodsArr.length > 0
+      ? nasdaqPeriodsArr.length
+      : nasdaqData && (pickNumber(nasdaqData, ['revenue', 'netIncome', 'freeCashFlow']) !== null)
+        ? 1
+        : 0;
+    const effectiveMargin = stats.margin ?? formatMetricValue(nasdaqData?.operatingMarginPct ?? nasdaqData?.profitMarginPct, '%');
 
     const webRoot = asRecord(asRecord(webRes?.value)?.data) ?? asRecord(webRes?.value);
     const monthlyVisits = pickNumber(webRoot, ['monthly_visits', 'monthlyVisits', 'visits', 'totalVisits']);
@@ -258,11 +320,16 @@ export const r14 = defineRecipe({
     // Wall Street score (-100 to +100)
     const totalRatings = (analysts.buy ?? 0) + (analysts.hold ?? 0) + (analysts.sell ?? 0);
     let wallStreetScore = 0;
+    let hasWallStreetEvidence = false;
     if (totalRatings > 0) {
       wallStreetScore = round2((((analysts.buy ?? 0) - (analysts.sell ?? 0)) / totalRatings) * 100);
+      hasWallStreetEvidence = true;
     } else if (stats.revGrowth && stats.revGrowth.includes('%')) {
       const g = Number(stats.revGrowth.replace(/[^0-9.-]/g, ''));
-      if (Number.isFinite(g)) wallStreetScore = Math.max(-80, Math.min(80, round2(g * 2)));
+      if (Number.isFinite(g)) {
+        wallStreetScore = Math.max(-80, Math.min(80, round2(g * 2)));
+        hasWallStreetEvidence = true;
+      }
     }
 
     // Alt-data reality score (-100 to +100)
@@ -282,13 +349,15 @@ export const r14 = defineRecipe({
       components.push(jobCount >= 15 ? 40 : jobCount >= 5 ? 10 : -20);
     }
 
-    const realityScore = components.length > 0
+    const hasAltDataEvidence = components.length > 0;
+    const realityScore = hasAltDataEvidence
       ? round2(components.reduce((a, b) => a + b, 0) / components.length)
       : 0;
-    const divergenceGap = round2(realityScore - wallStreetScore);
+    // Never treat missing alt-data or missing Wall Street consensus as directional divergence.
+    const divergenceGap = hasWallStreetEvidence && hasAltDataEvidence ? round2(realityScore - wallStreetScore) : 0;
 
     let verdict: z.output<typeof outputSchema>['verdict'] = 'LIMITED_EVIDENCE';
-    if (components.length > 0 || totalRatings > 0) {
+    if (hasWallStreetEvidence && hasAltDataEvidence) {
       if (wallStreetScore >= 25 && divergenceGap <= -35) verdict = 'BEARISH_DIVERGENCE';
       else if (wallStreetScore <= 10 && divergenceGap >= 35) verdict = 'BULLISH_DIVERGENCE';
       else if (wallStreetScore >= 20 && realityScore >= 10) verdict = 'ALIGNED_BULLISH';
@@ -318,6 +387,12 @@ export const r14 = defineRecipe({
       'Form 4 sales may include pre-scheduled Rule 10b5-1 executive selling plans; confirm plan footnotes in SEC EDGAR.',
       'Not financial advice; scores summarize sampled public fundamentals and alternative-data feeds only.',
     ];
+    if (!hasAltDataEvidence) {
+      limitations.push('No alt-data reality signals extracted; directional divergence withheld to avoid false bearish calls.');
+    }
+    if (!hasWallStreetEvidence) {
+      limitations.push('Wall Street analyst ratings and growth baseline missing; directional divergence withheld.');
+    }
 
     const summary = truncateStr(
       `${input.ticker} verdict ${verdict}: Wall Street score ${wallStreetScore} vs Alt-Data reality ${realityScore} `
@@ -337,7 +412,7 @@ export const r14 = defineRecipe({
         sell_ratings: analysts.sell,
         pe_ratio: stats.pe,
         revenue_growth: stats.revGrowth,
-        profit_margin: stats.margin,
+        profit_margin: effectiveMargin,
         financial_periods_found: periodsFound,
       },
       alt_data_reality: {
@@ -353,7 +428,10 @@ export const r14 = defineRecipe({
         social_bullish_mentions: socialBull,
       },
       signals: signals.slice(0, 6),
-      limitations,
+      ...(input.as_of_date
+        ? { point_in_time: { as_of_date: input.as_of_date, excluded_post_cutoff_count: insiders.excludedPostCutoff } }
+        : {}),
+      limitations: limitations.slice(0, 6),
       sources: scope.receipts.slice(0, 10),
       meta: {
         recipe_id: 'R14',

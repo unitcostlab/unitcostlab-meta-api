@@ -1,0 +1,404 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "VC Fund Dry Powder, Recent Deals & Thesis Fit Radar | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Fuses FundMomentum closes, Fundable investor profiles, Surf portfolio lead deals, YC partners and SEC Form D into a fundraising fit verdict. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/vc-fund-dry-powder-thesis-radar": {
+      "post": {
+        "operationId": "scan_vc_fund_dry_powder_thesis",
+        "summary": "VC Fund Dry Powder, Recent Deals & Thesis Fit Radar",
+        "description": "Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Fuses FundMomentum closes, Fundable investor profiles, Surf portfolio lead deals, YC partners and SEC Form D into a fundraising fit verdict. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.",
+        "tags": [
+          "recipes",
+          "executive",
+          "vc",
+          "fundraising",
+          "fundmomentum",
+          "fundable",
+          "surf",
+          "ycombinator",
+          "sec"
+        ],
+        "x-unitcostlab-recipe-id": "R45",
+        "x-unitcostlab-credits": 75,
+        "x-unitcostlab-price-usd": 0.75,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.15,
+        "x-unitcostlab-monid-ingredients": [
+          "fundmomentum_funds",
+          "fundable_investor_search",
+          "surf_fund_portfolio",
+          "yc_partners"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "investor_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100,
+                    "description": "Target VC firm or lead investor name to profile across Fundable, Surf portfolio and SEC Form D (e.g. \"a16z\", \"Sequoia Capital\", \"Paradigm\")."
+                  },
+                  "stage": {
+                    "type": "string",
+                    "enum": [
+                      "pre_seed",
+                      "seed",
+                      "series_a",
+                      "series_b",
+                      "series_c",
+                      "late_stage",
+                      "growth"
+                    ],
+                    "default": "seed",
+                    "description": "Startup fundraising stage filter for FundMomentum dry-powder matching (default \"seed\")."
+                  },
+                  "industry": {
+                    "type": "string",
+                    "enum": [
+                      "ai_ml",
+                      "fintech",
+                      "saas",
+                      "developer_tools",
+                      "cybersecurity",
+                      "cloud_devops",
+                      "data_infrastructure",
+                      "deep_tech",
+                      "biotech",
+                      "climate_sustainability",
+                      "ecommerce",
+                      "enterprise_software",
+                      "robotics_automation",
+                      "web3_infrastructure",
+                      "web3_finance"
+                    ],
+                    "default": "ai_ml",
+                    "description": "Vertical thesis filter for FundMomentum recently closed VC funds (default \"ai_ml\")."
+                  },
+                  "country": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60,
+                    "description": "Optional full country name for FundMomentum (e.g. \"United States\", \"United Kingdom\", NOT ISO codes)."
+                  },
+                  "closed_since": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Optional YYYY-MM-DD floor for recently closed VC funds with fresh dry powder."
+                  }
+                },
+                "required": [
+                  "investor_name"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "investor_name": "a16z",
+                "stage": "seed",
+                "industry": "ai_ml",
+                "country": "United States"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "HIGH_DRY_POWDER_ACTIVE_LEAD",
+                        "ACTIVE_SECTOR_MATCH",
+                        "SELECTIVE_OR_THIN_RECENT_DEALS",
+                        "LOW_THESIS_OVERLAP",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "investor_name": {
+                      "type": "string"
+                    },
+                    "stage": {
+                      "type": "string"
+                    },
+                    "industry": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "dry_powder_and_activity": {
+                      "type": "object",
+                      "properties": {
+                        "recently_closed_sector_funds": {
+                          "type": "integer"
+                        },
+                        "fundable_investor_matches": {
+                          "type": "integer"
+                        },
+                        "surf_portfolio_deals_sampled": {
+                          "type": "integer"
+                        },
+                        "surf_lead_deals_count": {
+                          "type": "integer"
+                        },
+                        "yc_partners_indexed": {
+                          "type": "integer"
+                        },
+                        "sec_form_d_filings_matched": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "recently_closed_sector_funds",
+                        "fundable_investor_matches",
+                        "surf_portfolio_deals_sampled",
+                        "surf_lead_deals_count",
+                        "yc_partners_indexed",
+                        "sec_form_d_filings_matched"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "top_fresh_funds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "fund_name": {
+                            "type": "string"
+                          },
+                          "close_date": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "size_usd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "stages": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "fund_name",
+                          "close_date",
+                          "size_usd",
+                          "stages"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 5
+                    },
+                    "recent_portfolio_names": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "investor_name",
+                    "stage",
+                    "industry",
+                    "summary",
+                    "dry_powder_and_activity",
+                    "top_fresh_funds",
+                    "recent_portfolio_names",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

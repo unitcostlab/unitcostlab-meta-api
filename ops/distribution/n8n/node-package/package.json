@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-unitcostlab",
   "version": "2.0.0",
-  "description": "n8n community node for 56 UnitCostLab Meta-API Studio tools.",
+  "description": "UnitCostLab for n8n: 50 live-data recipes and 16 supporting data APIs.",
   "keywords": [
     "n8n-community-node-package",
     "unitcostlab",

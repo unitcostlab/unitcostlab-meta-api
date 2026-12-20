@@ -1,6 +1,6 @@
 # R36: Shopify DTC Brand Full X-Ray (Traffic × Ads × Stack × Catalog × Trust)
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/shopify-dtc-brand-xray` · MCP `xray_shopify_dtc_brand` · **60 credits (`$0.60`)** · Upstream Cost Cap `$0.1200` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -36,6 +36,7 @@ The recipe can use these sources when enabled. A missing required feed returns H
 | `trustpilot_review_summary` | `trustpilot:/get_company_review_summary` | Required | `$0.05` | `default` | Trustpilot company rating breakdown, review topics, AI complaint summary and recent review texts |
 | `google_ads_company` | `anyapi:/google_ads.company_ads` | Optional | `$0.00039` | `armadillo` | Google Ads Transparency Center active creatives by advertiser domain (locked route: armadillo) |
 | `tiktok_ads` | `anyapi:/tiktok.ad_library_search` | Optional | `$0.0008` | `lemur` | TikTok Commercial Content Library active ads by brand/query (locked route: lemur) |
+| `google_search` | `litescrape:/google/search` | Optional | `$0.00015` | `default` | Google organic SERP top results & rank positions |
 
 ## Free Official Feeds & Local Engines
 

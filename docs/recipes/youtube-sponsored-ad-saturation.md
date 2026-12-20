@@ -1,6 +1,6 @@
 # R32: YouTube Category Sponsor Ad Saturation & Audience Conversion Audit
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/youtube-sponsored-ad-saturation` · MCP `audit_youtube_sponsor_saturation` · **45 credits (`$0.45`)** · Upstream Cost Cap `$0.0900` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 

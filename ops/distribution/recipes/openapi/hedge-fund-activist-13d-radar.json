@@ -1,0 +1,418 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Activist 13D/13F, Congressional Trades & Insider Convergence Radar | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when detecting activist 13D stakes, US Congressional STOCK Act trades and Form 4 insider convergence on a US stock ticker. Requires a US stock ticker (optional hedge_fund_cik, chamber, date_range). Fuses SEC 13D activist filings, Congress trades, Form 4 insider flow and MarketBeat ratings into a smart-money convergence verdict. $0.75/call ($0 on errors). Not for investment advice, trade execution, or non-US exchange disclosures.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/hedge-fund-activist-13d-radar": {
+      "post": {
+        "operationId": "scan_activist_13d_and_congress_flow",
+        "summary": "Activist 13D/13F, Congressional Trades & Insider Convergence Radar",
+        "description": "Use when detecting activist 13D stakes, US Congressional STOCK Act trades and Form 4 insider convergence on a US stock ticker. Requires a US stock ticker (optional hedge_fund_cik, chamber, date_range). Fuses SEC 13D activist filings, Congress trades, Form 4 insider flow and MarketBeat ratings into a smart-money convergence verdict. $0.75/call ($0 on errors). Not for investment advice, trade execution, or non-US exchange disclosures.",
+        "tags": [
+          "recipes",
+          "executive",
+          "equities",
+          "sec-13d",
+          "congress-trades",
+          "insider-trading"
+        ],
+        "x-unitcostlab-recipe-id": "R24",
+        "x-unitcostlab-credits": 75,
+        "x-unitcostlab-price-usd": 0.75,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.15,
+        "x-unitcostlab-monid-ingredients": [
+          "sec_13d_filings",
+          "sec_insider_trading",
+          "congress_trades",
+          "sec_hedge_fund_portfolio",
+          "marketbeat_analyst_ratings"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ticker": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{1,5}(?:\\.[A-Z])?$",
+                    "description": "US public equity ticker symbol (e.g. \"NVDA\", \"MSFT\", \"DIS\")."
+                  },
+                  "issuer_cik": {
+                    "type": "string",
+                    "pattern": "^\\d{1,10}$",
+                    "description": "Optional issuer SEC CIK number (e.g. \"1045810\" for NVDA) to bypass live ticker-to-CIK lookup for Form 4 insider filings."
+                  },
+                  "hedge_fund_cik": {
+                    "type": "string",
+                    "pattern": "^\\d{1,10}$",
+                    "description": "Optional institutional/activist hedge fund SEC CIK (e.g. \"1067983\") to check 13F position alignment."
+                  },
+                  "chamber": {
+                    "type": "string",
+                    "enum": [
+                      "house",
+                      "senate"
+                    ],
+                    "description": "Optional US Congressional chamber filter for STOCK Act filings (\"house\" or \"senate\")."
+                  },
+                  "date_range": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Optional transaction window in YYYY-MM-DD..YYYY-MM-DD format for Congressional disclosures."
+                  },
+                  "as_of_date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Optional YYYY-MM-DD point-in-time cutoff; excludes 13D, Congress and Form 4 disclosures published after this date."
+                  }
+                },
+                "required": [
+                  "ticker"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "ticker": "NVDA",
+                "chamber": "house"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "TRIPLE_SMART_MONEY_CONVERGENCE",
+                        "CONGRESS_ACTIVIST_BULLISH",
+                        "INSIDER_DISTRIBUTION_DIVERGENCE",
+                        "NEUTRAL_FLOW",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "ticker": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "activist_13d": {
+                      "type": "object",
+                      "properties": {
+                        "matched_filings": {
+                          "type": "integer"
+                        },
+                        "recent_filers": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 5
+                        },
+                        "latest_filing_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "latest_event_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "matched_filings",
+                        "recent_filers"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "congress_flow": {
+                      "type": "object",
+                      "properties": {
+                        "trades_sampled": {
+                          "type": "integer"
+                        },
+                        "purchases": {
+                          "type": "integer"
+                        },
+                        "sales": {
+                          "type": "integer"
+                        },
+                        "notable_politicians": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 5
+                        }
+                      },
+                      "required": [
+                        "trades_sampled",
+                        "purchases",
+                        "sales",
+                        "notable_politicians"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "insider_and_institution": {
+                      "type": "object",
+                      "properties": {
+                        "insider_buys": {
+                          "type": "integer"
+                        },
+                        "insider_sells": {
+                          "type": "integer"
+                        },
+                        "net_insider_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "hedge_fund_holds_ticker": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "wall_street_consensus": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "insider_buys",
+                        "insider_sells",
+                        "net_insider_usd",
+                        "hedge_fund_holds_ticker",
+                        "wall_street_consensus"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "convergence_signals": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "point_in_time": {
+                      "type": "object",
+                      "properties": {
+                        "as_of_date": {
+                          "type": "string"
+                        },
+                        "excluded_post_cutoff_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "as_of_date",
+                        "excluded_post_cutoff_count"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "ticker",
+                    "summary",
+                    "activist_13d",
+                    "congress_flow",
+                    "insider_and_institution",
+                    "convergence_signals",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "api_version": "2.0.0",
   "provider": "unitcostlab-recipes",
-  "name": "UnitCostLab Flagship Live-Data Recipes (R01–R40)",
+  "name": "UnitCostLab Flagship Live-Data Recipes (R01–R50)",
   "description": "Multi-source live-data decision recipes combining live marketplace, ad-library, search/GEO, and corporate feeds with official government data and deterministic math. $0.00 on errors.",
   "base_url": "https://api.unitcostlab.com",
   "openapi_url": "https://api.unitcostlab.com/openapi/recipes.json",
@@ -105,6 +105,13 @@
             "type": "boolean",
             "default": false,
             "description": "Set true to also fetch live Amazon customer reviews via Monid and cluster return/defect pain points."
+          },
+          "pack_units": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 1,
+            "description": "Optional number of identical units per retail pack (default 1) to normalize per-unit retail price and max FOB."
           }
         },
         "required": [
@@ -129,7 +136,7 @@
       "path": "/v1/recipes/company-live-due-diligence",
       "mcp_name": "audit_company_live_due_diligence",
       "title": "Company & Supplier Live Due Diligence (LinkedIn + Traffic + Sanctions) | UnitCostLab",
-      "description": "Use when vetting a B2B supplier or company before wiring/onboarding: headcount, hiring, web traffic, customs trade, domain age, and sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses live LinkedIn, Similarweb, Tendata customs, DNS/RDAP & DHS/OFAC lists into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Does not guess live data or approve wires; $0 HTTP 503 if feeds fail.",
+      "description": "Use when vetting a B2B supplier, vendor or counterparty for KYB before wiring a deposit: LinkedIn headcount/hiring, web traffic, domain age, DNS SPF/DMARC, customs and OFAC/UFLPA sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses LinkedIn, Similarweb, Tendata customs, RDAP & OFAC/UFLPA into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Not wire approval; $0 HTTP 503 if feeds fail.",
       "pricing_model": "PER_CALL",
       "price_usd": 0.25,
       "credits_per_call": 25,
@@ -172,6 +179,18 @@
             "type": "boolean",
             "default": true,
             "description": "Set true to probe zero-cost Tendata customs importer/exporter count when company_name is given."
+          },
+          "declared_payee_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "description": "Optional bank beneficiary / payee name on the invoice to cross-check against the contracting company."
+          },
+          "declared_manufacturer_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "description": "Optional claimed producing factory name when different from the contracting exporter."
           }
         },
         "additionalProperties": false,
@@ -201,7 +220,8 @@
         "google_ads_company"
       ],
       "optional_ingredients": [
-        "tiktok_ads"
+        "tiktok_ads",
+        "google_ads_serp"
       ],
       "free_sources": [
         "SSRF-Guarded Public Landing-Page Fetcher",
@@ -460,7 +480,9 @@
       "optional_ingredients": [
         "app_store_product",
         "google_play_product",
-        "google_play_reviews"
+        "google_play_reviews",
+        "dataforseo_app_store_reviews",
+        "dataforseo_google_play_reviews"
       ],
       "free_sources": [
         "Apple iTunes Lookup",
@@ -583,6 +605,11 @@
             "type": "string",
             "pattern": "^(?!0+$)\\d{1,10}$",
             "description": "Issuer SEC CIK, 1–10 decimal digits, with or without leading zeros. Omit when using ticker."
+          },
+          "as_of_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Optional YYYY-MM-DD point-in-time cutoff; excludes SEC filings, Form 4 trades and posts published after this date."
           }
         },
         "additionalProperties": false
@@ -947,18 +974,19 @@
       "upstream_cost_cap_usd": 0.2,
       "required_ingredients": [
         "stockanalysis_stats",
-        "sec_insider_trading"
+        "sec_insider_trading",
+        "marketbeat_analyst_ratings",
+        "finviz_news_sentiment"
       ],
       "optional_ingredients": [
         "nasdaq_financials",
-        "marketbeat_analyst_ratings",
-        "finviz_news_sentiment",
         "similarweb_overview",
         "linkedin_jobs",
         "reddit_search",
         "x_search_posts"
       ],
       "free_sources": [
+        "SEC EDGAR company tickers (CIK resolution)",
         "Cross-dimensional Wall Street vs Alt-Data divergence scoring engine"
       ],
       "input_schema": {
@@ -989,6 +1017,16 @@
               "AMEX"
             ],
             "description": "Optional primary exchange (NASDAQ/NYSE/AMEX) for MarketBeat analyst ratings lookup."
+          },
+          "cik": {
+            "type": "string",
+            "pattern": "^(?!0+$)\\d{1,10}$",
+            "description": "Optional SEC CIK (1-10 digits) to bypass ticker-to-CIK resolution for SECForm4 insider lookup."
+          },
+          "as_of_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Optional YYYY-MM-DD point-in-time cutoff; excludes Form 4 filings published after this date."
           }
         },
         "required": [
@@ -1017,11 +1055,11 @@
       "upstream_cost_cap_usd": 0.1,
       "required_ingredients": [
         "surf_pm_pairs",
-        "surf_polymarket_smart_money"
+        "surf_polymarket_smart_money",
+        "blockrun_uma_markets"
       ],
       "optional_ingredients": [
         "surf_polymarket_markets",
-        "blockrun_uma_markets",
         "x_search_posts"
       ],
       "free_sources": [
@@ -1090,11 +1128,11 @@
       "upstream_cost_cap_usd": 0.1,
       "required_ingredients": [
         "xiaohongshu_search",
+        "alibaba1688_search",
         "amazon_search"
       ],
       "optional_ingredients": [
         "douyin_product_search",
-        "alibaba1688_search",
         "walmart_search",
         "google_shopping"
       ],
@@ -1158,11 +1196,11 @@
       "upstream_cost_cap_usd": 0.08,
       "required_ingredients": [
         "scrapecreators_tiktok_videos",
-        "tiktok_profile"
+        "tiktok_profile",
+        "tiktok_shop_creator"
       ],
       "optional_ingredients": [
-        "scrapecreators_social_profiles",
-        "tiktok_shop_creator"
+        "scrapecreators_social_profiles"
       ],
       "free_sources": [
         "Deterministic median-view dispersion, engagement-skew and fair-CPM valuation engine"
@@ -1222,14 +1260,14 @@
       "upstream_cost_cap_usd": 0.12,
       "required_ingredients": [
         "dataforseo_domain_tech",
-        "linkedin_company"
+        "linkedin_company",
+        "similarweb_overview",
+        "g2_profile"
       ],
       "optional_ingredients": [
         "fundable_company",
         "ahrefs_domain_rating",
-        "linkedin_jobs",
-        "g2_profile",
-        "similarweb_overview"
+        "linkedin_jobs"
       ],
       "free_sources": [
         "Deterministic enterprise buying-window & outbound displacement hook engine"
@@ -1281,13 +1319,13 @@
       "upstream_cost_cap_usd": 0.1,
       "required_ingredients": [
         "ahrefs_domain_rating",
-        "ahrefs_backlinks_stats"
+        "ahrefs_backlinks_stats",
+        "similarweb_overview",
+        "google_search"
       ],
       "optional_ingredients": [
         "ahrefs_anchors",
-        "similarweb_overview",
         "dataforseo_domain_tech",
-        "google_search",
         "google_ai_overview"
       ],
       "free_sources": [
@@ -1420,7 +1458,8 @@
       "optional_ingredients": [
         "crexi_property_detail",
         "google_maps_reviews",
-        "iqair_city"
+        "iqair_city",
+        "homes_for_rent"
       ],
       "free_sources": [
         "Deterministic retail rent-to-revenue (10% occupancy rule) breakeven engine"
@@ -1475,6 +1514,12 @@
             "minLength": 2,
             "maxLength": 60,
             "description": "Optional IQAir city slug (e.g. \"austin\") paired with iqair_state_slug."
+          },
+          "google_maps_place_id": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 160,
+            "description": "Optional Google Maps place ID or URL of a nearby anchor/competitor storefront to audit local review volume and average rating."
           }
         },
         "required": [
@@ -1603,6 +1648,7 @@
         "aa_cost_per_task"
       ],
       "free_sources": [
+        "OpenRouter live public model pricing catalog (failover/cross-check)",
         "Deterministic 3-objective (quality × $/1M × throughput) Pareto frontier solver"
       ],
       "input_schema": {
@@ -1684,6 +1730,7 @@
         "marketbeat_analyst_ratings"
       ],
       "free_sources": [
+        "SEC EDGAR official company_tickers.json CIK resolver",
         "Deterministic smart-money convergence vs distribution divergence engine"
       ],
       "input_schema": {
@@ -1693,6 +1740,11 @@
             "type": "string",
             "pattern": "^[A-Z]{1,5}(?:\\.[A-Z])?$",
             "description": "US public equity ticker symbol (e.g. \"NVDA\", \"MSFT\", \"DIS\")."
+          },
+          "issuer_cik": {
+            "type": "string",
+            "pattern": "^\\d{1,10}$",
+            "description": "Optional issuer SEC CIK number (e.g. \"1045810\" for NVDA) to bypass live ticker-to-CIK lookup for Form 4 insider filings."
           },
           "hedge_fund_cik": {
             "type": "string",
@@ -1711,6 +1763,11 @@
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2}$",
             "description": "Optional transaction window in YYYY-MM-DD..YYYY-MM-DD format for Congressional disclosures."
+          },
+          "as_of_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Optional YYYY-MM-DD point-in-time cutoff; excludes 13D, Congress and Form 4 disclosures published after this date."
           }
         },
         "required": [
@@ -1815,7 +1872,8 @@
       ],
       "optional_ingredients": [
         "linkedin_company",
-        "ahrefs_domain_rating"
+        "ahrefs_domain_rating",
+        "google_search"
       ],
       "free_sources": [
         "Public RDAP domain registration-age lookup",
@@ -1875,11 +1933,10 @@
         "chatgpt_ask",
         "gemini_ask",
         "google_ai_mode",
-        "bing_ai_mode"
-      ],
-      "optional_ingredients": [
+        "bing_ai_mode",
         "google_ai_overview"
       ],
+      "optional_ingredients": [],
       "free_sources": [
         "Cross-engine brand mention, citation attribution & competitor SOV matrix"
       ],
@@ -1922,8 +1979,8 @@
           },
           "include_google_aio": {
             "type": "boolean",
-            "default": false,
-            "description": "Set true to also probe classic Google AI Overview alongside the 4 core conversational AI engines (ChatGPT, Gemini, Google AI Mode, Bing AI Mode)."
+            "default": true,
+            "description": "When true (default), also probes live Google AI Overview via LiteScrape alongside the 4 conversational AI engines (ChatGPT, Gemini, Google AI Mode, Bing AI Mode) for cross-provider verification."
           }
         },
         "required": [
@@ -2186,7 +2243,8 @@
       "required_ingredients": [
         "douyin_live_product_search",
         "alibaba1688_search",
-        "google_trends_interest"
+        "google_trends_interest",
+        "amazon_search"
       ],
       "optional_ingredients": [
         "douyin_product_detail",
@@ -2473,7 +2531,8 @@
       "required_ingredients": [
         "xiaohongshu_search",
         "xiaohongshu_product_search",
-        "taobao_search"
+        "taobao_search",
+        "google_search"
       ],
       "optional_ingredients": [
         "xiaohongshu_product_detail",
@@ -2532,7 +2591,8 @@
       ],
       "optional_ingredients": [
         "google_ads_company",
-        "tiktok_ads"
+        "tiktok_ads",
+        "google_search"
       ],
       "free_sources": [
         "Public Shopify /products.json live SKU catalog probe"
@@ -2686,6 +2746,18 @@
             "minLength": 2,
             "maxLength": 100,
             "description": "Optional LinkedIn company slug override if different from supplier_name."
+          },
+          "declared_payee_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "description": "Optional bank beneficiary / payee name on the proforma invoice to detect offshore or unrelated-payee wire risk."
+          },
+          "declared_manufacturer_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "description": "Optional claimed producing factory name when different from the exporting supplier."
           }
         },
         "required": [
@@ -2831,6 +2903,800 @@
           "sprint planning tool"
         ],
         "country": "us"
+      }
+    },
+    {
+      "recipe_id": "R41",
+      "slug": "b2b-decision-maker-verify-pack",
+      "method": "POST",
+      "path": "/v1/recipes/b2b-decision-maker-verify-pack",
+      "mcp_name": "verify_b2b_org_reachability",
+      "title": "B2B Org Mail-Pattern & Reachability Pack | UnitCostLab",
+      "description": "Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Joins Hunter.io, Apollo, Fundable, LinkedPulse and DNS into a 0-100 reachability score. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.65,
+      "credits_per_call": 65,
+      "upstream_cost_cap_usd": 0.15,
+      "required_ingredients": [
+        "hunterio_domain_search",
+        "apollo_org_enrich",
+        "fundable_company"
+      ],
+      "optional_ingredients": [
+        "linkedpulse_activity_check"
+      ],
+      "free_sources": [
+        "Live DNS MX, SPF & DMARC mail-deliverability check"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$",
+            "description": "Target B2B company root domain (e.g. \"cloudflare.com\", \"linear.app\")."
+          },
+          "company_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "Optional display name to improve Apollo and Fundable entity matching."
+          },
+          "department": {
+            "type": "string",
+            "enum": [
+              "executive",
+              "it",
+              "finance",
+              "management",
+              "sales",
+              "legal",
+              "support",
+              "hr",
+              "marketing",
+              "operations",
+              "product",
+              "procurement"
+            ],
+            "description": "Optional Hunter.io department filter for decision-maker contact discovery."
+          },
+          "linkedin_profile_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional personal LinkedIn profile URL (https://www.linkedin.com/in/...) to verify recent posting activity via LinkedPulse."
+          }
+        },
+        "required": [
+          "domain"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "domain": "linear.app",
+        "company_name": "Linear",
+        "department": "executive"
+      }
+    },
+    {
+      "recipe_id": "R42",
+      "slug": "us-statute-industry-compliance-brief",
+      "method": "POST",
+      "path": "/v1/recipes/us-statute-industry-compliance-brief",
+      "mcp_name": "audit_us_statute_compliance_brief",
+      "title": "US Statute & Live Recall Compliance Brief | UnitCostLab",
+      "description": "Use when verifying US federal or state Bluebook statute/CFR citations alongside live CPSC/FDA recalls and recent enforcement actions. Requires 1–4 Bluebook citations and product_or_topic (optional state, agency_focus). Fuses Vaquill statutory text resolution, Exa regulatory guidance and CPSC/openFDA recall APIs into a cited compliance brief. $0.55/call ($0 on errors). Not for formal legal representation, non-US statutory codes, or patent prior-art searches.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.55,
+      "credits_per_call": 55,
+      "upstream_cost_cap_usd": 0.11,
+      "required_ingredients": [
+        "vaquill_us_statutes",
+        "exa_search"
+      ],
+      "optional_ingredients": [],
+      "free_sources": [
+        "CPSC SaferProducts Official Recalls API",
+        "openFDA Enforcement Reports API"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "citations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 120
+            },
+            "minItems": 1,
+            "maxItems": 4,
+            "description": "1 to 4 US federal or state Bluebook statutory/CFR citations to resolve via Vaquill (e.g. [\"16 C.F.R. 1213\", \"15 U.S.C. 2063\"])."
+          },
+          "product_or_topic": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "Regulated product category or compliance topic for Exa enforcement search and live CPSC/FDA recall lookup (e.g. \"lithium battery infant monitor\")."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "al",
+              "ak",
+              "az",
+              "ar",
+              "ca",
+              "co",
+              "ct",
+              "de",
+              "dc",
+              "fl",
+              "ga",
+              "hi",
+              "id",
+              "il",
+              "in",
+              "ia",
+              "ks",
+              "ky",
+              "la",
+              "me",
+              "md",
+              "ma",
+              "mi",
+              "mn",
+              "ms",
+              "mo",
+              "mt",
+              "ne",
+              "nv",
+              "nh",
+              "nj",
+              "nm",
+              "ny",
+              "nc",
+              "nd",
+              "oh",
+              "ok",
+              "or",
+              "pa",
+              "pr",
+              "ri",
+              "sc",
+              "sd",
+              "tn",
+              "tx",
+              "ut",
+              "vt",
+              "va",
+              "wa",
+              "wv",
+              "wi",
+              "wy"
+            ],
+            "description": "Optional lowercase two-letter US state jurisdiction (e.g. \"ca\", \"ny\") when resolving state-specific statutory citations."
+          },
+          "agency_focus": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "cpsc",
+              "fda",
+              "ftc"
+            ],
+            "default": "auto",
+            "description": "Regulatory recall feed focus: \"auto\" (checks CPSC + FDA), \"cpsc\" (consumer goods), \"fda\" (food/drug/device), or \"ftc\"."
+          }
+        },
+        "required": [
+          "citations",
+          "product_or_topic"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "citations": [
+          "16 C.F.R. 1213",
+          "15 U.S.C. 2063"
+        ],
+        "product_or_topic": "bunk bed guardrail consumer safety",
+        "agency_focus": "cpsc"
+      }
+    },
+    {
+      "recipe_id": "R43",
+      "slug": "us-address-business-fraud-shield",
+      "method": "POST",
+      "path": "/v1/recipes/us-address-business-fraud-shield",
+      "mcp_name": "shield_us_business_address_fraud",
+      "title": "US Address & Shell-Company Fraud Shield | UnitCostLab",
+      "description": "Use before onboarding a US merchant or extending B2B credit to detect virtual mailboxes (CMRA), vacant addresses, young domains and shell-company risk. Requires business_name, US primary_line/city/state/zip_code and domain. Fuses Lob USPS CMRA/DPV verification, SimilarWeb visits, Maps reviews, GLEIF LEI, RDAP age and OFAC screening into a 0-100 fraud score. $0.40/call ($0 on errors). Not for non-US postal addresses, consumer credit bureau scores, or personal identity KYC.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.4,
+      "credits_per_call": 40,
+      "upstream_cost_cap_usd": 0.08,
+      "required_ingredients": [
+        "lob_address_verify",
+        "similarweb_overview"
+      ],
+      "optional_ingredients": [
+        "google_maps_reviews"
+      ],
+      "free_sources": [
+        "GLEIF LEI Entity API",
+        "RDAP Domain Registration Age",
+        "OFAC/BIS/UFLPA Sanctions Store"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "business_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 140,
+            "description": "Legal or DBA name of the US merchant or counterparty being onboarded (e.g. \"Cloudflare Inc\")."
+          },
+          "primary_line": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200,
+            "description": "US street address line 1 to verify via USPS/Lob CASS (e.g. \"101 Townsend St\")."
+          },
+          "city": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "description": "US city name (e.g. \"San Francisco\")."
+          },
+          "state": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "description": "Two-letter uppercase US state code (e.g. \"CA\", \"DE\", \"WY\")."
+          },
+          "zip_code": {
+            "type": "string",
+            "pattern": "^\\d{5}(-\\d{4})?$",
+            "description": "5-digit US ZIP or ZIP+4 code (e.g. \"94107\")."
+          },
+          "domain": {
+            "type": "string",
+            "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$",
+            "description": "Merchant website root domain for SimilarWeb traffic and RDAP registration-age checks (e.g. \"cloudflare.com\")."
+          },
+          "google_maps_place": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 140,
+            "description": "Optional Google Maps place query or place ID override for storefront review verification."
+          }
+        },
+        "required": [
+          "business_name",
+          "primary_line",
+          "city",
+          "state",
+          "zip_code",
+          "domain"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "business_name": "Cloudflare Inc",
+        "primary_line": "101 Townsend St",
+        "city": "San Francisco",
+        "state": "CA",
+        "zip_code": "94107",
+        "domain": "cloudflare.com"
+      }
+    },
+    {
+      "recipe_id": "R44",
+      "slug": "web3-talent-compensation-radar",
+      "method": "POST",
+      "path": "/v1/recipes/web3-talent-compensation-radar",
+      "mcp_name": "scan_web3_talent_comp_radar",
+      "title": "Web3 & AI Engineering Comp & Hiring Radar | UnitCostLab",
+      "description": "Use when benchmarking Web3 or AI engineering salary bands, remote mix and hiring velocity for a specific startup or protocol. Requires company_slug and role_query (optional github_org, location). Fuses Web3.career, Wellfound, Built In salary bands, Surf funding and GitHub repos into P25/median/P75 pay and hiring verdict. $0.45/call ($0 on errors). Not for broad general-enterprise Glassdoor culture reviews or executive background checks.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.45,
+      "credits_per_call": 45,
+      "upstream_cost_cap_usd": 0.09,
+      "required_ingredients": [
+        "web3_career_company_jobs",
+        "wellfound_company_jobs",
+        "builtin_search_jobs",
+        "surf_project_detail"
+      ],
+      "optional_ingredients": [],
+      "free_sources": [
+        "GitHub Public Organization API"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "company_slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,60}$",
+            "description": "Company URL slug for Web3.career and Wellfound job boards (e.g. \"coinbase\", \"uniswap\", \"anthropic\")."
+          },
+          "role_query": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "description": "Target engineering or protocol role keyword for Built In US salary benchmarking (e.g. \"Solidity Engineer\", \"Rust Systems Engineer\")."
+          },
+          "github_org": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,40}$",
+            "description": "Optional public GitHub organization slug to cross-check live open-source repository velocity."
+          },
+          "location": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60,
+            "description": "Optional US city filter for Built In job search (e.g. \"New York\", \"San Francisco\")."
+          }
+        },
+        "required": [
+          "company_slug",
+          "role_query"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "company_slug": "coinbase",
+        "role_query": "Rust Engineer",
+        "github_org": "coinbase"
+      }
+    },
+    {
+      "recipe_id": "R45",
+      "slug": "vc-fund-dry-powder-thesis-radar",
+      "method": "POST",
+      "path": "/v1/recipes/vc-fund-dry-powder-thesis-radar",
+      "mcp_name": "scan_vc_fund_dry_powder_thesis",
+      "title": "VC Fund Dry Powder & Thesis Fit Radar | UnitCostLab",
+      "description": "Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Fuses FundMomentum closes, Fundable investor profiles, Surf portfolio lead deals, YC partners and SEC Form D into a fundraising fit verdict. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.75,
+      "credits_per_call": 75,
+      "upstream_cost_cap_usd": 0.15,
+      "required_ingredients": [
+        "fundmomentum_funds",
+        "fundable_investor_search",
+        "surf_fund_portfolio",
+        "yc_partners"
+      ],
+      "optional_ingredients": [],
+      "free_sources": [
+        "SEC EDGAR EFTS Form D Private-Placement Search"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "investor_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100,
+            "description": "Target VC firm or lead investor name to profile across Fundable, Surf portfolio and SEC Form D (e.g. \"a16z\", \"Sequoia Capital\", \"Paradigm\")."
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "pre_seed",
+              "seed",
+              "series_a",
+              "series_b",
+              "series_c",
+              "late_stage",
+              "growth"
+            ],
+            "default": "seed",
+            "description": "Startup fundraising stage filter for FundMomentum dry-powder matching (default \"seed\")."
+          },
+          "industry": {
+            "type": "string",
+            "enum": [
+              "ai_ml",
+              "fintech",
+              "saas",
+              "developer_tools",
+              "cybersecurity",
+              "cloud_devops",
+              "data_infrastructure",
+              "deep_tech",
+              "biotech",
+              "climate_sustainability",
+              "ecommerce",
+              "enterprise_software",
+              "robotics_automation",
+              "web3_infrastructure",
+              "web3_finance"
+            ],
+            "default": "ai_ml",
+            "description": "Vertical thesis filter for FundMomentum recently closed VC funds (default \"ai_ml\")."
+          },
+          "country": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60,
+            "description": "Optional full country name for FundMomentum (e.g. \"United States\", \"United Kingdom\", NOT ISO codes)."
+          },
+          "closed_since": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Optional YYYY-MM-DD floor for recently closed VC funds with fresh dry powder."
+          }
+        },
+        "required": [
+          "investor_name"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "investor_name": "a16z",
+        "stage": "seed",
+        "industry": "ai_ml",
+        "country": "United States"
+      }
+    },
+    {
+      "recipe_id": "R46",
+      "slug": "auto-fleet-lease-vs-buy-tco",
+      "method": "POST",
+      "path": "/v1/recipes/auto-fleet-lease-vs-buy-tco",
+      "mcp_name": "underwrite_auto_lease_vs_buy_tco",
+      "title": "US Auto Lease vs Buy 36-Month TCO Underwriter | UnitCostLab",
+      "description": "Use when comparing 36-month US auto lease vs buy TCO including state gas or EV charging costs. Requires 17-char vin, US state_code and 5-digit zip (optional make, model, powertrain). Fuses CARFAX payment/value, Edmunds, Cars.com comps, AAA fuel/EV rates and NHTSA recalls into a 36m verdict. $0.40/call ($0 on errors). Not for auto insurance quotes, standalone accident title checks, or non-US vehicles.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.4,
+      "credits_per_call": 40,
+      "upstream_cost_cap_usd": 0.1,
+      "required_ingredients": [
+        "carfax_estimated_payment",
+        "carfax_value",
+        "edmunds_vehicle",
+        "aaa_state_price_details"
+      ],
+      "optional_ingredients": [
+        "cars_search_listings",
+        "aaa_ev_charging_prices"
+      ],
+      "free_sources": [
+        "NHTSA vPIC VIN Decoder & Federal Safety Recalls API",
+        "Deterministic 36-month depreciation & TCO engine"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "vin": {
+            "type": "string",
+            "pattern": "^[A-HJ-NPR-Z0-9]{17}$",
+            "description": "17-character US vehicle VIN for CARFAX payment/value and Edmunds pricing lookup (e.g. \"5YJ3E1EA5PF512345\")."
+          },
+          "state_code": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "description": "Two-letter US state code for AAA live gasoline & EV public charging rates (e.g. \"CA\", \"TX\", \"NY\")."
+          },
+          "zip": {
+            "type": "string",
+            "pattern": "^\\d{5}$",
+            "description": "5-digit US ZIP code for Cars.com dealership comparable listings (e.g. \"94107\")."
+          },
+          "make": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40,
+            "description": "Optional vehicle make slug for Cars.com comps (e.g. \"tesla\", \"toyota\", \"ford\")."
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Optional vehicle model slug for Cars.com comps (e.g. \"model-3\", \"camry\", \"f-150\")."
+          },
+          "powertrain": {
+            "type": "string",
+            "enum": [
+              "gas",
+              "hybrid",
+              "ev"
+            ],
+            "default": "gas",
+            "description": "Vehicle powertrain type to select AAA state gas vs public EV kWh energy pricing (default \"gas\")."
+          },
+          "annual_miles": {
+            "type": "integer",
+            "minimum": 3000,
+            "maximum": 40000,
+            "default": 12000,
+            "description": "Expected annual mileage for 36-month fuel/charging cost projection (default 12000)."
+          },
+          "monthly_lease_quote_usd": {
+            "type": "number",
+            "minimum": 100,
+            "maximum": 5000,
+            "description": "Optional dealer monthly lease quote in USD (excluding down payment) to benchmark against buy-and-resell TCO."
+          },
+          "lease_due_at_signing_usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 30000,
+            "default": 3000,
+            "description": "Upfront cash due at lease signing in USD (default 3000)."
+          }
+        },
+        "required": [
+          "vin",
+          "state_code",
+          "zip"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "vin": "5YJ3E1EA5PF512345",
+        "state_code": "CA",
+        "zip": "94107",
+        "make": "tesla",
+        "model": "model-3",
+        "powertrain": "ev",
+        "monthly_lease_quote_usd": 449
+      }
+    },
+    {
+      "recipe_id": "R47",
+      "slug": "crypto-narrative-mindshare-vs-tvl",
+      "method": "POST",
+      "path": "/v1/recipes/crypto-narrative-mindshare-vs-tvl",
+      "mcp_name": "detect_crypto_mindshare_tvl_bubble",
+      "title": "Crypto Mindshare vs On-Chain TVL Bubble Detector | UnitCostLab",
+      "description": "Use when testing whether a crypto token surge is backed by real on-chain TVL and fees or driven by an unsustainable X narrative bubble. Requires protocol slug and x_handle (optional DeFi category). Fuses X mindshare, X sentiment, DefiLlama category & live TVL/fees, and Surf valuation into a 0-100 bubble risk score. $0.50/call ($0 on errors). Not for token unlock cliff schedules, wallet tracing, or smart-contract security audits.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.5,
+      "credits_per_call": 50,
+      "upstream_cost_cap_usd": 0.1,
+      "required_ingredients": [
+        "twitter_mindshare",
+        "twitter_user_sentiment",
+        "defillama_categories",
+        "surf_project_detail"
+      ],
+      "optional_ingredients": [],
+      "free_sources": [
+        "DefiLlama Public Protocol TVL & 24h Fees API"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "protocol": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "description": "Crypto/DeFi protocol slug or name (e.g. \"aave\", \"hyperliquid\", \"pendle\", \"ethena\")."
+          },
+          "x_handle": {
+            "type": "string",
+            "pattern": "^@?[A-Za-z0-9_]{1,15}$",
+            "description": "Protocol or founder X (Twitter) handle for TwitterData mindshare and sentiment telemetry (e.g. \"aave\", \"pendle_fi\")."
+          },
+          "category": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60,
+            "description": "Optional DeFi sector name (e.g. \"Lending\", \"Derivatives\", \"Yield\", \"Liquid Staking\") for DefiLlama category share."
+          }
+        },
+        "required": [
+          "protocol",
+          "x_handle"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "protocol": "aave",
+        "x_handle": "aave",
+        "category": "Lending"
+      }
+    },
+    {
+      "recipe_id": "R48",
+      "slug": "enterprise-cyber-supplychain-exposure",
+      "method": "POST",
+      "path": "/v1/recipes/enterprise-cyber-supplychain-exposure",
+      "mcp_name": "audit_enterprise_techstack_cve_exposure",
+      "title": "Enterprise Tech-Stack CVE & Cyber Exposure | UnitCostLab",
+      "description": "Use when auditing third-party vendor external tech stacks, TLS certificate expiry, DNS SPF/DMARC and OSV.dev CVEs. Requires enterprise domain (optional up to 3 npm_packages). Fuses DataForSEO tech stack, Strale SSL/DNS checks and OSV.dev advisories into a 0-100 exposure score. $0.55/call ($0 on errors). Not for active penetration testing, port scanning, or private-repo SBOM audits.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.55,
+      "credits_per_call": 55,
+      "upstream_cost_cap_usd": 0.11,
+      "required_ingredients": [
+        "dataforseo_domain_tech",
+        "strale_ssl_check",
+        "strale_dns_lookup"
+      ],
+      "optional_ingredients": [],
+      "free_sources": [
+        "Google OSV.dev Open Source Vulnerability API"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$",
+            "description": "Target enterprise external web domain to scan for tech stack, TLS/SSL posture and DNS security records (e.g. \"okta.com\", \"cloudflare.com\")."
+          },
+          "npm_packages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "maxItems": 3,
+            "description": "Optional list of up to 3 public npm dependencies (e.g. [\"lodash\", \"next\"]) to cross-check live OSV.dev advisories."
+          }
+        },
+        "required": [
+          "domain"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "domain": "cloudflare.com",
+        "npm_packages": [
+          "react"
+        ]
+      }
+    },
+    {
+      "recipe_id": "R49",
+      "slug": "podcast-newsletter-sponsor-fit",
+      "method": "POST",
+      "path": "/v1/recipes/podcast-newsletter-sponsor-fit",
+      "mcp_name": "audit_creator_newsletter_sponsor_fit",
+      "title": "Podcast & Newsletter Sponsor Fit Audit | UnitCostLab",
+      "description": "Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle (optional platform, domain, sample_youtube_url). Fuses ScrapeCreators reach, transcript sponsor cues, Exa press and SimilarWeb traffic into a 0-100 fit score. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.4,
+      "credits_per_call": 40,
+      "upstream_cost_cap_usd": 0.08,
+      "required_ingredients": [
+        "scrapecreators_social_profiles",
+        "exa_search"
+      ],
+      "optional_ingredients": [
+        "youtube_transcript",
+        "similarweb_overview"
+      ],
+      "free_sources": [
+        "Deterministic transcript sponsor-density & brand-safety classifier"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "creator_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100,
+            "description": "Podcast host, newsletter author or long-form YouTube creator name (e.g. \"Lenny Rachitsky\", \"Lex Fridman\")."
+          },
+          "handle": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60,
+            "description": "Primary social handle (without @) for ScrapeCreators profile lookup (e.g. \"lennysan\", \"lexfridman\")."
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "youtube",
+              "tiktok",
+              "instagram",
+              "twitter"
+            ],
+            "default": "youtube",
+            "description": "Social platform for ScrapeCreators profile check (default \"youtube\")."
+          },
+          "newsletter_or_site_domain": {
+            "type": "string",
+            "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$",
+            "description": "Optional newsletter or podcast website root domain (e.g. \"lennysnewsletter.com\") for SimilarWeb readership volume."
+          },
+          "sample_youtube_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional long-form YouTube episode URL to measure real ad-read density inside the transcript."
+          },
+          "sponsor_category": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60,
+            "description": "Optional advertiser category (e.g. \"B2B SaaS\", \"fintech\") to check historical sponsor overlap."
+          }
+        },
+        "required": [
+          "creator_name",
+          "handle"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "creator_name": "Lenny Rachitsky",
+        "handle": "lennyspodcast",
+        "platform": "youtube",
+        "newsletter_or_site_domain": "lennysnewsletter.com",
+        "sponsor_category": "B2B SaaS"
+      }
+    },
+    {
+      "recipe_id": "R50",
+      "slug": "global-commodity-freight-weather-risk",
+      "method": "POST",
+      "path": "/v1/recipes/global-commodity-freight-weather-risk",
+      "mcp_name": "assess_freight_hub_weather_tariff_risk",
+      "title": "Freight Hub Weather, Fuel & Tariff Radar | UnitCostLab",
+      "description": "Use when monitoring a port or freight hub for severe weather delays, US diesel spikes, GDELT news and HTS tariffs. Requires hub_city (optional us_state_code, hs_code, commodity_keyword). Fuses Open-Meteo, AccuWeather, AAA diesel, NWS alerts, GDELT news and USITC HTS into a 0-100 risk score. $0.50/call ($0 on errors). Not for live vessel AIS tracking, parcel quotes, or full CN-US Section 301 landed cost.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.5,
+      "credits_per_call": 50,
+      "upstream_cost_cap_usd": 0.1,
+      "required_ingredients": [
+        "open_meteo_forecast",
+        "accuweather_get_weather",
+        "aaa_state_gas_prices"
+      ],
+      "optional_ingredients": [],
+      "free_sources": [
+        "US NWS Active Weather Alerts API",
+        "GDELT Port/Freight News API",
+        "USITC HTSUS Tariff Store"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "hub_city": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "description": "Port, airport or logistics hub city name for Open-Meteo and AccuWeather forecasts (e.g. \"Savannah\", \"Los Angeles\", \"Rotterdam\")."
+          },
+          "us_state_code": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "description": "Optional two-letter US state code (e.g. \"GA\", \"CA\", \"TX\") for live US NWS severe weather alerts and AAA state diesel pricing."
+          },
+          "hs_code": {
+            "type": "string",
+            "pattern": "^\\d{4,10}(\\.\\d{2})*$",
+            "description": "Optional 6–10 digit USITC HTS/HS commodity code (e.g. \"8507.60.0020\") to attach baseline US general tariff rate."
+          },
+          "commodity_keyword": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "description": "Optional commodity or port name for GDELT live disruption news lookup (e.g. \"container port strike\")."
+          },
+          "forecast_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "default": 5,
+            "description": "Number of forecast days for Open-Meteo precipitation and wind-gust outlook (1–10, default 5)."
+          }
+        },
+        "required": [
+          "hub_city"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "hub_city": "Savannah",
+        "us_state_code": "GA",
+        "hs_code": "8504.40",
+        "commodity_keyword": "Savannah port freight delay"
       }
     }
   ]

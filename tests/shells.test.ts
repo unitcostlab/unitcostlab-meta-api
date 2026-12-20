@@ -123,6 +123,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
         configOverrides: {
           ledgerDbPath: ':memory:',
           publicBaseUrl: 'https://api.unitcostlab.com',
+          rateLimit: { windowMs: 60_000, maxHits: 200, maxBuckets: 1_000 },
           x402: {
             enabled: true,
             payTo: '0x2222222222222222222222222222222222222222',
@@ -214,7 +215,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
         assert.equal(offer.accepts[0].network, 'eip155:8453');
         assert.equal(offer.accepts[0].amount, String(tool.creditsPerCall * 10_000));
       }
-      assert.equal(runtime.metrics.paymentRequired402 - challenges, 56);
+      assert.equal(runtime.metrics.paymentRequired402 - challenges, 66);
       assert.equal(runtime.metrics.chargedByChannel.x402, undefined);
       assert.equal(settleCalls, 0);
     });
@@ -640,7 +641,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       });
       assert.equal(listRes.status, 200);
       const listJson = (await listRes.json()) as { result?: { tools?: Array<{ name: string }> } };
-      assert.equal(listJson.result?.tools?.length, 56);
+      assert.equal(listJson.result?.tools?.length, 66);
       assert.deepEqual(
         listJson.result?.tools?.map((t) => t.name),
         [
@@ -868,7 +869,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       const healthJson = await healthz.json() as { version: string; tools_live: string[]; recipes_live: string[] };
       assert.equal(healthJson.version, '2.0.0');
       assert.equal(healthJson.tools_live.length, 16);
-      assert.equal(healthJson.recipes_live.length, 40);
+      assert.equal(healthJson.recipes_live.length, 50);
       assert.deepEqual(healthJson.recipes_live, RECIPES.map(r => r.routePath));
 
       const root = await app.request('/');
@@ -910,7 +911,7 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
       const mJson = (await monid.json()) as {
         endpoints: Array<{ price_usd: number; path: string; title?: string; description?: string }>;
       };
-      assert.equal(mJson.endpoints.length, 56);
+      assert.equal(mJson.endpoints.length, 66);
       assert.deepEqual(mJson.endpoints.map(ep => ep.path), operations);
       assert.deepEqual(mJson.endpoints.map(ep => [ep.path, ep.price_usd]), [
         ...RECIPES.map(r => [r.routePath, r.priceUsd]),

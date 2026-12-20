@@ -138,7 +138,7 @@ test('all 28 proxy-sized HTTP challenges preserve the published input boundaries
   };
   const ajv = new AjvJsonSchemaValidator();
   let mutations = 0, presets = 0, largest = 0, largestBlock = 0;
-  assert.equal(catalog.length, 56);
+  assert.equal(catalog.length, 66);
   for (const tool of catalog) {
     const res = await fetch(base + tool.routePath, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(tool.inputExample),
@@ -176,7 +176,7 @@ test('all 28 proxy-sized HTTP challenges preserve the published input boundaries
       mutate(body, preset.taskSlug, compare);
     }
   }
-  assert.equal(presets, 107);
+  assert.equal(presets, 117);
   assert.deepEqual(runtime.metrics.chargedByChannel, {});
   t.diagnostic(JSON.stringify({ presets, mutations, largest_header_bytes: largest, largest_simulated_block_bytes: largestBlock }));
 });

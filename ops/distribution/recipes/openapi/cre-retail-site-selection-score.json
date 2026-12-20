@@ -1,0 +1,540 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Commercial Retail Site Selection & Demographic Underwriting | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before signing a US commercial retail lease or buying a storefront to score Crexi comps and demographics. Requires city_state and state_code (optional annual_rent_usd, sqft). Fuses Crexi listings, Census income, Zillow wealth and IQAir into a 0-100 site score and breakeven target. $0.85/call ($0 on errors). Not for residential flips, zoning law, or non-US leases.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/cre-retail-site-selection-score": {
+      "post": {
+        "operationId": "score_cre_retail_site_selection",
+        "summary": "Commercial Retail Site Selection & Demographic Underwriting",
+        "description": "Use before signing a US commercial retail lease or buying a storefront to score Crexi comps and demographics. Requires city_state and state_code (optional annual_rent_usd, sqft). Fuses Crexi listings, Census income, Zillow wealth and IQAir into a 0-100 site score and breakeven target. $0.85/call ($0 on errors). Not for residential flips, zoning law, or non-US leases.",
+        "tags": [
+          "recipes",
+          "executive",
+          "commercial-real-estate",
+          "crexi",
+          "census",
+          "zillow"
+        ],
+        "x-unitcostlab-recipe-id": "R21",
+        "x-unitcostlab-credits": 85,
+        "x-unitcostlab-price-usd": 0.85,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.18,
+        "x-unitcostlab-monid-ingredients": [
+          "crexi_search",
+          "census_query",
+          "zillow_neighborhood",
+          "crexi_property_detail",
+          "google_maps_reviews",
+          "iqair_city",
+          "homes_for_rent"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "city_state": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 80,
+                    "description": "Target US city and state for commercial retail site selection (e.g. \"Austin, TX\")."
+                  },
+                  "state_code": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$",
+                    "description": "Two-letter US state postal code for Crexi commercial comparables (e.g. \"TX\")."
+                  },
+                  "retail_category": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60,
+                    "default": "retail",
+                    "description": "Business concept or retail category for local competition checks (e.g. \"specialty coffee\", \"pilates studio\")."
+                  },
+                  "crexi_listing_url_or_id": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 240,
+                    "description": "Optional Crexi numeric property ID or /properties/<ID> URL for direct commercial subject lookup."
+                  },
+                  "annual_rent_usd": {
+                    "type": "number",
+                    "minimum": 6000,
+                    "maximum": 10000000,
+                    "description": "Optional quoted annual NNN/base lease cost in USD to test rent-to-income & breakeven load."
+                  },
+                  "sqft": {
+                    "type": "number",
+                    "minimum": 100,
+                    "maximum": 500000,
+                    "description": "Optional retail space size in square feet to compute $/sqft rent vs local Crexi comps."
+                  },
+                  "iqair_state_slug": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60,
+                    "description": "Optional IQAir state slug (e.g. \"texas\") for foot-traffic environmental quality check."
+                  },
+                  "iqair_city_slug": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60,
+                    "description": "Optional IQAir city slug (e.g. \"austin\") paired with iqair_state_slug."
+                  },
+                  "google_maps_place_id": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 160,
+                    "description": "Optional Google Maps place ID or URL of a nearby anchor/competitor storefront to audit local review volume and average rating."
+                  }
+                },
+                "required": [
+                  "city_state",
+                  "state_code"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "city_state": "Austin, TX",
+                "state_code": "TX",
+                "retail_category": "specialty coffee",
+                "annual_rent_usd": 96000,
+                "sqft": 1800
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "STRONG_SITE",
+                        "NEGOTIATE_LEASE",
+                        "HIGH_RENT_RISK",
+                        "WEAK_DEMAND",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "location": {
+                      "type": "string"
+                    },
+                    "site_score_0_to_100": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "commercial_comps": {
+                      "type": "object",
+                      "properties": {
+                        "crexi_listings_sampled": {
+                          "type": "integer"
+                        },
+                        "median_asking_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "median_sqft": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "subject_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "subject_rent_per_sqft_yr": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "opportunity_zone_listings": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "crexi_listings_sampled",
+                        "median_asking_price_usd",
+                        "median_sqft",
+                        "subject_price_usd",
+                        "subject_rent_per_sqft_yr",
+                        "opportunity_zone_listings"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "demographics_and_area": {
+                      "type": "object",
+                      "properties": {
+                        "median_household_income_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "population_estimate": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "zillow_typical_home_value_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "zillow_typical_rent_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "home_value_yoy_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "aqi_us": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "median_household_income_usd",
+                        "population_estimate",
+                        "zillow_typical_home_value_usd",
+                        "zillow_typical_rent_usd",
+                        "home_value_yoy_pct",
+                        "aqi_us"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "underwriting": {
+                      "type": "object",
+                      "properties": {
+                        "rent_to_median_income_ratio": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "estimated_breakeven_monthly_revenue_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "local_competitor_reviews_sampled": {
+                          "type": "integer"
+                        },
+                        "local_avg_rating": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "rent_to_median_income_ratio",
+                        "estimated_breakeven_monthly_revenue_usd",
+                        "local_competitor_reviews_sampled",
+                        "local_avg_rating"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "decision_boundaries": {
+                      "type": "object",
+                      "properties": {
+                        "max_affordable_monthly_rent_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "min_daily_customers_breakeven": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "max_rent_per_sqft_yr": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "max_affordable_monthly_rent_usd",
+                        "min_daily_customers_breakeven",
+                        "max_rent_per_sqft_yr"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "stress_scenarios": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "scenario": {
+                            "type": "string",
+                            "enum": [
+                              "traffic_minus_20pct",
+                              "rent_plus_15pct",
+                              "ticket_minus_10pct"
+                            ]
+                          },
+                          "occupancy_cost_pct": {
+                            "type": "number"
+                          },
+                          "monthly_sales_needed_usd": {
+                            "type": "number"
+                          },
+                          "verdict": {
+                            "type": "string",
+                            "enum": [
+                              "PASS",
+                              "PRESSURE",
+                              "UNVIABLE"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "scenario",
+                          "occupancy_cost_pct",
+                          "monthly_sales_needed_usd",
+                          "verdict"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 3
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "location",
+                    "site_score_0_to_100",
+                    "summary",
+                    "commercial_comps",
+                    "demographics_and_area",
+                    "underwriting",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.unitcostlab.api/live-data-recipes",
   "title": "Live Data Recipes for Product, Company & Market Research | UnitCostLab",
-  "description": "Check 40 live data recipes from one ID. $0.15–$0.99/call, $0 on errors.",
+  "description": "Check 50 live data recipes from one ID. $0.15–$0.99/call, $0 on errors.",
   "websiteUrl": "https://api.unitcostlab.com/recipes",
   "repository": {
     "url": "https://github.com/unitcostlab/unitcostlab-meta-api",
