@@ -153,7 +153,7 @@ export const r25 = defineRecipe({
     const mcap = pickNumber(tokenInfo, ['market_cap_usd', 'market_cap', 'marketCap']) ?? pickNumber(tokenomicsObj, ['market_cap_usd']);
     const fdv = pickNumber(tokenInfo, ['fdv', 'fdv_usd', 'fully_diluted_valuation']) ?? pickNumber(tokenomicsObj, ['fdv']);
     const tvl = latestSeriesValue(tvlSeries?.value) ?? freeTvl;
-    const revRoot = asRecord(revSeries?.value);
+    const revRoot = asRecord(asRecord(revSeries?.value)?.data) ?? asRecord(revSeries?.value);
     const revDaily = latestSeriesValue(revSeries?.value) ?? (() => {
       const m30 = pickNumber(revRoot, ['revenue_30d_usd', 'fees_30d_usd']);
       return m30 !== null ? m30 / 30 : pickNumber(revRoot, ['revenue_24h_usd', 'daily_revenue_usd']);
@@ -164,12 +164,19 @@ export const r25 = defineRecipe({
     // growing protocol revenue with explicit 0 holder distribution is NOT tokenholder real yield.
     const revRows = asArray(revRoot?.data ?? revRoot?.series ?? revRoot?.points ?? revSeries?.value);
     const latestRevRow = revRows.length ? asRecord(revRows[revRows.length - 1]) : null;
-    const holderDistDaily =
-      pickNumber(latestRevRow, ['holders_revenue', 'holder_revenue', 'holder_distribution_usd', 'holders_distribution_usd', 'staking_revenue', 'holder_revenue_30d_usd', 'holders_revenue_30d_usd']) ??
-      pickNumber(revRoot, ['holders_revenue', 'holder_revenue', 'holder_distribution_usd', 'holders_distribution_usd', 'holder_revenue_30d_usd', 'holders_revenue_30d_usd', 'holder_distribution_30d_usd']) ??
-      pickNumber(tokenInfo, ['holders_revenue_24h', 'holder_distribution_daily_usd', 'holder_revenue_30d_usd']) ??
-      pickNumber(tokenomicsObj, ['holders_revenue_24h', 'holder_distribution_daily_usd', 'holder_revenue_30d_usd']);
+    const holderSources = [latestRevRow, revRoot, tokenInfo, tokenomicsObj];
+    const holderDistDaily = holderSources.map(row => {
+      const daily = pickNumber(row, ['holders_revenue_24h', 'holder_revenue_24h_usd', 'holders_revenue_24h_usd',
+        'holder_distribution_daily_usd', 'holder_revenue_daily_usd', 'holder_distribution_24h_usd']);
+      if (daily !== null) return daily;
+      const monthly = pickNumber(row, ['holder_revenue_30d_usd', 'holders_revenue_30d_usd',
+        'holder_distribution_30d_usd', 'holders_distribution_30d_usd']);
+      if (monthly !== null) return monthly / 30;
+      const amount = pickNumber(row, ['holders_revenue', 'holder_revenue', 'holder_distribution_usd', 'holders_distribution_usd', 'staking_revenue']);
+      return amount === 0 || (row === latestRevRow && /^(1d|daily|24h)$/i.test(pickString(row, ['interval', 'period']) ?? '')) ? amount : null;
+    }).find(value => value !== null) ?? null;
     const holderDistSharePct =
+      pickNumber(revRoot, ['holder_distribution_pct', 'holder_share_pct', 'revenue_share_pct']) ??
       pickNumber(latestRevRow, ['holder_distribution_pct', 'holder_share_pct', 'revenue_share_pct']) ??
       pickNumber(tokenInfo, ['holder_distribution_pct', 'holder_share_pct', 'revenue_share_pct']) ??
       pickNumber(tokenomicsObj, ['holder_distribution_pct', 'holder_share_pct', 'revenue_share_pct']);
@@ -193,20 +200,20 @@ export const r25 = defineRecipe({
       ? 0
       : holderDistDaily !== null
         ? round2(holderDistDaily * 365)
-        : holderDistSharePct !== null && revAnnual !== null
+        : holderDistSharePct !== null && holderDistSharePct <= 100 && revAnnual !== null
           ? round2(revAnnual * (Math.min(100, Math.max(0, holderDistSharePct)) / 100))
-          : revAnnual;
+          : null;
 
     const fdvToMcap = mcap && fdv && mcap > 0 ? round2(fdv / mcap) : null;
     const realYieldPct =
       mcap && effectiveHolderAnnualUsd !== null && mcap > 0
-        ? round2((effectiveHolderAnnualUsd / mcap) * 100)
+        ? Number(((effectiveHolderAnnualUsd / mcap) * 100).toFixed(6))
         : null;
     const revToTvlPct = tvl && revAnnual !== null && tvl > 0 ? round2((revAnnual / tvl) * 100) : null;
 
     const unlockedPct = latestSeriesValue(tokenomics?.value);
     const emObj = asRecord(emissions?.value);
-    const emRows = asArray(emObj?.data ?? emissions?.value);
+    const emRows = asArray(emObj?.protocols ?? emObj?.data ?? emissions?.value);
     const emissionsTracked = emRows.some((r) => {
       const obj = asRecord(r);
       const n = (pickString(obj, ['name', 'protocol', 'symbol']) ?? '').toLowerCase();
@@ -236,11 +243,11 @@ export const r25 = defineRecipe({
     }
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'BALANCED_PROTOCOL';
-    if (tvl === null && mcap === null && revAnnual === null) {
+    if (realYieldPct === null) {
       verdict = 'LIMITED_EVIDENCE';
-    } else if ((fdvToMcap !== null && fdvToMcap >= 3.0) || (unlockedPct !== null && unlockedPct < 35 && (realYieldPct ?? 0) < 3)) {
+    } else if ((fdvToMcap !== null && fdvToMcap >= 3.0) || (unlockedPct !== null && unlockedPct < 35 && realYieldPct < 3)) {
       verdict = 'EMISSION_DILUTION_TRAP';
-    } else if ((msChange ?? 0) >= 50 && (realYieldPct ?? 0) < 2) {
+    } else if ((msChange ?? 0) >= 50 && realYieldPct < 2) {
       verdict = 'HYPE_VS_REVENUE_BUBBLE';
     } else if (!explicitZeroHolderDistribution && realYieldPct !== null && realYieldPct >= 4 && (fdvToMcap === null || fdvToMcap <= 1.8)) {
       verdict = 'SUSTAINABLE_REAL_YIELD';
@@ -249,7 +256,7 @@ export const r25 = defineRecipe({
     const limitations: string[] = [];
     if (explicitZeroHolderDistribution) {
       limitations.push('Tokenholder distribution is explicitly $0; annualized_revenue_usd reflects treasury/protocol fees only, while real_yield_revenue_to_mcap_pct is reported as 0%.');
-    } else if (holderDistDaily === null && holderDistSharePct === null && feeSwitchFlag === null) {
+    } else if (effectiveHolderAnnualUsd === null) {
       limitations.push('Upstream feed did not break out separate tokenholder fee-switch distribution; verify whether protocol revenue accrues to governance holders.');
     }
     if (!input.token_symbol) limitations.push('Pass token_symbol to pull Surf token unlock schedule percentages.');

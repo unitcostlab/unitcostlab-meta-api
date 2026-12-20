@@ -313,9 +313,15 @@ export const r14 = defineRecipe({
     const webRoot = asRecord(asRecord(webRes?.value)?.data) ?? asRecord(webRes?.value);
     const monthlyVisits = pickNumber(webRoot, ['monthly_visits', 'monthlyVisits', 'visits', 'totalVisits']);
     const jobsRoot = asRecord(jobsRes?.value);
-    const jobCount = jobsRes
-      ? asArray(jobsRoot?.jobs ?? jobsRoot?.results ?? jobsRoot?.data ?? jobsRes.value).length
-      : null;
+    const employer = input.company_name?.trim().toLowerCase();
+    const matchedJobs = asArray(jobsRoot?.jobs ?? jobsRoot?.results ?? jobsRoot?.data ?? jobsRes?.value)
+      .map(asRecord).filter(row => employer && pickString(row, ['company', 'company_name', 'employer'])?.toLowerCase() === employer);
+    const jobCount = matchedJobs.length || null;
+    // Page 1 is a sample. Only compare complete counts for the same employer and equal windows.
+    const priorJobs = pickNumber(jobsRoot, ['previous_period_count', 'prior_job_count']);
+    const covered = jobsRoot?.coverage_complete === true && jobsRoot?.comparable_periods === true &&
+      employer && pickString(jobsRoot, ['company', 'company_name', 'employer'])?.toLowerCase() === employer &&
+      matchedJobs.length === pickNumber(jobsRoot, ['total_jobs', 'current_period_count']);
 
     // Wall Street score (-100 to +100)
     const totalRatings = (analysts.buy ?? 0) + (analysts.hold ?? 0) + (analysts.sell ?? 0);
@@ -345,8 +351,8 @@ export const r14 = defineRecipe({
     if (socialBull + socialBear > 0) {
       components.push(((socialBull - socialBear) / (socialBull + socialBear)) * 100);
     }
-    if (jobCount !== null) {
-      components.push(jobCount >= 15 ? 40 : jobCount >= 5 ? 10 : -20);
+    if (covered && priorJobs !== null && priorJobs > 0 && matchedJobs.length !== priorJobs) {
+      components.push(Math.min(100, ((matchedJobs.length - priorJobs) / priorJobs) * 100));
     }
 
     const hasAltDataEvidence = components.length > 0;

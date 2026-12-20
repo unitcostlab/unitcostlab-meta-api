@@ -213,8 +213,8 @@ export const r13 = defineRecipe({
   latencyTarget: '5–14s live multi-source',
   maxPayloadBytes: MAX_PAYLOAD_BYTES,
   tags: ['recipes', 'executive', 'real-estate', 'zillow', 'airbnb'],
-  requiredIngredients: ['zillow_property', 'airbnb_search'],
-  optionalIngredients: ['zillow_zestimate', 'zillow_neighborhood', 'zillow_mortgage_rates', 'booking_search'],
+  requiredIngredients: ['zillow_property'],
+  optionalIngredients: ['airbnb_search', 'zillow_zestimate', 'zillow_neighborhood', 'zillow_mortgage_rates', 'booking_search'],
   freeSources: ['Deterministic 30-year PITI amortization, cash-on-cash and break-even STR occupancy model'],
   description: 'Underwrites a US residential property by fusing live Zillow details, Zestimate, 100-month rent index and mortgage rates with Airbnb and Booking nightly comps.',
   inputExample: {
@@ -267,7 +267,7 @@ export const r13 = defineRecipe({
           currency: 'USD',
           ...(input.bedrooms !== undefined ? { bedrooms: input.bedrooms } : {}),
         },
-        { required: true },
+        { required: false },
       ),
       scope.callMonid(
         'booking_search',
@@ -321,6 +321,9 @@ export const r13 = defineRecipe({
     const airbnbRates = extractAirbnbNightlyRates(airbnbRes?.value, nights);
     const bookingRates = extractBookingNightlyRates(bookingRes?.value, nights);
     const medianNightly = median(airbnbRates);
+    if (!purchaseBasis || purchaseBasis <= 0 || (!effectiveRent && !medianNightly)) {
+      throw new RecipeUpstreamError('No usable property basis and rental cash flow ($0.00 charged).');
+    }
     const p25Nightly = percentile(airbnbRates, 0.25);
     const p75Nightly = percentile(airbnbRates, 0.75);
     const bookingMedian = median(bookingRates);
@@ -421,10 +424,10 @@ export const r13 = defineRecipe({
     }
 
     let verdict: z.output<typeof outputSchema>['verdict'] = 'LIMITED_EVIDENCE';
-    if (monthlyPiti !== null && (strNetMonthly60 !== null || ltrNetMonthly !== null)) {
-      if ((strNetMonthly60 ?? -99999) <= 0 && (ltrNetMonthly ?? -99999) <= 0) {
+    if (monthlyPiti !== null && strNetMonthly60 !== null && ltrNetMonthly !== null) {
+      if (strNetMonthly60 <= 0 && ltrNetMonthly <= 0) {
         verdict = 'NEGATIVE_CASH_FLOW_RISK';
-      } else if (strNetMonthly60 !== null && strNetMonthly60 > (ltrNetMonthly ?? -99999) + 250 && (breakevenOccPct ?? 100) <= 65) {
+      } else if (strNetMonthly60 > ltrNetMonthly + 250 && (breakevenOccPct ?? 100) <= 65) {
         verdict = 'STR_ADVANTAGE';
       } else {
         verdict = 'LTR_PREFERRED';
@@ -435,6 +438,11 @@ export const r13 = defineRecipe({
       'STR underwriting assumes 60% occupancy and 22% operating/management overhead; local STR permit laws and HOA bans require municipal verification.',
       'Property insurance (0.45%/yr) and closing costs (3%) are baseline heuristics when not published by Zillow.',
     ];
+    if (strNetMonthly60 === null && ltrNoi !== null) {
+      limitations.push(`STR comps missing. At 60% occupancy, STR needs $${round2(ltrNoi / (30 * 0.6 * 0.78))}/night to match LTR.`);
+    } else if (ltrNetMonthly === null && strNoi60 !== null) {
+      limitations.push(`LTR comps missing. LTR needs $${round2(strNoi60 / 0.9)}/month to match STR at 60% occupancy.`);
+    }
     if (rateSource === 'BENCHMARK_FALLBACK') {
       limitations.push('Live Zillow mortgage rates feed unavailable; modeled with 6.75% 30-year fixed benchmark.');
     }

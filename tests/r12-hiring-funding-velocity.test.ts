@@ -125,12 +125,13 @@ test('R12 excludes ambiguous CIKs, amendments, unrelated funds, stale filings, f
     [filing, { ...filing, ciks: ['0000000456'], display_names: ['Acme Inc. (CIK 0000000456)'] }],
   ]) {
     sources.filings = index;
-    const result = await run();
-    assert.equal(result.form_d, null);
-    assert.equal(result.official_board, null);
-    assert.equal(result.posting_velocity, null);
+    await assert.rejects(run(), /independent live external providers/);
   }
   assert.ok(urls.every(url => ['acme.test', 'efts.sec.gov'].includes(new URL(url).hostname)));
+  sources.careers = '<a href="https://jobs.ashbyhq.com/acme">Open positions</a>';
+  const checked = await run();
+  assert.equal(checked.form_d, null);
+  assert.equal(checked.official_board?.open_postings, 3);
   sources.filings = [filing];
   for (const detail of [xml.replace('0000000123', '0000000987'), xml.replace('ACME, INC.', 'Other Inc.'),
     xml.replace('LIVE', 'TEST'), xml.replace('>D<', '>D/A<')]) {
@@ -144,6 +145,24 @@ test('R12 excludes ambiguous CIKs, amendments, unrelated funds, stale filings, f
     assert.ok(result.form_d);
     assert.equal(result.form_d.amount_sold_usd, null);
   }
+});
+
+test('R12 separates departments and teams, prioritizes requisitions and reports ambiguous repost bounds', async t => {
+  const { sources, run } = fixture(t);
+  const postings = ['Finance', 'Sales', 'Tech'].map((department, i) => ({
+    ...atsJobs[i]!, department, location: 'Remote',
+  }));
+  sources.board = { jobs: [...postings, { ...postings[0], id: 'fourth', title: 'Designer' }] };
+  const distinct = await run();
+  assert.equal(distinct.official_board?.open_postings, 4);
+  assert.deepEqual(distinct.posting_velocity, { recent_30d: 3, prior_30d: 1, change_pct: 200 });
+  assert.equal(distinct.verdict, 'ACCELERATING');
+  sources.board = { jobs: postings.map(p => ({ ...p, requisition_id: 99 })) };
+  assert.equal((await run()).official_board?.open_postings, 1);
+  sources.board = { jobs: postings.map(p => ({ ...p, department: 'Finance' })) };
+  const uncertain = await run();
+  assert.equal(uncertain.official_board?.open_postings, 1);
+  assert.match(uncertain.limitations.join(' '), /1–3/);
 });
 
 test('R12 requires a verified company plus attributable hiring or filing evidence, never a keyword total', async t => {

@@ -146,7 +146,10 @@
                           ]
                         },
                         "primary_keyword_ai_overview_present": {
-                          "type": "boolean"
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
                         },
                         "trends_latest_index": {
                           "type": [
@@ -218,14 +221,24 @@
                             ]
                           },
                           "winnable_for_domain": {
-                            "type": "boolean"
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
                           },
                           "ai_cannibalization_risk": {
-                            "type": "string",
-                            "enum": [
-                              "low",
-                              "medium",
-                              "high"
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "low",
+                                  "medium",
+                                  "high"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           }
                         },

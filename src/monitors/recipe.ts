@@ -1,6 +1,6 @@
 import type { AppRuntime } from '../core/runtime.js';
 import { RECIPES, recipeInputJsonSchema, type RecipeDefinition } from '../recipes/index.js';
-import { RecipeMetaSchema, RecipeSourceReceiptSchema } from '../recipes/types.js';
+import { countDistinctExternalProviders, RecipeMetaSchema, RecipeSourceReceiptSchema } from '../recipes/types.js';
 import { limits, MonitorError, parse } from './contracts.js';
 import { reportChanges } from './insights.js';
 import type { DueJob } from './store.js';
@@ -55,9 +55,8 @@ function validateResult(recipe: RecipeDefinition, output: Record<string, unknown
   const data = recipe.outputSchema.parse(output);
   const meta = RecipeMetaSchema.parse(data.meta);
   const sources = RecipeSourceReceiptSchema.array().parse(data.sources);
-  if (meta.recipe_id !== recipe.id || meta.sources_succeeded < 1 ||
-      !sources.some(s => (s.kind === 'monid' || s.kind === 'official_live' || s.kind === 'public_web') &&
-        (s.status === 'OK' || s.status === 'CACHED')) ||
+  if (meta.recipe_id !== recipe.id || meta.sources_succeeded < 2 ||
+      countDistinctExternalProviders(sources) < 2 ||
       !Number.isFinite(cost) || cost < 0 || cost > recipe.upstreamCostCapUsd + 1e-9 ||
       Math.abs(meta.upstream_cost_usd - cost) > 1e-9) throw new MonitorError(503, 'INVALID_RECIPE_RESULT');
   // Failed provider diagnostics may contain private transport details.

@@ -24,13 +24,12 @@ const registries: Record<string, object> = {
   'www.ebi.ac.uk': { resultList: { result: [{ doi: '10.1234/example', title }] } },
 };
 
-function fixture(primary: unknown, secondary: unknown, html: string | null = page(id)) {
+function fixture(primary: unknown, secondary: unknown, html: string | null = page(id), library = registries) {
   const requests: string[] = [];
   const fetcher: typeof safePublicFetch = async (url, options) => {
     requests.push(url);
     const host = new URL(url).hostname;
-    if (!html) throw Error('offline');
-    const data = host === 'patents.google.com' ? html : registries[host];
+    const data = host === 'patents.google.com' ? html : library[host];
     if (!data || options?.maxRedirects !== 0 || !options.maxBytes || !options.timeoutMs) throw Error('invalid fetch');
     const text = typeof data === 'string';
     return { finalUrl: url, status: 200, ok: true, contentType: text ? 'text/html' : 'application/json',
@@ -103,14 +102,31 @@ test('R11 declines conflicting Serper metadata and wrong or unavailable page cla
   assert.equal(report.publications[0]?.best_claim, null);
   assert.deepEqual(report.clusters.cpc, []);
   for (const source of [null, { data: { query: 'different', results: [serper] } }]) {
-    const gap = await fixture({ patents: [lite] }, source, null).run();
+    await assert.rejects(fixture({ patents: [lite] }, source, null, {}).run(), /independent live external providers/);
+    const gap = await fixture({ patents: [lite] }, source, null, { 'api.crossref.org': registries['api.crossref.org']! }).run();
     assert.equal(gap.cross_checked, 0);
     assert.equal(gap.data_freshness.cross_check_at, null);
     assert.ok(gap.sources.filter(s => s.status === 'UNAVAILABLE').length >= 4);
     assert.match(gap.limitations.join(' '), /Serper.*unavailable.*registries/);
-    assert.equal(gap.academic_overlap.length, 0);
+    assert.equal(gap.academic_overlap.length, 1);
     assert.doesNotMatch(JSON.stringify(gap), /private upstream diagnostic/);
   }
+});
+
+test('R11 cutoff needs publication evidence and never backdates year-only or DOI creation dates', async () => {
+  const input = { query, cutoff_date: '2020-06-15' };
+  await assert.rejects(fixture({ patents: [lite] }, null).run(input), /Check publication dates for US11303135B2/);
+  const pub = { ...lite, publication_number: 'US1234567A1', link: undefined, publication_date: '2020-06-01' };
+  const data = { 'api.crossref.org': { message: { items: [
+    { DOI: '10.1234/created', title: [title], created: { 'date-parts': [[2019, 1, 1]] } },
+    { DOI: '10.1234/uncertain', title: [title], issued: { 'date-parts': [[2020]] } },
+    { DOI: '10.1234/uncertain2', title: [title], issued: { 'date-parts': [[2020, 6]] } },
+    { DOI: '10.1234/eligible', title: [title], issued: { 'date-parts': [[2019]] } },
+  ] } } };
+  const report = await fixture({ patents: [lite, pub] }, null, null, data).run(input);
+  assert.deepEqual(report.publications.map(p => p.publication_number), [pub.publication_number]);
+  assert.match(report.limitations.join(' '), /US11303135B2/);
+  assert.deepEqual(report.academic_overlap.map(p => p.doi), ['10.1234/eligible']);
 });
 
 test('R11 limits primary hits, article probes and UTF-8 payload while preserving aggregates', async () => {

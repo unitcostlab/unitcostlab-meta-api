@@ -50,6 +50,7 @@ const outputSchema = z.object({
     inspected_product_id: z.string().nullable(),
     xhs_median_price_cny: z.number().nullable(),
     inspected_sold_count: z.number().int().nullable(),
+    attributed_organic_conversion_pct: z.number().nullable(),
     reviews_sampled: z.number().int(),
     avg_review_rating: z.number().nullable(),
     negative_review_ratio_pct: z.number(),
@@ -95,7 +96,7 @@ export const r35 = defineRecipe({
   requiredIngredients: ['xiaohongshu_search', 'xiaohongshu_product_search', 'taobao_search', 'google_search'],
   optionalIngredients: ['xiaohongshu_product_detail', 'xiaohongshu_reviews'],
   freeSources: ['Sponsored-note ratio detector, buyer-review sentiment & Taobao price-premium engine'],
-  description: 'Audits Xiaohongshu note seeding authenticity, store SKU pricing and verified buyer reviews against Taobao/Tmall price bands to test real conversion ROI.',
+  description: 'Compares Xiaohongshu product reviews and prices with Taobao. Organic conversion requires attributed orders and impressions for the same product.',
   inputExample: {
     keyword: '物理防晒霜',
     tmall_only: false,
@@ -107,7 +108,7 @@ export const r35 = defineRecipe({
     mcpName: 'audit_xiaohongshu_seeding_roi',
     useWhen: 'Use when auditing China Xiaohongshu seeding authenticity, store buyer reviews and Taobao/Tmall price-band leakage for a consumer product.',
     minimumInput: 'Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only).',
-    valueAndOutput: 'Fuses Xiaohongshu notes, store SKU details, buyer reviews and Taobao prices into seeding ratio, review risk and ROI verdict.',
+    valueAndOutput: 'Reports seeding, reviews and price gaps. Organic conversion requires attributed orders and impressions.',
     scopeBoundary: 'Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling.',
     llmsRoutingTask: 'Audit Xiaohongshu note seeding ratio, buyer reviews and Taobao/Tmall price gaps for China consumer brands',
     registryTitle: 'Xiaohongshu Seeding ROI & Taobao Price Audit | UnitCostLab',
@@ -162,20 +163,22 @@ export const r35 = defineRecipe({
       .filter((v): v is number => v !== null && v >= 0);
     const medianLikes = medianVal(noteLikes);
 
-    const xhsPrices = skus
+    const matched = skus.filter((s) => validId && pickString(s, ['product_id', 'id'])?.toLowerCase() === validId.toLowerCase());
+    const xhsPrices = matched
       .map((s) => parseAnyNumber(s.price ?? s.price_cny))
       .filter((v): v is number => v !== null && v > 0);
-    const detailRec = asRecord(asRecord(detailRes?.value)?.data) ?? asRecord(detailRes?.value);
+    const detail = asRecord(asRecord(detailRes?.value)?.data) ?? asRecord(detailRes?.value);
+    const returnedId = pickString(detail, ['product_id', 'id']);
+    const detailRec = returnedId && returnedId.toLowerCase() !== validId?.toLowerCase() ? null : detail;
     const detailPrice = parseAnyNumber(detailRec?.price ?? detailRec?.price_cny);
-    if (detailPrice && detailPrice > 0 && xhsPrices.length === 0) xhsPrices.push(detailPrice);
-    const xhsMedianPrice = medianVal(xhsPrices);
+    const xhsMedianPrice = detailPrice && detailPrice > 0 ? detailPrice : medianVal(xhsPrices);
     const soldCount = parseAnyNumber(
       detailRec?.sold_count ??
         detailRec?.sales_count ??
         detailRec?.sales ??
-        skus[0]?.sold_count ??
-        skus[0]?.sales_count ??
-        skus[0]?.sales,
+        matched[0]?.sold_count ??
+        matched[0]?.sales_count ??
+        matched[0]?.sales,
     );
 
     const webRows = rowsOf(
@@ -186,7 +189,11 @@ export const r35 = defineRecipe({
       return NEGATIVE_REVIEW_RE.test(txt);
     }).length;
 
-    const reviews = rowsOf(reviewsRes?.value);
+    const reviewProduct = pickString(asRecord(reviewsRes?.value), ['product_id']);
+    const reviews = rowsOf(reviewsRes?.value).filter((review) => {
+      const id = pickString(review, ['product_id', 'sku_id']) ?? reviewProduct;
+      return !id || id.toLowerCase() === validId?.toLowerCase();
+    });
     const reviewRatings = reviews
       .map((r) => parseAnyNumber(r.rating))
       .filter((v): v is number => v !== null && v > 0 && v <= 5);
@@ -209,7 +216,12 @@ export const r35 = defineRecipe({
       ? round2(((xhsMedianPrice - tbMedian) / tbMedian) * 100)
       : null;
 
-    const hasObservedSales = soldCount !== null && soldCount > 0;
+    const impressions = parseAnyNumber(detailRec?.organic_impressions);
+    const orders = parseAnyNumber(detailRec?.attributed_organic_orders);
+    const hasAttribution = soldCount !== null && orders !== null && impressions !== null
+      && Number.isInteger(orders) && Number.isInteger(impressions) && impressions > 0
+      && orders > 0 && orders <= impressions && orders <= soldCount;
+    const organicRate = hasAttribution ? round2(orders / impressions * 100) : null;
     const hasNotesOrReviews = notes.length > 0 || reviews.length > 0;
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'ORGANIC_HIGH_CONVERSION';
@@ -221,7 +233,7 @@ export const r35 = defineRecipe({
       verdict = 'PAID_SEEDING_HEAVY_VERIFY_ROI';
     } else if (premiumPct !== null && premiumPct >= 25) {
       verdict = 'PRICE_PREMIUM_VULNERABLE';
-    } else if (!hasObservedSales || notes.length === 0 || reviews.length === 0) {
+    } else if (organicRate === null || organicRate < 5 || notes.length === 0 || reviews.length === 0) {
       verdict = 'LIMITED_EVIDENCE';
     }
 
@@ -229,17 +241,17 @@ export const r35 = defineRecipe({
     if (!hasNotesOrReviews) {
       limitations.push('Zero Xiaohongshu notes and zero buyer reviews sampled; high conversion cannot be certified.');
     }
-    if (!hasObservedSales) {
-      limitations.push('No verified store order/sales count or authorized attribution data; output reports observable sentiment only, not realized ROI.');
+    if (!hasAttribution) {
+      limitations.push('Missing SKU-specific organic impressions or attributed orders; output reports observable sentiment only, not realized ROI.');
     } else {
-      limitations.push('Observable public notes, reviews and listing sales only — no controlled holdout or brand-authorized order attribution.');
+      limitations.push('Conversion uses attributed organic orders per impression with a 5% high-rate threshold. Incremental ROI remains unknown.');
     }
     if (!validId) limitations.push('No 24-char Xiaohongshu store product_id resolved; deep SKU detail and buyer reviews skipped.');
     if (!taobaoRes) limitations.push('Taobao/Tmall price-band benchmark unavailable.');
     limitations.push('Sponsored-note ratio detects disclosure/PR cues and may undercount undisclosed KOC seeding.');
 
     const summary = truncateStr(
-      `Xiaohongshu seeding audit ("${input.keyword}"): ${verdict}${!hasObservedSales ? ' (observable sentiment only; no order attribution)' : ''}. Notes=${notes.length} (sponsored cue=${sponsoredRatio}%), XHS median=¥${xhsMedianPrice ?? '?'} vs Taobao=¥${tbMedian ?? '?'}${premiumPct !== null ? ` (${premiumPct > 0 ? '+' : ''}${premiumPct}%)` : ''}, reviews=${reviews.length} (neg=${negRatio}%).`,
+      `Xiaohongshu seeding audit ("${input.keyword}"): ${verdict}${!hasAttribution ? ' (observable sentiment only; no order attribution)' : ''}. Notes=${notes.length} (sponsored cue=${sponsoredRatio}%), XHS median=¥${xhsMedianPrice ?? '?'} vs Taobao=¥${tbMedian ?? '?'}${premiumPct !== null ? ` (${premiumPct > 0 ? '+' : ''}${premiumPct}%)` : ''}, reviews=${reviews.length} (neg=${negRatio}%).`,
       360,
     );
 
@@ -259,6 +271,7 @@ export const r35 = defineRecipe({
         store_skus_found: skus.length,
         inspected_product_id: validId,
         xhs_median_price_cny: xhsMedianPrice,
+        attributed_organic_conversion_pct: organicRate,
         inspected_sold_count: soldCount !== null ? Math.round(soldCount) : null,
         reviews_sampled: reviews.length,
         avg_review_rating: avgRating,

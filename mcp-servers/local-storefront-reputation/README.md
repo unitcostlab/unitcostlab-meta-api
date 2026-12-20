@@ -1,6 +1,6 @@
 # UnitCostLab — Local Storefront Reputation, Hours & Review Inflection (Remote MCP Server)
 
-Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id. Add yelp_place_id or the branch URL, name and date for hours. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.
+Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id and either yelp_place_id or official_url, business_name and target_date for the same branch. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.
 
 Check low-star review spikes, owner replies and optional holiday hours ($0.15/call).
 
@@ -32,7 +32,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 ## Input Parameters
 
 - `place_id` *(required)* — Exact Google Maps place ID for one branch, e.g. ChIJN1t_tDeuEmsRUsoyG83frY4. Do not send URLs or names.
-- `yelp_place_id` — Optional encoded Yelp business ID for that same location. Omit to check Google Maps only.
+- `yelp_place_id` — Encoded Yelp business ID for the same branch. Supply this or the official website, venue name and visit date for a second source.
 - `official_url` — Optional official HTTPS page with JSON-LD hours. Requires business_name and target_date.
 - `business_name` — Exact venue name on the official page. Required with official_url.
 - `branch_id` — Optional branchCode or JSON-LD identifier to distinguish branches on official_url.
@@ -51,7 +51,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 curl -X POST https://api.unitcostlab.com/v1/recipes/local-storefront-reputation \
   -H "Authorization: Bearer YOUR_UNITCOSTLAB_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"place_id":"ChIJN1t_tDeuEmsRUsoyG83frY4"}'
+  -d '{"place_id":"ChIJaXQRs6lZwokRY6EFpJnhNNE","business_name":"Empire State Building","official_url":"https://www.esbnyc.com/visit","target_date":"2027-01-01","country_code":"US"}'
 ```
 
 ## Links

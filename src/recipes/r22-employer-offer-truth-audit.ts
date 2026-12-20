@@ -28,7 +28,7 @@ const inputSchema = z.strictObject({
   offer_total_comp_usd: z.number().min(20_000).max(5_000_000).optional()
     .describe('Optional quoted annual total compensation in USD to benchmark against Levels.fyi median/percentiles.'),
   offer_base_usd: z.number().min(20_000).max(2_000_000).optional()
-    .describe('Optional quoted annual base salary in USD to compare against H-1B certified LCA base wages.'),
+    .describe('Optional quoted annual base salary in USD to compare against same-role Levels.fyi base pay and matched H-1B wages.'),
   glassdoor_url: z.string().url().optional()
     .describe('Optional full Glassdoor company Overview/Reviews URL (containing numeric E/IE ID) for employer profile enrichment.'),
   h1b_year: z.number().int().min(2020).max(2025).default(2025)
@@ -156,10 +156,24 @@ export const r22 = defineRecipe({
     assertMultiSourceQuorum(scope, 2, 'R22 employer-offer-truth-audit');
 
     const ovObj = asRecord(lvlOverview?.value);
-    const salObj = asRecord(lvlSalary?.value);
+    const roleKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const companyKey = (name: string) => roleKey(name).replace(/ (inc|llc|corp|ltd|corporation|incorporated)$/, '');
+    const role = roleKey(input.job_family_slug);
+    const employer = companyKey(input.company_name);
+    // Levels salary calls are scoped to company and role. The H-1B feed is a broad year-wide sample.
+    const matchesRole = (r: Record<string, unknown> | null, scoped: boolean) => {
+      const company = pickString(r, ['company', 'employer', 'company_name', 'company_slug']);
+      const title = pickString(r, ['job_family_slug', 'job_family', 'job_title', 'jobTitle', 'role']);
+      if (company && companyKey(company) !== employer && companyKey(company) !== companyKey(input.company_slug)) return false;
+      if (title && !` ${roleKey(title)} `.includes(` ${role} `)) return false;
+      return scoped || Boolean(title && company);
+    };
+    const salary = asRecord(lvlSalary?.value);
+    const salObj = matchesRole(salary, true) ? salary : null;
     const vesting = pickString(ovObj, ['vestingSchedule', 'vesting_info', 'vesting']) ?? pickString(asRecord(ovObj?.company), ['vestingSchedule']);
 
-    const levelRows = asArray(salObj?.levels ?? salObj?.levelAverages ?? salObj?.data ?? salObj?.samples);
+    const levelRows = asArray(salObj?.levels ?? salObj?.levelAverages ?? salObj?.data ?? salObj?.samples)
+      .filter(r => matchesRole(asRecord(r), true));
     const tcValues = levelRows
       .map((r) => pickNumber(asRecord(r), ['totalCompensation', 'medianTotalComp', 'avgTotalComp', 'total_comp', 'total']))
       .filter((v): v is number => v !== null && v > 20_000);
@@ -169,14 +183,13 @@ export const r22 = defineRecipe({
 
     const medianTc = pickNumber(salObj, ['medianTotalComp', 'median_total_comp', 'totalCompensation'])
       ?? (tcValues.length ? round2(median(tcValues)!) : null);
-    const medianBase = pickNumber(salObj, ['medianBaseSalary', 'median_base', 'baseSalary'])
+    const medianBase = pickNumber(salObj, ['medianBase', 'medianBaseSalary', 'median_base', 'baseSalary'])
       ?? (baseValues.length ? round2(median(baseValues)!) : null);
 
-    const needle = input.company_name.toLowerCase();
     const h1bObj = asRecord(lvlH1b?.value);
     const h1bRows = asArray(h1bObj?.records ?? h1bObj?.data ?? lvlH1b?.value)
       .map(asRecord)
-      .filter((r): r is Record<string, unknown> => r !== null && (pickString(r, ['company', 'employer', 'company_name']) ?? '').toLowerCase().includes(needle));
+      .filter((r): r is Record<string, unknown> => r !== null && matchesRole(r, false));
     const h1bWages = h1bRows
       .map((r) => pickNumber(r, ['wage', 'salary', 'baseSalary', 'annual_wage']))
       .filter((v): v is number => v !== null && v > 20_000);
@@ -202,21 +215,25 @@ export const r22 = defineRecipe({
     const gdObj = asRecord(asRecord(gdProfile?.value)?.data) ?? asRecord(gdProfile?.value);
     const gdSize = pickString(gdObj, ['size', 'employee_count', 'headcount']);
 
-    const offerVsMedianPct = input.offer_total_comp_usd && medianTc
+    const offerVsMedianPct = input.offer_total_comp_usd && medianTc && medianTc > 0
       ? round2(((input.offer_total_comp_usd - medianTc) / medianTc) * 100)
       : null;
-    const baseVsH1bPct = input.offer_base_usd && h1bMedianBase
-      ? round2(((input.offer_base_usd - h1bMedianBase) / h1bMedianBase) * 100)
+    const baseBenchmark = medianBase ?? h1bMedianBase;
+    const baseVsMedianPct = input.offer_base_usd && baseBenchmark && baseBenchmark > 0
+      ? ((input.offer_base_usd - baseBenchmark) / baseBenchmark) * 100
       : null;
     const targetTc = medianTc !== null ? Math.round(medianTc * 1.1) : null;
     const hasOfferQuote = input.offer_total_comp_usd !== undefined || input.offer_base_usd !== undefined;
     const hasCompBenchmark =
-      (input.offer_total_comp_usd !== undefined && medianTc !== null) ||
-      (input.offer_base_usd !== undefined && (medianBase !== null || h1bMedianBase !== null));
+      (input.offer_total_comp_usd === undefined || offerVsMedianPct !== null) &&
+      (input.offer_base_usd === undefined || baseVsMedianPct !== null);
 
     const riskFlags: string[] = [];
     if (offerVsMedianPct !== null && offerVsMedianPct <= -8) {
       riskFlags.push(`Quoted total comp is ${Math.abs(offerVsMedianPct)}% below Levels.fyi median ($${Math.round(medianTc!).toLocaleString()}) — counter higher.`);
+    }
+    if (baseVsMedianPct !== null && baseVsMedianPct <= -8 && medianBase !== null) {
+      riskFlags.push(`Quoted base is ${round2(-baseVsMedianPct)}% below the Levels.fyi job-family median ($${medianBase.toLocaleString()}).`);
     }
     if (input.offer_base_usd && h1bMedianBase && input.offer_base_usd < h1bMedianBase * 0.92) {
       riskFlags.push(`Quoted base ($${input.offer_base_usd.toLocaleString()}) trails certified H-1B LCA base median ($${Math.round(h1bMedianBase).toLocaleString()}).`);
@@ -239,10 +256,10 @@ export const r22 = defineRecipe({
     } else if (!hasCompBenchmark) {
       // Reviews alone (e.g. a single 4-star Indeed review with zero salary comps) can never certify offer fairness.
       verdict = 'LIMITED_EVIDENCE';
-    } else if ((offerVsMedianPct !== null && offerVsMedianPct <= -8) || (baseVsH1bPct !== null && baseVsH1bPct <= -8)) {
+    } else if ((offerVsMedianPct !== null && offerVsMedianPct <= -8) || (baseVsMedianPct !== null && baseVsMedianPct <= -8)) {
       verdict = 'UNDERPAID_NEGOTIATE_UP';
     } else if (
-      ((offerVsMedianPct !== null && offerVsMedianPct >= 8) || (offerVsMedianPct === null && baseVsH1bPct !== null && baseVsH1bPct >= 8)) &&
+      ((offerVsMedianPct !== null && offerVsMedianPct >= 8) || (offerVsMedianPct === null && baseVsMedianPct !== null && baseVsMedianPct >= 8)) &&
       (avgRating === null || avgRating >= 3.6)
     ) {
       verdict = 'STRONG_COMPETITIVE_OFFER';
@@ -254,7 +271,7 @@ export const r22 = defineRecipe({
     if (!hasOfferQuote) {
       limitations.push('No offer quote supplied; returning sampled market benchmarks only without certifying offer fairness.');
     } else if (!hasCompBenchmark) {
-      limitations.push('No verified Levels.fyi or H-1B salary benchmarks matched this offer; employee reviews alone cannot certify fair compensation.');
+      limitations.push('A matching base or total-compensation benchmark is missing for this offer.');
     }
     if (!input.glassdoor_url) limitations.push('Pass glassdoor_url for Glassdoor headcount/revenue and employer award signals.');
 

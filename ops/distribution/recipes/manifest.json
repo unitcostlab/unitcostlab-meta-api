@@ -17,7 +17,7 @@
       "path": "/v1/recipes/amazon-asin-profit-compliance",
       "mcp_name": "analyze_amazon_asin_profit_compliance",
       "title": "Amazon ASIN Live Profit, FBA Cliff & Compliance Audit | UnitCostLab",
-      "description": "Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Fuses live Amazon product/offers/reviews with USITC tariffs, FBA cliffs & compliance into a GO/NEGOTIATE/HOLD verdict. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage.",
+      "description": "Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Returns max FOB. Test orders need package data, confirmed FOB, 10-digit HTS and target margins under stress. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage.",
       "pricing_model": "PER_CALL",
       "price_usd": 0.2,
       "credits_per_call": 20,
@@ -68,7 +68,7 @@
             "type": "number",
             "exclusiveMinimum": 0,
             "maximum": 100000,
-            "description": "Optional known factory FOB cost per unit in USD. Omit to compute max allowable FOB or pull from alibaba_1688_url."
+            "description": "Confirmed factory FOB cost per unit in USD. Omit for a conditional ceiling. A 1688 listing alone cannot qualify a test order."
           },
           "alibaba_1688_url": {
             "type": "string",
@@ -210,7 +210,7 @@
       "path": "/v1/recipes/competitor-ad-and-landing-intel",
       "mcp_name": "audit_competitor_ads_and_landing",
       "title": "Competitor Live Ad Spy (Meta/Google/TikTok) & Landing QA | UnitCostLab",
-      "description": "Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking winning creative hooks, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Fuses live Meta/Google/TikTok ad libraries with landing-page drift QA into one scaling & mismatch verdict. $0.20/call ($0 on errors). Does not guess live ads; $0 HTTP 503 if all ad feeds fail.",
+      "description": "Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking long-running creatives, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Returns the current ad inventory, creative age, common hooks and verified landing-page mismatches. $0.20/call ($0 on errors). One snapshot cannot prove spend growth. HTTP 503 costs $0.",
       "pricing_model": "PER_CALL",
       "price_usd": 0.2,
       "credits_per_call": 20,
@@ -289,7 +289,7 @@
       "path": "/v1/recipes/geo-ai-search-visibility",
       "mcp_name": "measure_geo_ai_search_visibility",
       "title": "Live GEO / AI Search Visibility (Google AIO & ChatGPT) | UnitCostLab",
-      "description": "Use when measuring brand citations in Google AI Overview and ChatGPT Search vs organic SERP, rival cited domains, and robots.txt AI crawler blocks. Supply brand_domain and 1–3 queries (optional brand_aliases, country, check_site_crawler_access). Runs live Google SERP, AI Overview & ChatGPT Search probes plus robots.txt/llms.txt checks into a 0–100 GEO score. $0.25/call ($0 on errors). Does not guess citations; $0 HTTP 503 if all probes fail.",
+      "description": "Use when measuring brand citations in Google AI Overview and ChatGPT Search vs organic SERP, rival cited domains, and robots.txt AI crawler blocks. Supply brand_domain and 1–3 queries (optional brand_aliases, country, check_site_crawler_access). Separates search hits, mentions and citations across Google and ChatGPT, with a 0–100 GEO score. $0.25/call ($0 on errors). Incomplete required probes return HTTP 503 with no charge.",
       "pricing_model": "PER_CALL",
       "price_usd": 0.25,
       "credits_per_call": 25,
@@ -373,17 +373,16 @@
       "path": "/v1/recipes/collectible-live-market-bid",
       "mcp_name": "price_collectible_live_market_bid",
       "title": "Collectible Live eBay Sold Comps & Max Safe Bid | UnitCostLab",
-      "description": "Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Does not guess comps or grade items; $0 HTTP 503 on outage.",
+      "description": "Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Bids require matching sales and current listings.",
       "pricing_model": "PER_CALL",
       "price_usd": 0.15,
       "credits_per_call": 15,
       "upstream_cost_cap_usd": 0.01,
       "required_ingredients": [
-        "ebay_accepted_offers"
-      ],
-      "optional_ingredients": [
+        "ebay_accepted_offers",
         "ebay_search"
       ],
+      "optional_ingredients": [],
       "free_sources": [
         "Deterministic Noise/Proxy/Grade Filter & IQR Outlier Stripper",
         "Net Resale Max-Safe-Buy Calculator"
@@ -637,7 +636,8 @@
       "optional_ingredients": [
         "walmart_search",
         "google_shopping",
-        "alibaba1688_detail"
+        "alibaba1688_detail",
+        "amazon_offers"
       ],
       "free_sources": [
         "Local USITC HTSUS 2026 and Chapter 99",
@@ -715,7 +715,7 @@
       "path": "/v1/recipes/local-storefront-reputation",
       "mcp_name": "local_storefront_reputation",
       "title": "Google Maps & Yelp Local Storefront Reputation and Hours | UnitCostLab",
-      "description": "Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id. Add yelp_place_id or the branch URL, name and date for hours. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.",
+      "description": "Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id and either yelp_place_id or official_url, business_name and target_date for the same branch. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.",
       "pricing_model": "PER_CALL",
       "price_usd": 0.15,
       "credits_per_call": 15,
@@ -742,7 +742,7 @@
           "yelp_place_id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{3,128}$",
-            "description": "Optional encoded Yelp business ID for that same location. Omit to check Google Maps only."
+            "description": "Encoded Yelp business ID for the same branch. Supply this or the official website, venue name and visit date for a second source."
           },
           "official_url": {
             "type": "string",
@@ -785,7 +785,11 @@
         "additionalProperties": false
       },
       "input_example": {
-        "place_id": "ChIJN1t_tDeuEmsRUsoyG83frY4"
+        "place_id": "ChIJaXQRs6lZwokRY6EFpJnhNNE",
+        "business_name": "Empire State Building",
+        "official_url": "https://www.esbnyc.com/visit",
+        "target_date": "2027-01-01",
+        "country_code": "US"
       }
     },
     {
@@ -902,10 +906,10 @@
       "credits_per_call": 75,
       "upstream_cost_cap_usd": 0.15,
       "required_ingredients": [
-        "zillow_property",
-        "airbnb_search"
+        "zillow_property"
       ],
       "optional_ingredients": [
+        "airbnb_search",
         "zillow_zestimate",
         "zillow_neighborhood",
         "zillow_mortgage_rates",
@@ -1060,10 +1064,10 @@
       "upstream_cost_cap_usd": 0.1,
       "required_ingredients": [
         "surf_pm_pairs",
-        "surf_polymarket_smart_money",
         "blockrun_uma_markets"
       ],
       "optional_ingredients": [
+        "surf_polymarket_smart_money",
         "surf_polymarket_markets",
         "x_search_posts"
       ],
@@ -1201,11 +1205,11 @@
       "upstream_cost_cap_usd": 0.08,
       "required_ingredients": [
         "scrapecreators_tiktok_videos",
-        "tiktok_profile",
-        "tiktok_shop_creator"
+        "tiktok_profile"
       ],
       "optional_ingredients": [
-        "scrapecreators_social_profiles"
+        "scrapecreators_social_profiles",
+        "tiktok_shop_creator"
       ],
       "free_sources": [
         "Deterministic median-view dispersion, engagement-skew and fair-CPM valuation engine"
@@ -1331,10 +1335,10 @@
       "required_ingredients": [
         "ahrefs_domain_rating",
         "ahrefs_backlinks_stats",
-        "similarweb_overview",
-        "google_search"
+        "similarweb_overview"
       ],
       "optional_ingredients": [
+        "google_search",
         "ahrefs_anchors",
         "dataforseo_domain_tech",
         "google_ai_overview"
@@ -1610,7 +1614,7 @@
             "type": "number",
             "minimum": 20000,
             "maximum": 2000000,
-            "description": "Optional quoted annual base salary in USD to compare against H-1B certified LCA base wages."
+            "description": "Optional quoted annual base salary in USD to compare against same-role Levels.fyi base pay and matched H-1B wages."
           },
           "glassdoor_url": {
             "type": "string",
@@ -1941,7 +1945,7 @@
       "path": "/v1/recipes/multi-model-brand-share-of-voice",
       "mcp_name": "measure_multi_model_ai_brand_sov",
       "title": "Multi-Model AI Brand Share-of-Voice Benchmark | UnitCostLab",
-      "description": "Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors. Requires prompt, brand and brand_domain (optional competitors, country). Probes 4 live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots. $0.60/call ($0 on errors). Not for classic SEO backlinks, paid ads, or site crawl checks.",
+      "description": "Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors. Requires prompt, brand and brand_domain (optional competitors, country). Probes five live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots. $0.60/call ($0 on errors). Not for classic SEO backlinks, paid ads, or site crawl checks.",
       "pricing_model": "PER_CALL",
       "price_usd": 0.6,
       "credits_per_call": 60,
@@ -1996,8 +2000,9 @@
           },
           "include_google_aio": {
             "type": "boolean",
+            "const": true,
             "default": true,
-            "description": "When true (default), also probes live Google AI Overview via LiteScrape alongside the 4 conversational AI engines (ChatGPT, Gemini, Google AI Mode, Bing AI Mode) for cross-provider verification."
+            "description": "Omit or pass true. Google AI Overview supplies the second independent provider required for this comparison."
           }
         },
         "required": [
@@ -2290,7 +2295,7 @@
             "minimum": 2,
             "maximum": 500,
             "default": 29.99,
-            "description": "Target TikTok Shop US retail price in USD used for gross arbitrage margin calculation (default 29.99)."
+            "description": "Caller target in USD, used only for comparison with independently observed retail prices (default 29.99)."
           },
           "target_country": {
             "type": "string",
@@ -2386,7 +2391,7 @@
       "path": "/v1/recipes/brand-counterfeit-channel-leak",
       "mcp_name": "detect_brand_channel_price_leak",
       "title": "Brand MAP Leak & Unauthorized Seller Audit | UnitCostLab",
-      "description": "Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Scans Amazon, Walmart, eBay, Google Shopping, Channel3 and 1688 to quantify undercut %, violating listings and leak risk. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.",
+      "description": "Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.",
       "pricing_model": "PER_CALL",
       "price_usd": 0.5,
       "credits_per_call": 50,
@@ -2540,7 +2545,7 @@
       "path": "/v1/recipes/xiaohongshu-seeding-roi-audit",
       "mcp_name": "audit_xiaohongshu_seeding_roi",
       "title": "Xiaohongshu Seeding ROI & Taobao Price Audit | UnitCostLab",
-      "description": "Use when auditing China Xiaohongshu seeding authenticity, store buyer reviews and Taobao/Tmall price-band leakage for a consumer product. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Fuses Xiaohongshu notes, store SKU details, buyer reviews and Taobao prices into seeding ratio, review risk and ROI verdict. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling.",
+      "description": "Use when auditing China Xiaohongshu seeding authenticity, store buyer reviews and Taobao/Tmall price-band leakage for a consumer product. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Reports seeding, reviews and price gaps. Organic conversion requires attributed orders and impressions. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling.",
       "pricing_model": "PER_CALL",
       "price_usd": 0.45,
       "credits_per_call": 45,
@@ -2827,12 +2832,12 @@
           },
           "check_in": {
             "type": "string",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "format": "date",
             "description": "Check-in date in YYYY-MM-DD format (e.g. \"2027-02-10\")."
           },
           "check_out": {
             "type": "string",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "format": "date",
             "description": "Check-out date in YYYY-MM-DD format (e.g. \"2027-02-13\")."
           },
           "adults": {
@@ -2933,18 +2938,18 @@
       "path": "/v1/recipes/b2b-decision-maker-verify-pack",
       "mcp_name": "verify_b2b_org_reachability",
       "title": "B2B Org Mail-Pattern & Reachability Pack | UnitCostLab",
-      "description": "Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Joins Hunter.io, Apollo, Fundable, LinkedPulse and DNS into a 0-100 reachability score. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.",
+      "description": "Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Checks Hunter.io contacts, Apollo and DNS. LinkedPulse or Fundable may supplement the result. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.",
       "pricing_model": "PER_CALL",
       "price_usd": 0.65,
       "credits_per_call": 65,
-      "upstream_cost_cap_usd": 0.15,
+      "upstream_cost_cap_usd": 0.12,
       "required_ingredients": [
         "hunterio_domain_search",
-        "apollo_org_enrich",
-        "fundable_company"
+        "apollo_org_enrich"
       ],
       "optional_ingredients": [
-        "linkedpulse_activity_check"
+        "linkedpulse_activity_check",
+        "fundable_company"
       ],
       "free_sources": [
         "Live DNS MX, SPF & DMARC mail-deliverability check"
@@ -3217,7 +3222,7 @@
       "path": "/v1/recipes/web3-talent-compensation-radar",
       "mcp_name": "scan_web3_talent_comp_radar",
       "title": "Web3 & AI Engineering Comp & Hiring Radar | UnitCostLab",
-      "description": "Use when benchmarking Web3 or AI engineering salary bands, remote mix and hiring velocity for a specific startup or protocol. Requires company_slug and role_query (optional github_org, location). Fuses Web3.career, Wellfound, Built In salary bands, Surf funding and GitHub repos into P25/median/P75 pay and hiring verdict. $0.45/call ($0 on errors). Not for broad general-enterprise Glassdoor culture reviews or executive background checks.",
+      "description": "Use when benchmarking Web3 or AI engineering salary bands, remote mix and hiring velocity for a specific startup or protocol. Requires company_slug and role_query (optional github_org, location). Reports Web3.career and Wellfound employer pay separately from Built In market benchmarks. $0.45/call ($0 on errors). Not for broad general-enterprise Glassdoor culture reviews or executive background checks.",
       "pricing_model": "PER_CALL",
       "price_usd": 0.45,
       "credits_per_call": 45,
@@ -3277,7 +3282,7 @@
       "path": "/v1/recipes/vc-fund-dry-powder-thesis-radar",
       "mcp_name": "scan_vc_fund_dry_powder_thesis",
       "title": "VC Fund Dry Powder & Thesis Fit Radar | UnitCostLab",
-      "description": "Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Fuses FundMomentum closes, Fundable investor profiles, Surf portfolio lead deals, YC partners and SEC Form D into a fundraising fit verdict. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.",
+      "description": "Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Reports fundraising and lead deals. Remaining capital requires disclosed amounts raised and deployed. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.",
       "pricing_model": "PER_CALL",
       "price_usd": 0.75,
       "credits_per_call": 75,
@@ -3579,7 +3584,7 @@
       "path": "/v1/recipes/podcast-newsletter-sponsor-fit",
       "mcp_name": "audit_creator_newsletter_sponsor_fit",
       "title": "Podcast & Newsletter Sponsor Fit Audit | UnitCostLab",
-      "description": "Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle (optional platform, domain, sample_youtube_url). Fuses ScrapeCreators reach, transcript sponsor cues, Exa press and SimilarWeb traffic into a 0-100 fit score. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.",
+      "description": "Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. Returns reach. Fit and pricing require audience evidence and a linked episode with views. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.",
       "pricing_model": "PER_CALL",
       "price_usd": 0.4,
       "credits_per_call": 40,

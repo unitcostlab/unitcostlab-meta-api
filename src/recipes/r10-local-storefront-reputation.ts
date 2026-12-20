@@ -13,7 +13,7 @@ const inputSchema = z.strictObject({
   place_id: z.string().trim().max(180).regex(/^(?:[A-Za-z0-9_-]{8,180}|0x[\da-fA-F]{1,16}:0x[\da-fA-F]{1,16})$/)
     .describe('Exact Google Maps place ID for one branch, e.g. ChIJN1t_tDeuEmsRUsoyG83frY4. Do not send URLs or names.'),
   yelp_place_id: z.string().trim().regex(/^[A-Za-z0-9_-]{3,128}$/).optional()
-    .describe('Optional encoded Yelp business ID for that same location. Omit to check Google Maps only.'),
+    .describe('Encoded Yelp business ID for the same branch. Supply this or the official website, venue name and visit date for a second source.'),
   official_url: z.string().trim().max(500).url().refine(s =>
     /^https:\/\//i.test(s) && !!normalizePublicDomain(s) && !s.includes('#'), 'Use a public HTTPS branch page.').optional()
     .describe('Optional official HTTPS page with JSON-LD hours. Requires business_name and target_date.'),
@@ -104,7 +104,7 @@ function normalizePhoneDigits(raw: string | null): string | null {
   return digits.length > 10 ? digits.slice(-10) : digits;
 }
 
-function normalizeAddressTokens(raw: string | null): { streetNumber: string | null; tokens: Set<string> } | null {
+function normalizeAddressTokens(raw: string | null) {
   if (!raw) return null;
   const normalized = raw
     .toLowerCase()
@@ -121,10 +121,14 @@ function normalizeAddressTokens(raw: string | null): { streetNumber: string | nu
   const words = normalized.split(' ').filter(w => w.length >= 2);
   if (!words.length) return null;
   const numMatch = /^\d{1,6}\b/.exec(normalized);
-  return { streetNumber: numMatch?.[0] ?? null, tokens: new Set(words) };
+  const street = /^\d{1,6} (.+? (?:street|avenue|road|boulevard|drive|lane))\b/.exec(normalized)?.[1];
+  const city = /^[^,]+,\s*([^,\d]+),\s*[a-z]{2}\b/i.exec(raw)?.[1]?.trim().toLowerCase();
+  const postal = /\b[a-z]{2}\s+(\d{5})\b/i.exec(normalized)?.[1];
+  const unit = /\b(?:suite|unit)\s+([a-z0-9]+)\b/i.exec(normalized)?.[1];
+  return { streetNumber: numMatch?.[0] ?? null, street, city, postal, unit, tokens: new Set(words) };
 }
 
-function extractBranchContact(raw: unknown): { address: ReturnType<typeof normalizeAddressTokens>; phone: string | null } {
+function extractBranchContact(raw: unknown) {
   const root = asRecord(raw);
   const body = asRecord(root?.data) ?? root;
   const containers = [
@@ -139,11 +143,18 @@ function extractBranchContact(raw: unknown): { address: ReturnType<typeof normal
   ];
   let addressStr: string | null = null;
   let phoneStr: string | null = null;
+  let branch: string | null = null;
+  let city: string | null = null;
+  let postal: string | null = null;
   for (const rec of containers) {
     if (!rec) continue;
+    const branchCode = rec.branch_code ?? rec.branchCode ?? rec.store_number ?? rec.branch_number ?? rec.branch_id;
+    if (typeof branchCode === 'string' || typeof branchCode === 'number') branch ??= String(branchCode).trim().toLowerCase();
+    city ??= pickString(rec, ['city', 'locality', 'addressLocality'])?.toLowerCase() ?? null;
+    postal ??= pickString(rec, ['zip_code', 'postal_code', 'postalCode'])?.toLowerCase().split('-')[0] ?? null;
     if (!addressStr) {
       const disp = asArray(rec.display_address).filter((v): v is string => typeof v === 'string');
-      if (disp.length > 0) addressStr = disp.join(' ');
+      if (disp.length > 0) addressStr = disp.join(', ');
       else {
         addressStr = pickString(rec, [
           'formatted_address', 'full_address', 'address', 'street_address', 'address1', 'vicinity',
@@ -156,18 +167,20 @@ function extractBranchContact(raw: unknown): { address: ReturnType<typeof normal
       ]);
     }
   }
-  return { address: normalizeAddressTokens(addressStr), phone: normalizePhoneDigits(phoneStr) };
+  const address = normalizeAddressTokens(addressStr);
+  return { address, phone: normalizePhoneDigits(phoneStr), branch, city: city ?? address?.city, postal: postal ?? address?.postal };
 }
 
 function branchIdentityConflicts(
   a: ReturnType<typeof extractBranchContact>,
   b: ReturnType<typeof extractBranchContact>,
 ): boolean {
-  if (!a.phone || !b.phone || !a.address || !b.address) return false;
-  if (a.phone === b.phone) return false;
-  if (a.address.streetNumber && b.address.streetNumber && a.address.streetNumber !== b.address.streetNumber) {
-    return true;
-  }
+  for (const key of ['branch', 'city', 'postal'] as const)
+    if (a[key] && b[key] && a[key] !== b[key]) return true;
+  if (!a.address || !b.address) return false;
+  for (const key of ['streetNumber', 'street', 'unit'] as const)
+    if (a.address[key] && b.address[key] && a.address[key] !== b.address[key]) return true;
+  if (!a.phone || !b.phone || a.phone === b.phone) return false;
   let overlap = 0;
   for (const tok of a.address.tokens) {
     if (b.address.tokens.has(tok)) overlap += 1;
@@ -248,12 +261,13 @@ export const r10 = defineRecipe({
   tags: ['google-maps', 'yelp', 'reviews', 'reputation', 'business-hours', 'holidays', 'monid-recipe'],
   requiredIngredients: ['google_maps_reviews'], optionalIngredients: ['yelp_reviews'],
   freeSources: ['Official branch website JSON-LD', 'Public holiday calendars via local-hours-holiday-check'],
-  description: 'Check a branch for a spike in negative Google Maps reviews, unanswered complaints and optional Yelp feedback. Compare published hours with the holiday calendar for a visit date.',
-  inputExample: { place_id: 'ChIJN1t_tDeuEmsRUsoyG83frY4' }, inputSchema, outputSchema,
+  description: 'Check a branch for a spike in negative Google Maps reviews and unanswered complaints. Requires matching Yelp feedback or an official website and visit date for a live holiday-hours check.',
+  inputExample: { place_id: 'ChIJaXQRs6lZwokRY6EFpJnhNNE', business_name: 'Empire State Building',
+    official_url: 'https://www.esbnyc.com/visit', target_date: '2027-01-01', country_code: 'US' }, inputSchema, outputSchema,
   discoverability: {
     slug: 'local-storefront-reputation', mcpName: 'local_storefront_reputation',
     useWhen: 'Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures.',
-    minimumInput: 'Supply Google Maps place_id. Add yelp_place_id or the branch URL, name and date for hours.',
+    minimumInput: 'Supply Google Maps place_id and either yelp_place_id or official_url, business_name and target_date for the same branch.',
     valueAndOutput: 'Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks.',
     scopeBoundary: 'Samples only. No guaranteed opening times or review posting.',
     studioRouting: 'For app release reviews use app_release_review_triage.',
@@ -290,7 +304,7 @@ export const r10 = defineRecipe({
     ];
     if (mapsMeta?.partial === true) limitations.push('The provider returned a partial Google Maps review sample.');
     if (yelpLocationMismatch) {
-      limitations.push('Excluded Yelp branch: both street address and phone number conflicted with the Google Maps location.');
+      limitations.push('Excluded Yelp branch: address or branch identifiers conflict with Google Maps. A shared phone number cannot resolve the mismatch.');
     } else if (!yelp) {
       limitations.push(yelp_place_id ? 'Yelp unavailable or mismatched. Google Maps only.' : 'No Yelp ID supplied.');
     } else {
@@ -310,7 +324,8 @@ export const r10 = defineRecipe({
       scope.recordSource({ source: 'Branch JSON-LD', kind: 'public_web', cost_usd: 0,
         status: visit?.target_date_check.official_window ? 'OK' : 'UNAVAILABLE',
         ...(visit && { fetched_at: new Date().toISOString() }) });
-      scope.recordSource({ source: visit?.meta.holiday_source ?? 'Holiday calendar', kind: 'official_live', cost_usd: 0,
+      scope.recordSource({ source: visit?.meta.holiday_source ?? 'Holiday calendar',
+        kind: visit && !visit.meta.holiday_source.startsWith('live_') ? 'local_rules' : 'official_live', cost_usd: 0,
         status: !visit ? 'UNAVAILABLE' : visit.meta.cache_hit ? 'CACHED' : 'OK',
         ...(visit && !visit.meta.cache_hit && { fetched_at: new Date().toISOString() }) });
     }
@@ -326,7 +341,7 @@ export const r10 = defineRecipe({
     const sources = scope.receipts.map(r => {
       if (r.note) return { ...r, note: 'Ingredient unavailable.' };
       if (yelpLocationMismatch && r.source === 'litescrape:/yelp/reviews')
-        return { ...r, status: 'UNAVAILABLE' as const, note: 'Yelp branch conflicted with Google Maps address and phone.' };
+        return { ...r, status: 'UNAVAILABLE' as const, note: 'Yelp branch conflicts with Google Maps location.' };
       if (yelpResult && !yelp && r.source === 'litescrape:/yelp/reviews')
         return { ...r, status: 'UNAVAILABLE' as const, note: 'No usable reviews matched the requested Yelp ID.' };
       return r;

@@ -19,22 +19,26 @@ const hour = 3_600_000;
 const product = 'competitor-ad-angle-tracker';
 const draft = {
   product, source: 'recipe', confirm_credits: 20, interval_hours: 1, retention_days: 3, max_credits: 60,
-  input: { brand_or_domain: 'Acme', platforms: ['meta'], verify_landing_pages: false },
+  input: { brand_or_domain: 'acme.test', platforms: ['meta', 'google'], verify_landing_pages: false },
 };
 
 function setup(t: TestContext, file = ':memory:', balance = 100, raw?: string) {
   const signal = { calls: 0, ads: 1, fail: false, before: () => {} };
   const runner: RecipeIngredientRunner = async ingredientId => {
     signal.calls++;
-    signal.before();
+    if (ingredientId === 'facebook_ads') signal.before();
     if (signal.fail) throw new Error('private gateway failure');
-    assert.equal(ingredientId, 'facebook_ads');
+    assert.ok(['facebook_ads', 'google_ads_company', 'google_ads_serp'].includes(ingredientId));
     const spec: RecipeIngredientSpec = RECIPE_INGREDIENTS[ingredientId];
     return {
       ingredientId, provider: spec.provider, endpoint: spec.endpoint, route: spec.lockedRoute,
       usd: spec.unitUsd, cached: false, fetchedAt: new Date().toISOString(),
-      value: { ads: Array.from({ length: signal.ads }, (_, n) => ({
-        id: 'ad-' + n, snapshot: { title: 'Unique ad ' + n, body: { text: 'Product ' + n } },
+      value: ingredientId === 'google_ads_serp'
+        ? { ads: [{ title: 'Acme Sponsored', link: 'https://acme.test/pad' }] }
+        : ingredientId === 'google_ads_company'
+          ? { ads: [{ advertiser_name: 'Acme', id: 'acme-search', headline: 'Acme ad library' }] }
+          : { ads: Array.from({ length: signal.ads }, (_, n) => ({
+        id: 'ad-' + n, page_name: 'Acme', snapshot: { title: 'Unique ad ' + n, body: { text: 'Product ' + n } },
       })) },
     };
   };
@@ -80,11 +84,11 @@ it('runs R03 from a single target on schedule and charges only committed reports
   assert.equal(remaining(), 100);
   assert.equal((await tick(now)).reported, 1);
   assert.equal((await tick(now + hour - 1)).reported, 0);
-  assert.equal(signal.calls, 1);
+  assert.equal(signal.calls, 3);
   assert.equal(remaining(), 80);
   const first = await api(path + '/reports/1/claim', {});
   assert.equal(first.change.kind, 'BASELINE');
-  assert.equal(first.result.channel_coverage.total_unique_ads, 1);
+  assert.equal(first.result.channel_coverage.total_unique_ads, 3);
   assert.equal(first.credits_charged, 0);
   signal.fail = true;
   assert.equal((await tick(now + hour)).failed, 1);
@@ -113,7 +117,7 @@ it('runs R03 from a single target on schedule and charges only committed reports
   assert.equal(capped.budget_slots_left, 0);
   assert.ok(capped.upstream_cost_usd > 0);
   assert.equal((await tick(now + 4 * hour)).reported, 0);
-  assert.equal(signal.calls, 4);
+  assert.equal(signal.calls, 12);
   assert.equal(remaining(), 40);
 });
 
@@ -131,7 +135,7 @@ it('persists changes-only baselines, records no-change charges and stops at the 
     // No incoming request after restart. Concurrent ticks race for one lease.
     const checks = await Promise.all([b.tick(now + hour), b.tick(now + hour)]);
     assert.equal(checks[0]!.unchanged + checks[1]!.unchanged, 1);
-    assert.equal(b.signal.calls, 1);
+    assert.equal(b.signal.calls, 3);
     assert.equal(b.remaining(), 60);
     const interim = await b.api(path);
     assert.equal(interim.budget_slots_left, 1);
@@ -203,7 +207,7 @@ it('does not fetch when short of credits and rolls back a lost debit race', asyn
   assert.equal((await tick(now)).failed, 1);
   assert.equal(remaining(), 19);
   assert.equal((await tick(now + hour)).failed, 1);
-  assert.equal(signal.calls, 1);
+  assert.equal(signal.calls, 3);
   const status = await api('/jobs/' + job.job_id);
   assert.equal(status.last_outcome, 'INSUFFICIENT_CREDITS');
   assert.equal(status.spent_credits, 0);
@@ -217,7 +221,7 @@ it('revokes an in-flight lease on pause before the recipe can publish or charge'
   const now = Date.parse(job.created_at);
   signal.before = () => { store.setPaused(hash, job.job_id, true, now); };
   assert.equal((await tick(now)).reported, 0);
-  assert.equal(signal.calls, 1);
+  assert.equal(signal.calls, 3);
   assert.equal((await api('/jobs/' + job.job_id)).state, 'paused');
   assert.equal(remaining(), 100);
 });
@@ -263,7 +267,9 @@ it('dispatches all six registry recipes through their real parsers with offline 
   const patent = { publication_number: 'US11303135B2', title: 'Wireless charging pad', priority_date: '2020-01-15',
     link: 'https://patents.google.com/patent/US11303135B2/en', assignee: 'ACME' };
   const proof: Record<string, unknown> = {
-    facebook_ads: { ads: [{ id: '1', snapshot: { title: 'Acme pad' } }] },
+    facebook_ads: { ads: [{ id: '1', page_name: 'Acme', snapshot: { title: 'Acme pad' } }] },
+    google_ads_company: { ads: [{ advertiser_name: 'Acme', id: 'ad-1', headline: 'Acme flagship' }] },
+    google_ads_serp: { ads: [{ title: 'Acme sponsored', link: 'https://acme.test/pad' }] },
     google_search: { organic_results: [{ position: 1, link: 'https://acme.test/pad' }] },
     google_ai_overview: { text: 'Acme', sources: [{ url: 'https://acme.test/pad' }] },
     chatgpt_ask: { text: 'Acme', citations: [{ url: 'https://acme.test/pad' }] },
@@ -287,6 +293,15 @@ it('dispatches all six registry recipes through their real parsers with offline 
       cached: false, value: proof[ingredientId], fetchedAt: new Date().toISOString() };
   };
   runtime.recipePublicFetcher = async url => {
+    const mock = (bodyText: string) => ({ ok: true, status: 200, truncated: false, finalUrl: url,
+      contentType: 'application/json', bodyText });
+    if (url.startsWith('https://api.crossref.org/')) return mock(JSON.stringify({ message: { items: [
+      { DOI: '10.1000/wireless', title: ['Wireless charging pad design'], issued: { 'date-parts': [[2022, 7, 1]] } },
+    ] } }));
+    if (url === 'https://acme.test/careers') return mock('<a href="https://jobs.ashbyhq.com/acme">Jobs</a>');
+    if (url.startsWith('https://api.ashbyhq.com/')) return mock(JSON.stringify({
+      jobs: [{ id: 'job-1', title: 'Engineer', publishedAt: new Date().toISOString() }],
+    }));
     if (!url.includes('.sec.gov/')) throw Error('optional source offline');
     const data = url.endsWith('company_tickers.json') ? { 0: { cik_str: 320193, ticker: 'AAPL' } } : {
       cik: '0000320193', name: 'Example Inc.', tickers: ['AAPL'], filings: { recent: {
@@ -358,12 +373,9 @@ it('discloses partial coverage without storing upstream exception text and compa
   const success = runtime.recipeRunner!;
   let missing = true;
   runtime.recipeRunner = async (id, params) => {
-    if (id === 'facebook_ads') return success(id, params);
-    assert.ok(id === 'google_ads_company' || id === 'google_ads_serp', `unexpected ingredient: ${id}`);
+    if (id !== 'google_ads_company') return success(id, params);
     if (missing) throw new Error('internal provider diagnostic');
-    const spec = RECIPE_INGREDIENTS[id];
-    return { ingredientId: id, provider: spec.provider, endpoint: spec.endpoint, value: { ads: [] },
-      cached: false, usd: spec.unitUsd, fetchedAt: new Date().toISOString() };
+    return success(id, params);
   };
   const job = await api('/jobs', { ...draft, report_mode: 'changes_only',
     input: { ...draft.input, brand_or_domain: 'acme.test', platforms: ['meta', 'google'] } }, 201);
@@ -439,4 +451,12 @@ it('prevents a restricted tool deployment from scheduling or running other recip
     else process.env.UNITCOSTLAB_ENABLED_TOOLS = original;
   }
   assert.equal((await tick(now)).reported, 1);
+});
+
+it('does not publish or charge when a monitor has only one provider', async t => {
+  const { api, tick, remaining } = setup(t);
+  const job = await api('/jobs', { ...draft, input: { ...draft.input, platforms: ['meta'] } }, 201);
+  assert.equal((await tick(Date.parse(job.created_at))).failed, 1);
+  assert.equal((await api('/jobs/' + job.job_id)).sample_count, 0);
+  assert.equal(remaining(), 100);
 });

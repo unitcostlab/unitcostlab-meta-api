@@ -84,7 +84,7 @@ const outputSchema = z.object({
     open_meteo_precip_sum_mm: z.number().nullable(),
     accuweather_condition: z.string().nullable(),
     accuweather_temp_c: z.number().nullable(),
-    nws_active_alerts_count: z.number().int(),
+    nws_active_alerts_count: z.number().int().nullable(),
     top_nws_alert: z.string().nullable(),
   }),
   fuel_tariff_and_news: z.object({
@@ -92,7 +92,7 @@ const outputSchema = z.object({
     aaa_national_or_state_regular_usd_gal: z.number().nullable(),
     hts_matched_code: z.string().nullable(),
     hts_general_rate: z.string().nullable(),
-    gdelt_disruption_articles: z.number().int(),
+    gdelt_disruption_articles: z.number().int().nullable(),
     top_disruption_headlines: z.array(z.string()).max(3),
   }),
   limitations: z.array(z.string()).max(6),
@@ -155,13 +155,19 @@ export const r50 = defineRecipe({
           headers: { Accept: 'application/geo+json, application/json', 'User-Agent': 'UnitCostLab support@unitcostlab.com' },
         })
           .then((res) => {
-            if (!res.ok) return [] as Record<string, unknown>[];
+            if (!res.ok || res.truncated) throw Error('NWS unavailable');
             const parsed = asRecord(JSON.parse(res.bodyText));
+            if (!Array.isArray(parsed?.features) || parsed.features.some((r) => !r?.properties?.headline && !r?.properties?.event)) {
+              throw Error('Invalid NWS observations');
+            }
             scope.recordSource({ source: 'nws:active_alerts', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
             return asArray(parsed?.features).map(asRecord).filter((f): f is Record<string, unknown> => Boolean(f));
           })
-          .catch(() => [] as Record<string, unknown>[])
-      : Promise.resolve([] as Record<string, unknown>[]);
+          .catch(() => {
+            scope.recordSource({ source: 'nws:active_alerts', kind: 'official_live', status: 'UNAVAILABLE', cost_usd: 0 });
+            return null;
+          })
+      : Promise.resolve(null);
 
     const gdeltQuery = input.commodity_keyword ?? `${input.hub_city} port freight disruption`;
     const gdeltPromise = fetcher(
@@ -169,14 +175,18 @@ export const r50 = defineRecipe({
       { timeoutMs: 4500, headers: { Accept: 'application/json' } },
     )
       .then((res) => {
-        if (!res.ok) return [] as Record<string, unknown>[];
+        if (!res.ok || res.truncated) throw Error('GDELT unavailable');
         const parsed = asRecord(JSON.parse(res.bodyText));
+        if (!Array.isArray(parsed?.articles) || parsed.articles.some((a) => !a?.title)) throw Error('Invalid news feed');
         scope.recordSource({ source: 'gdelt:port_disruption_news', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
         return asArray(parsed?.articles).map(asRecord).filter((a): a is Record<string, unknown> => Boolean(a));
       })
-      .catch(() => [] as Record<string, unknown>[]);
+      .catch(() => {
+        scope.recordSource({ source: 'gdelt:port_disruption_news', kind: 'official_live', status: 'UNAVAILABLE', cost_usd: 0 });
+        return null;
+      });
 
-    const [meteoRes, accuRes, aaaRes, nwsFeatures, gdeltArticles] = await Promise.all([
+    const [meteoRes, accuRes, aaaRes, nwsResponse, newsResponse] = await Promise.all([
       scope.callMonid('open_meteo_forecast', { place: input.hub_city, days: input.forecast_days }, { required: false }),
       scope.callMonid('accuweather_get_weather', { city: input.hub_city }, { required: false }),
       scope.callMonid('aaa_state_gas_prices', {}, { required: false }),
@@ -189,48 +199,68 @@ export const r50 = defineRecipe({
     }
     assertMultiSourceQuorum(scope, 2, 'R50 global-commodity-freight-weather-risk');
 
+    const nwsFeatures = nwsResponse ?? [];
+    const gdeltArticles = newsResponse ?? [];
     const mObj = asRecord(meteoRes?.value);
     const mRows = asArray(mObj?.rows).map(asRecord).filter((r): r is Record<string, unknown> => Boolean(r));
     const mDaily = asRecord(mObj?.daily ?? asRecord(mObj?.forecast)?.daily) ?? mObj;
-    const windVals = [
-      ...asArray(mDaily?.wind_speed_10m_max ?? mDaily?.windspeed_10m_max ?? mDaily?.wind_gusts_10m_max)
-        .map((v) => Number(v))
-        .filter((v) => Number.isFinite(v)),
-      ...mRows
-        .map((r) => pickNumber(r, ['wind_max', 'wind_speed_10m_max', 'wind_speed', 'wind_kmh']))
-        .filter((v): v is number => v !== null),
-    ];
-    const precipVals = [
-      ...asArray(mDaily?.precipitation_sum ?? mDaily?.rain_sum)
-        .map((v) => Number(v))
-        .filter((v) => Number.isFinite(v)),
-      ...mRows
-        .map((r) => pickNumber(r, ['precipitation_mm', 'precipitation_sum', 'rain_mm']))
-        .filter((v): v is number => v !== null),
-    ];
-    const maxWind = windVals.length ? round2(Math.max(...windVals)) : pickNumber(mObj, ['wind_speed', 'wind_kmh', 'wind_max']);
-    const precipSum = precipVals.length ? round2(precipVals.reduce((a, b) => a + b, 0)) : pickNumber(mObj, ['precipitation_mm', 'precip_sum']);
+    const units = asRecord(mObj?.daily_units ?? asRecord(mObj?.forecast)?.daily_units);
+    const windUnit = pickString(units, ['wind_speed_10m_max', 'windspeed_10m_max', 'wind_gusts_10m_max'])?.toLowerCase();
+    const rainUnit = pickString(units, ['precipitation_sum', 'rain_sum'])?.toLowerCase();
+    const city = pickString(mObj, ['city', 'place']) ?? pickString(asRecord(mObj?.location), ['city', 'name']);
+    const correctCity = city?.trim().toLowerCase() === input.hub_city.toLowerCase();
+    const numeric = (v: unknown): number | null => {
+      const n = typeof v === 'number' ? v : typeof v === 'string' && /^\d+(\.\d+)?$/.test(v.trim()) ? Number(v) : NaN;
+      return Number.isFinite(n) && n >= 0 ? n : null;
+    };
+    const winds = asArray(mDaily?.wind_speed_10m_max ?? mDaily?.windspeed_10m_max ?? mDaily?.wind_gusts_10m_max);
+    const rains = asArray(mDaily?.precipitation_sum ?? mDaily?.rain_sum);
+    const dates = asArray(mDaily?.time);
+    const windVals: number[] = [];
+    const precipVals: number[] = [];
+    const observed = new Set<string>();
+    let currentWind = 0;
+    let currentRain = 0;
+    const expected = new Set(Array.from({ length: input.forecast_days }, (_, day) =>
+      new Date(Date.now() + day * 86_400_000).toISOString().slice(0, 10)));
+    const count = mRows.length || Math.max(winds.length, rains.length);
+    for (let i = 0; i < Math.min(count, 31); i++) {
+      const row = mRows[i];
+      const date = row ? row.date ?? row.time : dates[i];
+      const rowCity = pickString(row ?? null, ['city', 'place']) ?? city;
+      if (rowCity && rowCity.toLowerCase() !== input.hub_city.toLowerCase()) continue;
+      const wind = numeric(row ? row.wind_kmh ?? row.wind_max ?? row.wind_speed_10m_max ?? row.wind_speed : winds[i]);
+      const rain = numeric(row ? row.precipitation_mm ?? row.rain_mm ?? row.precipitation_sum : rains[i]);
+      const wUnit = row?.wind_kmh != null ? 'km/h' : pickString(row ?? null, ['wind_unit'])?.toLowerCase() ?? windUnit;
+      const rUnit = row?.precipitation_mm != null || row?.rain_mm != null ? 'mm' : rainUnit;
+      const wFactor = wUnit === 'mph' ? 1.609344 : wUnit === 'm/s' ? 3.6 : wUnit === 'km/h' || wUnit === 'kmh' ? 1 : null;
+      const rFactor = rUnit === 'inch' || rUnit === 'in' ? 25.4 : rUnit === 'mm' ? 1 : null;
+      const windKmh = wind === null || (wUnit && !wFactor) ? null : wind * (wFactor ?? 1);
+      const rainMm = rain === null || (rUnit && !rFactor) ? null : rain * (rFactor ?? 1);
+      if (windKmh !== null) windVals.push(windKmh);
+      if (rainMm !== null) precipVals.push(rainMm);
+      if (rowCity && windKmh !== null && rainMm !== null && wFactor && rFactor &&
+        typeof date === 'string' && expected.has(date) && !observed.has(date)) {
+        observed.add(date);
+        currentWind = Math.max(currentWind, windKmh);
+        currentRain += rainMm;
+      }
+    }
+    const complete = (!city || correctCity) && observed.size === expected.size && count === expected.size;
+    const maxWind = windVals.length ? round2(Math.max(...windVals)) : null;
+    const precipSum = precipVals.length ? round2(precipVals.reduce((a, b) => a + b, 0)) : null;
 
     const aData = asRecord(asRecord(accuRes?.value)?.data) ?? asRecord(accuRes?.value);
     const aCur = asRecord(aData?.current_conditions ?? aData?.current) ?? aData;
     const accuCond = pickString(aCur, ['condition', 'weather_text', 'weatherText', 'summary', 'description'])
       ?? pickString(aData, ['condition', 'weather_text', 'weatherText', 'summary', 'description']);
     const explicitTempUnit = (pickString(aCur, ['temperature_unit', 'temp_unit', 'unit']) ?? pickString(aData, ['units', 'unit']) ?? '').toUpperCase();
-    let accuTemp = pickNumber(aCur, ['temperature_c', 'temp_c'])
-      ?? parseTempCelsius(aCur?.temperature ?? aCur?.temp ?? aData?.temperature_c ?? aData?.temperature);
-    if (accuTemp !== null && (explicitTempUnit === 'F' || explicitTempUnit === 'IMPERIAL')) {
-      accuTemp = round2(((accuTemp - 32) * 5) / 9);
-    } else if (accuTemp !== null && mRows.length > 0 && pickNumber(aCur, ['temperature_c', 'temp_c']) === null) {
-      const omMax = pickNumber(mRows[0]!, ['temp_max']);
-      const omMin = pickNumber(mRows[0]!, ['temp_min']);
-      if (omMax !== null && omMin !== null) {
-        const omMid = (omMax + omMin) / 2;
-        const asC = ((accuTemp - 32) * 5) / 9;
-        if (Math.abs(accuTemp - omMid) > 18 && Math.abs(asC - omMid) < 12) {
-          accuTemp = round2(asC);
-        }
-      }
-    }
+    const tempRaw = aCur?.temperature ?? aCur?.temp ?? aData?.temperature;
+    const directC = pickNumber(aCur, ['temperature_c', 'temp_c']) ?? pickNumber(aData, ['temperature_c']);
+    const parsedTemp = parseTempCelsius(tempRaw);
+    const accuTemp = directC ?? (parsedTemp !== null && ['F', '°F', 'IMPERIAL'].includes(explicitTempUnit)
+      && (typeof tempRaw === 'number' || (typeof tempRaw === 'string' && !/[FC]/i.test(tempRaw)))
+      ? round2(((parsedTemp - 32) * 5) / 9) : parsedTemp);
 
     const aaaRec = asRecord(aaaRes?.value);
     const aaaData = asRecord(aaaRec?.data);
@@ -290,10 +320,10 @@ export const r50 = defineRecipe({
       .map((t) => truncateStr(t, 110));
 
     let risk = 18;
-    if (maxWind !== null && maxWind >= 60) risk += 30;
-    else if (maxWind !== null && maxWind >= 40) risk += 15;
-    if (precipSum !== null && precipSum >= 60) risk += 22;
-    else if (precipSum !== null && precipSum >= 25) risk += 10;
+    if (currentWind >= 60) risk += 30;
+    else if (currentWind >= 40) risk += 15;
+    if (currentRain >= 60) risk += 22;
+    else if (currentRain >= 25) risk += 10;
     if (accuCond && /\b(storm|hurricane|typhoon|gale|blizzard|flood|thunderstorm|ice)\b/i.test(accuCond)) risk += 22;
     if (severeNwsCount > 0) risk += 24;
     else if (nwsFeatures.length >= 3) risk += 10;
@@ -301,7 +331,7 @@ export const r50 = defineRecipe({
     if (relevantGdeltArticles.length >= 3) risk += 12;
     const boundedRisk = Math.max(0, Math.min(100, Math.round(risk)));
 
-    const hasWeatherEvidence = maxWind !== null || precipSum !== null || Boolean(accuCond);
+    const hasWeatherEvidence = observed.size > 0 || Boolean(accuCond);
     const hasOperationalAlertEvidence = nwsFeatures.length > 0 || relevantGdeltArticles.length > 0;
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'NORMAL_CORRIDOR_OPERATIONS';
@@ -311,9 +341,14 @@ export const r50 = defineRecipe({
       verdict = 'HIGH_DISRUPTION_REROUTE_ALERT';
     } else if (boundedRisk >= 36) {
       verdict = 'ELEVATED_WEATHER_OR_FUEL_PRESSURE';
+    } else if (!complete || (input.us_state_code && !nwsResponse) || hasOperationalAlertEvidence) {
+      verdict = 'LIMITED_EVIDENCE';
     }
 
     const limitations: string[] = [];
+    if (!complete) limitations.push('City, daily units or UTC forecast coverage incomplete. Unconfirmed values use km/h and mm as display defaults only and are excluded from the rating.');
+    if (input.us_state_code && !nwsResponse) limitations.push('NWS state alert query unavailable.');
+
     if (!hasWeatherEvidence && !hasOperationalAlertEvidence) {
       limitations.push('No valid weather forecast telemetry or operational disruption alerts returned for this hub; normal corridor status cannot be certified.');
     }
@@ -324,7 +359,7 @@ export const r50 = defineRecipe({
     if (input.hs_code && !htsMatch) limitations.push(`HTS code "${input.hs_code}" was not matched in the local USITC HTSUS index.`);
 
     const summary = truncateStr(
-      `Freight Radar (${input.hub_city}): ${verdict} (risk ${boundedRisk}/100). Wind max=${maxWind ?? 'n/a'}km/h, precip=${precipSum ?? 'n/a'}mm, NWS alerts=${nwsFeatures.length}, diesel=$${stateDiesel ?? 'n/a'}/gal, hub GDELT hits=${relevantGdeltArticles.length}.`,
+      `Freight Radar (${input.hub_city}): ${verdict} (risk ${boundedRisk}/100). Wind max=${maxWind ?? 'n/a'}km/h, precip=${precipSum ?? 'n/a'}mm, NWS alerts=${nwsResponse?.length ?? 'n/a'}, diesel=$${stateDiesel ?? 'n/a'}/gal, hub GDELT hits=${newsResponse ? relevantGdeltArticles.length : 'n/a'}.`,
       360,
     );
 
@@ -338,7 +373,7 @@ export const r50 = defineRecipe({
         open_meteo_precip_sum_mm: precipSum,
         accuweather_condition: accuCond ? truncateStr(accuCond, 80) : null,
         accuweather_temp_c: accuTemp !== null ? round2(accuTemp) : null,
-        nws_active_alerts_count: nwsFeatures.length,
+        nws_active_alerts_count: nwsResponse?.length ?? null,
         top_nws_alert: topNws ? truncateStr(topNws, 120) : null,
       },
       fuel_tariff_and_news: {
@@ -346,7 +381,7 @@ export const r50 = defineRecipe({
         aaa_national_or_state_regular_usd_gal: stateRegular !== null ? round2(stateRegular) : null,
         hts_matched_code: htsMatch ? htsMatch.record.htsno : null,
         hts_general_rate: htsMatch ? truncateStr(htsMatch.record.general, 60) : null,
-        gdelt_disruption_articles: relevantGdeltArticles.length,
+        gdelt_disruption_articles: newsResponse ? relevantGdeltArticles.length : null,
         top_disruption_headlines: headlines,
       },
       limitations: limitations.slice(0, 6),

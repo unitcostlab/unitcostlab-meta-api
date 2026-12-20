@@ -124,6 +124,21 @@ test('R08 excludes foreign CIK links and contradictory issuer fields and drops R
   assert.equal(drift.sources.find(s => s.source.includes('reddit'))?.status, 'UNAVAILABLE');
 });
 
+test('R08 an unmatched sale cannot reverse the EDGAR-linked direction in summary or sentiment', async () => {
+  const sale = { transaction_date: day() + ' Sale', insider: 'Other Director', total: 250000 };
+  const report = await fixture([{ ...trade, total: 100000, transaction_date: day() + ' Purchase' }, sale]).run();
+  assert.equal(report.insider_activity.verified_net_usd, 100000);
+  assert.equal(report.insider_activity.unlinked_net_usd, -250000);
+  assert.equal(report.insider_activity.net_usd, -150000);
+  assert.match(report.summary, /EDGAR-linked insider net USD 100000/);
+  assert.equal(report.sentiment?.divergence, 'ALIGNED');
+  assert.match(report.limitations.join(' '), /Direction changes/);
+  const unknown = await fixture([sale]).run();
+  assert.equal(unknown.insider_activity.verified_net_usd, null);
+  assert.equal(unknown.sentiment?.divergence, 'INSUFFICIENT_EVIDENCE');
+  assert.match(unknown.summary, /direction is unknown/);
+});
+
 // Reproduce the observed SECForm4 wire shape with relative dates and a synthetic insider.
 const item = {
   transaction_date: day(2) + ' Sale', reported_datetime: day() + ' 6:33 pm',

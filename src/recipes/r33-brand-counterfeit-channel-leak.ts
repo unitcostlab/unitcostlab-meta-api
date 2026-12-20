@@ -6,6 +6,7 @@ import {
   assertMultiSourceQuorum,
   defineRecipe,
   parseAnyNumber,
+  parseUsdNumber,
   pickString,
   RecipeMetaSchema,
   RecipeSourceReceiptSchema,
@@ -35,6 +36,8 @@ const ChannelRowSchema = z.object({
   listings_checked: z.number().int(),
   lowest_price_usd: z.number().nullable(),
   median_price_usd: z.number().nullable(),
+  sku_matches: z.number().int(),
+  unauthorized_undercuts: z.number().int(),
   map_violations: z.number().int(),
   max_undercut_pct: z.number().nullable(),
 });
@@ -43,6 +46,7 @@ const outputSchema = z.object({
   verdict: z.enum([
     'SEVERE_MAP_AND_GRAY_MARKET_LEAK',
     'UNAUTHORIZED_UNDERCUT_DETECTED',
+    'PRICE_ANOMALY',
     'MINOR_CHANNEL_DRIFT',
     'MAP_COMPLIANT_CLEAN',
     'LIMITED_EVIDENCE',
@@ -69,48 +73,50 @@ const outputSchema = z.object({
   meta: RecipeMetaSchema,
 });
 
-function extractPrices(payload: unknown, cny = false): number[] {
+type Offer = { price: number; matched: boolean; unauthorized: boolean; seller: string | null };
+
+function extractOffers(payload: unknown, input: z.infer<typeof inputSchema>, channel: 'offers' | 'search' | 'wholesale' = 'search'): Offer[] {
   const rec = asRecord(payload);
-  const rows = asArray(
-    rec?.offers ?? rec?.products ?? rec?.results ?? rec?.shopping_results ?? rec?.organic_results ?? rec?.items ?? rec?.data ?? payload,
-  );
-  const prices: number[] = [];
-  for (const row of rows) {
+  const rows = asArray(rec?.offers ?? rec?.products ?? rec?.results ?? rec?.shopping_results ?? rec?.organic_results ?? rec?.items ?? rec?.data ?? payload);
+  const words = (s: string): string[] => s.toLowerCase().normalize('NFKC').match(/[\p{L}\p{N}]+/gu) ?? [];
+  const terms = words(input.product_query + ' ' + input.brand_name);
+  const accessory = /\b(?:lid|straw|case|cover|sleeve|replacement|accessory|compatible with|parts?)\b/i;
+  return rows.flatMap((row) => {
     const obj = asRecord(row);
-    const priceObj = asRecord(obj?.price);
-    const raw = parseAnyNumber(
-      obj?.extracted_price ?? obj?.price_usd ?? obj?.price_cny ?? obj?.price_min ?? priceObj?.value ?? priceObj?.raw ?? obj?.price,
-    );
-    if (raw !== null && raw > 0) {
-      prices.push(round2(cny ? raw * CNY_TO_USD : raw));
-    }
-  }
-  return prices;
+    if (!obj) return [];
+    const cny = channel === 'wholesale';
+    const raw = cny ? parseAnyNumber(obj.price_cny ?? obj.price_min ?? obj.price)
+      : parseUsdNumber(obj.extracted_price ?? obj.price_usd ?? obj.price, obj.currency ?? asRecord(obj.price)?.currency);
+    if (raw === null || raw <= 0) return [];
+    const title = pickString(obj, ['title', 'name', 'product_title']);
+    const asin = pickString(obj, ['asin']) ?? pickString(rec, ['asin']);
+    if (!cny && input.asin && asin && asin !== input.asin) return [];
+    const requestedSize = input.product_query.match(/\b(\d+)\s*oz\b/i)?.[1];
+    const offeredSize = title?.match(/\b(\d+)\s*oz\b/i)?.[1];
+    if (!cny && offeredSize && requestedSize && offeredSize !== requestedSize) return [];
+    const description = words([title, obj.brand, obj.model].filter(Boolean).join(' '));
+    const named = terms.length > 0 && terms.every((term) => description.includes(term));
+    if (!cny && title && ((!accessory.test(input.product_query) && accessory.test(title)) || (!named && (channel !== 'offers' || !asin)))) return [];
+    const seller = pickString(obj, ['seller_id', 'seller_name', 'seller']) ?? pickString(asRecord(obj.seller), ['id', 'name']);
+    const status = obj.authorized ?? obj.is_authorized ?? asRecord(obj.seller)?.authorized;
+    return [{ price: round2(cny ? raw * CNY_TO_USD : raw), matched: !cny && (named || channel === 'offers'),
+      unauthorized: !!seller && status === false, seller }];
+  });
 }
 
-function summarizeChannel(
-  channel: z.infer<typeof ChannelRowSchema>['channel'],
-  prices: number[],
-  mapPrice: number,
-  checkMap: boolean,
-): z.infer<typeof ChannelRowSchema> {
-  if (prices.length === 0) {
-    return { channel, listings_checked: 0, lowest_price_usd: null, median_price_usd: null, map_violations: 0, max_undercut_pct: null };
-  }
-  const sorted = [...prices].sort((a, b) => a - b);
-  const lowest = sorted[0]!;
+function summarizeChannel(channel: z.infer<typeof ChannelRowSchema>['channel'], offers: Offer[], mapPrice: number): z.infer<typeof ChannelRowSchema> {
+  const matches = offers.filter((o) => o.matched);
+  const sorted = (matches.length ? matches : offers).map((o) => o.price).sort((a, b) => a - b);
+  const lowest = sorted[0] ?? null;
   const mid = Math.floor(sorted.length / 2);
-  const med = sorted.length % 2 === 0 ? round2((sorted[mid - 1]! + sorted[mid]!) / 2) : round2(sorted[mid]!);
-  const threshold = mapPrice * 0.97;
-  const violations = checkMap ? sorted.filter((p) => p < threshold).length : 0;
-  const undercutPct = checkMap && lowest < mapPrice ? round2(((mapPrice - lowest) / mapPrice) * 100) : 0;
+  const violations = matches.filter((o) => o.price < mapPrice * 0.97);
   return {
-    channel,
-    listings_checked: sorted.length,
+    channel, listings_checked: offers.length, sku_matches: matches.length,
     lowest_price_usd: lowest,
-    median_price_usd: med,
-    map_violations: violations,
-    max_undercut_pct: checkMap ? undercutPct : null,
+    median_price_usd: !sorted.length ? null : sorted.length % 2 === 0 ? round2((sorted[mid - 1]! + sorted[mid]!) / 2) : sorted[mid]!,
+    map_violations: violations.length,
+    unauthorized_undercuts: violations.filter((o) => o.unauthorized).length,
+    max_undercut_pct: matches.length && lowest !== null ? Math.max(0, round2(((mapPrice - lowest) / mapPrice) * 100)) : null,
   };
 }
 
@@ -131,7 +137,7 @@ export const r33 = defineRecipe({
   requiredIngredients: ['channel3_brands_search', 'walmart_search', 'ebay_search', 'google_shopping', 'alibaba1688_search'],
   optionalIngredients: ['amazon_offers', 'amazon_search'],
   freeSources: ['Deterministic MAP undercut deviation & gray-market leakage scorer'],
-  description: 'Cross-scans Amazon offers, Walmart, eBay, Google Shopping, Channel3 brand registry and 1688 wholesale feeds to flag unauthorized sellers and MAP violations.',
+  description: 'Checks comparable SKU prices across Amazon, Walmart, eBay, Google Shopping and 1688. A discount requires separate seller evidence to establish unauthorized sales.',
   inputExample: {
     brand_name: 'Stanley',
     product_query: 'Stanley Quencher H2.0 40oz',
@@ -145,11 +151,11 @@ export const r33 = defineRecipe({
     mcpName: 'detect_brand_channel_price_leak',
     useWhen: 'Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks.',
     minimumInput: 'Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query).',
-    valueAndOutput: 'Scans Amazon, Walmart, eBay, Google Shopping, Channel3 and 1688 to quantify undercut %, violating listings and leak risk.',
+    valueAndOutput: 'Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available.',
     scopeBoundary: 'For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.',
     llmsRoutingTask: 'Detect brand MAP violations, unauthorized seller price leaks and 1688 counterfeit supply across retail channels',
     registryTitle: 'Brand MAP Leak & Unauthorized Seller Audit | UnitCostLab',
-    registryDescription: 'Amazon × Walmart × eBay × Google Shopping × 1688 MAP & counterfeit leak audit — $0.50/call.',
+    registryDescription: 'Audit SKU prices, MAP undercuts and seller evidence across retail channels — $0.50/call.',
   },
   async execute(runtime, input) {
     if (!runtime.recipeRunner) {
@@ -166,7 +172,7 @@ export const r33 = defineRecipe({
     const [c3Res, amzRes, walRes, ebayRes, gshopRes, f1688Res] = await Promise.all([
       scope.callMonid('channel3_brands_search', { query: input.brand_name, limit: 5 }, { required: false }),
       input.asin
-        ? scope.callMonid('amazon_offers', { product: input.asin, region: 'US', page: 1 }, { required: false })
+        ? scope.callMonid('amazon_offers', { product: input.asin, region: 'amazon.com', page: 1 }, { required: false })
         : scope.callMonid('amazon_search', { k: input.product_query, amazon_domain: 'amazon.com', page: 1 }, { required: false }),
       scope.callMonid('walmart_search', { query: input.product_query, page: 1 }, { required: false }),
       scope.callMonid('ebay_search', { _nkw: input.product_query, ebay_domain: 'ebay.com' }, { required: false }),
@@ -181,52 +187,46 @@ export const r33 = defineRecipe({
 
     const c3Rec = asRecord(c3Res?.value);
     const c3Brands = asArray(c3Rec?.brands ?? c3Rec?.results ?? c3Rec?.data ?? c3Res?.value);
-    const firstBrand = asRecord(c3Brands[0]);
+    const firstBrand = c3Brands.map(asRecord).find((b) => pickString(b, ['name', 'brand_name'])?.toLowerCase() === input.brand_name.toLowerCase()) ?? null;
     const brandId = pickString(firstBrand, ['id', 'brand_id']);
     const canonicalName = pickString(firstBrand, ['name', 'brand_name']);
 
-    const amzPrices = extractPrices(amzRes?.value);
-    const walPrices = extractPrices(walRes?.value);
-    const ebayPrices = extractPrices(ebayRes?.value);
-    const gshopPrices = extractPrices(gshopRes?.value);
-    const w1688Prices = extractPrices(f1688Res?.value, true);
-
+    const amzPrices = extractOffers(amzRes?.value, input, input.asin ? 'offers' : 'search');
+    const w1688Prices = extractOffers(f1688Res?.value, input, 'wholesale');
     const matrix = [
-      summarizeChannel('amazon', amzPrices, input.map_price_usd, true),
-      summarizeChannel('walmart', walPrices, input.map_price_usd, true),
-      summarizeChannel('ebay', ebayPrices, input.map_price_usd, true),
-      summarizeChannel('google_shopping', gshopPrices, input.map_price_usd, true),
-      summarizeChannel('alibaba_1688', w1688Prices, input.map_price_usd, false),
+      summarizeChannel('amazon', amzPrices, input.map_price_usd),
+      summarizeChannel('walmart', extractOffers(walRes?.value, input), input.map_price_usd),
+      summarizeChannel('ebay', extractOffers(ebayRes?.value, input), input.map_price_usd),
+      summarizeChannel('google_shopping', extractOffers(gshopRes?.value, input), input.map_price_usd),
+      summarizeChannel('alibaba_1688', w1688Prices, input.map_price_usd),
     ];
 
     const retailRows = matrix.slice(0, 4);
-    const channelsWithData = retailRows.filter((r) => r.listings_checked > 0).length;
+    const channelsWithData = retailRows.filter((r) => r.sku_matches > 0).length;
     const totalViolations = retailRows.reduce((sum, r) => sum + r.map_violations, 0);
     const worst = retailRows
-      .filter((r) => r.lowest_price_usd !== null && r.lowest_price_usd < input.map_price_usd)
+      .filter((r) => r.sku_matches > 0 && r.lowest_price_usd !== null && r.lowest_price_usd < input.map_price_usd)
       .sort((a, b) => (a.lowest_price_usd ?? 9e9) - (b.lowest_price_usd ?? 9e9))[0] ?? null;
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'MAP_COMPLIANT_CLEAN';
     // 1688 wholesale results alone with zero target-market retail offers can NEVER certify retail MAP compliance.
     if (channelsWithData === 0) {
       verdict = 'LIMITED_EVIDENCE';
-    } else if (((worst?.max_undercut_pct ?? 0) >= 25 && w1688Prices.length >= 3) || totalViolations >= 6) {
-      verdict = 'SEVERE_MAP_AND_GRAY_MARKET_LEAK';
-    } else if (totalViolations >= 2 || (worst?.max_undercut_pct ?? 0) >= 15) {
+    } else if (retailRows.some((r) => r.unauthorized_undercuts > 0)) {
       verdict = 'UNAUTHORIZED_UNDERCUT_DETECTED';
-    } else if (totalViolations === 1 || (worst?.max_undercut_pct ?? 0) >= 5) {
-      verdict = 'MINOR_CHANNEL_DRIFT';
+    } else if (totalViolations > 0) {
+      verdict = 'PRICE_ANOMALY';
     }
 
     const limitations: string[] = [];
     if (channelsWithData === 0) {
-      limitations.push('Zero target-market retail offers found; 1688 search results alone cannot establish MAP compliance.');
+      limitations.push('No verifiable target SKU. Unidentified listings are price benchmarks only.');
     } else if (channelsWithData < 3) {
       limitations.push(`Only ${channelsWithData}/4 US retail channels returned priced listings.`);
     }
     if (!input.asin) limitations.push('No ASIN supplied; Amazon scan used search listings rather than exact BuyBox seller offers.');
     limitations.push(
-      'Low retail price alone indicates unauthorized discounting or gray-market leakage and does not prove counterfeit goods without seller-authorization and physical SKU verification.',
+      'Below-MAP prices alone cannot establish unauthorized sales or counterfeit goods. Seller authorization requires explicit evidence.',
     );
 
     const summary = truncateStr(
@@ -242,7 +242,7 @@ export const r33 = defineRecipe({
       brand_registry: {
         channel3_brand_id: brandId ?? null,
         channel3_canonical_name: canonicalName ?? null,
-        amazon_third_party_sellers: input.asin ? amzPrices.length : null,
+        amazon_third_party_sellers: input.asin && amzPrices.some((p) => p.seller) ? new Set(amzPrices.map((p) => p.seller).filter(Boolean)).size : null,
       },
       leak_metrics: {
         channels_with_data: channelsWithData,

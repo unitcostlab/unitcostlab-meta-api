@@ -3,7 +3,7 @@
   "info": {
     "title": "Local Storefront Reputation, Hours & Review Inflection | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id. Add yelp_place_id or the branch URL, name and date for hours. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.",
+    "description": "Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id and either yelp_place_id or official_url, business_name and target_date for the same branch. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "local_storefront_reputation",
         "summary": "Local Storefront Reputation, Hours & Review Inflection",
-        "description": "Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id. Add yelp_place_id or the branch URL, name and date for hours. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.",
+        "description": "Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id and either yelp_place_id or official_url, business_name and target_date for the same branch. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.",
         "tags": [
           "google-maps",
           "yelp",
@@ -69,7 +69,7 @@
                   "yelp_place_id": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9_-]{3,128}$",
-                    "description": "Optional encoded Yelp business ID for that same location. Omit to check Google Maps only."
+                    "description": "Encoded Yelp business ID for the same branch. Supply this or the official website, venue name and visit date for a second source."
                   },
                   "official_url": {
                     "type": "string",
@@ -112,7 +112,11 @@
                 "additionalProperties": false
               },
               "example": {
-                "place_id": "ChIJN1t_tDeuEmsRUsoyG83frY4"
+                "place_id": "ChIJaXQRs6lZwokRY6EFpJnhNNE",
+                "business_name": "Empire State Building",
+                "official_url": "https://www.esbnyc.com/visit",
+                "target_date": "2027-01-01",
+                "country_code": "US"
               }
             }
           }

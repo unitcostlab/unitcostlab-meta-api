@@ -1,6 +1,6 @@
 ---
 name: unitcostlab-competitor-ad-and-landing-intel
-description: "Competitor Live Ad Library & Landing-Page Offer Drift Recipe — Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking winning creative hooks, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Fuses live Meta/Google/TikTok ad libraries with landing-page drift QA into one scaling & mismatch verdict. $0.20/call ($0 on errors). Does not guess live ads; $0 HTTP 503 if all ad feeds fail."
+description: "Competitor Live Ad Library & Landing-Page Offer Drift Recipe — Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking long-running creatives, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Returns the current ad inventory, creative age, common hooks and verified landing-page mismatches. $0.20/call ($0 on errors). One snapshot cannot prove spend growth. HTTP 503 costs $0."
 homepage: https://api.unitcostlab.com/recipes/competitor-ad-and-landing-intel
 metadata:
   author: UnitCostLab
@@ -13,7 +13,7 @@ metadata:
 
 # Competitor Live Ad Library & Landing-Page Offer Drift Recipe
 
-Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking winning creative hooks, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Fuses live Meta/Google/TikTok ad libraries with landing-page drift QA into one scaling & mismatch verdict. $0.20/call ($0 on errors). Does not guess live ads; $0 HTTP 503 if all ad feeds fail.
+Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking long-running creatives, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Returns the current ad inventory, creative age, common hooks and verified landing-page mismatches. $0.20/call ($0 on errors). One snapshot cannot prove spend growth. HTTP 503 costs $0.
 
 - **Audience**: Performance marketers, DTC founders, CRO agencies & competitive intel agents
 - **Domain**: Paid Media Intelligence & Conversion QA

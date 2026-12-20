@@ -62,58 +62,33 @@ const outputSchema = z.object({
   meta: RecipeMetaSchema,
 });
 
-function tokenizeEvent(text: string | null): Set<string> {
-  if (!text) return new Set();
-  const stop = new Set(['will', 'the', 'and', 'for', 'with', 'that', 'this', 'from', 'into', 'over', 'under', 'before', 'after', 'yes', 'market', 'event']);
-  const tokens = text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .split(' ')
-    .filter((w) => w.length >= 3 && !stop.has(w));
-  return new Set(tokens.slice(0, 24));
-}
-
 function sameEventAlignment(pair: Record<string, unknown> | null, sm: Record<string, unknown> | null): 'ALIGNED' | 'MISMATCH' | 'UNVERIFIED' {
-  if (!pair || !sm) return 'UNVERIFIED';
-  const pCond = pickString(pair, ['polymarket_condition_id', 'condition_id', 'market_id']);
-  const sCond = pickString(sm, ['polymarket_condition_id', 'condition_id', 'market_id']);
-  if (pCond && sCond) {
-    return pCond.toLowerCase() === sCond.toLowerCase() ? 'ALIGNED' : 'MISMATCH';
+  let matched = false;
+  for (const keys of [['polymarket_condition_id', 'condition_id'], ['market_slug', 'polymarket_slug', 'slug'], ['event_id']]) {
+    const a = pickString(pair, keys)?.toLowerCase();
+    const b = pickString(sm, keys)?.toLowerCase();
+    if (!a || !b) continue;
+    if (a !== b) return 'MISMATCH';
+    matched = true;
   }
-  const pSlug = pickString(pair, ['market_slug', 'polymarket_slug', 'slug']);
-  const sSlug = pickString(sm, ['market_slug', 'polymarket_slug', 'slug']);
-  if (pSlug && sSlug) {
-    return pSlug.toLowerCase() === sSlug.toLowerCase() ? 'ALIGNED' : 'MISMATCH';
-  }
-  const pTitle = pickString(pair, ['title', 'question', 'event', 'polymarket_question', 'event_title']);
-  const sTitle = pickString(sm, ['title', 'question', 'event', 'market_title', 'event_title']);
-  if (pTitle && sTitle) {
-    const pt = tokenizeEvent(pTitle);
-    const st = tokenizeEvent(sTitle);
-    if (pt.size > 0 && st.size > 0) {
-      let overlap = 0;
-      for (const tok of pt) {
-        if (st.has(tok)) overlap += 1;
-      }
-      return overlap >= 1 ? 'ALIGNED' : 'MISMATCH';
-    }
-  }
-  return 'UNVERIFIED';
+  return matched ? 'ALIGNED' : 'UNVERIFIED';
 }
 
 function hasOrderbookDepth(pair: Record<string, unknown> | null): boolean {
-  if (!pair) return false;
-  const depth = pickNumber(pair, [
-    'orderbook_depth_usd',
-    'executable_size_usd',
-    'depth_usd',
-    'liquidity_usd',
-    'liquidity',
-    'polymarket_liquidity',
-    'kalshi_liquidity',
-    'min_liquidity_usd',
-  ]);
-  return depth !== null && depth > 0;
+  const poly = pickNumber(pair, ['polymarket_depth_usd', 'polymarket_executable_size_usd']);
+  const kalshi = pickNumber(pair, ['kalshi_depth_usd', 'kalshi_executable_size_usd']);
+  const requested = pickNumber(pair, ['order_size_usd', 'trade_size_usd']);
+  return poly !== null && kalshi !== null && requested !== null && requested > 0 && Math.min(poly, kalshi) >= requested;
+}
+
+function sameSettlement(pair: Record<string, unknown>): boolean {
+  const p = pickString(pair, ['polymarket_expiry', 'polymarket_end_date', 'polymarket_close_time']);
+  const k = pickString(pair, ['kalshi_expiry', 'kalshi_end_date', 'kalshi_close_time']);
+  const polyRules = pickString(pair, ['polymarket_rules', 'polymarket_resolution_criteria'])?.replace(/\s+/g, ' ').toLowerCase();
+  const kalshiRules = pickString(pair, ['kalshi_rules', 'kalshi_resolution_criteria'])?.replace(/\s+/g, ' ').toLowerCase();
+  const explicitZone = /(?:Z|[+-]\d{2}:?\d{2})$/i;
+  return Boolean(p && k && explicitZone.test(p) && explicitZone.test(k) && Date.parse(p) === Date.parse(k) &&
+    Date.parse(p) > Date.now() && polyRules && polyRules === kalshiRules);
 }
 
 function scanResolutionTraps(text: string): string[] {
@@ -148,8 +123,8 @@ export const r15 = defineRecipe({
   latencyTarget: '3–10s live multi-source',
   maxPayloadBytes: MAX_PAYLOAD_BYTES,
   tags: ['recipes', 'pro', 'prediction-markets', 'polymarket', 'kalshi'],
-  requiredIngredients: ['surf_pm_pairs', 'surf_polymarket_smart_money', 'blockrun_uma_markets'],
-  optionalIngredients: ['surf_polymarket_markets', 'x_search_posts'],
+  requiredIngredients: ['surf_pm_pairs', 'blockrun_uma_markets'],
+  optionalIngredients: ['surf_polymarket_smart_money', 'surf_polymarket_markets', 'x_search_posts'],
   freeSources: ['Polymarket Gamma public API (resolution criteria text)', 'Deterministic resolution-trap rule linter'],
   description: 'Combines Surf Polymarket-Kalshi live spread pairs, smart-wallet positioning, BlockRun UMA disputes, X chatter and Gamma resolution criteria to flag net arbitrage and rule traps.',
   inputExample: {
@@ -199,7 +174,7 @@ export const r15 = defineRecipe({
 
     const [pairsRes, smartRes, marketRes, umaRes, xRes, gammaRes] = await Promise.all([
       scope.callMonid('surf_pm_pairs', pairParams, { required: true }),
-      scope.callMonid('surf_polymarket_smart_money', smParams, { required: true }),
+      scope.callMonid('surf_polymarket_smart_money', smParams, { required: false }),
       input.market_slug
         ? scope.callMonid('surf_polymarket_markets', { market_slug: input.market_slug, limit: 5 }, { required: false })
         : Promise.resolve(null),
@@ -215,14 +190,14 @@ export const r15 = defineRecipe({
 
     let rulesText = '';
     if (gammaRes?.ok && gammaRes.bodyText) {
-      scope.recordSource({ source: 'polymarket:gamma-api', kind: 'official_live', status: 'OK', cost_usd: 0 });
       try {
         const parsed = JSON.parse(gammaRes.bodyText);
         const first = asRecord(asArray(parsed)[0] ?? parsed);
         rulesText = `${pickString(first, ['description', 'resolutionSource', 'question']) ?? ''}`;
       } catch {
-        // Ignore non-JSON fallback
+        rulesText = '';
       }
+      scope.recordSource({ source: 'polymarket:gamma-api', kind: 'official_live', status: rulesText ? 'OK' : 'UNAVAILABLE', cost_usd: 0 });
     } else if (input.market_slug) {
       scope.recordSource({ source: 'polymarket:gamma-api', kind: 'official_live', status: 'UNAVAILABLE', cost_usd: 0 });
     }
@@ -230,7 +205,20 @@ export const r15 = defineRecipe({
 
     const pairsRoot = asRecord(pairsRes?.value);
     const pairs = asArray(pairsRoot?.pairs ?? pairsRoot?.data ?? pairsRoot?.items ?? pairsRes?.value);
-    const topPair = asRecord(pairs[0]);
+    const queryWords = input.query?.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+    const alignedPairs = pairs.map(asRecord).filter((p): p is Record<string, unknown> => {
+      if (!p || !sameSettlement(p) || !hasOrderbookDepth(p)) return false;
+      const condition = pickString(p, ['polymarket_condition_id', 'condition_id']);
+      const ticker = pickString(p, ['kalshi_market_ticker', 'kalshi_ticker']);
+      const slug = pickString(p, ['polymarket_slug', 'market_slug', 'slug']);
+      const title = pickString(p, ['title', 'question', 'event', 'polymarket_question', 'event_title']) ?? '';
+      const words = new Set(title.toLowerCase().match(/[a-z0-9]+/g));
+      if (input.query && (!queryWords.length || queryWords.some(w => !words.has(w)))) return false;
+      return Boolean(condition && ticker && (!input.market_slug || input.market_slug === slug) &&
+        (!input.polymarket_condition_id || condition === input.polymarket_condition_id) &&
+        (!input.kalshi_market_ticker || ticker === input.kalshi_market_ticker));
+    });
+    const topPair = alignedPairs[0] ?? asRecord(pairs[0]);
     const bestSpread = pickNumber(topPair, ['spread_pct', 'spreadPct', 'spread']);
     const polyPrice = pickNumber(topPair, ['polymarket_price', 'polymarket_yes_price', 'polymarket_yes', 'poly_price']);
     const kalshiPrice = pickNumber(topPair, ['kalshi_price', 'kalshi_yes_price', 'kalshi_yes']);
@@ -238,12 +226,12 @@ export const r15 = defineRecipe({
     const netSpread = bestSpread !== null ? round2(bestSpread - 2.0) : null;
 
     const smRoot = asRecord(smartRes?.value);
-    const smWallets = asArray(smRoot?.wallets);
+    const smWallets = asArray(smRoot?.wallets).filter(row => sameEventAlignment(topPair, asRecord(row)) === 'ALIGNED');
     const smList = asArray(smRoot?.markets ?? smRoot?.data ?? smRoot?.items ?? (smWallets.length ? [] : smartRes?.value));
     const smRecords = smList.slice(0, 20).map(asRecord).filter((r): r is Record<string, unknown> => Boolean(r));
     // Prefer a smart-money row aligned to the top Polymarket-Kalshi pair rather than blindly taking smList[0].
     const alignedSm = topPair ? smRecords.find((r) => sameEventAlignment(topPair, r) === 'ALIGNED') ?? null : null;
-    const topSm = alignedSm ?? smRecords[0] ?? null;
+    const topSm = alignedSm ?? (topPair ? null : smRecords[0] ?? null);
     const eventAlignment = topPair && topSm ? sameEventAlignment(topPair, topSm) : 'UNVERIFIED';
     const depthObserved = hasOrderbookDepth(topPair);
     let netDir = pickString(topSm, ['direction', 'net_direction', 'signal', 'conviction']);
@@ -271,7 +259,7 @@ export const r15 = defineRecipe({
 
     const marketRoot = asRecord(marketRes?.value);
     const marketRow = asRecord(asArray(marketRoot?.markets ?? marketRoot?.data ?? marketRes?.value)[0]);
-    const combinedRules = `${rulesText} ${pickString(marketRow, ['description', 'rules', 'resolution_criteria']) ?? ''}`.trim();
+    const combinedRules = `${rulesText} ${pickString(topPair, ['polymarket_rules', 'polymarket_resolution_criteria']) ?? ''} ${pickString(marketRow, ['description', 'rules', 'resolution_criteria']) ?? ''}`.trim();
     const ruleFlags = scanResolutionTraps(combinedRules);
 
     const umaRoot = asRecord(umaRes?.value);
@@ -300,23 +288,29 @@ export const r15 = defineRecipe({
     // Anti-counterexample guard:
     // 1. Never resonate spread from Market A with smart-money positioning from unrelated Market B.
     // 2. Without verified orderbook depth/liquidity on the pair, treat spread as observation-only (not actionable arb).
-    const smartAlignedWithPair = eventAlignment !== 'MISMATCH';
-    const executableArbitrage = netSpread !== null && netSpread >= 1.5 && depthObserved && smartAlignedWithPair;
+    const smartAlignedWithPair = (eventAlignment === 'ALIGNED' || smWallets.length > 0) && (wallets ?? 0) > 0;
+    const directional = /^(YES|BUY|LONG|NO|SELL|SHORT)$/i.test(netDir ?? '');
+    const pricesAlign = bestSpread !== null && polyPrice !== null && kalshiPrice !== null && polyPrice > 0 && kalshiPrice > 0 &&
+      polyPrice < 1 && kalshiPrice < 1 && polyPrice !== kalshiPrice &&
+      Math.abs(Math.abs(polyPrice - kalshiPrice) * 100 - bestSpread) <= 0.01 &&
+      (polyPrice < kalshiPrice ? /^(YES|BUY|LONG)$/i : /^(NO|SELL|SHORT)$/i).test(netDir ?? '');
+    const executableArbitrage = alignedPairs.length > 0 && bestSpread !== null && bestSpread >= 3.5 &&
+      pricesAlign && smartAlignedWithPair && ruleFlags.length === 0;
 
     let verdict: z.output<typeof outputSchema>['verdict'] = 'NO_CLEAR_EDGE';
     if (umaDisputes > 0 || ruleFlags.length >= 2) {
       verdict = 'RESOLUTION_TRAP_WARNING';
     } else if (executableArbitrage && netDir) {
       verdict = 'ARBITRAGE_AND_SMART_ALIGNED';
-    } else if (netDir && (wallets ?? 0) >= 3) {
+    } else if (!topPair && directional && (wallets ?? 0) >= 3) {
       verdict = 'SMART_MONEY_SIGNAL';
     } else if (pairs.length === 0 && marketsTracked === 0) {
       verdict = 'LIMITED_EVIDENCE';
     }
 
     const limitations: string[] = [];
-    if (eventAlignment === 'MISMATCH') {
-      limitations.push('Top Polymarket-Kalshi spread pair and top smart-money market refer to different events — resonance withheld.');
+    if (topPair && (!smartAlignedWithPair || !alignedPairs.length || !pricesAlign)) {
+      limitations.push('Event identity, expiry, settlement, quoted spread, two-sided depth or wallet alignment unverified. Spread is observation-only.');
     }
     if (topPair && !depthObserved) {
       limitations.push('Orderbook depth/liquidity is absent on the matched pair; reported spread is observation-only and not confirmed executable.');
@@ -327,7 +321,7 @@ export const r15 = defineRecipe({
     );
 
     const summary = truncateStr(
-      `Verdict ${verdict} for "${subject}": ${pairs.length} Polymarket-Kalshi pairs (best spread ${bestSpread ?? 'n/a'}%, net ~${netSpread ?? 'n/a'}% after 2% fees); `
+      `Verdict ${verdict} for "${subject}": ${alignedPairs.length} verified Polymarket-Kalshi pairs (observed spread ${bestSpread ?? 'n/a'}%); `
       + `smart money ${netDir ?? 'n/a'} (${wallets ?? 0} wallets); ${ruleFlags.length} rule/UMA warning(s).`,
       360,
     );
@@ -337,9 +331,9 @@ export const r15 = defineRecipe({
       subject: truncateStr(subject, 120),
       summary,
       cross_venue_arbitrage: {
-        matched_pairs_count: pairs.length,
+        matched_pairs_count: alignedPairs.length,
         best_spread_pct: bestSpread !== null ? round2(bestSpread) : null,
-        net_spread_after_2pct_fee_pct: netSpread,
+        net_spread_after_2pct_fee_pct: executableArbitrage ? netSpread : null,
         top_pair_title: topPairTitle ? truncateStr(topPairTitle, 120) : null,
         polymarket_price: polyPrice !== null ? round2(polyPrice) : null,
         kalshi_price: kalshiPrice !== null ? round2(kalshiPrice) : null,

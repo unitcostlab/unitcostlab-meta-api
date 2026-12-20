@@ -99,7 +99,7 @@
                     "type": "number",
                     "minimum": 20000,
                     "maximum": 2000000,
-                    "description": "Optional quoted annual base salary in USD to compare against H-1B certified LCA base wages."
+                    "description": "Optional quoted annual base salary in USD to compare against same-role Levels.fyi base pay and matched H-1B wages."
                   },
                   "glassdoor_url": {
                     "type": "string",

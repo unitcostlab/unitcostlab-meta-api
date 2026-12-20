@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidIsoDate } from '../core/temporal-rules.js';
 import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipes.js';
 import { safePublicFetch } from '../core/safe-http.js';
 import {
@@ -121,6 +122,9 @@ export const r29 = defineRecipe({
       maxUpstreamCostUsd: CAP_USD,
     });
 
+    const legalName = (name: string) => name.toLowerCase().replace(/[,./]/g, ' ').trim()
+      .replace(/\s+(inc|incorporated|corp|corporation|llc|ltd|limited|plc)$/, '').replace(/\s+/g, ' ');
+    const companyKey = legalName(input.company_name);
     const edgarPromise = input.sec_cik
       ? fetcher(
           `https://data.sec.gov/submissions/CIK${input.sec_cik.padStart(10, '0')}.json`,
@@ -133,23 +137,32 @@ export const r29 = defineRecipe({
           },
         )
           .then((res) => {
-            if (!res.ok) return { count: 0, latest: null as string | null };
+            if (!res.ok || res.truncated) throw Error('SEC unavailable');
             const parsed = JSON.parse(res.bodyText) as Record<string, unknown>;
+            const tickers = asArray(parsed.tickers).map(t => String(t).toUpperCase());
+            if (Number(parsed.cik) !== Number(input.sec_cik) || legalName(String(parsed.name ?? '')) !== companyKey ||
+                (input.ticker && tickers.length && !tickers.includes(input.ticker.toUpperCase()))) throw Error('Unverified SEC issuer');
             const recent = asRecord(asRecord(parsed.filings)?.recent);
             const forms = asArray(recent?.form).map(String);
             const dates = asArray(recent?.filingDate).map(String);
+            if (!Array.isArray(recent?.form) || forms.length !== dates.length) throw Error('Incomplete SEC filing history');
             let count = 0;
             let latest: string | null = null;
             for (let i = 0; i < forms.length; i += 1) {
-              if (/^S-1|^F-1/i.test(forms[i] ?? '')) {
+              const day = dates[i];
+              if (/^(?:S-1|F-1)(?:\/A)?$/i.test(forms[i]?.trim() ?? '') && day && isValidIsoDate(day) &&
+                  day <= new Date().toISOString().slice(0, 10)) {
                 count += 1;
-                if (!latest && dates[i]) latest = dates[i]!;
+                if (!latest || day > latest) latest = day;
               }
             }
             scope.recordSource({ source: 'sec_edgar:s1_submissions', kind: 'official_live', status: 'OK', cost_usd: 0 });
             return { count, latest };
           })
-          .catch(() => ({ count: 0, latest: null as string | null }))
+          .catch(() => {
+            scope.recordSource({ source: 'sec_edgar:s1_submissions', kind: 'official_live', status: 'UNAVAILABLE', cost_usd: 0 });
+            return { count: 0, latest: null as string | null };
+          })
       : Promise.resolve({ count: 0, latest: null as string | null });
 
     const [ipoCal, sw, indeed, g2, appRev, gd, edgar] = await Promise.all([
@@ -183,14 +196,13 @@ export const r29 = defineRecipe({
       .map(asRecord)
       .filter((r): r is Record<string, unknown> => r !== null);
 
-    const nameNeedle = input.company_name.toLowerCase().trim();
-    const escapedNeedle = nameNeedle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const nameBoundaryRx = new RegExp(`(?:^|[^a-z0-9])${escapedNeedle}(?:$|[^a-z0-9])`, 'i');
     const tickNeedle = input.ticker?.toUpperCase();
     const matched = allCalRows.find((r) => {
       const n = (pickString(r, ['company', 'company_name', 'name']) ?? '').toLowerCase();
       const s = (pickString(r, ['symbol', 'ticker']) ?? '').toUpperCase();
-      return Boolean((tickNeedle && s === tickNeedle) || (n && nameBoundaryRx.test(n)));
+      if (tickNeedle && s && s !== tickNeedle) return false;
+      if (input.sec_cik && r.cik && Number(r.cik) !== Number(input.sec_cik)) return false;
+      return n ? legalName(n) === companyKey : Boolean(tickNeedle && s === tickNeedle);
     });
 
     const swOuter = asRecord(sw?.value);

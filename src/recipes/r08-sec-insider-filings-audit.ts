@@ -28,6 +28,7 @@ const outputSchema = z.object({
     purchases: z.number(), sales: z.number(), purchased_usd: z.number(), sold_usd: z.number(),
     net_usd: z.number(), amendments_excluded: z.number(), edgar_matches: z.number(),
     verified_net_usd: z.number().nullable().optional(),
+    unlinked_net_usd: z.number(),
     unlinked_trades_count: z.number().int().nonnegative().optional(),
     excluded_post_cutoff: z.number().int().nonnegative().optional(),
     clusters: z.array(z.object({ day: z.string(), side, insiders: z.number(), total_usd: z.number() })).max(3),
@@ -205,6 +206,7 @@ function activityFor(
     purchases, sales: trades.length - purchases, purchased_usd: purchased / 100, sold_usd: sold / 100,
     net_usd: (purchased - sold) / 100, amendments_excluded: amended, edgar_matches: matches,
     verified_net_usd: matches > 0 ? (verifiedPurchased - verifiedSold) / 100 : null,
+    unlinked_net_usd: (purchased - sold - verifiedPurchased + verifiedSold) / 100,
     unlinked_trades_count: trades.length - matches,
     ...(trackCutoff || totalExcludedPostCutoff > 0 ? { excluded_post_cutoff: totalExcludedPostCutoff } : {}),
     clusters,
@@ -308,13 +310,16 @@ export const r08 = defineRecipe({
       excludedFilingsPostCutoff,
       Boolean(input.as_of_date),
     );
-    const sentiment = sentimentFor(reddit?.value, issuer.ticker, from, activity.net_usd, cutoffEndMs);
+    const sentiment = sentimentFor(reddit?.value, issuer.ticker, from, activity.verified_net_usd ?? 0, cutoffEndMs);
     const limitations = [
       '90-day sample of purchases and sales only. Excludes amendments, RSUs, gifts, exercises and tax withholding. Check footnotes for 10b5-1.',
       'Clusters require two distinct insider names on one day and side. No investment advice.',
     ];
     if (skipped) limitations.push(skipped + ' duplicate, invalid or unmatched rows excluded.');
-    if (activity.edgar_matches < activity.purchases + activity.sales) limitations.push('Some trades lack an accession match and rely on the CIK-scoped feed.');
+    if (activity.unlinked_trades_count) limitations.push(
+      `${activity.unlinked_trades_count} trades lack an accession match (net USD ${activity.unlinked_net_usd}). Including them gives USD ${activity.net_usd}.` +
+      (activity.verified_net_usd !== null && Math.sign(activity.net_usd) !== Math.sign(activity.verified_net_usd)
+        ? ' Direction changes when unlinked trades are included.' : ''));
     limitations.push(sentiment?.matched_posts ? 'Reddit title keywords only, not representative sentiment.' : 'No usable Reddit headlines for this ticker.');
     const byForm = new Map<string, Report['filings'][number]>();
     for (const f of filings) if (!byForm.has(f.form)) byForm.set(f.form, f);
@@ -322,8 +327,10 @@ export const r08 = defineRecipe({
     const sources = scope.receipts.map(({ note: _note, ...r }) =>
       r.route === 'backchannel' && !sentiment ? { ...r, status: 'UNAVAILABLE' as const } : r);
     const report: Report = {
-      issuer, summary: (issuer.ticker ?? issuer.name) + ' sampled insider net USD ' + activity.net_usd +
-        ' across ' + (activity.purchases + activity.sales) + ' trades.',
+      issuer, summary: (issuer.ticker ?? issuer.name) + (activity.verified_net_usd === null
+        ? ' has no EDGAR-linked trades. Net direction is unknown.'
+        : ' EDGAR-linked insider net USD ' + activity.verified_net_usd + ' across ' + activity.edgar_matches +
+          (activity.edgar_matches === 1 ? ' matched trade.' : ' matched trades.')),
       data_freshness: { from, through, trades_fetched_at: trades.fetchedAt },
       insider_activity: activity, sentiment, filings: examples.slice(0, 6), limitations, sources,
       meta: {

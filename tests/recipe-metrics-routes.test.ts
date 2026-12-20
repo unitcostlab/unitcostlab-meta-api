@@ -118,7 +118,8 @@ test('partial upstream spend remains visible when REST and MCP return no report 
   assert.equal(row.external_paid_calls, 0);
   assert.equal(row.realized_revenue_usd, 0);
   assert.equal(row.upstream_cost_usd,
-    (RECIPE_INGREDIENTS.ebay_accepted_offers.unitUsd * 1e6 + RECIPE_INGREDIENTS.ebay_search.unitUsd * 1e6) / 1e6);
+    // The invalid response must not be cached. Both failed attempts incur upstream spend.
+    2 * (RECIPE_INGREDIENTS.ebay_accepted_offers.unitUsd * 1e6 + RECIPE_INGREDIENTS.ebay_search.unitUsd * 1e6) / 1e6);
   assert.equal(row.gross_margin_rate, null);
 });
 

@@ -78,7 +78,14 @@ export interface RecipeDefinition<
 }
 
 function extractExternalProviderKey(receipt: { source: string; kind: string }): string | null {
-  if (receipt.kind === 'local_rules') return null;
+  const source = receipt.source.trim().toLowerCase();
+  if (!source || receipt.kind === 'local_rules') return null;
+  // Two delivery routes to one index or two documents on one host are one source.
+  if (/^(?:litescrape:\/google\/patents$|anyapi:\/google\.patents$|google patents\b)/.test(source)) return 'google-patents';
+  if (/^sec(?: (?:edgar|tickers|submissions)\b|:|_edgar:)/.test(source)) return 'sec.gov';
+  if (/^(?:nhtsa|defillama):/.test(source)) return source.split(':')[0]!;
+  if (receipt.kind === 'public_web' && source.startsWith('public_web:')) return source.split('/')[0]!;
+
   if (receipt.kind === 'monid') {
     const colon = receipt.source.indexOf(':');
     return colon > 0 ? `monid:${receipt.source.slice(0, colon).toLowerCase()}` : `monid:${receipt.source.toLowerCase()}`;
@@ -104,54 +111,69 @@ function enrichRecipeEvidenceMeta(
   requiredIngredients: readonly RecipeIngredientId[],
   maxPayloadBytes: number,
   recipeLabel: string,
+  recipeId: string,
 ): RecipeExecutionSummary {
   const output = summary.output;
   const meta = asRecord(output.meta);
   const rawSources = asArray(output.sources);
-  if (!meta || rawSources.length === 0) return summary;
-
-  const receipts = rawSources
-    .map((s) => asRecord(s))
-    .filter((s): s is Record<string, unknown> => Boolean(s && typeof s.source === 'string' && typeof s.kind === 'string' && typeof s.status === 'string'))
-    .map((s) => ({ source: String(s.source), kind: String(s.kind), status: String(s.status) }));
-
-  const distinctProviders = countDistinctExternalProviders(receipts);
-  if (distinctProviders === 0) {
-    throw new RecipeUpstreamError(
-      `${recipeLabel} produced zero live external evidence ($0.00 charged).`,
-    );
+  const parsed = RecipeSourceReceiptSchema.array().safeParse(rawSources);
+  if (!meta || !parsed.success) {
+    throw new RecipeUpstreamError(`${recipeLabel} missing valid evidence receipts ($0.00 charged).`);
   }
+  const receipts = parsed.data;
+  const distinctProviders = assertMultiSourceQuorum({ receipts }, 2, recipeLabel);
   const okMonidLabels = new Set(
     receipts
       .filter((r) => r.kind === 'monid' && (r.status === 'OK' || r.status === 'CACHED'))
       .map((r) => r.source),
   );
-  const failedMonidLabels = new Set(
-    receipts
-      .filter((r) => r.kind === 'monid' && r.status === 'UNAVAILABLE')
-      .map((r) => r.source),
-  );
-  const requiredSpecs = requiredIngredients
-    .map((id) => RECIPE_INGREDIENTS[id])
-    .filter((spec): spec is NonNullable<typeof spec> => Boolean(spec));
-  const anyRequiredFailed = requiredSpecs.some((spec) => failedMonidLabels.has(`${spec.provider}:${spec.endpoint}`));
-  const anyRequiredSucceeded = requiredSpecs.length === 0 || requiredSpecs.some((spec) => okMonidLabels.has(`${spec.provider}:${spec.endpoint}`));
-  const requiredHealthy = !anyRequiredFailed && anyRequiredSucceeded;
-  const evidenceGrade: z.infer<typeof RecipeEvidenceGradeSchema> =
-    distinctProviders >= 2 && requiredHealthy
-      ? 'MULTI_SOURCE_FULL'
-      : distinctProviders >= 2
-        ? 'MULTI_SOURCE_PARTIAL'
-        : 'SINGLE_SOURCE_DEGRADED';
+  const label = (id: RecipeIngredientId) => {
+    const spec = RECIPE_INGREDIENTS[id];
+    return `${spec.provider}:${spec.endpoint}`;
+  };
+  const usable = (id: RecipeIngredientId) => okMonidLabels.has(label(id));
+  const missing = requiredIngredients.filter(id => !usable(id));
+  const requiredHealthy = !missing.length && !receipts.some(r => r.kind === 'monid' &&
+    (r.status === 'UNAVAILABLE' || r.status === 'SKIPPED') && requiredIngredients.some(id => label(id) === r.source));
+  // Substitute only a verified feed for the same role. Coverage remains partial.
+  // Failures of unrelated optional sources may never satisfy a required role.
+  function substituted(id: RecipeIngredientId): boolean {
+    switch (recipeId) {
+      case 'R03': return id === 'google_ads_company' && usable('google_ads_serp');
+      case 'R06': return id === 'app_store_reviews' && usable('dataforseo_app_store_reviews');
+      case 'R21': return id === 'crexi_search' && usable('homes_for_rent');
+      case 'R23': return id === 'lmarena_coding_models' && receipts.some(r =>
+        r.source === 'openrouter:models_catalog' && r.kind === 'official_live' && r.status === 'OK');
+      case 'R26':
+      case 'R36': return id === 'trustpilot_review_summary' && usable('google_search');
+      case 'R27': return usable('google_ai_overview') && requiredIngredients.filter(usable).length >= 2;
+      case 'R32': return id === 'youtube_comments' && usable('dataforseo_youtube_comments');
+      case 'R39': return requiredIngredients.filter(usable).length >= 2;
+      default: return false;
+    }
+  }
+  for (const id of missing) {
+    // Conditional inputs can omit the corresponding lookup entirely.
+    if (receipts.some(r => r.kind === 'monid' && r.source === label(id)) && !substituted(id)) {
+      throw new RecipeUpstreamError(`${recipeLabel}: no usable evidence for ${id} ($0.00 charged).`);
+    }
+  }
+  const evidenceGrade: z.infer<typeof RecipeEvidenceGradeSchema> = requiredHealthy
+    ? 'MULTI_SOURCE_FULL'
+    : 'MULTI_SOURCE_PARTIAL';
 
   const enrichedMeta = {
     ...meta,
+    sources_succeeded: receipts.filter(r => r.status === 'OK' || r.status === 'CACHED').length,
+    sources_total: receipts.length,
     distinct_providers_succeeded: distinctProviders,
     evidence_grade: evidenceGrade,
   };
   const enrichedOutput = { ...output, meta: enrichedMeta };
   const enrichedBytes = Buffer.byteLength(JSON.stringify(enrichedOutput), 'utf8');
-  if (enrichedBytes > maxPayloadBytes) return summary;
+  if (enrichedBytes > maxPayloadBytes) {
+    throw new RecipeUpstreamError(`${recipeLabel} cannot fit the evidence report within the response limit ($0.00 charged).`);
+  }
   return {
     ...summary,
     output: enrichedOutput,
@@ -269,6 +291,12 @@ export function defineRecipe<I extends z.ZodTypeAny, O extends z.AnyZodObject>(
   def: Omit<RecipeDefinition<I, O>, 'routePath' | 'priceUsd'> & { routePath?: string },
 ): RecipeDefinition<I, O> {
   const priceUsd = Number((def.creditsPerCall * CREDIT_UNIT_USD).toFixed(2));
+  const tierCap = priceUsd >= 0.15 && priceUsd <= 0.25 ? 0.025
+    : priceUsd >= 0.35 && priceUsd <= 0.65 ? 0.12
+    : priceUsd >= 0.75 && priceUsd <= 1.50 ? 0.25 : 0;
+  if (!(def.upstreamCostCapUsd > 0 && def.upstreamCostCapUsd <= tierCap)) {
+    throw new Error(`Recipe ${def.id} violates the upstream cost limit for its price tier ($${tierCap}).`);
+  }
   if (def.upstreamCostCapUsd > priceUsd * 0.25 + 1e-9) {
     throw new Error(
       `Recipe ${def.id} (${def.slug}) upstreamCostCapUsd ($${def.upstreamCostCapUsd}) exceeds 25% of price ($${priceUsd})`,
@@ -279,8 +307,8 @@ export function defineRecipe<I extends z.ZodTypeAny, O extends z.AnyZodObject>(
     routePath: def.routePath ?? `/v1/recipes/${def.slug}`,
     priceUsd,
     execute: async (runtime, input) => {
-      if (actorRelayEnabled()) return relayRecipe(recipe, input);
-      const enabled = runtime.recipeRunner?.enabledIngredients;
+      const relay = actorRelayEnabled();
+      const enabled = relay ? undefined : runtime.recipeRunner?.enabledIngredients;
       if (enabled) {
         const missing = def.requiredIngredients.filter((id) => !enabled.has(id));
         if (missing.length > 0) {
@@ -289,8 +317,8 @@ export function defineRecipe<I extends z.ZodTypeAny, O extends z.AnyZodObject>(
           );
         }
       }
-      const raw = await def.execute(runtime, input);
-      return enrichRecipeEvidenceMeta(raw, def.requiredIngredients, def.maxPayloadBytes, `${def.id} (${def.slug})`);
+      const raw = relay ? await relayRecipe(recipe, input) : await def.execute(runtime, input);
+      return enrichRecipeEvidenceMeta(raw, def.requiredIngredients, def.maxPayloadBytes, `${def.id} (${def.slug})`, def.id);
     },
   };
   return recipe;

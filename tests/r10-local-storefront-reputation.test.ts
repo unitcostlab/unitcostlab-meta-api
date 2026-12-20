@@ -9,6 +9,7 @@ import { r10 } from '../src/recipes/r10-local-storefront-reputation.js';
 // Simulated responses based on the free inspect summaries. No external requests.
 const place = 'ChIJN1t_tDeuEmsRUsoyG83frY4', yelpId = 'test-shop-001';
 const primary = { place_id: place };
+const paired = { ...primary, yelp_place_id: yelpId };
 const full = { ...primary, yelp_place_id: yelpId, official_url: 'https://venue.example/locations/12',
   business_name: 'Example Cafe', branch_id: '12', target_date: '2026-12-25', country_code: 'US' };
 const fetchedAt = '2026-08-01T00:00:00.000Z';
@@ -56,14 +57,15 @@ test('R10 reads Crawl4AI top-level rows alongside data.meta and preserves place 
     likes: 1, url: 'https://private-review.example' }));
   const meta = { blocked: false, partial: false, pages_fetched: 1, warnings: [], elapsed_ms: 120, llm_calls: 0 };
   const data = { recipe: 'google/maps-reviews', version: '1', meta };
-  const out = await mock({ rows, data }).run();
+  await assert.rejects(mock({ rows, data }).run(), /independent live external providers/);
+  const out = await mock({ rows, data }, yelp).run(paired);
   assert.equal(out.google_maps.reviews, 40);
   assert.equal(out.google_maps.undated, 0);
   assert.equal(out.google_maps.recent?.last_day, '2026-07-20');
-  assert.equal(out.meta.upstream_cost_usd, 0.00014);
+  assert.equal(out.meta.upstream_cost_usd, 0.00029);
   await assert.rejects(mock({ rows: [{ ...rows[0], place_id: 'wrong' }], data }).run(), RecipeUpstreamError);
   await assert.rejects(mock({ rows, data: { ...data, meta: { ...meta, blocked: true } } }).run(), RecipeUpstreamError);
-  const partial = await mock({ rows, data: { ...data, meta: { ...meta, partial: true } } }).run();
+  const partial = await mock({ rows, data: { ...data, meta: { ...meta, partial: true } } }, yelp).run(paired);
   assert.match(partial.limitations.join(' '), /partial/i);
 });
 
@@ -110,32 +112,34 @@ test('R10 excludes wrong branches, duplicate and conflicting reviews, invalid ra
   const fixture = mock({ data: { reviews: [...sameDay, sameDay[0], { ...sameDay[1], rating: 4 },
     { ...maps[0], place_id: 'other-branch' }, { ...maps[0], rating: '1/5' },
     { ...maps[0], review_id: 'future', date: '2030-12-25' },
-    { ...maps[0], review_id: 'invalid', date: '2026-02-30' }] } });
-  const out = await fixture.run();
-  assert.equal(fixture.calls.length, 1);
+    { ...maps[0], review_id: 'invalid', date: '2026-02-30' }] } }, yelp);
+  const out = await fixture.run(paired);
+  assert.equal(fixture.calls.length, 2);
   assert.equal(fixture.urls.length, 0);
-  assert.equal(out.meta.upstream_cost_usd, 0.00014);
+  assert.equal(out.meta.upstream_cost_usd, 0.00029);
   assert.equal(out.google_maps.reviews, 7);
   assert.equal(out.google_maps.excluded, 5);
   assert.equal(out.google_maps.undated, 2);
   assert.equal(out.google_maps.low_star_change_pp, null);
   assert.equal(out.verdict, 'INSUFFICIENT_DATED_REVIEWS');
   assert.equal(out.hours, null);
-  assert.equal(out.yelp, null);
+  assert.equal(out.yelp?.reviews, 1);
   assert.match(out.limitations.join(' '), /Hours not checked/);
 });
 
 test('R10 degrades on optional outages without using another merchant’s ratings or opening hours', async () => {
-  const out = await mock([maps[0]], undefined, null).run(full);
+  await assert.rejects(mock([maps[0]], undefined, null).run(full), /independent live external providers/);
+  const out = await mock([maps[0]], yelp, null).run(full);
   assert.equal(out.hours, null);
-  assert.equal(out.yelp, null);
-  assert.equal(out.data_freshness.yelp_fetched_at, null);
+  assert.equal(out.yelp?.reviews, 1);
+  assert.equal(out.data_freshness.yelp_fetched_at, fetchedAt);
   assert.equal(out.verdict, 'VERIFY_HOURS');
-  assert.equal(out.sources.filter(s => s.status === 'UNAVAILABLE').length, 3);
-  assert.match(out.limitations.join(' '), /Yelp unavailable/);
+  assert.equal(out.sources.filter(s => s.status === 'UNAVAILABLE').length, 2);
   assert.match(out.limitations.join(' '), /calendar unavailable/);
   const wrong = await mock([maps[0]], { ...yelp, search_parameters: { place_id: 'other-yelp' } }, '98').run(full);
   assert.equal(wrong.yelp, null);
+  assert.equal(wrong.data_freshness.yelp_fetched_at, null);
+  assert.match(wrong.limitations.join(' '), /Yelp unavailable/);
   assert.equal(wrong.sources.find(s => s.source.endsWith('/yelp/reviews'))?.status, 'UNAVAILABLE');
   assert.equal(wrong.hours?.official_window, null);
   assert.equal(wrong.hours?.verdict, 'INSUFFICIENT_EVIDENCE');
@@ -158,7 +162,22 @@ test('R10 requires matching primary evidence, enforces fixed retrieval bounds an
     await assert.rejects(mock(bad).run(), RecipeUpstreamError);
   await assert.rejects(mock(maps, undefined, '12', 0.006).run(), RecipeUpstreamError);
   const huge = Array.from({ length: 200 }, (_, i) => ({ ...maps[0], review_id: String(i), text: '文'.repeat(5000) }));
-  const report = await mock(huge).run();
+  const report = await mock(huge, yelp).run(paired);
   assert.equal(report.google_maps.reviews, 40);
   assert.equal(report.google_maps.excluded, 160);
+});
+
+test('R10 isolates shared-phone branches when street, city or branch number conflicts', async () => {
+  const phone = '+1 512-555-0100';
+  const google = { place_id: place, reviews: maps.map(m => ({ ...m, rating: 5 })), phone,
+    address: '100 Main Street, Austin, TX 78701', branch_number: '12' };
+  for (const conflicting of [{ address: '999 Oak Blvd, Dallas, TX 75201', phone },
+    { address: '100 Main Street, Dallas, TX 75201' }, { branch_number: '11', phone }]) {
+    const other = { ...yelp, ...conflicting, reviews: maps.map(({ place_id: _, ...m }) => m) };
+    const isolated = await mock(google, other).run(full);
+    assert.equal(isolated.yelp, null);
+    assert.notEqual(isolated.verdict, 'REVIEW_SPIKE');
+    assert.equal(isolated.sources.find(s => s.source.endsWith('/yelp/reviews'))?.status, 'UNAVAILABLE');
+    await assert.rejects(mock(google, other).run(paired), /independent live external providers/);
+  }
 });

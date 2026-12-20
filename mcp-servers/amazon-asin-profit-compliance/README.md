@@ -1,6 +1,6 @@
 # UnitCostLab — Amazon ASIN Live Profit, FBA Cliff, Tariff & Compliance Recipe (Remote MCP Server)
 
-Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Fuses live Amazon product/offers/reviews with USITC tariffs, FBA cliffs & compliance into a GO/NEGOTIATE/HOLD verdict. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage.
+Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Returns max FOB. Test orders need package data, confirmed FOB, 10-digit HTS and target margins under stress. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage.
 
 Fuse live Amazon ASIN offers, 2026 FBA cliffs, US tariffs & compliance into max FOB ($0.20/call).
 
@@ -34,7 +34,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `asin` *(required)* — 10-character Amazon ASIN to evaluate (e.g. B0F3PQHWTZ).
 - `amazon_domain` — Target Amazon marketplace domain (default: amazon.com).
 - `origin_country` — Manufacturing/export origin country for 2026 US tariff stacking (CN or HK).
-- `unit_fob_usd` — Optional known factory FOB cost per unit in USD. Omit to compute max allowable FOB or pull from alibaba_1688_url.
+- `unit_fob_usd` — Confirmed factory FOB cost per unit in USD. Omit for a conditional ceiling. A 1688 listing alone cannot qualify a test order.
 - `alibaba_1688_url` — Optional 1688.com product URL to fetch live Chinese factory tier pricing via Monid.
 - `hts_code` — Optional 6/8/10-digit USITC HTSUS tariff code. If omitted, inferred from live Amazon product title.
 - `quantity` — Planned purchase order quantity for landed duty and CBP MPF/HMF modeling (default: 500).

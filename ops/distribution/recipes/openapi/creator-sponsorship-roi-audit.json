@@ -46,8 +46,8 @@
         "x-unitcostlab-monid-ingredients": [
           "scrapecreators_tiktok_videos",
           "tiktok_profile",
-          "tiktok_shop_creator",
-          "scrapecreators_social_profiles"
+          "scrapecreators_social_profiles",
+          "tiktok_shop_creator"
         ],
         "security": [
           {
@@ -227,7 +227,10 @@
                       "type": "object",
                       "properties": {
                         "tiktok_shop_active": {
-                          "type": "boolean"
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
                         },
                         "tiktok_shop_units_sold": {
                           "anyOf": [

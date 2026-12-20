@@ -28,13 +28,13 @@ Use before placing Polymarket or Kalshi prediction market trades to check cross-
 
 ## Monid Ingredients
 
-The recipe can use these sources when enabled. A missing required feed returns HTTP 503 at zero charge. Check the source receipts on each successful result.
+Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
 
 | Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
 |---|---|---|---:|---|---|
 | `surf_pm_pairs` | `surf:/prediction-market/matching/pairs` | Required | `$0.024` | `default` | Surf cross-venue Polymarket vs Kalshi matched event pairs with live price spread |
-| `surf_polymarket_smart_money` | `surf:/prediction-market/polymarket/smart-money` | Required | `$0.024` | `default` | Surf Polymarket smart-wallet positioning and conviction direction per market |
 | `blockrun_uma_markets` | `blockrun.ai:/api/v1/pm/polymarket/uma/markets` | Required | `$0.0085` | `default` | BlockRun Polymarket UMA optimistic-oracle proposed and disputed resolution queue |
+| `surf_polymarket_smart_money` | `surf:/prediction-market/polymarket/smart-money` | Optional | `$0.024` | `default` | Surf Polymarket smart-wallet positioning and conviction direction per market |
 | `surf_polymarket_markets` | `surf:/prediction-market/polymarket/markets` | Optional | `$0.024` | `default` | Surf Polymarket outcome details and condition_id lookup by market_slug |
 | `x_search_posts` | `scrapecreators:/twitter/search-posts` | Optional | `$0.00188` | `default` | Public X (Twitter) post search with text, views, likes and retweets for live sentiment |
 

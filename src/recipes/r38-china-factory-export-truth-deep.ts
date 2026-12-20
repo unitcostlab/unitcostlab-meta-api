@@ -183,7 +183,7 @@ export const r38 = defineRecipe({
 
     const tdCountRec = asRecord(asRecord(tdCountRes?.value)?.data) ?? asRecord(tdCountRes?.value);
     const rawCount = parseAnyNumber(tdCountRec?.count ?? tdCountRec?.total ?? tdCountRec?.rowCount);
-    const exportRows = rawCount !== null && rawCount >= 0 ? Math.round(rawCount) : null;
+    const count = rawCount !== null && Number.isInteger(rawCount) && rawCount >= 0 ? rawCount : null;
 
     const f1688Rec = asRecord(f1688Res?.value);
     const f1688Rows = asArray(f1688Rec?.results ?? f1688Rec?.items ?? f1688Rec?.products ?? f1688Rec?.data ?? f1688Res?.value)
@@ -240,15 +240,28 @@ export const r38 = defineRecipe({
     const matchesSupplier = (candidate: string): boolean => {
       const norm = normalizeEntityName(candidate);
       if (!norm || !normSupplier) return false;
-      return norm === normSupplier || (norm.length >= 4 && normSupplier.length >= 4 && (norm.includes(normSupplier) || normSupplier.includes(norm)));
+      return norm === normSupplier;
     };
     const payeeMatchesSupplier = input.declared_payee_name ? matchesSupplier(input.declared_payee_name) : null;
     const manufacturerMatchesSupplier = input.declared_manufacturer_name ? matchesSupplier(input.declared_manufacturer_name) : null;
-    const exporterEntityMatched = tdEntities.length > 0;
+    const sameEntity = (record: Record<string, unknown> | null, keys: string[]) => {
+      const name = pickString(record, keys);
+      const uscc = pickString(record, ['uscc', 'unified_social_credit_code']);
+      return !!name && matchesSupplier(name) && (!uscc || !input.uscc || uscc.toUpperCase() === input.uscc);
+    };
+    const entities = tdEntities.map(asRecord).filter((e) => sameEntity(e, ['company_name', 'companyName', 'name', 'exporter']));
+    const exporterEntityMatched = entities.length > 0;
+    const countLinked = exporterEntityMatched && sameEntity(tdCountRec, ['exporter', 'exporter_name', 'company_name']);
+    const exportRows = countLinked ? count : null;
+    const manufacturerVerified = [detailRec, ...f1688Rows].some((row) =>
+      sameEntity(row, ['manufacturer_name', 'manufacturer', 'factory_name']) ||
+      (row?.is_manufacturer === true && sameEntity(row, ['company_name', 'supplier_name'])));
+    const linkedinMatched = liName && matchesSupplier(liName);
     const unresolvedLinks: string[] = [];
     if (payeeMatchesSupplier === false) unresolvedLinks.push('payee_mismatch_with_supplier');
     if (manufacturerMatchesSupplier === false) unresolvedLinks.push('manufacturer_unlinked_to_exporter');
-    if ((exportRows ?? 0) > 0 && !exporterEntityMatched) unresolvedLinks.push('export_count_unlinked_to_verified_entity');
+    if (!manufacturerVerified) unresolvedLinks.push('independent_manufacturer_evidence_missing');
+    if ((count ?? 0) > 0 && !countLinked) unresolvedLinks.push('export_count_unlinked_to_verified_entity');
     const conflictVeto = matchedLists.size > 0 || uflpaFlag || payeeMatchesSupplier === false;
 
     const riskFlags: string[] = [];
@@ -256,7 +269,7 @@ export const r38 = defineRecipe({
     if (uflpaFlag) riskFlags.push('Xinjiang / UFLPA high-scrutiny provenance indicator detected.');
     if (payeeMatchesSupplier === false) riskFlags.push('Payee mismatch veto: declared beneficiary differs from supplier entity; hold wire pending bank-ownership verification.');
     if (manufacturerMatchesSupplier === false) riskFlags.push('Declared manufacturer differs from contracting supplier; factory-to-exporter link unverified.');
-    if ((exportRows ?? 0) >= 5 && !exporterEntityMatched) riskFlags.push('Customs export count is unlinked to a verified Tendata legal entity; cannot certify direct factory.');
+    if ((count ?? 0) >= 5 && !countLinked) riskFlags.push('Customs export count is unlinked to a verified Tendata legal entity; cannot certify direct factory.');
     if (usccValid === false) riskFlags.push('Supplied 18-char USCC failed GB 32100-2015 checksum validation.');
     if (entitySignal === 'trading_company_indicator') riskFlags.push('Legal name indicates trading middleman rather than direct manufacturer.');
     if (exportRows === 0) riskFlags.push('Zero direct 12-month customs export rows matched under this legal name.');
@@ -270,7 +283,7 @@ export const r38 = defineRecipe({
       verdict = 'LIKELY_TRADING_MIDDLEMAN';
     } else if (
       (exportRows ?? 0) >= 5 &&
-      exporterEntityMatched &&
+      exporterEntityMatched && manufacturerVerified &&
       usccValid !== false &&
       payeeMatchesSupplier !== false &&
       manufacturerMatchesSupplier !== false
@@ -293,12 +306,12 @@ export const r38 = defineRecipe({
       supplier_name: input.supplier_name,
       summary,
       customs_and_identity: {
-        tendata_entity_matches: tdEntities.length,
+        tendata_entity_matches: entities.length,
         customs_export_rows_12m: exportRows,
         uscc_valid_checksum: usccValid,
         uscc_province_belt: provinceBelt,
         entity_type_signal: entitySignal,
-        linkedin_employees: liEmployees !== null ? Math.round(liEmployees) : null,
+        linkedin_employees: linkedinMatched && liEmployees !== null ? Math.round(liEmployees) : null,
       },
       factory_1688_footprint: {
         offers_1688_found: f1688Rows.length,

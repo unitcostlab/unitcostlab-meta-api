@@ -214,7 +214,14 @@
                           ]
                         },
                         "nhtsa_recalls_count": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -275,7 +282,26 @@
                           "type": "number"
                         },
                         "breakeven_36m_residual_pct": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "monthly_lease_sensitivity_usd": {
+                          "type": "object",
+                          "properties": {
+                            "low": {
+                              "type": "number"
+                            },
+                            "high": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "low",
+                            "high"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [

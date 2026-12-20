@@ -3,7 +3,7 @@
   "info": {
     "title": "Podcast, Long-Form Video & Newsletter Sponsor Fit Audit | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle (optional platform, domain, sample_youtube_url). Fuses ScrapeCreators reach, transcript sponsor cues, Exa press and SimilarWeb traffic into a 0-100 fit score. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.",
+    "description": "Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. Returns reach. Fit and pricing require audience evidence and a linked episode with views. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "audit_creator_newsletter_sponsor_fit",
         "summary": "Podcast, Long-Form Video & Newsletter Sponsor Fit Audit",
-        "description": "Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle (optional platform, domain, sample_youtube_url). Fuses ScrapeCreators reach, transcript sponsor cues, Exa press and SimilarWeb traffic into a 0-100 fit score. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.",
+        "description": "Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. Returns reach. Fit and pricing require audience evidence and a linked episode with views. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.",
         "tags": [
           "recipes",
           "pro",
@@ -141,9 +141,16 @@
                       "type": "string"
                     },
                     "fit_score_0_to_100": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "summary": {
                       "type": "string"
@@ -182,7 +189,30 @@
                           ]
                         },
                         "transcript_sponsor_mentions": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "episode_views": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "audience_category_match": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
                         },
                         "transcript_density_per_1k_words": {
                           "type": [
@@ -202,6 +232,8 @@
                         "newsletter_monthly_visits",
                         "transcript_word_count",
                         "transcript_sponsor_mentions",
+                        "episode_views",
+                        "audience_category_match",
                         "exa_sponsor_and_press_hits",
                         "brand_safety_flags_count"
                       ],

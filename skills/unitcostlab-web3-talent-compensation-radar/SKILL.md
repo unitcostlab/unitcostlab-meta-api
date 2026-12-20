@@ -1,6 +1,6 @@
 ---
 name: unitcostlab-web3-talent-compensation-radar
-description: "Web3 & AI Engineering Compensation & Hiring Health Radar — Use when benchmarking Web3 or AI engineering salary bands, remote mix and hiring velocity for a specific startup or protocol. Requires company_slug and role_query (optional github_org, location). Fuses Web3.career, Wellfound, Built In salary bands, Surf funding and GitHub repos into P25/median/P75 pay and hiring verdict. $0.45/call ($0 on errors). Not for broad general-enterprise Glassdoor culture reviews or executive background checks."
+description: "Web3 & AI Engineering Compensation & Hiring Health Radar — Use when benchmarking Web3 or AI engineering salary bands, remote mix and hiring velocity for a specific startup or protocol. Requires company_slug and role_query (optional github_org, location). Reports Web3.career and Wellfound employer pay separately from Built In market benchmarks. $0.45/call ($0 on errors). Not for broad general-enterprise Glassdoor culture reviews or executive background checks."
 homepage: https://api.unitcostlab.com/recipes/web3-talent-compensation-radar
 metadata:
   author: UnitCostLab
@@ -13,7 +13,7 @@ metadata:
 
 # Web3 & AI Engineering Compensation & Hiring Health Radar
 
-Use when benchmarking Web3 or AI engineering salary bands, remote mix and hiring velocity for a specific startup or protocol. Requires company_slug and role_query (optional github_org, location). Fuses Web3.career, Wellfound, Built In salary bands, Surf funding and GitHub repos into P25/median/P75 pay and hiring verdict. $0.45/call ($0 on errors). Not for broad general-enterprise Glassdoor culture reviews or executive background checks.
+Use when benchmarking Web3 or AI engineering salary bands, remote mix and hiring velocity for a specific startup or protocol. Requires company_slug and role_query (optional github_org, location). Reports Web3.career and Wellfound employer pay separately from Built In market benchmarks. $0.45/call ($0 on errors). Not for broad general-enterprise Glassdoor culture reviews or executive background checks.
 
 - **Audience**: Engineering leaders, technical recruiters, and senior Web3/AI job candidates
 - **Domain**: Web3 & AI Technical Talent Intelligence

@@ -19,7 +19,11 @@ for (const recipe of [r06, r10]) {
     let fixture = 'timeout', calls = 0;
     const runtime = createAppRuntime({
       configOverrides: { ...memory, auth: { ...config.auth, required: true } },
-      recipePublicFetcher: offline, holidayApiFetcher: offline, officialCalendarFetcher: offline,
+      recipePublicFetcher: async url => {
+        if (fixture !== 'success' || !url.startsWith('https://itunes.apple.com/lookup?')) return offline();
+        return { ok: true, status: 200, finalUrl: url, contentType: 'application/json', truncated: false,
+          bodyText: JSON.stringify({ results: [{ trackId: r06.inputExample.app_id, version: '1.2', wrapperType: 'software' }] }) };
+      }, holidayApiFetcher: offline, officialCalendarFetcher: offline,
       recipeRunner: async (ingredientId, params) => {
         calls++;
         if (fixture === 'timeout') throw Error('upstream timeout');
@@ -27,7 +31,9 @@ for (const recipe of [r06, r10]) {
         const other = fixture === 'mismatch';
         const value = ingredientId === 'google_maps_reviews' ? [
           { place_id: other ? 'wrong' : params.place, review_id: 'a', rating: 2, text: 'Slow' },
-        ] : ingredientId === 'app_store_product' ? { version_history: [{ version: '1.2' }] } :
+        ] : ingredientId === 'yelp_reviews' ? { business_id: params.place_id,
+          reviews: [{ id: 'y1', rating: 4, text: 'Fast' }] }
+          : ingredientId === 'app_store_product' ? { version_history: [{ version: '1.2' }] } :
           { search_parameters: { ...params, product_id: other ? 'wrong' : params.product_id },
             reviews: [{ id: 'a', rating: 2, text: 'Slow', version: '1.2' }] };
         return { ingredientId, provider: spec.provider, endpoint: spec.endpoint, cached: false,
@@ -44,7 +50,7 @@ for (const recipe of [r06, r10]) {
       { ...recipe.inputExample, official_url: 'https://127.0.0.1', business_name: 'A', target_date: '2026-01-01' };
     assert.equal((await send(invalid)).status, 400);
     assert.equal(calls, 0);
-    for (fixture of ['timeout', 'mismatch']) {
+    for (fixture of ['timeout', 'mismatch', 'single']) {
       runtime.recipeCache.clear();
       const res = await send(recipe.inputExample);
       const error = await res.json() as Record<string, unknown>;
@@ -55,7 +61,7 @@ for (const recipe of [r06, r10]) {
     }
     runtime.recipeCache.clear();
     fixture = 'success';
-    const success = await send(recipe.inputExample);
+    const success = await send(recipe === r10 ? { place_id: r10.inputExample.place_id, yelp_place_id: 'mock-yelp' } : recipe.inputExample);
     assert.equal(success.status, 200, await success.clone().text());
     assert.equal(recipe.outputSchema.parse(await success.json()).meta.recipe_id, recipe.id);
     assert.equal(balance(), 30);
