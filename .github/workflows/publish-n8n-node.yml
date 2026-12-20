@@ -16,3 +16,5 @@ jobs:
       - run: npm install -g npm@latest
       - working-directory: ops/distribution/n8n/node-package
         run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
