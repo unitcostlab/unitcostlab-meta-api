@@ -25,6 +25,8 @@ const inputSchema = z.strictObject({
     .describe('Optional display or legal name of the target account (defaults to domain label).'),
   product_pitch_category: z.string().trim().min(2).max(80).optional()
     .describe('Optional solution category you are pitching (e.g. "observability", "CRM", "payments") to tailor displacement hooks.'),
+  active_rfp_notice: z.string().trim().min(5).max(200).optional()
+    .describe('Optional verified active RFP or public procurement notice for this account, which overrides low-priority momentum baselines.'),
 });
 
 const outputSchema = z.object({
@@ -109,10 +111,43 @@ function collectTechStack(raw: unknown): { technologies: string[]; categories: s
   return { technologies: [...techs], categories: [...cats] };
 }
 
-function inferDepartments(jobsRaw: unknown): { count: number; departments: string[] } {
+function normalizeEmployerKey(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]+/g, ' ')
+    .replace(/\b(?:inc|incorporated|llc|ltd|limited|corp|corporation|plc|co|technologies|technology|hq)\b/g, ' ')
+    .replace(/\s+/g, '')
+    .trim();
+}
+
+function parseFundingDateMs(rec: Record<string, unknown> | null): { ms: number | null; iso: string | null } {
+  if (!rec) return { ms: null, iso: null };
+  const raw = pickString(rec, [
+    'last_funding_date', 'latest_round_date', 'announced_date', 'funded_at', 'last_round_date', 'funding_date', 'date',
+  ]);
+  if (!raw) return { ms: null, iso: null };
+  if (/^\d{4}$/.test(raw)) {
+    const ms = Date.parse(`${raw}-06-15T00:00:00Z`);
+    return Number.isFinite(ms) ? { ms, iso: raw } : { ms: null, iso: null };
+  }
+  const ms = Date.parse(raw);
+  if (!Number.isFinite(ms)) return { ms: null, iso: null };
+  return { ms, iso: new Date(ms).toISOString().slice(0, 10) };
+}
+
+function inferDepartments(
+  jobsRaw: unknown,
+  targetCompanyName: string,
+  targetDomain: string,
+): { count: number; departments: string[]; excludedOtherCompany: number } {
   const root = asRecord(jobsRaw);
   const rows = asArray(root?.jobs ?? root?.results ?? root?.data ?? root?.items ?? jobsRaw);
   const counts = new Map<string, number>();
+  const aliases = new Set(
+    [normalizeEmployerKey(targetCompanyName), normalizeEmployerKey(targetDomain.split('.')[0] ?? '')].filter(
+      (s) => s.length >= 2,
+    ),
+  );
   const buckets: Array<[string, RegExp]> = [
     ['Engineering & AI', /\b(engineer|developer|ml|ai|sre|devops|platform|security|architect|data)\b/i],
     ['Sales & GTM', /\b(account executive|sales|sdr|bdr|revenue|partnerships|gtm|solutions)\b/i],
@@ -120,8 +155,26 @@ function inferDepartments(jobsRaw: unknown): { count: number; departments: strin
     ['Marketing & Growth', /\b(marketing|growth|demand|brand|seo|content)\b/i],
     ['Finance & Legal', /\b(finance|accounting|controller|counsel|legal|compliance|procurement)\b/i],
   ];
+  let matchedCount = 0;
+  let excludedOtherCompany = 0;
   for (const row of rows.slice(0, 40)) {
     const rec = asRecord(row);
+    const jobDomainRaw = pickString(rec, ['company_domain', 'company_website', 'domain', 'website']);
+    const jobDomain = jobDomainRaw ? normalizePublicDomain(jobDomainRaw) : null;
+    if (jobDomain && jobDomain !== targetDomain) {
+      excludedOtherCompany += 1;
+      continue;
+    }
+    const employer = pickString(rec, ['company', 'company_name', 'employer', 'employer_name', 'organization']);
+    if (employer) {
+      const empKey = normalizeEmployerKey(employer);
+      const aligned = empKey.length >= 2 && [...aliases].some((a) => empKey === a || (a.length >= 4 && (empKey.startsWith(a) || a.startsWith(empKey))));
+      if (!aligned) {
+        excludedOtherCompany += 1;
+        continue;
+      }
+    }
+    matchedCount += 1;
     const title = pickString(rec, ['title', 'job_title', 'name']) ?? '';
     for (const [label, rx] of buckets) {
       if (rx.test(title)) {
@@ -132,7 +185,7 @@ function inferDepartments(jobsRaw: unknown): { count: number; departments: strin
   const topDepts = [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
     .map(([label, n]) => `${label} (${n})`);
-  return { count: rows.length, departments: topDepts.slice(0, 6) };
+  return { count: matchedCount, departments: topDepts.slice(0, 6), excludedOtherCompany };
 }
 
 export const r18 = defineRecipe({
@@ -209,13 +262,19 @@ export const r18 = defineRecipe({
     const employees = pickNumber(liData, ['employee_count', 'employeeCount', 'employees', 'staff_count', 'staffCount', 'company_size']);
     const resolvedName = pickString(liData, ['name', 'company_name']) ?? companyName;
 
-    const jobs = inferDepartments(liJobsRes?.value);
+    const jobs = inferDepartments(liJobsRes?.value, resolvedName, cleanDomain);
 
     const fundRoot = asRecord(fundRes?.value);
     const fundData = asRecord(fundRoot?.company ?? fundRoot?.data ?? fundRoot);
     const totalFunding = pickNumber(fundData, ['total_funding_usd', 'totalFundingUsd', 'total_funding', 'total_raised', 'funding_total']);
     const latestRound = pickString(fundData, ['latest_round', 'latest_stage', 'last_funding_type', 'stage', 'funding_stage']);
     const valuation = pickNumber(fundData, ['latest_valuation_usd', 'latestValuationUsd', 'valuation', 'post_money_valuation']);
+    const fundingDate = parseFundingDateMs(fundData);
+    const isFundingStale = fundingDate.ms !== null && Date.now() - fundingDate.ms > 730 * 86_400_000;
+    const activeRfp =
+      input.active_rfp_notice?.trim() ||
+      pickString(liData, ['active_rfp', 'rfp_notice', 'procurement_notice']) ||
+      pickString(fundData, ['active_rfp', 'rfp_notice', 'procurement_notice']);
 
     const drRoot = asRecord(drRes?.value);
     const drInner = asRecord(drRoot?.domain_rating ?? drRoot?.data ?? drRoot);
@@ -232,11 +291,14 @@ export const r18 = defineRecipe({
 
     // Outbound hooks synthesis
     const hooks: string[] = [];
-    if (totalFunding !== null && totalFunding >= 10_000_000) {
+    if (activeRfp) {
+      hooks.push(`Verified active procurement/RFP notice ("${truncateStr(activeRfp, 80)}") — overrides low-momentum baseline into immediate buying window.`);
+    }
+    if (totalFunding !== null && totalFunding >= 10_000_000 && !isFundingStale) {
       hooks.push(`Capitalized account ($${round2(totalFunding / 1e6)}M raised${latestRound ? `, ${latestRound}` : ''}) with enterprise procurement capacity.`);
     }
     if (jobs.count >= 5 && jobs.departments.length > 0) {
-      hooks.push(`Active expansion in ${jobs.departments.slice(0, 2).join(' and ')} (${jobs.count} open roles sampled) — align pitch to scaling bottlenecks.`);
+      hooks.push(`Active expansion in ${jobs.departments.slice(0, 2).join(' and ')} (${jobs.count} matched open roles) — align pitch to scaling bottlenecks.`);
     }
     if (tech.technologies.length > 0) {
       hooks.push(`Verified live stack (${tech.technologies.slice(0, 5).join(', ')}) enables tailored integration or displacement messaging.`);
@@ -259,13 +321,15 @@ export const r18 = defineRecipe({
 
     let verdict: z.output<typeof outputSchema>['verdict'] = 'LIMITED_EVIDENCE';
     let momentumScore = 0;
-    if ((totalFunding ?? 0) >= 15_000_000) momentumScore += 2;
+    if ((totalFunding ?? 0) >= 15_000_000 && !isFundingStale) momentumScore += 2;
     if (jobs.count >= 5) momentumScore += 2;
     if ((employees ?? 0) >= 50) momentumScore += 1;
     if (tech.technologies.length >= 3) momentumScore += 1;
     if ((domainRating ?? 0) >= 50 || (monthlyVisits ?? 0) >= 100_000) momentumScore += 1;
 
-    if (tech.technologies.length > 0 || employees !== null) {
+    if (activeRfp) {
+      verdict = 'HIGH_PRIORITY_BUYING_WINDOW';
+    } else if (tech.technologies.length > 0 || employees !== null) {
       if (momentumScore >= 4) verdict = 'HIGH_PRIORITY_BUYING_WINDOW';
       else if (momentumScore >= 2) verdict = 'ACTIVE_ACCOUNT_QUALIFY';
       else verdict = 'LOW_BUDGET_OR_CONSOLIDATING';
@@ -275,6 +339,12 @@ export const r18 = defineRecipe({
       'Front-end tech detection captures public web/DNS/tag footprints and cannot observe private back-office ERP or internal cloud workloads.',
       'Does not output personal contact emails or phone numbers; pair with compliant CRM enrichment before outreach.',
     ];
+    if (isFundingStale) {
+      limitations.push(`Latest funding (${latestRound ?? 'recorded round'} on ${fundingDate.iso}) is >24 months old and excluded from active buying-window scoring.`);
+    }
+    if (jobs.excludedOtherCompany > 0) {
+      limitations.push(`Excluded ${jobs.excludedOtherCompany} job posting(s) attributed to unrelated employers.`);
+    }
 
     const summary = truncateStr(
       `Verdict ${verdict} for ${resolvedName} (${cleanDomain}): ${tech.technologies.length} techs detected, `
@@ -306,7 +376,7 @@ export const r18 = defineRecipe({
         categories: tech.categories.slice(0, 8),
       },
       outbound_hooks: hooks.slice(0, 6),
-      limitations,
+      limitations: limitations.slice(0, 6),
       sources: scope.receipts.slice(0, 8),
       meta: {
         recipe_id: 'R18',

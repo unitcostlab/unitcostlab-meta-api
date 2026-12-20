@@ -66,6 +66,43 @@ const outputSchema = z.object({
   meta: RecipeMetaSchema,
 });
 
+function extractHostname(raw: string): string | null {
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) return null;
+  try {
+    const url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    return /^[a-z0-9.-]+\.[a-z]{2,}$/.test(host) ? host : null;
+  } catch {
+    return null;
+  }
+}
+
+function hostBelongsToDomain(host: string, rootDomain: string): boolean {
+  const cleanHost = host.toLowerCase().replace(/^www\./, '');
+  const cleanRoot = rootDomain.toLowerCase().replace(/^www\./, '');
+  return cleanHost === cleanRoot || cleanHost.endsWith(`.${cleanRoot}`);
+}
+
+function extractStructuredCitationHosts(sources: unknown[]): string[] {
+  const hosts: string[] = [];
+  for (const s of sources.slice(0, 60)) {
+    if (typeof s === 'string') {
+      const h = extractHostname(s);
+      if (h) hosts.push(h);
+      continue;
+    }
+    const sr = asRecord(s);
+    if (!sr) continue;
+    const candidate = pickString(sr, ['url', 'link', 'href', 'domain', 'host', 'hostname', 'source_url']);
+    if (candidate) {
+      const h = extractHostname(candidate);
+      if (h) hosts.push(h);
+    }
+  }
+  return hosts;
+}
+
 function inspectAiEngine(
   engine: z.infer<typeof EngineResultSchema>['engine'],
   payload: unknown | null,
@@ -109,16 +146,21 @@ function inspectAiEngine(
     const sr = asRecord(s);
     return !(sr && sr.footnote === true);
   });
-  const sourceBlob = sources.map((s) => JSON.stringify(s)).join(' ').toLowerCase();
+  const citedHosts = extractStructuredCitationHosts(sources);
   const brandLower = brand.toLowerCase();
   const domLower = domain.toLowerCase().replace(/^www\./, '');
+
+  // Strict domain boundary & structured citation guard:
+  // 1. "notsnowflake.com" must NEVER match "snowflake.com" (exact host or subdomain boundary only).
+  // 2. Plain text mentions without a structured citation URL/domain never count as a citation.
+  const domainCited = citedHosts.some((h) => hostBelongsToDomain(h, domLower));
 
   return {
     engine,
     available: true,
     brand_mentioned: text.includes(brandLower),
-    brand_domain_cited: sourceBlob.includes(domLower) || text.includes(domLower),
-    total_citations: sources.length,
+    brand_domain_cited: domainCited,
+    total_citations: citedHosts.length,
     competitors_mentioned: competitors.filter((c) => text.includes(c.toLowerCase())).slice(0, 4),
   };
 }

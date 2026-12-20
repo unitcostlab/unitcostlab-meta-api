@@ -228,26 +228,42 @@ export const r36 = defineRecipe({
       return /\b(?:scam|terrible|poor\s+quality|refund|never\s+arrived|ripoff|avoid|defective)\b/i.test(blob);
     }).length;
 
+    const totalActiveAds = metaAds + googleAds + tiktokAds;
+    const hasVerifiedTrustRating = tpRating !== null && (tpReviews === null || tpReviews > 0);
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'EARLY_STAGE_OR_QUIET_DTC';
     const liveCore = [swRes, techRes, fbRes, tpRes ?? serpFallback].filter(Boolean).length;
     if (liveCore < 2) {
       verdict = 'LIMITED_EVIDENCE';
     } else if ((tpRating !== null && tpRating < 3.2 && (tpReviews ?? 0) >= 20) || (tpRating === null && serpNegHits >= 3)) {
       verdict = 'REPUTATION_OR_CONVERSION_DRAG';
-    } else if ((monthlyVisits ?? 0) >= 150_000 && activeChannels >= 2 && (tpRating ?? 4.0) >= 3.6 && serpNegHits < 3) {
+    } else if (
+      shopifyDetected &&
+      hasVerifiedTrustRating &&
+      tpRating! >= 3.6 &&
+      (monthlyVisits ?? 0) >= 150_000 &&
+      activeChannels >= 2 &&
+      totalActiveAds >= 4 &&
+      serpNegHits < 3
+    ) {
       verdict = 'SCALING_OMNICHANNEL_WINNER';
-    } else if (activeChannels >= 1 && (metaAds + googleAds + tiktokAds) >= 5 && (monthlyVisits ?? 0) < 150_000) {
+    } else if (!shopifyDetected && !hasVerifiedTrustRating && totalActiveAds < 5) {
+      verdict = 'LIMITED_EVIDENCE';
+    } else if (activeChannels >= 1 && totalActiveAds >= 5 && (monthlyVisits ?? 0) < 150_000) {
       verdict = 'PAID_GROWTH_DEPENDENT';
     }
 
     const limitations: string[] = [];
-    if (!shopifyProducts) limitations.push('Public /products.json unavailable (custom storefront, headless or blocked).');
+    if (!shopifyDetected) {
+      limitations.push('Shopify storefront not verified via /products.json or tech stack; DTC winner status withheld.');
+    } else if (!shopifyProducts) {
+      limitations.push('Public /products.json unavailable (custom storefront, headless or blocked).');
+    }
     if (!swRes) limitations.push('SimilarWeb monthly traffic unavailable.');
-    if (!tpRes) {
+    if (!tpRes || !hasVerifiedTrustRating) {
       limitations.push(
         serpFallback
-          ? `Trustpilot degraded/unavailable; ran Google SERP reputation failover (${serpRows.length} results, ${serpNegHits} complaint hits).`
-          : 'Trustpilot customer review profile unavailable.',
+          ? `Trustpilot rating unavailable; ran Google SERP reputation failover (${serpRows.length} results, ${serpNegHits} complaint hits) without imputing a positive rating.`
+          : 'Trustpilot customer review rating unavailable; no default score was assumed.',
       );
     }
     limitations.push('Ad library counts reflect active creative units sampled, not verified media spend.');

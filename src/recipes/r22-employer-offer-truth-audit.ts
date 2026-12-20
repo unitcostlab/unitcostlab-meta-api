@@ -205,7 +205,14 @@ export const r22 = defineRecipe({
     const offerVsMedianPct = input.offer_total_comp_usd && medianTc
       ? round2(((input.offer_total_comp_usd - medianTc) / medianTc) * 100)
       : null;
+    const baseVsH1bPct = input.offer_base_usd && h1bMedianBase
+      ? round2(((input.offer_base_usd - h1bMedianBase) / h1bMedianBase) * 100)
+      : null;
     const targetTc = medianTc !== null ? Math.round(medianTc * 1.1) : null;
+    const hasOfferQuote = input.offer_total_comp_usd !== undefined || input.offer_base_usd !== undefined;
+    const hasCompBenchmark =
+      (input.offer_total_comp_usd !== undefined && medianTc !== null) ||
+      (input.offer_base_usd !== undefined && (medianBase !== null || h1bMedianBase !== null));
 
     const riskFlags: string[] = [];
     if (offerVsMedianPct !== null && offerVsMedianPct <= -8) {
@@ -224,19 +231,31 @@ export const r22 = defineRecipe({
       riskFlags.push('Over 45% of total comp is variable/equity — verify liquidity, refreshers, and vesting cliff.');
     }
 
-    let verdict: z.infer<typeof outputSchema>['verdict'] = 'FAIR_MARKET_OFFER';
-    if (medianTc === null && avgRating === null && h1bMedianBase === null) {
-      verdict = 'LIMITED_EVIDENCE';
-    } else if ((avgRating !== null && avgRating < 3.1) || (avgSec !== null && avgSec < 2.8)) {
+    let verdict: z.infer<typeof outputSchema>['verdict'] = 'LIMITED_EVIDENCE';
+    if ((avgRating !== null && reviews.length >= 2 && avgRating < 3.1) || (avgSec !== null && reviews.length >= 2 && avgSec < 2.8)) {
       verdict = 'CULTURE_OR_RETENTION_WARNING';
-    } else if (offerVsMedianPct !== null && offerVsMedianPct <= -8) {
+    } else if (!hasOfferQuote) {
+      verdict = 'LIMITED_EVIDENCE';
+    } else if (!hasCompBenchmark) {
+      // Reviews alone (e.g. a single 4-star Indeed review with zero salary comps) can never certify offer fairness.
+      verdict = 'LIMITED_EVIDENCE';
+    } else if ((offerVsMedianPct !== null && offerVsMedianPct <= -8) || (baseVsH1bPct !== null && baseVsH1bPct <= -8)) {
       verdict = 'UNDERPAID_NEGOTIATE_UP';
-    } else if (offerVsMedianPct !== null && offerVsMedianPct >= 8 && (avgRating === null || avgRating >= 3.6)) {
+    } else if (
+      ((offerVsMedianPct !== null && offerVsMedianPct >= 8) || (offerVsMedianPct === null && baseVsH1bPct !== null && baseVsH1bPct >= 8)) &&
+      (avgRating === null || avgRating >= 3.6)
+    ) {
       verdict = 'STRONG_COMPETITIVE_OFFER';
+    } else {
+      verdict = 'FAIR_MARKET_OFFER';
     }
 
     const limitations: string[] = [];
-    if (!input.offer_total_comp_usd) limitations.push('Pass offer_total_comp_usd and offer_base_usd for personalized counter-offer deltas.');
+    if (!hasOfferQuote) {
+      limitations.push('No offer quote supplied; returning sampled market benchmarks only without certifying offer fairness.');
+    } else if (!hasCompBenchmark) {
+      limitations.push('No verified Levels.fyi or H-1B salary benchmarks matched this offer; employee reviews alone cannot certify fair compensation.');
+    }
     if (!input.glassdoor_url) limitations.push('Pass glassdoor_url for Glassdoor headcount/revenue and employer award signals.');
 
     const summary = truncateStr(

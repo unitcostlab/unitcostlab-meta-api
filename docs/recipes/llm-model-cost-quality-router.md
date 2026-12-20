@@ -24,6 +24,7 @@ Use when choosing or routing LLM API providers to compute the live cost-quality-
 | `max_blended_usd_per_1m` | number | no | Optional maximum blended $/1M token ceiling (e.g. 3.0) to filter out overpriced frontier models. |
 | `min_tokens_per_sec` | number | no | Optional minimum output throughput in tokens/sec (e.g. 80) for real-time UX SLAs. |
 | `max_ttft_sec` | number | no | Optional maximum Time-To-First-Token latency in seconds (e.g. 1.5). |
+| `min_quality_score` | number | no | Optional minimum workload quality score floor (0–100) so low price never masks sub-threshold models. |
 | `monthly_tokens_millions` | number | no | Expected monthly token volume in millions (default 100M) for monthly spend & savings math. |
 | `include_cost_per_task` | boolean | no | When true, also pulls Artificial Analysis cost-per-task reasoning-token inflation data. |
 

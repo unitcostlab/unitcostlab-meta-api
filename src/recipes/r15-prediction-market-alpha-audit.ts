@@ -62,6 +62,60 @@ const outputSchema = z.object({
   meta: RecipeMetaSchema,
 });
 
+function tokenizeEvent(text: string | null): Set<string> {
+  if (!text) return new Set();
+  const stop = new Set(['will', 'the', 'and', 'for', 'with', 'that', 'this', 'from', 'into', 'over', 'under', 'before', 'after', 'yes', 'market', 'event']);
+  const tokens = text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .split(' ')
+    .filter((w) => w.length >= 3 && !stop.has(w));
+  return new Set(tokens.slice(0, 24));
+}
+
+function sameEventAlignment(pair: Record<string, unknown> | null, sm: Record<string, unknown> | null): 'ALIGNED' | 'MISMATCH' | 'UNVERIFIED' {
+  if (!pair || !sm) return 'UNVERIFIED';
+  const pCond = pickString(pair, ['polymarket_condition_id', 'condition_id', 'market_id']);
+  const sCond = pickString(sm, ['polymarket_condition_id', 'condition_id', 'market_id']);
+  if (pCond && sCond) {
+    return pCond.toLowerCase() === sCond.toLowerCase() ? 'ALIGNED' : 'MISMATCH';
+  }
+  const pSlug = pickString(pair, ['market_slug', 'polymarket_slug', 'slug']);
+  const sSlug = pickString(sm, ['market_slug', 'polymarket_slug', 'slug']);
+  if (pSlug && sSlug) {
+    return pSlug.toLowerCase() === sSlug.toLowerCase() ? 'ALIGNED' : 'MISMATCH';
+  }
+  const pTitle = pickString(pair, ['title', 'question', 'event', 'polymarket_question', 'event_title']);
+  const sTitle = pickString(sm, ['title', 'question', 'event', 'market_title', 'event_title']);
+  if (pTitle && sTitle) {
+    const pt = tokenizeEvent(pTitle);
+    const st = tokenizeEvent(sTitle);
+    if (pt.size > 0 && st.size > 0) {
+      let overlap = 0;
+      for (const tok of pt) {
+        if (st.has(tok)) overlap += 1;
+      }
+      return overlap >= 1 ? 'ALIGNED' : 'MISMATCH';
+    }
+  }
+  return 'UNVERIFIED';
+}
+
+function hasOrderbookDepth(pair: Record<string, unknown> | null): boolean {
+  if (!pair) return false;
+  const depth = pickNumber(pair, [
+    'orderbook_depth_usd',
+    'executable_size_usd',
+    'depth_usd',
+    'liquidity_usd',
+    'liquidity',
+    'polymarket_liquidity',
+    'kalshi_liquidity',
+    'min_liquidity_usd',
+  ]);
+  return depth !== null && depth > 0;
+}
+
 function scanResolutionTraps(text: string): string[] {
   const flags: string[] = [];
   if (!text.trim()) return flags;
@@ -186,7 +240,12 @@ export const r15 = defineRecipe({
     const smRoot = asRecord(smartRes?.value);
     const smWallets = asArray(smRoot?.wallets);
     const smList = asArray(smRoot?.markets ?? smRoot?.data ?? smRoot?.items ?? (smWallets.length ? [] : smartRes?.value));
-    const topSm = asRecord(smList[0]);
+    const smRecords = smList.slice(0, 20).map(asRecord).filter((r): r is Record<string, unknown> => Boolean(r));
+    // Prefer a smart-money row aligned to the top Polymarket-Kalshi pair rather than blindly taking smList[0].
+    const alignedSm = topPair ? smRecords.find((r) => sameEventAlignment(topPair, r) === 'ALIGNED') ?? null : null;
+    const topSm = alignedSm ?? smRecords[0] ?? null;
+    const eventAlignment = topPair && topSm ? sameEventAlignment(topPair, topSm) : 'UNVERIFIED';
+    const depthObserved = hasOrderbookDepth(topPair);
     let netDir = pickString(topSm, ['direction', 'net_direction', 'signal', 'conviction']);
     let wallets = pickNumber(topSm, ['smart_wallets_involved', 'wallet_count', 'wallets']);
     let smartBuy = pickNumber(topSm, ['smart_buy_volume_usd', 'buy_volume_usd']);
@@ -238,10 +297,16 @@ export const r15 = defineRecipe({
 
     const marketsTracked = smList.length > 0 ? smList.length : smWallets.length > 0 ? 1 : 0;
 
+    // Anti-counterexample guard:
+    // 1. Never resonate spread from Market A with smart-money positioning from unrelated Market B.
+    // 2. Without verified orderbook depth/liquidity on the pair, treat spread as observation-only (not actionable arb).
+    const smartAlignedWithPair = eventAlignment !== 'MISMATCH';
+    const executableArbitrage = netSpread !== null && netSpread >= 1.5 && depthObserved && smartAlignedWithPair;
+
     let verdict: z.output<typeof outputSchema>['verdict'] = 'NO_CLEAR_EDGE';
     if (umaDisputes > 0 || ruleFlags.length >= 2) {
       verdict = 'RESOLUTION_TRAP_WARNING';
-    } else if (netSpread !== null && netSpread >= 1.5 && netDir) {
+    } else if (executableArbitrage && netDir) {
       verdict = 'ARBITRAGE_AND_SMART_ALIGNED';
     } else if (netDir && (wallets ?? 0) >= 3) {
       verdict = 'SMART_MONEY_SIGNAL';
@@ -249,10 +314,17 @@ export const r15 = defineRecipe({
       verdict = 'LIMITED_EVIDENCE';
     }
 
-    const limitations = [
+    const limitations: string[] = [];
+    if (eventAlignment === 'MISMATCH') {
+      limitations.push('Top Polymarket-Kalshi spread pair and top smart-money market refer to different events — resonance withheld.');
+    }
+    if (topPair && !depthObserved) {
+      limitations.push('Orderbook depth/liquidity is absent on the matched pair; reported spread is observation-only and not confirmed executable.');
+    }
+    limitations.push(
       'Surf pair and smart-money feeds refresh roughly every 5 minutes; confirm live orderbook depth before executing arbitrage.',
       'Cross-venue arbitrage requires verifying identical settlement definitions across Polymarket (UMA) and Kalshi (CFTC rules).',
-    ];
+    );
 
     const summary = truncateStr(
       `Verdict ${verdict} for "${subject}": ${pairs.length} Polymarket-Kalshi pairs (best spread ${bestSpread ?? 'n/a'}%, net ~${netSpread ?? 'n/a'}% after 2% fees); `

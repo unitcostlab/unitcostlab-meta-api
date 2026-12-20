@@ -206,24 +206,63 @@ export const r45 = defineRecipe({
     const ycData = asRecord(ycRec?.data);
     const ycRows = asArray(ycData?.partners ?? ycData?.results ?? ycRec?.partners ?? ycRec?.results ?? ycRec?.data ?? ycRes?.value);
 
+    const GENERIC_VC_TOKENS = new Set([
+      'capital', 'ventures', 'venture', 'partners', 'partner', 'fund', 'funds',
+      'management', 'advisors', 'group', 'holdings', 'equity', 'global', 'labs', 'llc', 'inc', 'lp',
+    ]);
+    const investorNorm = input.investor_name.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    const investorDistinctiveTokens = investorNorm
+      .split(' ')
+      .filter((t) => t.length >= 3 && !GENERIC_VC_TOKENS.has(t));
+    const aliasTerms = new Set<string>([investorNorm]);
+    if (investorNorm === 'a16z' || investorNorm.includes('andreessen')) {
+      aliasTerms.add('a16z');
+      aliasTerms.add('andreessen horowitz');
+    }
+    const matchesTargetManager = (row: Record<string, unknown>): boolean => {
+      const hay = [
+        pickString(row, ['firm_name', 'firmName', 'manager', 'gp', 'gp_name', 'investor_name', 'name', 'fund_name', 'fundName']) ?? '',
+      ]
+        .join(' ')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!hay) return false;
+      for (const alias of aliasTerms) {
+        if (alias.length >= 3 && hay.includes(alias)) return true;
+      }
+      if (investorDistinctiveTokens.length === 0) return false;
+      return investorDistinctiveTokens.every((tok) => hay.split(' ').includes(tok));
+    };
+
+    const managerMatchedFunds = fmRows.filter(matchesTargetManager).length;
+    const managerMatchedFundable = invRows.filter(matchesTargetManager).length;
+
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'SELECTIVE_OR_THIN_RECENT_DEALS';
     if (fmRows.length === 0 && invRows.length === 0 && surfRows.length === 0) {
       verdict = 'LIMITED_EVIDENCE';
-    } else if (fmRows.length >= 3 && (leadCount >= 2 || surfRows.length >= 4 || secFormDCount >= 3)) {
+    } else if (leadCount >= 1 && (managerMatchedFunds >= 1 || secFormDCount >= 1)) {
       verdict = 'HIGH_DRY_POWDER_ACTIVE_LEAD';
-    } else if (fmRows.length >= 2 || invRows.length >= 1) {
-      verdict = 'ACTIVE_SECTOR_MATCH';
+    } else if (managerMatchedFunds >= 1 || managerMatchedFundable >= 1 || surfRows.length >= 1) {
+      verdict = leadCount >= 1 ? 'ACTIVE_SECTOR_MATCH' : 'SELECTIVE_OR_THIN_RECENT_DEALS';
     } else {
       verdict = 'LOW_THESIS_OVERLAP';
     }
 
     const limitations: string[] = [];
+    if (fmRows.length > 0 && managerMatchedFunds === 0) {
+      limitations.push(`0/${fmRows.length} recently closed sector funds matched manager "${input.investor_name}"; sector-wide closes do not prove target manager dry powder.`);
+    }
+    if (leadCount === 0) {
+      limitations.push('Zero verified lead deals observed in Surf portfolio; active lead-investor status cannot be certified.');
+    }
     if (fmRows.length === 0) limitations.push('No recently closed funds matched the exact FundMomentum stage/industry/country filter.');
     if (surfRows.length === 0) limitations.push('Surf portfolio returned no fuzzy matches; Surf covers Web3/AI venture deals most densely.');
     limitations.push('FundMomentum is capped to 8 fund records per call to preserve the $0.15 upstream budget guardrail.');
 
     const summary = truncateStr(
-      `VC Radar (${input.investor_name}, ${input.stage}/${input.industry}): ${verdict}. Fresh sector funds=${fmRows.length}, Fundable matches=${invRows.length}, Surf portfolio=${surfRows.length} (leads=${leadCount}), SEC Form D=${secFormDCount}.`,
+      `VC Radar (${input.investor_name}, ${input.stage}/${input.industry}): ${verdict}. Manager-bound funds=${managerMatchedFunds}/${fmRows.length} sector funds, Fundable matches=${invRows.length}, Surf portfolio=${surfRows.length} (leads=${leadCount}), SEC Form D=${secFormDCount}.`,
       360,
     );
 

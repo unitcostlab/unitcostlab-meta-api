@@ -16,6 +16,8 @@ const inputSchema = z.strictObject({
     .describe('Invention keywords or one patent publication number including kind code, e.g. wireless charging or US11303135B2.'),
   country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/).optional()
     .describe('Optional two-letter patent office code, e.g. US, EP or WO. Filters patent hits only.'),
+  cutoff_date: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isValidIsoDate, 'Use a valid YYYY-MM-DD cutoff date.').optional()
+    .describe('Optional prior-art cutoff date (YYYY-MM-DD). Excludes patents and academic papers published after this date.'),
 });
 const publication = z.object({
   publication_number: z.string(), title: z.string(), url: z.string(),
@@ -104,10 +106,11 @@ function conflictsWith(a: Publication, b: Publication) {
     ((a.priority_date ?? b.priority_date ?? '') > (a.published_on ?? b.published_on ?? '9999-12-31'));
 }
 
-function compareHits(primary: unknown[], secondary: unknown[], query: string, country?: string) {
+function compareHits(primary: unknown[], secondary: unknown[], query: string, country?: string, cutoffDate?: string) {
   const exact = numberOf(query);
   const terms = [...new Set(words(query))].filter(w => !['the', 'and', 'for', 'with', 'from'].includes(w)).slice(0, 12);
   const matched = new Map<string, Hit>(), conflicts = new Set<string>();
+  let excludedPostCutoff = 0;
   for (const raw of primary) {
     const row = asRecord(raw);
     const item = readHit(row, country, false);
@@ -140,7 +143,16 @@ function compareHits(primary: unknown[], secondary: unknown[], query: string, co
     target.assignee ??= item.assignee;
     target.cpc = cpcCodes([...target.cpc, ...item.cpc]);
   }
-  return { hits: [...matched.values()], conflicts: [...conflicts] };
+  if (cutoffDate) {
+    for (const [id, hit] of [...matched.entries()]) {
+      const disclosureDate = hit.publication.published_on ?? hit.publication.priority_date;
+      if (!disclosureDate || disclosureDate > cutoffDate) {
+        matched.delete(id);
+        excludedPostCutoff += 1;
+      }
+    }
+  }
+  return { hits: [...matched.values()], conflicts: [...conflicts], excludedPostCutoff };
 }
 
 // A search snippet is never treated as a claim. Only consider numbered claims
@@ -196,8 +208,8 @@ async function readOriginal(hit: Hit, fetcher: typeof safePublicFetch) {
 async function papersFor(query: string, fetcher: typeof safePublicFetch) {
   const encoded = encodeURIComponent(query);
   const searches: [Registry, string][] = [
-    ['Crossref', 'https://api.crossref.org/works?query.title=' + encoded + '&rows=5&select=DOI,title'],
-    ['OpenAlex', 'https://api.openalex.org/works?search=' + encoded + '&per-page=5&select=doi,title'],
+    ['Crossref', 'https://api.crossref.org/works?query.title=' + encoded + '&rows=5&select=DOI,title,issued,published-print,published-online,created'],
+    ['OpenAlex', 'https://api.openalex.org/works?search=' + encoded + '&per-page=5&select=doi,title,publication_date,publication_year'],
     ['Europe PMC', 'https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=TITLE:%22' +
       encodeURIComponent(words(query).join(' ')) + '%22&format=json&pageSize=5'],
   ];
@@ -210,13 +222,50 @@ async function papersFor(query: string, fetcher: typeof safePublicFetch) {
   }));
 }
 
-function overlap(papers: Awaited<ReturnType<typeof papersFor>>, hits: Hit[]) {
+function extractDatePartsIso(field: unknown): string | null {
+  const parts = asArray(asRecord(field)?.['date-parts'])[0];
+  if (!Array.isArray(parts) || parts.length === 0) return null;
+  const year = Number(parts[0]);
+  if (!Number.isInteger(year) || year < 1800 || year > 2100) return null;
+  const month = parts.length >= 2 && Number.isInteger(Number(parts[1])) ? Number(parts[1]) : 1;
+  const day = parts.length >= 3 && Number.isInteger(Number(parts[2])) ? Number(parts[2]) : 1;
+  const iso = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  return isValidIsoDate(iso) ? iso : null;
+}
+
+function paperPublishedDay(row: Row | null): string | null {
+  if (!row) return null;
+  const direct = pickString(row, ['firstPublicationDate', 'publication_date', 'published_date', 'published_on']);
+  if (direct) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(direct) && isValidIsoDate(direct)) return direct;
+    if (/^\d{4}-\d{2}$/.test(direct) && isValidIsoDate(`${direct}-01`)) return `${direct}-01`;
+    if (/^\d{4}$/.test(direct)) return `${direct}-01-01`;
+  }
+  for (const field of [row['published-print'], row['published-online'], row.issued, row.created]) {
+    const parsed = extractDatePartsIso(field);
+    if (parsed) return parsed;
+  }
+  const yr = row.publication_year ?? row.pubYear;
+  if (typeof yr === 'number' && Number.isInteger(yr) && yr >= 1800 && yr <= 2100) return `${yr}-01-01`;
+  if (typeof yr === 'string' && /^\d{4}$/.test(yr.trim())) return `${yr.trim()}-01-01`;
+  return null;
+}
+
+function overlap(papers: Awaited<ReturnType<typeof papersFor>>, hits: Hit[], cutoffDate?: string) {
   const records = new Map<string, Report['academic_overlap'][number]>();
+  const excludedDois = new Set<string>();
   for (const { source, rows } of papers) {
     for (const value of rows ?? []) {
       const row = asRecord(value), key = doi.safeParse(row?.DOI ?? row?.doi);
       const title = asArray(row?.title)[0] ?? row?.title;
       if (!key.success || typeof title !== 'string' || title.length > 1000) continue;
+      if (cutoffDate) {
+        const pubDay = paperPublishedDay(row);
+        if (!pubDay || pubDay > cutoffDate) {
+          excludedDois.add(key.data);
+          continue;
+        }
+      }
       const tokens = new Set(words(title));
       const matches = hits.map(h => ({ id: h.publication.publication_number, terms: h.terms.filter(t => tokens.has(t)),
         minimum: Math.min(2, h.terms.length) }))
@@ -231,8 +280,11 @@ function overlap(papers: Awaited<ReturnType<typeof papersFor>>, hits: Hit[]) {
       }
     }
   }
-  return [...records.values()].sort((a, b) => b.sources.length - a.sources.length ||
-    b.shared_terms.length - a.shared_terms.length || a.doi.localeCompare(b.doi)).slice(0, 3);
+  return {
+    items: [...records.values()].sort((a, b) => b.sources.length - a.sources.length ||
+      b.shared_terms.length - a.shared_terms.length || a.doi.localeCompare(b.doi)).slice(0, 3),
+    excludedPostCutoff: excludedDois.size,
+  };
 }
 
 function groups(values: (string | null)[]) {
@@ -269,15 +321,21 @@ export const r11 = defineRecipe({
     const started = performance.now();
     const scope = createRecipeCallScope({ runner: runtime.recipeRunner, cache: runtime.recipeCache, maxUpstreamCostUsd: cap });
     const fetcher = runtime.recipePublicFetcher ?? safePublicFetch;
-    const { query, country } = input;
+    const { query, country, cutoff_date } = input;
     const [main, other] = await Promise.all([
       scope.callMonid('google_patents', { q: query, ...(country && { country }), limit: 10, timeout: 15 }),
       scope.callMonid('google_patents_serper', { query }),
     ]);
     const primary = searchRows(main?.value, query, false), secondary = searchRows(other?.value, query, true);
     if (!main || !primary?.length) throw new RecipeUpstreamError('No usable primary patent search results.');
-    const { hits, conflicts } = compareHits(primary, secondary ?? [], query, country);
-    if (!hits.length) throw new RecipeUpstreamError('No publication aligned to the requested query and office.');
+    const { hits, conflicts, excludedPostCutoff: excludedPatents } = compareHits(primary, secondary ?? [], query, country, cutoff_date);
+    if (!hits.length) {
+      throw new RecipeUpstreamError(
+        cutoff_date
+          ? `No patent publication aligned to the requested query predates cutoff_date ${cutoff_date}.`
+          : 'No publication aligned to the requested query and office.',
+      );
+    }
     const items = hits.map(h => h.publication);
     const checked = items.filter(p => p.cross_checked).length;
     const sample = hits.slice(0, 2);
@@ -292,10 +350,16 @@ export const r11 = defineRecipe({
       scope.recordSource({ source: 'Google Patents ' + items[i]!.publication_number, kind: 'public_web',
         status: ok ? 'OK' : 'UNAVAILABLE', cost_usd: 0, fetched_at: new Date().toISOString() });
     }
+    const academic = overlap(papers, hits, cutoff_date);
     const limitations = [
-      'First page only. Routes share a Google Patents index. Priority is not public disclosure or legal clearance.',
+      'First page only. Both patent routes query the same Google Patents index (not independent corroboration). Priority is not legal clearance.',
       'Claim terms cover up to two publication pages. DOI overlap uses shared keywords, not citations or novelty.',
     ];
+    if (cutoff_date && (excludedPatents > 0 || academic.excludedPostCutoff > 0)) {
+      limitations.push(
+        `Cutoff ${cutoff_date} excluded ${excludedPatents} patent(s) and ${academic.excludedPostCutoff} paper(s) published after or undated for cutoff.`,
+      );
+    }
     if (!secondary) limitations.push('Serper cross-check unavailable or query mismatch.');
     else if (checked < items.length) limitations.push('Not all publications matched the second route.');
     if (conflicts.length) limitations.push('Conflicting metadata excluded from cross-checks.');
@@ -306,7 +370,8 @@ export const r11 = defineRecipe({
       r.route === 'serper' && !secondary ? { ...r, status: 'UNAVAILABLE' as const } : r);
     const dates = items.flatMap(i => i.priority_date ? [i.priority_date] : []).sort();
     const report: Report = {
-      query, country: country ?? null, summary: items.length + ' matching publications, ' + checked + ' cross-checked.',
+      query, country: country ?? null,
+      summary: items.length + ' matching publications, ' + checked + ' matched across both Google Patents routes (same index, not independent corroboration).',
       data_freshness: { patent_search_at: main.fetchedAt, cross_check_at: secondary ? other!.fetchedAt : null },
       publications_found: items.length, cross_checked: checked, conflicts: conflicts.slice(0, 4),
       earliest_priority: dates[0] ?? null, publications: items.slice(0, 6),
@@ -315,7 +380,7 @@ export const r11 = defineRecipe({
         cpc: groups(items.flatMap(i => i.cpc)),
         assignee: groups(items.map(i => i.assignee && normalize(i.assignee))),
       },
-      academic_overlap: overlap(papers, hits), limitations, sources,
+      academic_overlap: academic.items, limitations, sources,
       meta: {
         recipe_id: 'R11', schema_version: '1.0', generated_at: new Date().toISOString(),
         latency_ms: Math.round(performance.now() - started), upstream_cost_usd: scope.upstreamCostUsd,

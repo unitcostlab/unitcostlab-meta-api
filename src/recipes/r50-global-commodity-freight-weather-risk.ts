@@ -257,6 +257,25 @@ export const r50 = defineRecipe({
       });
     }
 
+    const hubNeedle = input.hub_city.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    const stateNeedle = targetStateName ? targetStateName.toLowerCase() : null;
+    const LOGISTICS_TERM_RE = /\b(port|freight|shipping|cargo|terminal|rail|container|corridor|storm|hurricane|strike|backlog|congestion|customs)\b/i;
+    const isRelevantHubArticle = (article: Record<string, unknown>): boolean => {
+      const text = [
+        pickString(article, ['title', 'description', 'snippet']) ?? '',
+        pickString(article, ['url']) ?? '',
+      ]
+        .join(' ')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ');
+      if (hubNeedle && text.includes(hubNeedle)) return true;
+      if (stateNeedle && text.includes(stateNeedle) && LOGISTICS_TERM_RE.test(text)) return true;
+      return false;
+    };
+    const relevantGdeltArticles = gdeltArticles.filter(isRelevantHubArticle);
+    const excludedGdeltCount = gdeltArticles.length - relevantGdeltArticles.length;
+
     const topNws = nwsFeatures.length > 0
       ? pickString(asRecord(nwsFeatures[0]?.properties), ['headline', 'event'])
       : null;
@@ -264,7 +283,7 @@ export const r50 = defineRecipe({
       const sev = (pickString(asRecord(f.properties), ['severity']) ?? '').toLowerCase();
       return sev === 'extreme' || sev === 'severe';
     }).length;
-    const headlines = gdeltArticles
+    const headlines = relevantGdeltArticles
       .map((a) => pickString(a, ['title']))
       .filter((t): t is string => Boolean(t))
       .slice(0, 3)
@@ -279,11 +298,14 @@ export const r50 = defineRecipe({
     if (severeNwsCount > 0) risk += 24;
     else if (nwsFeatures.length >= 3) risk += 10;
     if (stateDiesel !== null && stateDiesel >= 4.5) risk += 10;
-    if (gdeltArticles.length >= 3) risk += 12;
+    if (relevantGdeltArticles.length >= 3) risk += 12;
     const boundedRisk = Math.max(0, Math.min(100, Math.round(risk)));
 
+    const hasWeatherEvidence = maxWind !== null || precipSum !== null || Boolean(accuCond);
+    const hasOperationalAlertEvidence = nwsFeatures.length > 0 || relevantGdeltArticles.length > 0;
+
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'NORMAL_CORRIDOR_OPERATIONS';
-    if (!meteoRes && !accuRes && !aaaRes) {
+    if (!hasWeatherEvidence && !hasOperationalAlertEvidence) {
       verdict = 'LIMITED_EVIDENCE';
     } else if (boundedRisk >= 62) {
       verdict = 'HIGH_DISRUPTION_REROUTE_ALERT';
@@ -292,11 +314,17 @@ export const r50 = defineRecipe({
     }
 
     const limitations: string[] = [];
+    if (!hasWeatherEvidence && !hasOperationalAlertEvidence) {
+      limitations.push('No valid weather forecast telemetry or operational disruption alerts returned for this hub; normal corridor status cannot be certified.');
+    }
+    if (excludedGdeltCount > 0) {
+      limitations.push(`Excluded ${excludedGdeltCount} GDELT article(s) unrelated to target hub "${input.hub_city}" from disruption scoring.`);
+    }
     if (!input.us_state_code) limitations.push('Pass two-letter us_state_code for US NWS severe weather alerts and state-specific AAA diesel matching.');
     if (input.hs_code && !htsMatch) limitations.push(`HTS code "${input.hs_code}" was not matched in the local USITC HTSUS index.`);
 
     const summary = truncateStr(
-      `Freight Radar (${input.hub_city}): ${verdict} (risk ${boundedRisk}/100). Wind max=${maxWind ?? 'n/a'}km/h, precip=${precipSum ?? 'n/a'}mm, NWS alerts=${nwsFeatures.length}, diesel=$${stateDiesel ?? 'n/a'}/gal, GDELT hits=${gdeltArticles.length}.`,
+      `Freight Radar (${input.hub_city}): ${verdict} (risk ${boundedRisk}/100). Wind max=${maxWind ?? 'n/a'}km/h, precip=${precipSum ?? 'n/a'}mm, NWS alerts=${nwsFeatures.length}, diesel=$${stateDiesel ?? 'n/a'}/gal, hub GDELT hits=${relevantGdeltArticles.length}.`,
       360,
     );
 
@@ -318,7 +346,7 @@ export const r50 = defineRecipe({
         aaa_national_or_state_regular_usd_gal: stateRegular !== null ? round2(stateRegular) : null,
         hts_matched_code: htsMatch ? htsMatch.record.htsno : null,
         hts_general_rate: htsMatch ? truncateStr(htsMatch.record.general, 60) : null,
-        gdelt_disruption_articles: gdeltArticles.length,
+        gdelt_disruption_articles: relevantGdeltArticles.length,
         top_disruption_headlines: headlines,
       },
       limitations: limitations.slice(0, 6),

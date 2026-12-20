@@ -1697,8 +1697,8 @@ describe('Flagship Live-Data Recipes R01–R12 (End-to-End Integration)', () => 
       serpapi_google_hotels: () => ({ properties: [{ name: 'Park Hyatt Tokyo', rate_per_night: { extracted_lowest: 590 }, overall_rating: 4.7 }] }),
       google_maps_reviews: () => ({ reviews: [{ rating: 5, snippet: 'Quiet rooms and immaculate service' }, { rating: 4, snippet: 'Great view, minor lobby queue' }] }),
       ahrefs_keywords_overview: () => ({ keywords: [
-        { keyword: 'soc 2 compliance checklist', volume: 8400, difficulty: 32, cpc: 14.5 },
-        { keyword: 'iso 27001 audit timeline', volume: 3200, difficulty: 24, cpc: 11.2 },
+        { keyword: 'issue tracking software', volume: 8400, difficulty: 32, cpc: 14.5 },
+        { keyword: 'sprint planning tool', volume: 3200, difficulty: 24, cpc: 11.2 },
       ] }),
       ahrefs_domain_rating: () => ({ domain_rating: { domain_rating: 64 } }),
       google_ai_overview: () => ({ text_blocks: [{ snippet: 'SOC 2 compliance requires Type I and Type II audits.' }], references: [{ link: 'https://vanta.com/soc2' }] }),

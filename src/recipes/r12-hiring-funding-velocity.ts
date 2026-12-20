@@ -72,6 +72,24 @@ function boardRef(url: URL) {
   if (token && /^[a-z0-9][a-z0-9_-]{0,80}$/i.test(token)) return { provider, token };
 }
 
+function normalizeRolePart(value: unknown): string {
+  return typeof value === 'string'
+    ? value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    : '';
+}
+
+function parseTimestampMs(ts: string | undefined): number {
+  if (!ts) return Number.POSITIVE_INFINITY;
+  const parsed = Date.parse(ts);
+  return Number.isFinite(parsed) ? parsed : Number.POSITIVE_INFINITY;
+}
+
+function rawBoardRows(provider: Provider, payload: unknown): Record<string, unknown>[] {
+  const root = asRecord(payload);
+  const rows = provider === 'lever' ? payload : provider === 'smartrecruiters' ? root?.content : root?.jobs;
+  return asArray(rows).map(asRecord).filter((r): r is Record<string, unknown> => r !== null);
+}
+
 // Never guess an ATS account from the domain. Follow an employer's own careers link
 // to one public board, then rebuild the API URL from the provider and token.
 async function officialBoard(fetcher: typeof safePublicFetch, domain: string, employer: string, slug: string, scope: RecipeCallScope) {
@@ -109,13 +127,52 @@ async function officialBoard(fetcher: typeof safePublicFetch, domain: string, em
     const target = boardUrl(ref.provider, ref.token);
     const res = await fetcher(target, { timeoutMs: 4500, maxBytes: 1024 * 1024, maxRedirects: 0 });
     if (!res.ok || res.truncated || res.finalUrl !== target) throw Error('Incomplete ATS response');
-    const { jobs, boardComplete } = parseBoard(ref.provider, JSON.parse(res.bodyText));
+    const parsedJson = JSON.parse(res.bodyText) as unknown;
+    const { jobs, boardComplete } = parseBoard(ref.provider, parsedJson);
     if ((!jobs.length && !boardComplete) || jobs.some(j => j.employer_name && !sameEmployer(j.employer_name, employer)))
       throw Error('Unconfirmed employer or board');
-    const postings = new Map(jobs.filter(j => j.job_id || j.apply_url).map(j => [j.job_id ?? j.apply_url, j]));
-    if (jobs.length && !postings.size) throw Error('Missing posting identities');
+    const rawMetaById = new Map<string, { reqId: string | null; isRepost: boolean }>();
+    for (const rawRow of rawBoardRows(ref.provider, parsedJson)) {
+      const rawId = rawRow.id != null ? String(rawRow.id).trim() : '';
+      if (!rawId) continue;
+      const reqId = pickString(rawRow, ['requisition_id', 'requisitionId', 'internal_job_id', 'internalJobId', 'refNumber', 'original_job_id', 'repost_of']);
+      const isRepost = rawRow.reposted === true || rawRow.is_repost === true || rawRow.isRepost === true;
+      rawMetaById.set(rawId, { reqId: reqId ? reqId.toLowerCase() : null, isRepost });
+    }
+    const byId = new Map(jobs.filter(j => j.job_id || j.apply_url).map(j => [j.job_id ?? j.apply_url!, j]));
+    if (jobs.length && !byId.size) throw Error('Missing posting identities');
+    // Collapse reposted openings (shared requisition ID, explicit repost flag, same title+location, or same title+description)
+    // while retaining the earliest timestamp so reposts never inflate net new hiring.
+    const deduped = new Map<string, typeof jobs[number]>();
+    let repostedExcluded = 0;
+    for (const job of byId.values()) {
+      const meta = job.job_id ? rawMetaById.get(job.job_id) : undefined;
+      if (meta?.isRepost) {
+        repostedExcluded += 1;
+        continue;
+      }
+      const normTitle = normalizeRolePart(job.title);
+      const normLoc = normalizeRolePart(job.location);
+      const normDesc = normalizeRolePart(job.description_text?.slice(0, 160));
+      const key = meta?.reqId
+        ? `req:${meta.reqId}`
+        : normTitle && normLoc
+          ? `tl:${normTitle}|${normLoc}`
+          : normTitle && normDesc
+            ? `td:${normTitle}|${normDesc}`
+            : `id:${job.job_id ?? job.apply_url}`;
+      const existing = deduped.get(key);
+      if (!existing) {
+        deduped.set(key, job);
+      } else {
+        repostedExcluded += 1;
+        if (parseTimestampMs(job.updated_at) < parseTimestampMs(existing.updated_at)) {
+          deduped.set(key, job);
+        }
+      }
+    }
     scope.recordSource({ ...receipt, status: 'OK', fetched_at: new Date().toISOString() });
-    return { ...ref, complete: boardComplete, postings: [...postings.values()] };
+    return { ...ref, complete: boardComplete, postings: [...deduped.values()], repostedExcluded };
   } catch {
     scope.recordSource({ ...receipt, status: 'UNAVAILABLE', note: 'No unique, readable employer-linked board.' });
     return null;
@@ -265,14 +322,32 @@ export const r12 = defineRecipe({
     const count = typeof staff === 'string' && /^\d{1,9}$/.test(staff) ? Number(staff) : staff;
     const page = linkedInData(jobs?.value);
     const matches = new Set<string>();
+    const seenLinkedinRoles = new Set<string>();
+    let linkedinRepostsCollapsed = 0;
     for (const raw of asArray(page?.jobs).slice(0, 10)) {
       const job = asRecord(raw);
       const label = pickString(job, ['company', 'company_name']);
+      const title = pickString(job, ['title']);
       const id = job?.job_id;
-      if (!label || !sameEmployer(label, name) || !pickString(job, ['title']) ||
+      if (!label || !sameEmployer(label, name) || !title ||
           !(typeof id === 'string' && /^[\w-]{1,80}$/.test(id) || typeof id === 'number' && Number.isSafeInteger(id) && id > 0)) continue;
       const jobSite = pickString(job, ['company_website', 'company_domain']);
-      if (!jobSite || normalizePublicDomain(jobSite) === domain) matches.add(String(id));
+      if (jobSite && normalizePublicDomain(jobSite) !== domain) continue;
+      if (job?.reposted === true || job?.is_repost === true || job?.isRepost === true) {
+        linkedinRepostsCollapsed += 1;
+        continue;
+      }
+      const reqId = pickString(job, ['requisition_id', 'requisitionId', 'repost_of']);
+      const loc = normalizeRolePart(pickString(job, ['location', 'city']));
+      const roleKey = reqId ? `req:${reqId.toLowerCase()}` : loc ? `tl:${normalizeRolePart(title)}|${loc}` : null;
+      if (roleKey) {
+        if (seenLinkedinRoles.has(roleKey)) {
+          linkedinRepostsCollapsed += 1;
+          continue;
+        }
+        seenLinkedinRoles.add(roleKey);
+      }
+      matches.add(String(id));
     }
     const fetcher = runtime.recipePublicFetcher ?? safePublicFetch;
     const [board, filing] = await Promise.all([
@@ -281,11 +356,15 @@ export const r12 = defineRecipe({
     if (!matches.size && !board && !filing)
       throw new RecipeUpstreamError('No matched live hiring or SEC Form D evidence. Zero credits charged.');
     const change = velocity(board, now);
+    const totalRepostsCollapsed = (board?.repostedExcluded ?? 0) + linkedinRepostsCollapsed;
     const limitations = ['Active postings can expire or repeat across cities. LinkedIn is a one-page sample, excluded from ATS totals.'];
     if (!matches.size) limitations.push('No attributable LinkedIn job rows. Total jobs unknown.');
     if (!board) limitations.push('No verified public ATS board.');
     else if (!board.complete) limitations.push('ATS count is a deduplicated lower bound on the visible page.');
-    if (!change) limitations.push('Trend needs a complete dated board with open postings in both 30-day windows.');
+    if (totalRepostsCollapsed > 0) {
+      limitations.push(`Collapsed ${totalRepostsCollapsed} reposted duplicate opening(s) so reposts are not counted as net new hiring.`);
+    }
+    if (!change) limitations.push('Reporting current open stock only: trend requires a prior-period snapshot or dated postings in both 30-day windows.');
     if (!filing) limitations.push('Form D unavailable or no unambiguous match. Funding unknown.');
     else {
       limitations.push('Latest original Form D matched by issuer name and CIK. Confirm corporate identity and amendments before reliance.');
@@ -298,7 +377,7 @@ export const r12 = defineRecipe({
       official_board: board && { provider: board.provider, token: board.token, open_postings: board.postings.length, complete: board.complete },
       posting_velocity: change, form_d: filing,
       data_freshness: 'See source timestamps. ATS compares currently open postings by creation/publication in the last 60 days. SEC covers 365 days.',
-      limitations, sources: scope.receipts,
+      limitations: limitations.slice(0, 7), sources: scope.receipts,
       meta: { recipe_id: 'R12', schema_version: '1.0', generated_at: new Date().toISOString(),
         latency_ms: Math.max(1, Math.round(performance.now() - started)), upstream_cost_usd: scope.upstreamCostUsd,
         upstream_cost_cap_usd: cap, cache_hits: scope.cacheHits, sources_total: scope.receipts.length,

@@ -35,6 +35,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `max_blended_usd_per_1m` — Optional maximum blended $/1M token ceiling (e.g. 3.0) to filter out overpriced frontier models.
 - `min_tokens_per_sec` — Optional minimum output throughput in tokens/sec (e.g. 80) for real-time UX SLAs.
 - `max_ttft_sec` — Optional maximum Time-To-First-Token latency in seconds (e.g. 1.5).
+- `min_quality_score` — Optional minimum workload quality score floor (0–100) so low price never masks sub-threshold models.
 - `monthly_tokens_millions` — Expected monthly token volume in millions (default 100M) for monthly spend & savings math.
 - `include_cost_per_task` — When true, also pulls Artificial Analysis cost-per-task reasoning-token inflation data.
 

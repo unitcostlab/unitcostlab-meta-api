@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipes.js';
+import { normalizePublicDomain } from '../core/safe-http.js';
 import {
   asArray,
   asRecord,
@@ -12,6 +13,15 @@ import {
   round2,
   truncateStr,
 } from './types.js';
+
+function normEmployerKey(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]+/g, ' ')
+    .replace(/\b(?:inc|incorporated|llc|ltd|limited|corp|corporation|plc|co|labs|hq|technologies|technology)\b/g, ' ')
+    .replace(/\s+/g, '')
+    .trim();
+}
 
 const CAP_USD = 0.15;
 const MAX_PAYLOAD_BYTES = 4096;
@@ -142,7 +152,33 @@ export const r28 = defineRecipe({
         ?? pickNumber(asRecord(swObj?.engagements ?? swObj?.engagments ?? swObj?.engagement), ['visits', 'monthlyVisits']))
       : null;
     const liObj = asRecord(liJobs?.value);
-    const jobs = asArray(liObj?.jobs ?? liObj?.results ?? liJobs?.value);
+    const rawJobs = asArray(liObj?.jobs ?? liObj?.results ?? liJobs?.value);
+    const targetAliases = new Set(
+      [normEmployerKey(input.company_name), normEmployerKey(input.domain.split('.')[0] ?? '')].filter((s) => s.length >= 2),
+    );
+    const jobs: unknown[] = [];
+    let excludedOtherEmployerJobs = 0;
+    for (const row of rawJobs) {
+      const rec = asRecord(row);
+      const jobDomainRaw = pickString(rec, ['company_domain', 'company_website', 'domain', 'website']);
+      const jobDomain = jobDomainRaw ? normalizePublicDomain(jobDomainRaw) : null;
+      if (jobDomain && jobDomain !== input.domain) {
+        excludedOtherEmployerJobs += 1;
+        continue;
+      }
+      const employer = pickString(rec, ['company', 'company_name', 'employer', 'employer_name', 'organization']);
+      if (employer) {
+        const key = normEmployerKey(employer);
+        const aligned =
+          key.length >= 2 &&
+          [...targetAliases].some((a) => key === a || (a.length >= 4 && (key.startsWith(a) || a.startsWith(key))));
+        if (!aligned) {
+          excludedOtherEmployerJobs += 1;
+          continue;
+        }
+      }
+      jobs.push(row);
+    }
 
     const ycObj = asRecord(yc?.value);
     const ycBatch = pickString(ycObj, ['batch', 'yc_batch']);
@@ -154,7 +190,14 @@ export const r28 = defineRecipe({
 
     const fObj = asRecord(fund?.value);
     const totalFunding = pickNumber(fObj, ['total_funding_usd', 'totalFundingUsd', 'total_raised', 'funding_total']);
+    const reportedRevenue =
+      pickNumber(fObj, ['annual_revenue_usd', 'revenue_usd', 'arr_usd', 'estimated_revenue_usd', 'revenue', 'arr']) ??
+      pickNumber(vObj, ['annual_revenue_usd', 'revenue_usd', 'arr_usd', 'estimated_revenue_usd', 'revenue']);
     const stage = pickString(fObj, ['latest_stage', 'last_funding_type', 'stage']);
+
+    const hasFundingTrafficGap = totalFunding !== null && totalFunding >= 30_000_000 && visits !== null && visits < 40_000;
+    const hasRevenueTrafficConflict =
+      reportedRevenue !== null && reportedRevenue >= 10_000_000 && visits !== null && visits < 25_000;
 
     let score = 40;
     if (risingCount >= 2) score += 24;
@@ -163,29 +206,48 @@ export const r28 = defineRecipe({
     if (jobs.length >= 10) score += 10;
     else if (jobs.length >= 3) score += 5;
     if (ycBatch) score += 5;
-    if (totalFunding !== null && totalFunding >= 50_000_000 && visits !== null && visits < 30_000) score -= 12;
+    if ((totalFunding !== null && totalFunding >= 50_000_000 && visits !== null && visits < 30_000) || hasRevenueTrafficConflict) {
+      score -= 12;
+    }
     const boundedScore = Math.max(0, Math.min(100, Math.round(score)));
 
     const highlights: string[] = [];
     if (vSummary) highlights.push(`Vela Breakout: ${truncateStr(vSummary, 120)}`);
     if (risingCount > 0) highlights.push(`${risingCount}/${vSignals.length} measured external growth tracks show breakout momentum.`);
     if (ycBatch) highlights.push(`Y Combinator alumnus (${ycBatch}${ycTeam ? `, team ~${ycTeam}` : ''}).`);
-    if (totalFunding !== null && visits !== null && totalFunding >= 30_000_000 && visits < 40_000) {
-      highlights.push(`Capital vs web-demand gap: $${round2(totalFunding / 1_000_000)}M raised with only ~${Math.round(visits).toLocaleString()} monthly visits.`);
+    if (hasRevenueTrafficConflict) {
+      highlights.push(
+        `Verification item: claimed revenue ($${round2(reportedRevenue! / 1_000_000)}M) conflicts sharply with low web traffic (~${Math.round(visits!).toLocaleString()}/mo) — audit direct/API revenue vs traffic attribution.`,
+      );
+    }
+    if (hasFundingTrafficGap) {
+      highlights.push(`Capital vs web-demand gap: $${round2(totalFunding! / 1_000_000)}M raised with only ~${Math.round(visits!).toLocaleString()} monthly visits.`);
     }
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'EARLY_TRACTION_WATCH';
     if (vSignals.length === 0 && visits === null && totalFunding === null) {
       verdict = 'LIMITED_EVIDENCE';
+    } else if (hasRevenueTrafficConflict || hasFundingTrafficGap) {
+      verdict = 'FUNDING_WITHOUT_TRAFFIC_GAP';
     } else if (boundedScore >= 72) {
       verdict = 'CONFIRMED_BREAKOUT_MOMENTUM';
-    } else if (totalFunding !== null && totalFunding >= 30_000_000 && visits !== null && visits < 40_000) {
-      verdict = 'FUNDING_WITHOUT_TRAFFIC_GAP';
     } else if (boundedScore < 42) {
       verdict = 'STALLING_SIGNALS';
     }
 
     const limitations: string[] = [];
+    if (excludedOtherEmployerJobs > 0) {
+      limitations.push(`Excluded ${excludedOtherEmployerJobs} LinkedIn job posting(s) attributed to unrelated employers.`);
+    }
+    if (hasRevenueTrafficConflict) {
+      limitations.push(
+        `Verify claimed revenue ($${round2(reportedRevenue! / 1_000_000)}M) against audited financials; web traffic (~${Math.round(visits!).toLocaleString()}/mo) is severely divergent.`,
+      );
+    } else if (hasFundingTrafficGap) {
+      limitations.push(
+        `Verify $${round2(totalFunding! / 1_000_000)}M raised against low web traffic (~${Math.round(visits!).toLocaleString()}/mo); confirm enterprise/offline distribution before underwriting.`,
+      );
+    }
     if (!input.yc_slug) limitations.push('Pass yc_slug if the company is a Y Combinator alumnus.');
     if (!input.wellfound_slug) limitations.push('Pass wellfound_slug for Wellfound startup stage badges.');
 

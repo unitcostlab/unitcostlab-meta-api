@@ -204,10 +204,16 @@ export const r31 = defineRecipe({
       })
       .filter((n): n is number => n !== null && n > 0.5 && n < 2000);
     const amazonUsMedianUsd = median(amzPrices);
+    const targetConflictsWithMarket =
+      amazonUsMedianUsd !== null && input.target_us_retail_usd > amazonUsMedianUsd * 1.25;
+    // Anchor arbitrage math on live observed comparable US spot price when caller target price conflicts (>25% higher).
+    const effectiveRetailUsd = targetConflictsWithMarket && amazonUsMedianUsd !== null
+      ? amazonUsMedianUsd
+      : input.target_us_retail_usd;
     const landedEstimateUsd = medianFobUsd !== null ? round2(medianFobUsd * 1.45 + 3.2) : null;
-    const grossMultiple = medianFobUsd && medianFobUsd > 0 ? round2(input.target_us_retail_usd / medianFobUsd) : null;
-    const estMarginPct = landedEstimateUsd !== null
-      ? round2(((input.target_us_retail_usd * 0.82 - landedEstimateUsd) / input.target_us_retail_usd) * 100)
+    const grossMultiple = medianFobUsd && medianFobUsd > 0 ? round2(effectiveRetailUsd / medianFobUsd) : null;
+    const estMarginPct = landedEstimateUsd !== null && effectiveRetailUsd > 0
+      ? round2(((effectiveRetailUsd * 0.82 - landedEstimateUsd) / effectiveRetailUsd) * 100)
       : null;
 
     const trendRows = extractRows(trendsRes?.value);
@@ -236,6 +242,7 @@ export const r31 = defineRecipe({
     if (availableCount < 2 && douyinRows.length === 0 && factoryRows.length === 0) {
       verdict = 'LIMITED_EVIDENCE';
     } else if (
+      !targetConflictsWithMarket &&
       grossMultiple !== null &&
       grossMultiple >= 4.5 &&
       (estMarginPct ?? 0) >= 35 &&
@@ -253,8 +260,10 @@ export const r31 = defineRecipe({
     if (!douyinLiveRes) limitations.push('Douyin live product search unavailable; domestic live validation omitted.');
     if (!factoryRes) limitations.push('1688 wholesale pricing unavailable; factory FOB margin could not be computed.');
     if (!trendsRes) limitations.push('Google Trends overseas velocity unavailable.');
-    if (amazonUsMedianUsd !== null && input.target_us_retail_usd > amazonUsMedianUsd * 1.25) {
-      limitations.push(`Target US retail ($${round2(input.target_us_retail_usd)}) sits >25% above live Amazon US median ($${amazonUsMedianUsd}); verify price elasticity.`);
+    if (targetConflictsWithMarket && amazonUsMedianUsd !== null) {
+      limitations.push(
+        `Target US retail ($${round2(input.target_us_retail_usd)}) conflicts with live comparable US spot median ($${amazonUsMedianUsd}); arbitrage multiple and margin anchored on observed $${amazonUsMedianUsd} spot price.`,
+      );
     }
     limitations.push('Unit margin assumes ~18% TikTok Shop referral/affiliate fee and 1.45x + $3.20 freight/duty buffer.');
 
