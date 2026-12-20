@@ -1,6 +1,6 @@
 # UnitCostLab — Company & Supplier Live Multi-Source Due Diligence Recipe (Remote MCP Server)
 
-Use when vetting a B2B supplier or company before wiring/onboarding: headcount, hiring, web traffic, customs trade, domain age, and sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses live LinkedIn, Similarweb, Tendata customs, DNS/RDAP & DHS/OFAC lists into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Does not guess live data or approve wires; $0 HTTP 503 if feeds fail.
+Use when vetting a B2B supplier, vendor or counterparty for KYB before wiring a deposit: LinkedIn headcount/hiring, web traffic, domain age, DNS SPF/DMARC, customs and OFAC/UFLPA sanctions. Supply domain and/or company_name (optional country, include_trade_signals). Fuses LinkedIn, Similarweb, Tendata customs, RDAP & OFAC/UFLPA into a PASS/VERIFY/HOLD verdict. $0.25/call ($0 on errors). Not wire approval; $0 HTTP 503 if feeds fail.
 
 Verify a company via live LinkedIn, Similarweb, Tendata customs, RDAP & sanctions ($0.25/call).
 
@@ -35,6 +35,8 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `company_name` — Legal or trade name of the supplier/counterparty to verify across LinkedIn, sanctions & trade logs.
 - `country` — Optional 2-letter ISO country code (e.g. CN, US, DE) for context and trade lookup.
 - `include_trade_signals` — Set true to probe zero-cost Tendata customs importer/exporter count when company_name is given.
+- `declared_payee_name` — Optional bank beneficiary / payee name on the invoice to cross-check against the contracting company.
+- `declared_manufacturer_name` — Optional claimed producing factory name when different from the contracting exporter.
 
 ## Get an API Key
 

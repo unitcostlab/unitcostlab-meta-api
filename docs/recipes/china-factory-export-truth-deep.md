@@ -1,6 +1,6 @@
 # R38: Deep China Factory Customs, 1688 & Sanctions Penetration Pack
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/china-factory-export-truth-deep` · MCP `audit_china_factory_export_truth_deep` · **85 credits (`$0.85`)** · Upstream Cost Cap `$0.1800` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -25,6 +25,8 @@ Use before wiring large deposits to a China factory to verify customs exports, m
 | `uscc` | string | no | Optional 18-character China Unified Social Credit Code (USCC) for checksum & province industrial-belt validation. |
 | `alibaba_1688_url` | string | no | Optional specific 1688 offer URL to inspect exact tier pricing and MOQ. |
 | `linkedin_slug` | string | no | Optional LinkedIn company slug override if different from supplier_name. |
+| `declared_payee_name` | string | no | Optional bank beneficiary / payee name on the proforma invoice to detect offshore or unrelated-payee wire risk. |
+| `declared_manufacturer_name` | string | no | Optional claimed producing factory name when different from the exporting supplier. |
 
 ## Monid Ingredients
 

@@ -57,7 +57,7 @@ test('each official scenario and monitor retains its route, price and original o
   assert.deepEqual(products.map(p => p.index), [23, 25, 26, 32, 38]);
   assert.deepEqual(monitors.map(m => [m.slug, m.credits, m.scenarios.map(s => s.id)]),
     tracked.map(([slug, , credits, ids]) => [slug, credits, ids]));
-  assert.equal(new Set([...tools, ...RECIPES, ...monitors].map(t => t.slug)).size, 62);
+  assert.equal(new Set([...tools, ...RECIPES, ...monitors].map(t => t.slug)).size, 72);
   const catalog = new Map(tools.map(tool => [tool.index, tool]));
   const ids = new Set<string>();
   const existing = Object.entries(existingScenarios).map(([key, scenarios]) => ({ index: Number(key), scenarios }));
@@ -116,7 +116,7 @@ test('the local Apify manifest preserves the 79 REST inputs, IDs and per-run pri
   const file = new URL('../ops/apify-matrix/public-tasks.json', import.meta.url);
   const manifest = JSON.parse(readFileSync(file, 'utf8')) as { task_count: number; tasks: Task[] };
   const tasks = new Map(manifest.tasks.map(t => [t.task_slug, t]));
-  assert.equal(manifest.task_count, 107);
+  assert.equal(manifest.task_count, 117);
   assert.equal(manifest.tasks.length, tasks.size);
   for (const recipe of RECIPES) {
     const slug = 'ucl-' + recipe.slug;

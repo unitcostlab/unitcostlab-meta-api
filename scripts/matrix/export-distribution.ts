@@ -189,7 +189,7 @@ function exportN8nNodePackage(catalog: Listing[]): void {
   writeJson(path.join(pkgDir, 'package.json'), {
     name: 'n8n-nodes-unitcostlab',
     version: API_VERSION,
-    description: `n8n community node for ${catalog.length} UnitCostLab Meta-API Studio tools.`,
+    description: `UnitCostLab for n8n: ${RECIPES.length} live-data recipes and ${catalog.length - RECIPES.length} supporting data APIs.`,
     keywords: ['n8n-community-node-package', 'unitcostlab', 'tariff', 'compliance', 'devops', 'ecommerce', 'mcp'],
     license: 'MIT',
     homepage: `${PUBLIC_BASE}/docs`,
@@ -351,7 +351,7 @@ ${optionLines}
   writeText(path.join(pkgDir, 'README.md'), `# n8n-nodes-unitcostlab
 
 Connect n8n to ${RECIPES.length} [live-data recipes](${PUBLIC_BASE}/recipes) and ${catalog.length - RECIPES.length} [official data APIs](${PUBLIC_BASE}/tools).
-This package is built locally. Verify the package version and deployment before installing or sending data.
+Check [source availability](${PUBLIC_BASE}/v1/recipes) before sending a request.
 
 Select a tool, add a UnitCostLab API credential and use the matching [JSON request schema](${PUBLIC_BASE}/openapi/live-data.json).
 Supply a unique idempotency key per logical operation. A successful report costs the listed price. Missing required upstreams return HTTP 503 at zero charge.
@@ -687,7 +687,7 @@ function exportNpmBridgePackage(catalog: Listing[]): void {
   writeJson(path.join(dir, 'package.json'), {
     name: '@unitcostlab/mcp',
     version: API_VERSION,
-    description: `Streamable HTTP bridge for ${catalog.length} UnitCostLab tools. Use --tool <slug> for a single-tool endpoint.`,
+    description: `MCP bridge for ${RECIPES.length} UnitCostLab recipes and ${catalog.length - RECIPES.length} supporting APIs. Use --tool recipes for the recipe catalog.`,
     type: 'module',
     license: 'MIT',
     homepage: `${PUBLIC_BASE}/tools`,
@@ -746,7 +746,7 @@ rl.on('line', async (line) => {
     path.join(dir, 'README.md'),
     `# @unitcostlab/mcp
 
-Lightweight zero-dependency stdio bridge for all **${catalog.length} UnitCostLab Remote MCP tools**.
+Use **${RECIPES.length} live-data recipes** with the UnitCostLab stdio bridge. The full catalog also includes ${catalog.length - RECIPES.length} supporting data APIs.
 
 ## Quick Start (Single Tool or Full Studio)
 
@@ -897,7 +897,16 @@ function main(): void {
   exportNpmBridgePackage(catalog);
 
   // Overview Postman collection containing all primary requests
-  writeJson(path.join(OUT_ROOT, `postman/UnitCostLab-${catalog.length}-APIs-Overview.postman_collection.json`), {
+  const postmanRoot = path.join(OUT_ROOT, 'postman');
+  const overviewFile = `UnitCostLab-${catalog.length}-APIs-Overview.postman_collection.json`;
+  if (fs.existsSync(postmanRoot)) {
+    for (const file of fs.readdirSync(postmanRoot)) {
+      if (/^UnitCostLab-\d+-APIs-Overview\.postman_collection\.json$/.test(file) && file !== overviewFile) {
+        fs.unlinkSync(path.join(postmanRoot, file));
+      }
+    }
+  }
+  writeJson(path.join(OUT_ROOT, `postman/${overviewFile}`), {
     info: {
       _postman_id: `unitcostlab-all-${catalog.length}-overview-v1`,
       name: `UnitCostLab Meta-API Studio — All ${catalog.length} APIs Overview`,
@@ -920,6 +929,14 @@ function main(): void {
     })),
   });
 
+  const mcpDirRoot = path.join(OUT_ROOT, 'mcp-directories');
+  if (fs.existsSync(mcpDirRoot)) {
+    for (const file of fs.readdirSync(mcpDirRoot)) {
+      if (/^\d+-listings\.json$/.test(file) && file !== `${catalog.length}-listings.json`) {
+        fs.unlinkSync(path.join(mcpDirRoot, file));
+      }
+    }
+  }
   writeJson(path.join(OUT_ROOT, `mcp-directories/${catalog.length}-listings.json`), {
     version: API_VERSION,
     total_tools: manifestEntries.length,

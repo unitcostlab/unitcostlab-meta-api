@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Podcast, Long-Form Video & Newsletter Sponsor Fit Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-podcast-newsletter-sponsor-fit",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/podcast-newsletter-sponsor-fit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"podcast-newsletter-sponsor-fit-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"creator_name\": \"Lenny Rachitsky\",\n  \"handle\": \"lennyspodcast\",\n  \"platform\": \"youtube\",\n  \"newsletter_or_site_domain\": \"lennysnewsletter.com\",\n  \"sponsor_category\": \"B2B SaaS\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-podcast-newsletter-sponsor-fit",
+      "name": "Podcast/Newsletter Sponsor Fit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Podcast, Long-Form Video & Newsletter Sponsor Fit Audit\n\nUse before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle (optional platform, domain, sample_youtube_url). Fuses ScrapeCreators reach, transcript sponsor cues, Exa press and SimilarWeb traffic into a 0-100 fit score. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.\n\n- **Pricing**: $0.40 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/podcast-newsletter-sponsor-fit",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-podcast-newsletter-sponsor-fit",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Podcast/Newsletter Sponsor Fit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "podcast-newsletter-sponsor-fit",
+    "unitcostlab_mcp_tool": "audit_creator_newsletter_sponsor_fit",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/podcast-newsletter-sponsor-fit"
+  }
+}

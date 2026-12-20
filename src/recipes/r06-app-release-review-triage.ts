@@ -30,7 +30,7 @@ const outputSchema = z.object({
   data_freshness: z.object({ apple_lookup_version: z.string().nullable(), app_store_version: z.string().nullable(),
     oldest_fetch: z.string().nullable(), sample: z.string() }),
   limitations: z.array(z.string()).max(12),
-  sources: z.array(RecipeSourceReceiptSchema).max(5), meta: RecipeMetaSchema,
+  sources: z.array(RecipeSourceReceiptSchema).max(7), meta: RecipeMetaSchema,
 });
 
 type Obj = Record<string, unknown>;
@@ -122,6 +122,53 @@ function parseRows(payload: Obj | null, id: string, country: string, android: bo
   return { rows, excluded: raw.length - rows.length };
 }
 
+function parseDataForSeoReviews(raw: unknown, id: string, country: string, android: boolean) {
+  const root = asRecord(raw);
+  if (!root || !aligned(root, id, country, android) || (root.search_parameters !== undefined && !aligned(asRecord(root.search_parameters), id, country, android))) {
+    return { rows: [] as Review[], excluded: 0 };
+  }
+  const task0 = asRecord(asArray(root.tasks)[0]);
+  if (task0) {
+    if (typeof task0.status_code === 'number' && task0.status_code >= 40000) {
+      return { rows: [] as Review[], excluded: 0 };
+    }
+    if (!aligned(task0, id, country, android)) {
+      return { rows: [] as Review[], excluded: 0 };
+    }
+    if (task0.data !== undefined && !aligned(asRecord(task0.data), id, country, android)) {
+      return { rows: [] as Review[], excluded: 0 };
+    }
+  }
+  const res0 = asRecord(asArray(task0?.result)[0]);
+  if (res0 && !aligned(res0, id, country, android)) {
+    return { rows: [] as Review[], excluded: 0 };
+  }
+  const items = asArray(res0?.items ?? root.items ?? root.reviews ?? root.data ?? raw);
+  const seen = new Map<string, Review | null>();
+  for (const item of items.slice(0, 25)) {
+    const r = asRecord(item);
+    if (!r || !aligned(r, id, country, android)) continue;
+    const ratingObj = asRecord(r.rating);
+    const stars = ratingObj?.value ?? r.rating ?? r.score;
+    if (!(typeof stars === 'number' || typeof stars === 'string') || !/^[1-5]$/.test(String(stars))) continue;
+    const rating = Number(stars);
+    const v = version(r.version ?? r.app_version ?? r.reviewed_version);
+    const text = [pickString(r, ['title']), pickString(r, ['review_text', 'text', 'snippet', 'body'])]
+      .filter(Boolean).join(' ').slice(0, 2048).toLowerCase().replace(/\s+/g, ' ');
+    if (!text) continue;
+    const key = pickString(r, ['id', 'review_id']) ?? JSON.stringify([pickString(r, ['timestamp', 'date']), v, text]);
+    const complaint = rating <= 2;
+    const crash = complaint && /\b(?:crash(?:es|ed|ing)?|freez(?:e|es|ing)|froze|hangs|force closes?)\b|闪退|崩溃|卡死/.test(text);
+    const billing = complaint && /\b(?:billing|charged?|charges|overcharged|refunds?|subscription|paywall|payment)\b|扣费|退款|订阅|收费/.test(text);
+    const prior = seen.get(key);
+    if (prior === undefined) seen.set(key, { version: v, rating, crash, billing });
+    else if (prior && (prior.version !== v || prior.rating !== rating || prior.crash !== crash || prior.billing !== billing))
+      seen.set(key, null);
+  }
+  const rows = [...seen.values()].filter((row): row is Review => row !== null);
+  return { rows, excluded: items.length - rows.length };
+}
+
 function meanStars(rows: Review[]) {
   return rows.reduce((sum, r) => sum + r.rating, 0) / rows.length;
 }
@@ -166,7 +213,7 @@ export const r06 = defineRecipe({
   latencyTarget: '5–15s live', maxPayloadBytes: MAX_BYTES,
   tags: ['app-store', 'google-play', 'ios', 'android', 'crashes', 'billing', 'reviews', 'monid-recipe'],
   requiredIngredients: ['app_store_reviews'],
-  optionalIngredients: ['app_store_product', 'google_play_product', 'google_play_reviews'],
+  optionalIngredients: ['app_store_product', 'google_play_product', 'google_play_reviews', 'dataforseo_app_store_reviews', 'dataforseo_google_play_reviews'],
   freeSources: ['Apple iTunes Lookup', 'Version-specific rating and complaint counts'],
   description: 'Compare recent Apple App Store reviews across releases, check the version against Apple Lookup and optionally compare Google Play feedback in a separate sample.',
   inputExample: { app_id: '570060128', country: 'us', google_play_id: 'com.duolingo' },
@@ -190,7 +237,7 @@ export const r06 = defineRecipe({
     const apple = { product_id: id, country };
     const androidParams = { product_id: play, store: 'apps', gl: country, hl: 'en' };
     const [reviews, product, lookup, playProduct, playReviews] = await Promise.all([
-      scope.callMonid('app_store_reviews', { ...apple, page: 1, sort: 'mostrecent' }, { required: true }),
+      scope.callMonid('app_store_reviews', { ...apple, page: 1, sort: 'mostrecent' }, { required: false }),
       scope.callMonid('app_store_product', apple),
       appleVersion(runtime.recipePublicFetcher ?? safePublicFetch, id, country),
       play && scope.callMonid('google_play_product', androidParams),
@@ -199,7 +246,19 @@ export const r06 = defineRecipe({
     const appleDetail = page(product?.value, id, country);
     const app = appleDetail?.id === undefined || String(appleDetail.id) === id ? appleDetail : null;
     const listed = latest(app);
-    const sample = parseRows(page(reviews?.value, id, country), id, country, false);
+    let sample = parseRows(page(reviews?.value, id, country), id, country, false);
+    if (!reviews) {
+      const dfsApple = await scope.callMonid('dataforseo_app_store_reviews', {
+        app_id: id,
+        language_code: 'en',
+        depth: 25,
+        sort_by: 'most_recent',
+      });
+      if (dfsApple) {
+        const altSample = parseDataForSeoReviews(dfsApple.value, id, country, false);
+        if (altSample.rows.some(r => r.version)) sample = altSample;
+      }
+    }
     if (!sample.rows.some(r => r.version) || !(lookup || listed))
       throw new RecipeUpstreamError('Missing aligned live App Store version or versioned reviews.');
     const limitations = [
@@ -218,7 +277,16 @@ export const r06 = defineRecipe({
     let android = null;
     if (play) {
       const detail = page(playProduct && playProduct.value, play, country, true);
-      const feedback = parseRows(page(playReviews && playReviews.value, play, country, true), play, country, true);
+      let feedback = parseRows(page(playReviews && playReviews.value, play, country, true), play, country, true);
+      if (!playReviews) {
+        const dfsPlay = await scope.callMonid('dataforseo_google_play_reviews', {
+          app_id: play,
+          language_code: 'en',
+          depth: 25,
+          sort_by: 'newest',
+        });
+        if (dfsPlay) feedback = parseDataForSeoReviews(dfsPlay.value, play, country, true);
+      }
       if (playProduct && !detail) unusable.add('litescrape:/google-play/product');
       if (playReviews && !feedback.rows.length) unusable.add('litescrape:/google-play/reviews');
       if (feedback.rows.length) android = report(play, feedback, latest(detail), detail);

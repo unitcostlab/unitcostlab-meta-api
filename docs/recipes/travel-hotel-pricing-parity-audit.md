@@ -1,6 +1,6 @@
 # R39: Hotel & STR Cross-OTA Pricing Parity & Hidden Complaint Audit
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/travel-hotel-pricing-parity-audit` · MCP `audit_hotel_ota_pricing_and_risks` · **35 credits (`$0.35`)** · Upstream Cost Cap `$0.0700` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 

@@ -108,7 +108,7 @@ describe('Monid Recipe Ingredient Core (src/core/monid-recipes.ts)', () => {
     assert.deepEqual([...subset.enabledList].sort(), ['amazon_offers', 'amazon_product', 'tendata_row_count']);
     assert.equal(subset.cacheTtlMs, 6 * 60 * 60 * 1000);
 
-    // Wildcard with adequate budget enables all 117 verified ingredients across 40 providers
+    // Wildcard with adequate budget enables all 143 verified ingredients across 52 providers
     const full = recipeSourcePolicy({
       RECIPE_MONID_GATEWAY_PATH: '/opt/monid/gateway.mjs',
       RECIPE_MONID_API_KEY: 'sk-test',
@@ -117,8 +117,8 @@ describe('Monid Recipe Ingredient Core (src/core/monid-recipes.ts)', () => {
       RECIPE_CACHE_TTL_MS: '900000',
     });
     assert.equal(full.enabledList.length, ALL_RECIPE_INGREDIENT_IDS.length);
-    assert.equal(full.enabledList.length, 117);
-    assert.equal(new Set(Object.values(RECIPE_INGREDIENTS).map((s) => s.provider)).size, 40);
+    assert.equal(full.enabledList.length, 143);
+    assert.equal(new Set(Object.values(RECIPE_INGREDIENTS).map((s) => s.provider)).size, 52);
     assert.equal(full.cacheTtlMs, 900_000);
   });
 

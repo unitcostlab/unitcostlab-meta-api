@@ -1,0 +1,364 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "YouTube Category Sponsor Ad Saturation & Audience Conversion Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when evaluating YouTube category sponsor saturation, transcript ad reads and viewer purchase intent before buying sponsorships. Requires category_query (optional brand_name, video_url, country). Fuses live YouTube search, captions and top comments into sponsor-read counts, buyer-intent rate and fatigue verdict. $0.45/call ($0 on errors). Not for TikTok creator CPM audits or Meta/Google display ad libraries.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/youtube-sponsored-ad-saturation": {
+      "post": {
+        "operationId": "audit_youtube_sponsor_saturation",
+        "summary": "YouTube Category Sponsor Ad Saturation & Audience Conversion Audit",
+        "description": "Use when evaluating YouTube category sponsor saturation, transcript ad reads and viewer purchase intent before buying sponsorships. Requires category_query (optional brand_name, video_url, country). Fuses live YouTube search, captions and top comments into sponsor-read counts, buyer-intent rate and fatigue verdict. $0.45/call ($0 on errors). Not for TikTok creator CPM audits or Meta/Google display ad libraries.",
+        "tags": [
+          "recipes",
+          "pro",
+          "youtube",
+          "sponsorship",
+          "transcript",
+          "comments",
+          "influencer"
+        ],
+        "x-unitcostlab-recipe-id": "R32",
+        "x-unitcostlab-credits": 45,
+        "x-unitcostlab-price-usd": 0.45,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.09,
+        "x-unitcostlab-monid-ingredients": [
+          "youtube_search",
+          "youtube_transcript",
+          "youtube_comments",
+          "dataforseo_youtube_comments"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "category_query": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "YouTube category or review search phrase to audit sponsor density (e.g. \"best VPN review 2026\")."
+                  },
+                  "brand_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80,
+                    "description": "Optional brand name to detect direct mentions inside video transcripts and audience comments."
+                  },
+                  "video_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Optional specific YouTube video URL (https://www.youtube.com/watch?v=...) to inspect directly."
+                  },
+                  "country": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$",
+                    "default": "US",
+                    "description": "Two-letter ISO country code for YouTube search ranking (default \"US\")."
+                  }
+                },
+                "required": [
+                  "category_query"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "category_query": "best standing desk review 2026",
+                "brand_name": "FlexiSpot",
+                "country": "US"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "GREENFIELD_HIGH_INTENT",
+                        "HEALTHY_SPONSOR_CONVERSION",
+                        "MODERATE_SATURATION",
+                        "HIGH_AD_FATIGUE",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "category_query": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "sponsor_saturation": {
+                      "type": "object",
+                      "properties": {
+                        "videos_discovered": {
+                          "type": "integer"
+                        },
+                        "transcripts_parsed": {
+                          "type": "integer"
+                        },
+                        "sponsor_read_hits": {
+                          "type": "integer"
+                        },
+                        "brand_mentioned_in_transcript": {
+                          "type": "boolean"
+                        },
+                        "inspected_video_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "inspected_video_title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "videos_discovered",
+                        "transcripts_parsed",
+                        "sponsor_read_hits",
+                        "brand_mentioned_in_transcript",
+                        "inspected_video_id",
+                        "inspected_video_title"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "audience_response": {
+                      "type": "object",
+                      "properties": {
+                        "comments_analyzed": {
+                          "type": "integer"
+                        },
+                        "buyer_intent_comments": {
+                          "type": "integer"
+                        },
+                        "ad_fatigue_comments": {
+                          "type": "integer"
+                        },
+                        "buyer_intent_rate_pct": {
+                          "type": "number"
+                        },
+                        "ad_fatigue_rate_pct": {
+                          "type": "number"
+                        },
+                        "brand_comment_mentions": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "comments_analyzed",
+                        "buyer_intent_comments",
+                        "ad_fatigue_comments",
+                        "buyer_intent_rate_pct",
+                        "ad_fatigue_rate_pct",
+                        "brand_comment_mentions"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "sponsor_excerpts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 4
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "category_query",
+                    "summary",
+                    "sponsor_saturation",
+                    "audience_response",
+                    "sponsor_excerpts",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

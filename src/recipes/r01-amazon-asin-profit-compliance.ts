@@ -83,6 +83,13 @@ export const R01InputSchema = z
       .boolean()
       .default(false)
       .describe('Set true to also fetch live Amazon customer reviews via Monid and cluster return/defect pain points.'),
+    pack_units: z
+      .number()
+      .int()
+      .min(1)
+      .max(100)
+      .default(1)
+      .describe('Optional number of identical units per retail pack (default 1) to normalize per-unit retail price and max FOB.'),
   })
   .describe('Evaluate a live Amazon ASIN for real-time competition, 2026 FBA cliffs, US tariffs, compliance flags, and max allowable FOB.');
 
@@ -122,7 +129,20 @@ export const R01OutputSchema = z.object({
     quoted_fob_source: z.enum(['CALLER_INPUT', 'MONID_1688_LIVE', 'NONE']),
     fob_headroom_usd: z.number().nullable(),
     estimated_net_margin_pct: z.number().nullable(),
+    unit_retail_price_usd: z.number().optional(),
   }),
+  decision_boundaries: z.object({
+    max_allowable_fob_usd: z.number(),
+    max_tolerable_freight_per_unit_usd: z.number(),
+    breakeven_retail_price_usd: z.number().nullable(),
+    top_sensitivity_driver: z.enum(['retail_price', 'freight_and_duty', 'fba_and_fees', 'return_rate']),
+  }).optional(),
+  stress_scenarios: z.array(z.object({
+    scenario: z.string(),
+    max_fob_usd: z.number(),
+    net_margin_pct: z.number().nullable(),
+    viable: z.boolean(),
+  })).max(3).optional(),
   compliance_and_risk: z.object({
     risk_level: z.enum(['HIGH', 'MEDIUM', 'LOW']),
     listing_violation_codes: z.array(z.string()).max(8),
@@ -563,10 +583,14 @@ export const r01AmazonAsinProfitCompliance = defineRecipe({
       coverageGaps.push('Exact 10-digit HTS could not be uniquely classified from title; tariff uses conservative CN/US baseline.');
     }
 
-    // Stage 5: Reverse-solve max allowable FOB using live price + live FBA fee + tariff stack
-    const estOceanFreightPerUnit = round2(Math.max(0.65, dims.weightLb * 0.75));
+    // Stage 5: Reverse-solve max allowable FOB using unit-normalized live price + live FBA fee + tariff stack
+    const packUnits = input.pack_units ?? 1;
+    const unitRetailPrice = round2(retailPrice / packUnits);
+    const fbaFeePerUnit = round2(fbaFeeUsd / packUnits);
+    const estOceanFreightPerUnit = round2(Math.max(0.65, dims.weightLb * 0.75) / packUnits);
+    const otherVarPerUnit = round2(0.35 / packUnits);
     const maxFobRes = runtime.maxFobReverseCalcService.evaluate({
-      retail_price_usd: retailPrice,
+      retail_price_usd: unitRetailPrice,
       target_net_margin_pct: input.target_margin_pct,
       quantity: input.quantity,
       origin_country: input.origin_country,
@@ -576,10 +600,10 @@ export const r01AmazonAsinProfitCompliance = defineRecipe({
       shipping_mode: 'ocean_lcl',
       freight_per_unit_usd: estOceanFreightPerUnit,
       platform_referral_fee_pct: input.referral_fee_pct,
-      fulfillment_fee_usd: fbaFeeUsd,
+      fulfillment_fee_usd: fbaFeePerUnit,
       target_acos_pct: 12,
       returns_allowance_pct: 3,
-      other_variable_cost_usd: 0.35,
+      other_variable_cost_usd: otherVarPerUnit,
       supplier_quotes: quotedFobUsd ? [{ moq: input.quantity, quoted_fob_usd: quotedFobUsd, label: quotedFobSource }] : [],
     });
     const maxAllowableFob = round2(Math.max(0, maxFobRes.output.max_fob_result.max_unit_fob_usd));
@@ -588,6 +612,50 @@ export const r01AmazonAsinProfitCompliance = defineRecipe({
       quotedFobUsd !== null && maxFobRes.output.quote_tier_comparisons[0]
         ? round2(maxFobRes.output.quote_tier_comparisons[0].projected_net_margin_pct)
         : null;
+
+    // Deterministic reverse-solving boundaries & 3-scenario stress test (zero upstream cost)
+    const dutyMult = 1 + effectiveDutyPct / 100;
+    const baseVarRatio = (input.referral_fee_pct + 12 + 3) / 100;
+    const targetMarginRatio = input.target_margin_pct / 100;
+    const fobBasisForBounds = quotedFobUsd ?? maxAllowableFob;
+    const maxTolerableFreightPerUnit = round2(
+      Math.max(0, unitRetailPrice * (1 - baseVarRatio) - fbaFeePerUnit - otherVarPerUnit - fobBasisForBounds * dutyMult),
+    );
+    const breakevenRetailPrice = quotedFobUsd !== null
+      ? round2((quotedFobUsd * dutyMult + estOceanFreightPerUnit + fbaFeePerUnit + otherVarPerUnit) / Math.max(0.05, 1 - baseVarRatio))
+      : null;
+
+    const evalScenario = (scenario: string, scPrice: number, scFreight: number, scVarRatio: number) => {
+      const scMaxFob = round2(
+        Math.max(0, (scPrice * (1 - scVarRatio - targetMarginRatio) - fbaFeePerUnit - scFreight - otherVarPerUnit) / dutyMult),
+      );
+      const scMargin = quotedFobUsd !== null && scPrice > 0
+        ? round2(((scPrice * (1 - scVarRatio) - fbaFeePerUnit - scFreight - otherVarPerUnit - quotedFobUsd * dutyMult) / scPrice) * 100)
+        : null;
+      return {
+        scenario,
+        max_fob_usd: scMaxFob,
+        net_margin_pct: scMargin,
+        viable: quotedFobUsd !== null ? (scMargin ?? -100) >= 5 : scMaxFob >= 0.5,
+      };
+    };
+    const stressScenarios = [
+      evalScenario('price_minus_10pct', round2(unitRetailPrice * 0.9), estOceanFreightPerUnit, baseVarRatio),
+      evalScenario('freight_plus_20pct', unitRetailPrice, round2(estOceanFreightPerUnit * 1.2), baseVarRatio),
+      evalScenario('returns_2x', unitRetailPrice, estOceanFreightPerUnit, baseVarRatio + 0.03),
+    ];
+    const priceDrop = Math.max(0, maxAllowableFob - stressScenarios[0]!.max_fob_usd);
+    const freightDrop = Math.max(0, maxAllowableFob - stressScenarios[1]!.max_fob_usd);
+    const returnDrop = Math.max(0, maxAllowableFob - stressScenarios[2]!.max_fob_usd);
+    const fbaAndReferralRatio = unitRetailPrice > 0 ? fbaFeePerUnit / unitRetailPrice + input.referral_fee_pct / 100 : 0;
+    const topSensitivityDriver: 'retail_price' | 'freight_and_duty' | 'fba_and_fees' | 'return_rate' =
+      fbaAndReferralRatio >= 0.45 && priceDrop <= freightDrop
+        ? 'fba_and_fees'
+        : priceDrop >= freightDrop && priceDrop >= returnDrop
+          ? 'retail_price'
+          : freightDrop >= returnDrop
+            ? 'freight_and_duty'
+            : 'return_rate';
 
     // Stage 6: Compliance + Review Pain Synthesis
     const violationCodes = complianceRes.output.listing_copy_audit.violations.map((v) => v.code).slice(0, 8);
@@ -656,7 +724,15 @@ export const r01AmazonAsinProfitCompliance = defineRecipe({
         quoted_fob_source: quotedFobSource,
         fob_headroom_usd: fobHeadroom,
         estimated_net_margin_pct: estMarginPct,
+        unit_retail_price_usd: unitRetailPrice,
       },
+      decision_boundaries: {
+        max_allowable_fob_usd: maxAllowableFob,
+        max_tolerable_freight_per_unit_usd: maxTolerableFreightPerUnit,
+        breakeven_retail_price_usd: breakevenRetailPrice,
+        top_sensitivity_driver: topSensitivityDriver,
+      },
+      stress_scenarios: stressScenarios,
       compliance_and_risk: {
         risk_level: riskLevel,
         listing_violation_codes: violationCodes,

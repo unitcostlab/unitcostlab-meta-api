@@ -1,0 +1,506 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Live LLM Cost-Quality-Latency Pareto Router | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when choosing or routing LLM API providers to compute the live cost-quality-latency Pareto frontier. Requires workload (coding, reasoning, general_chat, high_throughput_extraction, agentic_tool_use). Joins Artificial Analysis pricing/TTFT/speed with LMArena Elo for primary/fallback models and monthly spend. $0.40/call ($0 on errors). Not for running LLM completions, prompt tuning, or GPU sizing.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/llm-model-cost-quality-router": {
+      "post": {
+        "operationId": "route_llm_cost_quality_pareto",
+        "summary": "Live LLM Cost-Quality-Latency Pareto Router",
+        "description": "Use when choosing or routing LLM API providers to compute the live cost-quality-latency Pareto frontier. Requires workload (coding, reasoning, general_chat, high_throughput_extraction, agentic_tool_use). Joins Artificial Analysis pricing/TTFT/speed with LMArena Elo for primary/fallback models and monthly spend. $0.40/call ($0 on errors). Not for running LLM completions, prompt tuning, or GPU sizing.",
+        "tags": [
+          "recipes",
+          "pro",
+          "llm-routing",
+          "artificial-analysis",
+          "lmarena",
+          "finops"
+        ],
+        "x-unitcostlab-recipe-id": "R23",
+        "x-unitcostlab-credits": 40,
+        "x-unitcostlab-price-usd": 0.4,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.085,
+        "x-unitcostlab-monid-ingredients": [
+          "aa_llm_leaderboard",
+          "lmarena_coding_models",
+          "aa_cost_per_task"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "workload": {
+                    "type": "string",
+                    "enum": [
+                      "coding",
+                      "reasoning",
+                      "general_chat",
+                      "high_throughput_extraction",
+                      "agentic_tool_use"
+                    ],
+                    "description": "Target LLM production workload profile used to weight intelligence, Elo, speed and token price."
+                  },
+                  "max_blended_usd_per_1m": {
+                    "type": "number",
+                    "minimum": 0.05,
+                    "maximum": 100,
+                    "description": "Optional maximum blended $/1M token ceiling (e.g. 3.0) to filter out overpriced frontier models."
+                  },
+                  "min_tokens_per_sec": {
+                    "type": "number",
+                    "minimum": 5,
+                    "maximum": 1000,
+                    "description": "Optional minimum output throughput in tokens/sec (e.g. 80) for real-time UX SLAs."
+                  },
+                  "max_ttft_sec": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 60,
+                    "description": "Optional maximum Time-To-First-Token latency in seconds (e.g. 1.5)."
+                  },
+                  "monthly_tokens_millions": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 100000,
+                    "default": 100,
+                    "description": "Expected monthly token volume in millions (default 100M) for monthly spend & savings math."
+                  },
+                  "include_cost_per_task": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "When true, also pulls Artificial Analysis cost-per-task reasoning-token inflation data."
+                  }
+                },
+                "required": [
+                  "workload"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "workload": "coding",
+                "max_blended_usd_per_1m": 5,
+                "min_tokens_per_sec": 60,
+                "monthly_tokens_millions": 250
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "PARETO_OPTIMAL_FOUND",
+                        "BUDGET_CONSTRAINED_TRADEOFF",
+                        "LATENCY_CONSTRAINED_TRADEOFF",
+                        "NO_MODEL_MEETS_SLA",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "workload": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "recommended_primary": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "model": {
+                              "type": "string"
+                            },
+                            "provider": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "quality_score": {
+                              "type": "number"
+                            },
+                            "blended_usd_per_1m": {
+                              "type": "number"
+                            },
+                            "tokens_per_sec": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "ttft_sec": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "lmarena_elo": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "est_monthly_spend_usd": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "model",
+                            "provider",
+                            "quality_score",
+                            "blended_usd_per_1m",
+                            "tokens_per_sec",
+                            "ttft_sec",
+                            "lmarena_elo",
+                            "est_monthly_spend_usd"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "recommended_fallback": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "model": {
+                              "type": "string"
+                            },
+                            "provider": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "quality_score": {
+                              "type": "number"
+                            },
+                            "blended_usd_per_1m": {
+                              "type": "number"
+                            },
+                            "tokens_per_sec": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "ttft_sec": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "lmarena_elo": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "est_monthly_spend_usd": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "model",
+                            "provider",
+                            "quality_score",
+                            "blended_usd_per_1m",
+                            "tokens_per_sec",
+                            "ttft_sec",
+                            "lmarena_elo",
+                            "est_monthly_spend_usd"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "pareto_frontier": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "model": {
+                            "type": "string"
+                          },
+                          "provider": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "quality_score": {
+                            "type": "number"
+                          },
+                          "blended_usd_per_1m": {
+                            "type": "number"
+                          },
+                          "tokens_per_sec": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "ttft_sec": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "lmarena_elo": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "est_monthly_spend_usd": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "model",
+                          "provider",
+                          "quality_score",
+                          "blended_usd_per_1m",
+                          "tokens_per_sec",
+                          "ttft_sec",
+                          "lmarena_elo",
+                          "est_monthly_spend_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 6
+                    },
+                    "benchmarks_scanned": {
+                      "type": "object",
+                      "properties": {
+                        "aa_models_parsed": {
+                          "type": "integer"
+                        },
+                        "lmarena_models_parsed": {
+                          "type": "integer"
+                        },
+                        "sla_eligible_count": {
+                          "type": "integer"
+                        },
+                        "estimated_monthly_savings_vs_priciest_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "aa_models_parsed",
+                        "lmarena_models_parsed",
+                        "sla_eligible_count",
+                        "estimated_monthly_savings_vs_priciest_usd"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 6
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "workload",
+                    "summary",
+                    "recommended_primary",
+                    "recommended_fallback",
+                    "pareto_frontier",
+                    "benchmarks_scanned",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

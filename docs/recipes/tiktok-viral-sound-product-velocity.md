@@ -1,6 +1,6 @@
 # R34: TikTok Viral Hashtag & Product Inflection Velocity Tracker
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/tiktok-viral-sound-product-velocity` · MCP `track_tiktok_viral_product_velocity` · **40 credits (`$0.40`)** · Upstream Cost Cap `$0.0800` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 

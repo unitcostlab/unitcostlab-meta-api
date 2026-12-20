@@ -47,7 +47,7 @@ test('retired slots and trial switches cannot grant access, even in a loopback d
     const list = (url: string) => post(url, { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} });
     const all = [...RECIPES, ...getStudioToolCatalog(rt.config)];
     const index = JSON.parse(await (await app.request('/mcp-index.json')).text());
-    assert.equal(index.recipes.length, 40);
+    assert.equal(index.recipes.length, 50);
     assert.equal(index.tools.length, 16);
     assert.deepEqual(index.studio_tools, all.map(t => t.mcpName));
     assert.ok(!JSON.stringify(index).includes('/mcp/pack/internal'));

@@ -1,0 +1,535 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Collectible Live eBay Accepted-Offer Comps & Max Safe Bid Recipe | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Does not guess comps or grade items; $0 HTTP 503 on outage.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/collectible-live-market-bid": {
+      "post": {
+        "operationId": "price_collectible_live_market_bid",
+        "summary": "Collectible Live eBay Accepted-Offer Comps & Max Safe Bid Recipe",
+        "description": "Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Does not guess comps or grade items; $0 HTTP 503 on outage.",
+        "tags": [
+          "collectibles",
+          "ebay",
+          "trading-cards",
+          "psa",
+          "comps",
+          "resale-bid",
+          "monid-recipe"
+        ],
+        "x-unitcostlab-recipe-id": "R05",
+        "x-unitcostlab-credits": 15,
+        "x-unitcostlab-price-usd": 0.15,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.01,
+        "x-unitcostlab-monid-ingredients": [
+          "ebay_accepted_offers",
+          "ebay_search"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "item_query": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 160,
+                    "description": "Exact collectible, trading card, sneaker, watch, or vintage SKU query (e.g. \"1999 Pokemon Base Set Charizard Holo\")."
+                  },
+                  "grade": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "description": "Optional grading requirement to filter comps strictly (e.g. \"PSA 9\", \"BGS 9.5\", \"CGC 9.8\", \"raw\")."
+                  },
+                  "exclude_terms": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 2,
+                      "maxLength": 40
+                    },
+                    "maxItems": 8,
+                    "description": "Optional additional keywords to reject from comparable sales (e.g. [\"japanese\", \"shadowless\", \"celebrations\"])."
+                  },
+                  "asking_price_usd": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 500000,
+                    "description": "Optional seller asking price in USD to evaluate against max safe buy and compute counter-offer delta."
+                  },
+                  "platform_fee_pct": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 40,
+                    "default": 13.25,
+                    "description": "Resale marketplace final-value fee percentage (default: 13.25 for eBay standard collectibles)."
+                  },
+                  "shipping_usd": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 500,
+                    "default": 12,
+                    "description": "Estimated insured outbound shipping + grading/packaging cost per unit in USD (default: 12)."
+                  },
+                  "return_loss_pct": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 25,
+                    "default": 2,
+                    "description": "Expected return/chargeback/damage reserve percentage (default: 2)."
+                  },
+                  "safety_margin_pct": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 60,
+                    "default": 15,
+                    "description": "Required net profit safety margin percentage below expected net resale proceeds (default: 15)."
+                  }
+                },
+                "required": [
+                  "item_query"
+                ],
+                "additionalProperties": false,
+                "description": "Price a collectible from live verified eBay accepted offers & active listings, strip noise/wrong grades, and compute max safe bid."
+              },
+              "example": {
+                "item_query": "1999 Pokemon Base Set Charizard Holo",
+                "grade": "PSA 8",
+                "asking_price_usd": 540,
+                "platform_fee_pct": 13.25,
+                "shipping_usd": 12,
+                "safety_margin_pct": 15
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "HOLD_THIN_COMPS",
+                        "ACCEPT_ASK",
+                        "COUNTER_OFFER",
+                        "PASS_OVERPRICED",
+                        "MARKET_BENCHMARK_READY"
+                      ]
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "query_context": {
+                      "type": "object",
+                      "properties": {
+                        "item_query": {
+                          "type": "string"
+                        },
+                        "grade_filter": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "asking_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "item_query",
+                        "grade_filter",
+                        "asking_price_usd"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "sold_comps": {
+                      "type": "object",
+                      "properties": {
+                        "raw_records_fetched": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "clean_comps_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "p25_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "median_p50_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "p75_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "min_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "max_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "excluded_breakdown": {
+                          "type": "object",
+                          "properties": {
+                            "non_usd_or_invalid_price": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "noise_proxy_reprint_lot": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "wrong_grade": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "caller_excluded": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "iqr_outlier": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "non_usd_or_invalid_price",
+                            "noise_proxy_reprint_lot",
+                            "wrong_grade",
+                            "caller_excluded",
+                            "iqr_outlier"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "sample_clean_comps": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": "string"
+                              },
+                              "sold_price_usd": {
+                                "type": "number"
+                              },
+                              "sold_date": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "sold_price_usd",
+                              "sold_date"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 5
+                        }
+                      },
+                      "required": [
+                        "raw_records_fetched",
+                        "clean_comps_count",
+                        "p25_usd",
+                        "median_p50_usd",
+                        "p75_usd",
+                        "min_usd",
+                        "max_usd",
+                        "excluded_breakdown",
+                        "sample_clean_comps"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "active_market": {
+                      "type": "object",
+                      "properties": {
+                        "clean_listings_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "active_median_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "active_lowest_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "ask_vs_sold_premium_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "clean_listings_count",
+                        "active_median_usd",
+                        "active_lowest_usd",
+                        "ask_vs_sold_premium_pct"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "bid_decision": {
+                      "type": "object",
+                      "properties": {
+                        "expected_resale_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "net_resale_after_fees_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "max_safe_buy_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "counter_offer_delta_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "ask_discount_needed_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "expected_resale_usd",
+                        "net_resale_after_fees_usd",
+                        "max_safe_buy_usd",
+                        "counter_offer_delta_usd",
+                        "ask_discount_needed_pct"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "coverage_gaps": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 8
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "summary",
+                    "query_context",
+                    "sold_comps",
+                    "active_market",
+                    "bid_decision",
+                    "coverage_gaps",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

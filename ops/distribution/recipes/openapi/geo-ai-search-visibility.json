@@ -1,0 +1,457 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Live Google SERP, AI Overview & ChatGPT Brand Citation Recipe | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when measuring brand citations in Google AI Overview and ChatGPT Search vs organic SERP, rival cited domains, and robots.txt AI crawler blocks. Supply brand_domain and 1–3 queries (optional brand_aliases, country, check_site_crawler_access). Runs live Google SERP, AI Overview & ChatGPT Search probes plus robots.txt/llms.txt checks into a 0–100 GEO score. $0.25/call ($0 on errors). Does not guess citations; $0 HTTP 503 if all probes fail.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/geo-ai-search-visibility": {
+      "post": {
+        "operationId": "measure_geo_ai_search_visibility",
+        "summary": "Live Google SERP, AI Overview & ChatGPT Brand Citation Recipe",
+        "description": "Use when measuring brand citations in Google AI Overview and ChatGPT Search vs organic SERP, rival cited domains, and robots.txt AI crawler blocks. Supply brand_domain and 1–3 queries (optional brand_aliases, country, check_site_crawler_access). Runs live Google SERP, AI Overview & ChatGPT Search probes plus robots.txt/llms.txt checks into a 0–100 GEO score. $0.25/call ($0 on errors). Does not guess citations; $0 HTTP 503 if all probes fail.",
+        "tags": [
+          "geo",
+          "aeo",
+          "ai-overview",
+          "chatgpt",
+          "seo",
+          "robots-txt",
+          "llms-txt",
+          "monid-recipe"
+        ],
+        "x-unitcostlab-recipe-id": "R04",
+        "x-unitcostlab-credits": 25,
+        "x-unitcostlab-price-usd": 0.25,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.025,
+        "x-unitcostlab-monid-ingredients": [
+          "google_search",
+          "google_ai_overview",
+          "chatgpt_ask"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "brand_domain": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 120,
+                    "description": "Target brand root domain to measure in Google organic, Google AI Overview, and ChatGPT Search (e.g. \"linear.app\")."
+                  },
+                  "queries": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 2,
+                      "maxLength": 160
+                    },
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "description": "1 to 3 high-intent buyer search queries to probe live across Google SERP, AI Overview, and ChatGPT."
+                  },
+                  "brand_aliases": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 2,
+                      "maxLength": 60
+                    },
+                    "maxItems": 5,
+                    "description": "Optional brand name aliases or product names (e.g. [\"Linear\", \"Linear App\"]) used for text mention matching."
+                  },
+                  "country": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$",
+                    "default": "US",
+                    "description": "Two-letter ISO country code for Google and ChatGPT localization (default: US)."
+                  },
+                  "check_site_crawler_access": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Set true to fetch live https://<brand_domain>/robots.txt and /llms.txt and flag blocked AI crawlers."
+                  }
+                },
+                "required": [
+                  "brand_domain",
+                  "queries"
+                ],
+                "additionalProperties": false,
+                "description": "Measure live brand visibility across Google organic SERP, Google AI Overview, ChatGPT citations, and site AI crawler readiness."
+              },
+              "example": {
+                "brand_domain": "linear.app",
+                "queries": [
+                  "best issue tracker for software teams",
+                  "jira alternatives for startups"
+                ],
+                "brand_aliases": [
+                  "Linear"
+                ],
+                "country": "US",
+                "check_site_crawler_access": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source receipts and cost metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "CRAWLER_BLOCKED",
+                        "SEO_ONLY_AI_BLIND",
+                        "STRONG_GEO",
+                        "PARTIAL_GEO_GAP",
+                        "LOW_VISIBILITY"
+                      ]
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "geo_score_0_to_100": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "brand": {
+                      "type": "object",
+                      "properties": {
+                        "domain": {
+                          "type": "string"
+                        },
+                        "aliases_checked": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 6
+                        },
+                        "country": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "domain",
+                        "aliases_checked",
+                        "country"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "query_matrix": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "query": {
+                            "type": "string"
+                          },
+                          "google_organic_rank": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "exclusiveMinimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "google_ai_overview_present": {
+                            "type": "boolean"
+                          },
+                          "google_ai_overview_cited": {
+                            "type": "boolean"
+                          },
+                          "chatgpt_mentioned": {
+                            "type": "boolean"
+                          },
+                          "chatgpt_cited": {
+                            "type": "boolean"
+                          },
+                          "top_cited_competitors": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "maxItems": 4
+                          }
+                        },
+                        "required": [
+                          "query",
+                          "google_organic_rank",
+                          "google_ai_overview_present",
+                          "google_ai_overview_cited",
+                          "chatgpt_mentioned",
+                          "chatgpt_cited",
+                          "top_cited_competitors"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 1,
+                      "maxItems": 3
+                    },
+                    "top_competing_cited_domains": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "domain": {
+                            "type": "string"
+                          },
+                          "citations": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "domain",
+                          "citations"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 6
+                    },
+                    "crawler_readiness": {
+                      "type": "object",
+                      "properties": {
+                        "checked": {
+                          "type": "boolean"
+                        },
+                        "robots_txt_status": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "llms_txt_present": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "blocked_ai_crawlers": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 6
+                        }
+                      },
+                      "required": [
+                        "checked",
+                        "robots_txt_status",
+                        "llms_txt_present",
+                        "blocked_ai_crawlers"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "prioritized_fixes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 5
+                    },
+                    "coverage_gaps": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 8
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "monid",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "cost_usd": {
+                            "type": "number"
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "route": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status",
+                          "cost_usd"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "upstream_cost_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "upstream_cost_cap_usd": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "upstream_cost_usd",
+                        "upstream_cost_cap_usd",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "summary",
+                    "geo_score_0_to_100",
+                    "brand",
+                    "query_matrix",
+                    "top_competing_cited_domains",
+                    "crawler_readiness",
+                    "prioritized_fixes",
+                    "coverage_gaps",
+                    "sources",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Live Monid upstream ingredient unavailable or budget cap reached ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

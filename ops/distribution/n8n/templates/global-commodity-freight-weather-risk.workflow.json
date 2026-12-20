@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — Global Freight Hub Weather, Fuel & Tariff Disruption Radar",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-global-commodity-freight-weather-risk",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/global-commodity-freight-weather-risk",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"global-commodity-freight-weather-risk-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"hub_city\": \"Savannah\",\n  \"us_state_code\": \"GA\",\n  \"hs_code\": \"8504.40\",\n  \"commodity_keyword\": \"Savannah port freight delay\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-global-commodity-freight-weather-risk",
+      "name": "Freight Weather & Tariff Radar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Global Freight Hub Weather, Fuel & Tariff Disruption Radar\n\nUse when monitoring a port or freight hub for severe weather delays, US diesel spikes, GDELT news and HTS tariffs. Requires hub_city (optional us_state_code, hs_code, commodity_keyword). Fuses Open-Meteo, AccuWeather, AAA diesel, NWS alerts, GDELT news and USITC HTS into a 0-100 risk score. $0.50/call ($0 on errors). Not for live vessel AIS tracking, parcel quotes, or full CN-US Section 301 landed cost.\n\n- **Pricing**: $0.50 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/global-commodity-freight-weather-risk",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-global-commodity-freight-weather-risk",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Freight Weather & Tariff Radar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "global-commodity-freight-weather-risk",
+    "unitcostlab_mcp_tool": "assess_freight_hub_weather_tariff_risk",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/global-commodity-freight-weather-risk"
+  }
+}

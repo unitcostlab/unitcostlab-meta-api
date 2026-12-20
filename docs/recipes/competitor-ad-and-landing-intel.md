@@ -1,6 +1,6 @@
 # R03: Competitor Live Ad Library & Landing-Page Offer Drift Recipe
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/competitor-ad-and-landing-intel` · MCP `audit_competitor_ads_and_landing` · **20 credits (`$0.20`)** · Upstream Cost Cap `$0.0100` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -34,6 +34,7 @@ The recipe can use these sources when enabled. A missing required feed returns H
 | `facebook_ads` | `anyapi:/facebook.ads_search` | Required | `$0.00075` | `albatross` | Meta Ad Library active creatives, start dates & landing URLs (locked route: albatross) |
 | `google_ads_company` | `anyapi:/google_ads.company_ads` | Required | `$0.00039` | `armadillo` | Google Ads Transparency Center active creatives by advertiser domain (locked route: armadillo) |
 | `tiktok_ads` | `anyapi:/tiktok.ad_library_search` | Optional | `$0.0008` | `lemur` | TikTok Commercial Content Library active ads by brand/query (locked route: lemur) |
+| `google_ads_serp` | `litescrape:/google/ads` | Optional | `$0.00015` | `default` | Google SERP sponsored ads snapshot by query & location |
 
 ## Free Official Feeds & Local Engines
 

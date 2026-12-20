@@ -3,6 +3,7 @@ import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipe
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   pickString,
   RecipeMetaSchema,
@@ -177,6 +178,7 @@ export const r32 = defineRecipe({
     if (!searchRes && !txRes && !scCommentsRes && !dfsCommentsRes) {
       throw new RecipeUpstreamError('All live YouTube search, transcript and comment feeds failed ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R32 youtube-sponsored-ad-saturation');
 
     const transcriptText = txRes ? collectTranscriptText(txRes.value) : '';
     const sponsorMatches: string[] = [];

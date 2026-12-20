@@ -3,6 +3,7 @@ import { createRecipeCallScope, RecipeUpstreamError } from '../core/monid-recipe
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   parseAnyNumber,
   pickString,
@@ -52,6 +53,7 @@ const outputSchema = z.object({
     offers_1688_found: z.number().int(),
     median_1688_fob_usd: z.number().nullable(),
     target_us_retail_usd: z.number(),
+    amazon_us_median_usd: z.number().nullable().optional(),
     estimated_gross_multiple: z.number().nullable(),
     estimated_unit_margin_pct: z.number().nullable(),
   }),
@@ -70,7 +72,7 @@ const outputSchema = z.object({
 function extractRows(payload: unknown): Record<string, unknown>[] {
   const rec = asRecord(payload);
   const raw = asArray(
-    rec?.results ?? rec?.items ?? rec?.products ?? rec?.data ?? rec?.offers ?? payload,
+    rec?.results ?? rec?.organic_results ?? rec?.items ?? rec?.products ?? rec?.data ?? rec?.offers ?? payload,
   );
   return raw.map((item) => asRecord(item)).filter((item): item is Record<string, unknown> => Boolean(item));
 }
@@ -98,7 +100,7 @@ export const r31 = defineRecipe({
   latencyTarget: '8–30s live CN-to-US social commerce fusion',
   maxPayloadBytes: MAX_PAYLOAD_BYTES,
   tags: ['recipes', 'pro', 'douyin', 'tiktok-shop', '1688', 'google-trends', 'arbitrage'],
-  requiredIngredients: ['douyin_live_product_search', 'alibaba1688_search', 'google_trends_interest'],
+  requiredIngredients: ['douyin_live_product_search', 'alibaba1688_search', 'google_trends_interest', 'amazon_search'],
   optionalIngredients: ['douyin_product_detail', 'tiktok_shop_creator'],
   freeSources: ['CNY-to-USD FX & landed gross-multiple arbitrage engine'],
   description: 'Crosses live Douyin live-stream SKUs and product sales with 1688 wholesale pricing, Google Trends demand acceleration and optional TikTok Shop creator metrics.',
@@ -133,12 +135,17 @@ export const r31 = defineRecipe({
     });
 
     const cleanHandle = input.tiktok_creator_handle?.replace(/^@/, '').trim();
-    const [douyinLiveRes, factoryRes, trendsRes, creatorRes] = await Promise.all([
+    const [douyinLiveRes, factoryRes, trendsRes, amazonRes, creatorRes] = await Promise.all([
       scope.callMonid('douyin_live_product_search', { keyword: input.cn_keyword, limit: 3 }, { required: false }),
       scope.callMonid('alibaba1688_search', { keyword: input.cn_keyword, sort: 'popular', limit: 20 }, { required: false }),
       scope.callMonid(
         'google_trends_interest',
         { keywords: [input.en_keyword], country: input.target_country, time_window: 'quarter' },
+        { required: false },
+      ),
+      scope.callMonid(
+        'amazon_search',
+        { k: input.en_keyword, amazon_domain: 'amazon.com', page: 1 },
         { required: false },
       ),
       cleanHandle
@@ -150,9 +157,10 @@ export const r31 = defineRecipe({
         : Promise.resolve(null),
     ]);
 
-    if (!douyinLiveRes && !factoryRes && !trendsRes) {
-      throw new RecipeUpstreamError('All live Douyin, 1688 and Google Trends feeds failed ($0.00 charged).');
+    if (!douyinLiveRes && !factoryRes && !trendsRes && !amazonRes) {
+      throw new RecipeUpstreamError('All live Douyin, 1688, Google Trends and Amazon US feeds failed ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R31 douyin-live-trend-to-tiktok-shop');
 
     const douyinRows = extractRows(douyinLiveRes?.value);
     const topProductId = pickString(douyinRows[0] ?? null, ['product_id', 'productId', 'id']);
@@ -170,15 +178,32 @@ export const r31 = defineRecipe({
     }
     const medianDouyinCny = median(douyinPricesCny);
     const medianDouyinUsd = medianDouyinCny !== null ? round2(medianDouyinCny * CNY_TO_USD) : null;
-    const topSoldRaw = parseAnyNumber(detailRec?.sold_count ?? detailRec?.sales_count ?? douyinRows[0]?.sold_count);
+    const topSoldRaw = parseAnyNumber(
+      detailRec?.sold_count ??
+        detailRec?.sales_count ??
+        detailRec?.sales ??
+        detailRec?.monthly_sales ??
+        douyinRows[0]?.sold_count ??
+        douyinRows[0]?.sales_count ??
+        douyinRows[0]?.sales ??
+        douyinRows[0]?.monthly_sales,
+    );
     const topShopName = pickString(detailRec, ['shop_name', 'shopName']) ?? pickString(douyinRows[0] ?? null, ['shop_name', 'shop_id']);
 
     const factoryRows = extractRows(factoryRes?.value);
     const factoryUsdPrices = factoryRows
-      .map((r) => parseAnyNumber(r.price_cny ?? r.price ?? r.unit_price))
+      .map((r) => parseAnyNumber(r.price_cny ?? r.price_min ?? r.price ?? r.unit_price))
       .filter((n): n is number => n !== null && n > 0)
       .map((cny) => round2(cny * CNY_TO_USD));
     const medianFobUsd = median(factoryUsdPrices);
+    const amzRows = extractRows(amazonRes?.value);
+    const amzPrices = amzRows
+      .map((r) => {
+        const po = asRecord(r.price);
+        return parseAnyNumber(r.extracted_price ?? r.price_usd ?? po?.value ?? po?.raw ?? r.price);
+      })
+      .filter((n): n is number => n !== null && n > 0.5 && n < 2000);
+    const amazonUsMedianUsd = median(amzPrices);
     const landedEstimateUsd = medianFobUsd !== null ? round2(medianFobUsd * 1.45 + 3.2) : null;
     const grossMultiple = medianFobUsd && medianFobUsd > 0 ? round2(input.target_us_retail_usd / medianFobUsd) : null;
     const estMarginPct = landedEstimateUsd !== null
@@ -228,6 +253,9 @@ export const r31 = defineRecipe({
     if (!douyinLiveRes) limitations.push('Douyin live product search unavailable; domestic live validation omitted.');
     if (!factoryRes) limitations.push('1688 wholesale pricing unavailable; factory FOB margin could not be computed.');
     if (!trendsRes) limitations.push('Google Trends overseas velocity unavailable.');
+    if (amazonUsMedianUsd !== null && input.target_us_retail_usd > amazonUsMedianUsd * 1.25) {
+      limitations.push(`Target US retail ($${round2(input.target_us_retail_usd)}) sits >25% above live Amazon US median ($${amazonUsMedianUsd}); verify price elasticity.`);
+    }
     limitations.push('Unit margin assumes ~18% TikTok Shop referral/affiliate fee and 1.45x + $3.20 freight/duty buffer.');
 
     const summary = truncateStr(
@@ -252,6 +280,7 @@ export const r31 = defineRecipe({
         offers_1688_found: factoryRows.length,
         median_1688_fob_usd: medianFobUsd,
         target_us_retail_usd: round2(input.target_us_retail_usd),
+        amazon_us_median_usd: amazonUsMedianUsd,
         estimated_gross_multiple: grossMultiple,
         estimated_unit_margin_pct: estMarginPct,
       },

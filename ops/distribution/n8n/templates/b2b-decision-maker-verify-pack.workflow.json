@@ -1,0 +1,88 @@
+{
+  "name": "UnitCostLab — B2B Org Mail-Pattern, Activity & Funding Reachability Pack",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-b2b-decision-maker-verify-pack",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/b2b-decision-maker-verify-pack",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"b2b-decision-maker-verify-pack-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"domain\": \"linear.app\",\n  \"company_name\": \"Linear\",\n  \"department\": \"executive\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-b2b-decision-maker-verify-pack",
+      "name": "B2B Reachability Pack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## B2B Org Mail-Pattern, Activity & Funding Reachability Pack\n\nUse before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Joins Hunter.io, Apollo, Fundable, LinkedPulse and DNS into a 0-100 reachability score. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.\n\n- **Pricing**: $0.65 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/b2b-decision-maker-verify-pack",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-b2b-decision-maker-verify-pack",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "B2B Reachability Pack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "b2b-decision-maker-verify-pack",
+    "unitcostlab_mcp_tool": "verify_b2b_org_reachability",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/b2b-decision-maker-verify-pack"
+  }
+}

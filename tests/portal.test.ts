@@ -97,6 +97,16 @@ const RECIPE_ENDPOINTS = [
   '/v1/recipes/china-factory-export-truth-deep',
   '/v1/recipes/travel-hotel-pricing-parity-audit',
   '/v1/recipes/seo-content-moat-keyword-gap',
+  '/v1/recipes/b2b-decision-maker-verify-pack',
+  '/v1/recipes/us-statute-industry-compliance-brief',
+  '/v1/recipes/us-address-business-fraud-shield',
+  '/v1/recipes/web3-talent-compensation-radar',
+  '/v1/recipes/vc-fund-dry-powder-thesis-radar',
+  '/v1/recipes/auto-fleet-lease-vs-buy-tco',
+  '/v1/recipes/crypto-narrative-mindshare-vs-tvl',
+  '/v1/recipes/enterprise-cyber-supplychain-exposure',
+  '/v1/recipes/podcast-newsletter-sponsor-fit',
+  '/v1/recipes/global-commodity-freight-weather-risk',
 ] as const;
 const ALL_SYNC_ENDPOINTS = [...RECIPE_ENDPOINTS, ...OFFICIAL_ENDPOINTS];
 
@@ -231,7 +241,7 @@ describe('UnitCostLab Meta-API Studio Portal (v2.0.0 28-API SSR, /tools/:slug La
     assertGeoSummaryWords(html, 'Home HTML');
     assert.ok(html.includes('data-subject'));
     assert.ok(html.includes('<h1 id="page-h1">Flagship Live-Data Recipes</h1>'));
-    assert.ok(html.includes('UCL-SPEC · 56 APIS · 400/503=$0'));
+    assert.ok(html.includes('UCL-SPEC · 66 APIS · 400/503=$0'));
 
     for (const btnId of ['preset-R01', 'preset-R02', 'preset-R03']) {
       assert.ok(html.includes(`id="${btnId}"`), `Expected quick preset button #${btnId}`);
@@ -292,7 +302,7 @@ describe('UnitCostLab Meta-API Studio Portal (v2.0.0 28-API SSR, /tools/:slug La
     assert.ok(!/\sstyle="/i.test(dirHtml), '/tools must contain zero inline style attributes');
     assertNoLegacyCreditOrBrandDrift(dirHtml, '/tools HTML');
     assertLookIgnoreOnlyOnSvg(dirHtml, '/tools HTML');
-    assert.ok(dirHtml.includes('UCL-SPEC · 62-TOOL MATRIX'));
+    assert.ok(dirHtml.includes('UCL-SPEC · 72-TOOL MATRIX'));
     assert.ok((await (await app.request('/tools?kind=sync', { headers:{Accept:'text/html'} })).text()).includes('UCL-SPEC · 16-TOOL MATRIX'));
     assert.ok(dirHtml.includes('CollectionPage'));
     assert.ok(dirHtml.includes('ItemList'));
@@ -394,7 +404,7 @@ describe('UnitCostLab Meta-API Studio Portal (v2.0.0 28-API SSR, /tools/:slug La
       assert.ok(desc.length >= 120 && desc.length <= 160, `${route} desc length ${desc.length} outside 120..160`);
 
       if (route === '/docs') {
-        assert.ok(html.includes('UCL-SPEC · 56-API REF · v2.0.0'));
+        assert.ok(html.includes('UCL-SPEC · 66-API REF · v2.0.0'));
       }
       if (route === '/pricing') {
         assert.ok(html.includes('UCL-SPEC · $0.01/CR · 400/503=$0'));
@@ -433,7 +443,7 @@ describe('UnitCostLab Meta-API Studio Portal (v2.0.0 28-API SSR, /tools/:slug La
     assertNoLegacyCreditOrBrandDrift(html, '/checkout/success HTML');
     assertLookIgnoreOnlyOnSvg(html, '/checkout/success HTML');
     assert.ok(html.includes('UCL-SPEC · RECEIPT · NO-STORE'));
-    assert.ok(html.includes('all 56 cross-industry REST endpoints'));
+    assert.ok(html.includes('all 66 cross-industry REST endpoints'));
     assert.ok(html.includes('data-claim-url="/v1/checkout/claim"'));
     assert.match(html, /id="claim-curl">[^<]*\/v1\/account\/balance[^<]*\$UNITCOSTLAB_API_KEY/);
     assert.doesNotMatch(CHECKOUT_JS, /\/v1\/cn-us-landed-cost|Bearer ['"] \+ data\.api_key/);
@@ -467,7 +477,7 @@ describe('UnitCostLab Meta-API Studio Portal (v2.0.0 28-API SSR, /tools/:slug La
     assert.match(sitemap.headers.get('content-type') || '', /application\/xml/i);
     const sitemapXml = await sitemap.text();
     const locMatches = sitemapXml.match(/<loc>/g) || [];
-    assert.equal(locMatches.length, 68, 'sitemap.xml must declare 4 core pages, 41 flagship recipe pages, 16 official API pages, the monitor directory and six monitors');
+    assert.equal(locMatches.length, 78, 'sitemap.xml must declare 4 core pages, 51 flagship recipe pages, 16 official API pages, the monitor directory and six monitors');
     assert.ok(sitemapXml.includes('<loc>https://api.unitcostlab.com/recipes</loc>'));
     assert.ok(sitemapXml.includes('<loc>https://api.unitcostlab.com/recipes/amazon-asin-profit-compliance</loc>'));
     assert.ok(sitemapXml.includes('<loc>https://api.unitcostlab.com/</loc>'));
@@ -496,7 +506,7 @@ describe('UnitCostLab Meta-API Studio Portal (v2.0.0 28-API SSR, /tools/:slug La
       tools: Array<{ name: string; endpoint: string }>;
     };
     assert.equal(webmcpJson.schemaVersion, '1.0');
-    assert.equal(webmcpJson.tools.length, 64, 'WebMCP manifest must declare 40 flagship recipes + 16 APIs + 6 monitors + balance + health');
+    assert.equal(webmcpJson.tools.length, 74, 'WebMCP manifest must declare 50 flagship recipes + 16 APIs + 6 monitors + balance + health');
     for (const recipeTool of [
       'analyze_amazon_asin_profit_compliance',
       'audit_company_live_due_diligence',
@@ -547,8 +557,8 @@ describe('UnitCostLab Meta-API Studio Portal (v2.0.0 28-API SSR, /tools/:slug La
         assert.match(aRes.headers.get('content-type') || '', /image\/svg\+xml/i);
         const svg = await aRes.text();
         for (const r of RECIPES.slice(0, 12)) assert.ok(svg.includes(`${r.id} · ${r.creditsPerCall} CR ($${r.priceUsd.toFixed(2)})`));
-        assert.ok(svg.includes('40 multi-source recipes · 16 official data APIs'));
-        assert.ok(svg.includes('UCL-SPEC · 56 APIS · 400/503=$0'));
+        assert.ok(svg.includes('50 multi-source recipes · 16 official data APIs'));
+        assert.ok(svg.includes('UCL-SPEC · 66 APIS · 400/503=$0'));
       }
     }
 

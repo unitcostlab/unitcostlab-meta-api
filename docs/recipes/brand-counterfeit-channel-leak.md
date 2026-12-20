@@ -1,6 +1,6 @@
 # R33: Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/brand-counterfeit-channel-leak` · MCP `detect_brand_channel_price_leak` · **50 credits (`$0.50`)** · Upstream Cost Cap `$0.1000` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 

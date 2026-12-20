@@ -4,6 +4,7 @@ import { safePublicFetch } from '../core/safe-http.js';
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   pickNumber,
   pickString,
@@ -75,7 +76,7 @@ export const r26 = defineRecipe({
   maxPayloadBytes: MAX_PAYLOAD_BYTES,
   tags: ['recipes', 'pro', 'procurement', 'clutch', 'trustpilot', 'ahrefs'],
   requiredIngredients: ['clutch_company_profile', 'clutch_company_reviews', 'trustpilot_review_summary'],
-  optionalIngredients: ['linkedin_company', 'ahrefs_domain_rating'],
+  optionalIngredients: ['linkedin_company', 'ahrefs_domain_rating', 'google_search'],
   freeSources: ['Public RDAP domain registration-age lookup', 'Cross-platform rating divergence detector'],
   description: 'Cross-checks Clutch agency profile & verified project reviews against unfiltered Trustpilot ratings, Ahrefs domain authority, LinkedIn headcount and RDAP domain age.',
   inputExample: {
@@ -139,10 +140,15 @@ export const r26 = defineRecipe({
       rdapPromise,
     ]);
 
-    const liveOk = [cProf, cRev, tpSum, ahrefsDr, liCo].filter(Boolean).length;
+    const serpFallback = !tpSum
+      ? await scope.callMonid('google_search', { q: `"${input.domain}" OR "${input.clutch_slug}" reviews complaints`, num: 10 })
+      : null;
+
+    const liveOk = [cProf, cRev, tpSum, ahrefsDr, liCo, serpFallback].filter(Boolean).length;
     if (liveOk === 0) {
       throw new RecipeUpstreamError('All live B2B agency diligence Monid sources failed ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R26 agency-vendor-credibility-audit');
 
     const cp = asRecord(cProf?.value);
     const agencyName = pickString(cp, ['name', 'company_name', 'title']) ?? input.clutch_slug;
@@ -161,7 +167,8 @@ export const r26 = defineRecipe({
     const tpCount = tpCountRaw !== null ? Math.round(tpCountRaw) : null;
     const ahrefsObj = asRecord(ahrefsDr?.value);
     const dr = pickNumber(asRecord(ahrefsObj?.domain_rating ?? ahrefsObj), ['domain_rating', 'dr']);
-    const liHeadRaw = pickNumber(asRecord(liCo?.value), ['staffCount', 'employee_count', 'employees']);
+    const liRec = asRecord(asRecord(liCo?.value)?.data) ?? asRecord(liCo?.value);
+    const liHeadRaw = pickNumber(liRec, ['staffCount', 'employee_count', 'employeeCount', 'employees']);
     const liHead = liHeadRaw !== null ? Math.round(liHeadRaw) : null;
 
     const ratingGap = clutchRating !== null && tpRating !== null ? round2(clutchRating - tpRating) : null;
@@ -186,6 +193,17 @@ export const r26 = defineRecipe({
       }
     }
 
+    const serpObj = asRecord(serpFallback?.value);
+    const serpRows = asArray(serpObj?.organic_results ?? serpObj?.results ?? serpObj?.items ?? serpFallback?.value).slice(0, 10);
+    const serpNegHits = serpRows.filter((row) => {
+      const r = asRecord(row);
+      const blob = `${pickString(r, ['title']) ?? ''} ${pickString(r, ['snippet', 'description']) ?? ''}`;
+      return /\b(?:scam|fraud|lawsuit|complaint|avoid|terrible|overcharged|missed\s+deadline|unresponsive)\b/i.test(blob);
+    }).length;
+    if (serpFallback && serpNegHits >= 2) {
+      riskFlags.push(`Web reputation failover found ${serpNegHits} complaint/dispute search hits while Trustpilot was unavailable.`);
+    }
+
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'MIXED_VERIFY_REFERENCES';
     if (clutchRating === null && tpRating === null && dr === null) {
       verdict = 'LIMITED_EVIDENCE';
@@ -199,7 +217,13 @@ export const r26 = defineRecipe({
 
     const limitations: string[] = [];
     if (!input.linkedin_url) limitations.push('Pass linkedin_url to verify claimed Clutch headcount against live LinkedIn employee count.');
-    if (tpRating === null) limitations.push('No Trustpilot rating found for this domain; corroborate via GitHub/case-study references.');
+    if (tpRating === null) {
+      limitations.push(
+        serpFallback
+          ? `Trustpilot unavailable/degraded; ran Google SERP reputation failover (${serpRows.length} results, ${serpNegHits} dispute hits).`
+          : 'No Trustpilot rating found for this domain; corroborate via GitHub/case-study references.',
+      );
+    }
 
     const summary = truncateStr(
       `${agencyName} (${input.domain}): ${verdict}. Clutch ${clutchRating ?? 'n/a'}/5 (${reviews.length} sampled) vs Trustpilot ${tpRating ?? 'n/a'}/5, Ahrefs DR=${dr ?? 'n/a'}, domain age=${domainAge ?? 'n/a'}y.`,

@@ -145,6 +145,16 @@ const EU_EEA_COUNTRIES = new Set([
   'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO',
 ]);
 
+const REGION_NAMES = new Intl.DisplayNames(['en'], { type: 'region' });
+
+function countryCodeToLocation(code: string): string {
+  try {
+    return REGION_NAMES.of(code.toUpperCase()) ?? code.toUpperCase();
+  } catch {
+    return code.toUpperCase();
+  }
+}
+
 function sanitizePublicLandingUrl(raw: string | null): string | null {
   if (!raw) return null;
   try {
@@ -163,6 +173,10 @@ function extractAdList(payload: unknown): Record<string, unknown>[] {
   if (!root) return asArray(payload).map(asRecord).filter(Boolean) as Record<string, unknown>[];
   const candidates = [
     root.ads,
+    root.top_ads,
+    root.bottom_ads,
+    root.shopping_ads,
+    root.local_ads,
     root.results,
     root.data,
     root.creatives,
@@ -205,15 +219,15 @@ function normalizePlatformAds(
       '';
     const body =
       pickString(bodyRec, ['text', 'markup']) ??
-      pickString(snapshot, ['body_text', 'description', 'caption', 'ad_text', 'text']) ??
-      pickString(row, ['description', 'body', 'ad_text', 'text', 'format']) ??
+      pickString(snapshot, ['body_text', 'description', 'snippet', 'caption', 'ad_text', 'text']) ??
+      pickString(row, ['description', 'snippet', 'body', 'ad_text', 'text', 'format']) ??
       '';
     const cta =
       pickString(snapshot, ['cta_text', 'ctaText', 'call_to_action', 'cta']) ??
       pickString(row, ['cta_text', 'ctaText', 'call_to_action', 'cta']);
     const landingUrl = sanitizePublicLandingUrl(
-      pickString(snapshot, ['link_url', 'linkUrl', 'landing_url', 'landingUrl', 'destination_url', 'destinationUrl', 'website_url', 'url']) ??
-        pickString(row, ['landing_url', 'landingUrl', 'destination_url', 'destinationUrl', 'link_url', 'linkUrl', 'website_url', 'url']),
+      pickString(snapshot, ['link_url', 'linkUrl', 'landing_url', 'landingUrl', 'destination_url', 'destinationUrl', 'website_url', 'tracking_link', 'link', 'url']) ??
+        pickString(row, ['landing_url', 'landingUrl', 'destination_url', 'destinationUrl', 'link_url', 'linkUrl', 'website_url', 'tracking_link', 'link', 'url']),
     );
     const startRaw =
       row.start_date ??
@@ -260,10 +274,10 @@ export const r03CompetitorAdAndLandingIntel = defineRecipe({
   maxPayloadBytes: 4096,
   tags: ['meta-ads', 'google-ads', 'tiktok-ads', 'ad-library', 'landing-page', 'cro', 'monid-recipe'],
   requiredIngredients: ['facebook_ads', 'google_ads_company'],
-  optionalIngredients: ['tiktok_ads'],
+  optionalIngredients: ['tiktok_ads', 'google_ads_serp'],
   freeSources: ['SSRF-Guarded Public Landing-Page Fetcher', 'Ad-to-Landing Price/Stock/Promo Drift Auditor'],
   description:
-    'Live multi-platform competitor ad spy and landing-page QA fusing Meta Ad Library, Google Ads Transparency, optional TikTok ads with live public landing-page price, stock & promo drift detection.',
+    'Live multi-platform competitor ad spy and landing-page QA fusing Meta Ad Library, Google Ads Transparency, Google Paid Search SERP, optional TikTok ads with live public landing-page price, stock & promo drift detection.',
   inputExample: {
     brand_or_domain: 'ridge.com',
     country: 'US',
@@ -299,8 +313,10 @@ export const r03CompetitorAdAndLandingIntel = defineRecipe({
     const domain = normalizeDomainToken(input.brand_or_domain);
     const brandQuery = domain ? domain.split('.')[0] ?? input.brand_or_domain : input.brand_or_domain;
 
-    // Stage 1: Parallel Monid ad-library pulls
-    const [metaRes, googleRes, tiktokRes] = await Promise.all([
+    const countryLocation = countryCodeToLocation(input.country);
+
+    // Stage 1: Parallel Monid ad-library + live Google Paid Search SERP pulls (cross-provider AnyAPI × Litescrape)
+    const [metaRes, googleRes, googleSerpRes, tiktokRes] = await Promise.all([
       uniquePlatforms.includes('meta')
         ? scope.callMonid(
             'facebook_ads',
@@ -315,6 +331,13 @@ export const r03CompetitorAdAndLandingIntel = defineRecipe({
             { required: false },
           )
         : Promise.resolve(null),
+      uniquePlatforms.includes('google')
+        ? scope.callMonid(
+            'google_ads_serp',
+            { q: brandQuery, location: countryLocation, timeout: 20 },
+            { required: false },
+          )
+        : Promise.resolve(null),
       uniquePlatforms.includes('tiktok')
         ? scope.callMonid(
             'tiktok_ads',
@@ -324,7 +347,7 @@ export const r03CompetitorAdAndLandingIntel = defineRecipe({
         : Promise.resolve(null),
     ]);
 
-    if (!metaRes && !googleRes && !tiktokRes) {
+    if (!metaRes && !googleRes && !googleSerpRes && !tiktokRes) {
       throw new RecipeUpstreamError(
         'No live Monid ad-library source succeeded for this competitor audit. Check RECIPE_MONID_* configuration.',
       );
@@ -332,9 +355,13 @@ export const r03CompetitorAdAndLandingIntel = defineRecipe({
 
     const coverageGaps: string[] = [];
     if (uniquePlatforms.includes('meta') && !metaRes) coverageGaps.push('Meta Ad Library unavailable; omitted from totals.');
-    if (uniquePlatforms.includes('google') && !googleRes) coverageGaps.push(domain
-      ? 'Google Ads Transparency unavailable. Omitted from totals.'
-      : 'Google Ads needs an advertiser domain. Brand-only search skipped for Google.');
+    if (uniquePlatforms.includes('google') && !googleRes && !googleSerpRes) {
+      coverageGaps.push(domain
+        ? 'Google Ads Transparency and Google Paid Search SERP unavailable. Omitted from totals.'
+        : 'Google Paid Search SERP unavailable; brand-only query skipped Google Ads Transparency.');
+    } else if (uniquePlatforms.includes('google') && !googleRes && !domain) {
+      coverageGaps.push('Brand-only query used Google Paid Search SERP; supply a domain to also query Google Ads Transparency.');
+    }
     if (uniquePlatforms.includes('tiktok') && !tiktokRes) {
       coverageGaps.push(
         EU_EEA_COUNTRIES.has(input.country)
@@ -344,7 +371,16 @@ export const r03CompetitorAdAndLandingIntel = defineRecipe({
     }
 
     const metaAds = metaRes ? normalizePlatformAds('meta', metaRes.value, nowMs) : [];
-    const googleAds = googleRes ? normalizePlatformAds('google', googleRes.value, nowMs) : [];
+    const googleCompanyAds = googleRes ? normalizePlatformAds('google', googleRes.value, nowMs) : [];
+    const googleSerpAds = googleSerpRes ? normalizePlatformAds('google', googleSerpRes.value, nowMs) : [];
+    const googleSeen = new Set<string>();
+    const googleAds: NormalizedAd[] = [];
+    for (const ad of [...googleCompanyAds, ...googleSerpAds]) {
+      const gKey = `${ad.headline.toLowerCase().slice(0, 72)}|${ad.landingUrl ?? ''}`;
+      if (googleSeen.has(gKey)) continue;
+      googleSeen.add(gKey);
+      googleAds.push(ad);
+    }
     const tiktokAds = tiktokRes ? normalizePlatformAds('tiktok', tiktokRes.value, nowMs) : [];
     if (uniquePlatforms.includes('tiktok') && tiktokRes && tiktokAds.length === 0 && !EU_EEA_COUNTRIES.has(input.country)) {
       coverageGaps.push(`TikTok Commercial Content Library covers EU/EEA only; ${input.country} returned 0 active ads.`);
@@ -509,12 +545,12 @@ export const r03CompetitorAdAndLandingIntel = defineRecipe({
         brand_or_domain: input.brand_or_domain,
         domain,
         country: input.country,
-        platforms_queried: uniquePlatforms.filter(p => p !== 'google' || domain !== null),
+        platforms_queried: uniquePlatforms,
       },
       channel_coverage: {
         total_unique_ads: totalAds,
         meta_active_ads: metaRes ? metaAds.length : null,
-        google_active_ads: googleRes ? googleAds.length : null,
+        google_active_ads: googleRes || googleSerpRes ? googleAds.length : null,
         tiktok_active_ads: tiktokRes ? tiktokAds.length : null,
         longest_running_days: longestRunningDays,
       },

@@ -1,6 +1,6 @@
 # R06: Mobile App Release, Crash & Review Triage
 
-[Recipe index](./README.md) · [All tools](../tools/README.md)
+[Recipe index](./README.md) · [Supporting API reference](../tools/README.md)
 
 > **UnitCostLab Flagship Live-Data Recipe** · `POST /v1/recipes/app-release-review-triage` · MCP `app_release_review_triage` · **15 credits (`$0.15`)** · Upstream Cost Cap `$0.0050` · Errors (`400/401/402/409/413/429/503`) = **`$0.00`**
 
@@ -34,6 +34,8 @@ The recipe can use these sources when enabled. A missing required feed returns H
 | `app_store_product` | `litescrape:/app-store/product` | Optional | `$0.00015` | `default` | Apple App Store product details & version metadata |
 | `google_play_product` | `litescrape:/google-play/product` | Optional | `$0.00015` | `default` | Google Play product details & install metadata |
 | `google_play_reviews` | `litescrape:/google-play/reviews` | Optional | `$0.00015` | `default` | Google Play recent customer reviews |
+| `dataforseo_app_store_reviews` | `dataforseo:/app-store/app-reviews` | Optional | `$0.0015` | `default` | DataForSEO Apple App Store user reviews by app_id (stable cross-provider failover for litescrape) |
+| `dataforseo_google_play_reviews` | `dataforseo:/google-play/app-reviews` | Optional | `$0.0015` | `default` | DataForSEO Google Play user reviews by app_id (stable cross-provider failover for litescrape) |
 
 ## Free Official Feeds & Local Engines
 

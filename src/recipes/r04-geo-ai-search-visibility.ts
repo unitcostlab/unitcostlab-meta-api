@@ -209,11 +209,12 @@ function parseBlockedAiCrawlers(robotsTxt: string): string[] {
   const lines = robotsTxt.split(/\r?\n/);
   const rulesByAgent = new Map<string, { disallowRoot: boolean; allowRoot: boolean }>();
   let currentAgents: string[] = [];
+  let sawRuleInGroup = false;
 
   for (const rawLine of lines) {
     const line = rawLine.replace(/#.*$/, '').trim();
     if (!line) {
-      currentAgents = [];
+      // RFC 9309: blank lines are non-semantic formatting; group boundaries depend on rule -> user-agent transitions.
       continue;
     }
     const idx = line.indexOf(':');
@@ -222,11 +223,19 @@ function parseBlockedAiCrawlers(robotsTxt: string): string[] {
     const value = line.slice(idx + 1).trim();
 
     if (directive === 'user-agent') {
-      currentAgents.push(value.toLowerCase());
-      if (!rulesByAgent.has(value.toLowerCase())) {
-        rulesByAgent.set(value.toLowerCase(), { disallowRoot: false, allowRoot: false });
+      if (sawRuleInGroup) {
+        currentAgents = [];
+        sawRuleInGroup = false;
+      }
+      const agent = value.toLowerCase();
+      if (agent) {
+        currentAgents.push(agent);
+        if (!rulesByAgent.has(agent)) {
+          rulesByAgent.set(agent, { disallowRoot: false, allowRoot: false });
+        }
       }
     } else if (directive === 'disallow' && currentAgents.length > 0) {
+      sawRuleInGroup = true;
       if (value === '/' || value === '/*') {
         for (const agent of currentAgents) {
           const entry = rulesByAgent.get(agent);
@@ -234,6 +243,7 @@ function parseBlockedAiCrawlers(robotsTxt: string): string[] {
         }
       }
     } else if (directive === 'allow' && currentAgents.length > 0) {
+      sawRuleInGroup = true;
       if (value === '/' || value === '/*') {
         for (const agent of currentAgents) {
           const entry = rulesByAgent.get(agent);

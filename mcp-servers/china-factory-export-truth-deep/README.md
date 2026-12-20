@@ -36,6 +36,8 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `uscc` — Optional 18-character China Unified Social Credit Code (USCC) for checksum & province industrial-belt validation.
 - `alibaba_1688_url` — Optional specific 1688 offer URL to inspect exact tier pricing and MOQ.
 - `linkedin_slug` — Optional LinkedIn company slug override if different from supplier_name.
+- `declared_payee_name` — Optional bank beneficiary / payee name on the proforma invoice to detect offshore or unrelated-payee wire risk.
+- `declared_manufacturer_name` — Optional claimed producing factory name when different from the exporting supplier.
 
 ## Get an API Key
 

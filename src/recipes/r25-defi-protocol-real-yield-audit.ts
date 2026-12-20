@@ -4,6 +4,7 @@ import { safePublicFetch } from '../core/safe-http.js';
 import {
   asArray,
   asRecord,
+  assertMultiSourceQuorum,
   defineRecipe,
   pickNumber,
   pickString,
@@ -144,8 +145,9 @@ export const r25 = defineRecipe({
     if (liveOk === 0) {
       throw new RecipeUpstreamError('All live DeFi fundamental & tokenomics Monid sources failed ($0.00 charged).');
     }
+    assertMultiSourceQuorum(scope, 2, 'R25 defi-protocol-real-yield-audit');
 
-    const dObj = asRecord(detail?.value);
+    const dObj = asRecord(asRecord(detail?.value)?.data) ?? asRecord(detail?.value);
     const tokenInfo = asRecord(dObj?.token_info ?? dObj?.tokenomics ?? dObj);
     const tokenomicsObj = asRecord(dObj?.tokenomics ?? dObj);
     const mcap = pickNumber(tokenInfo, ['market_cap_usd', 'market_cap', 'marketCap']) ?? pickNumber(tokenomicsObj, ['market_cap_usd']);
