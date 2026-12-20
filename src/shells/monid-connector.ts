@@ -1868,6 +1868,7 @@ export function buildOpenApiSpec(config: AppConfig): Record<string, unknown> {
       '/health': {
         get: {
           operationId: 'healthCheck',
+          ...(config.x402.enabled ? { security: [] } : {}),
           summary: 'Service readiness, HTSUS schedule, DHS/OFAC, trade controls and CPSC recall index dates',
           responses: {
             '200': { description: 'Healthy' },

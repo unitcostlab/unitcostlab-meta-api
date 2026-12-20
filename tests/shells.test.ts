@@ -158,6 +158,21 @@ describe('Four Delivery Shells Integration (x402, Stripe Credits, Apify MCP/PPE,
         }, t.routePath);
         assert.ok('402' in (post.responses as object), t.routePath);
       }
+      for (const recipe of RECIPES) {
+        type Branch = { required: string[] };
+        type Input = {
+          properties: Record<string, { example?: unknown }>;
+          required?: string[];
+          anyOf?: Branch[];
+          oneOf?: Branch[];
+        };
+        const op = paths[recipe.routePath]!.post!;
+        const body = op.requestBody as { content: { 'application/json': { schema: Input } } };
+        const input = body.content['application/json'].schema;
+        const fields = [...(input.required ?? []), ...((input.anyOf ?? input.oneOf)?.[0]?.required ?? [])];
+        const minimal = Object.fromEntries(fields.map(k => [k, input.properties[k]!.example]));
+        assert.ok(recipe.inputSchema.safeParse(minimal).success, recipe.slug);
+      }
       const advertised = Object.values(paths).flatMap(p => Object.values(p)).filter(op => op['x-payment-info']);
       assert.equal(advertised.length, tools.length);
     });
