@@ -289,7 +289,14 @@
                           ]
                         },
                         "nhtsa_recalls_count": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "top_recalls": {
                           "type": "array",

@@ -33,7 +33,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 
 - `cn_keyword` *(required)* — Chinese Douyin live-commerce and 1688 search phrase (e.g. "磁吸充电宝" or "筋膜枪").
 - `en_keyword` *(required)* — English overseas demand keyword for Google Trends velocity check (e.g. "magnetic power bank").
-- `target_us_retail_usd` — Target TikTok Shop US retail price in USD used for gross arbitrage margin calculation (default 29.99).
+- `target_us_retail_usd` — Caller target in USD, used only for comparison with independently observed retail prices (default 29.99).
 - `target_country` — Two-letter lowercase ISO country code for Google Trends demand probe (default "us").
 - `tiktok_creator_handle` — Optional TikTok Shop creator handle (without @) to benchmark live affiliate conversion capacity.
 

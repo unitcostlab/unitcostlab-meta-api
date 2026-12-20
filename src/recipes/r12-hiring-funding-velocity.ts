@@ -74,8 +74,20 @@ function boardRef(url: URL) {
 
 function normalizeRolePart(value: unknown): string {
   return typeof value === 'string'
-    ? value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    ? value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
     : '';
+}
+
+function openingIdentity(row: Record<string, unknown>) {
+  const request = [row.requisition_id, row.requisitionId, row.internal_job_id, row.internalJobId,
+    row.refNumber, row.original_job_id, row.repost_of]
+    .find(v => typeof v === 'string' ? v.trim().length > 0 : Number.isSafeInteger(v));
+  const categories = asRecord(row.categories);
+  const units = [row.department, row.team, row.department_name, row.team_name, row.department_id, row.team_id,
+    categories?.department, categories?.team, ...asArray(row.departments).slice(0, 10)]
+    .map(v => normalizeRolePart(typeof v === 'number' ? String(v) : typeof v === 'string' ? v : pickString(asRecord(v), ['name', 'title'])))
+    .filter(Boolean);
+  return { reqId: request == null ? null : String(request).trim().toLowerCase(), unit: [...new Set(units)].sort().join('|') };
 }
 
 function parseTimestampMs(ts: string | undefined): number {
@@ -131,20 +143,19 @@ async function officialBoard(fetcher: typeof safePublicFetch, domain: string, em
     const { jobs, boardComplete } = parseBoard(ref.provider, parsedJson);
     if ((!jobs.length && !boardComplete) || jobs.some(j => j.employer_name && !sameEmployer(j.employer_name, employer)))
       throw Error('Unconfirmed employer or board');
-    const rawMetaById = new Map<string, { reqId: string | null; isRepost: boolean }>();
+    const rawMetaById = new Map<string, ReturnType<typeof openingIdentity> & { isRepost: boolean }>();
     for (const rawRow of rawBoardRows(ref.provider, parsedJson)) {
       const rawId = rawRow.id != null ? String(rawRow.id).trim() : '';
       if (!rawId) continue;
-      const reqId = pickString(rawRow, ['requisition_id', 'requisitionId', 'internal_job_id', 'internalJobId', 'refNumber', 'original_job_id', 'repost_of']);
       const isRepost = rawRow.reposted === true || rawRow.is_repost === true || rawRow.isRepost === true;
-      rawMetaById.set(rawId, { reqId: reqId ? reqId.toLowerCase() : null, isRepost });
+      rawMetaById.set(rawId, { ...openingIdentity(rawRow), isRepost });
     }
     const byId = new Map(jobs.filter(j => j.job_id || j.apply_url).map(j => [j.job_id ?? j.apply_url!, j]));
     if (jobs.length && !byId.size) throw Error('Missing posting identities');
     // Collapse reposted openings (shared requisition ID, explicit repost flag, same title+location, or same title+description)
     // while retaining the earliest timestamp so reposts never inflate net new hiring.
     const deduped = new Map<string, typeof jobs[number]>();
-    let repostedExcluded = 0;
+    let repostedExcluded = 0, uncertain = 0;
     for (const job of byId.values()) {
       const meta = job.job_id ? rawMetaById.get(job.job_id) : undefined;
       if (meta?.isRepost) {
@@ -157,22 +168,23 @@ async function officialBoard(fetcher: typeof safePublicFetch, domain: string, em
       const key = meta?.reqId
         ? `req:${meta.reqId}`
         : normTitle && normLoc
-          ? `tl:${normTitle}|${normLoc}`
+          ? `tl:${normTitle}|${normLoc}|${meta?.unit ?? ''}`
           : normTitle && normDesc
-            ? `td:${normTitle}|${normDesc}`
+            ? `td:${normTitle}|${normDesc}|${meta?.unit ?? ''}`
             : `id:${job.job_id ?? job.apply_url}`;
       const existing = deduped.get(key);
       if (!existing) {
         deduped.set(key, job);
       } else {
         repostedExcluded += 1;
+        if (!meta?.reqId) uncertain++;
         if (parseTimestampMs(job.updated_at) < parseTimestampMs(existing.updated_at)) {
           deduped.set(key, job);
         }
       }
     }
     scope.recordSource({ ...receipt, status: 'OK', fetched_at: new Date().toISOString() });
-    return { ...ref, complete: boardComplete, postings: [...deduped.values()], repostedExcluded };
+    return { ...ref, complete: boardComplete, postings: [...deduped.values()], repostedExcluded, uncertain };
   } catch {
     scope.recordSource({ ...receipt, status: 'UNAVAILABLE', note: 'No unique, readable employer-linked board.' });
     return null;
@@ -323,7 +335,7 @@ export const r12 = defineRecipe({
     const page = linkedInData(jobs?.value);
     const matches = new Set<string>();
     const seenLinkedinRoles = new Set<string>();
-    let linkedinRepostsCollapsed = 0;
+    let linkedinRepostsCollapsed = 0, uncertainLinkedin = 0;
     for (const raw of asArray(page?.jobs).slice(0, 10)) {
       const job = asRecord(raw);
       const label = pickString(job, ['company', 'company_name']);
@@ -337,12 +349,13 @@ export const r12 = defineRecipe({
         linkedinRepostsCollapsed += 1;
         continue;
       }
-      const reqId = pickString(job, ['requisition_id', 'requisitionId', 'repost_of']);
+      const { reqId, unit } = openingIdentity(job!);
       const loc = normalizeRolePart(pickString(job, ['location', 'city']));
-      const roleKey = reqId ? `req:${reqId.toLowerCase()}` : loc ? `tl:${normalizeRolePart(title)}|${loc}` : null;
+      const roleKey = reqId ? `req:${reqId}` : loc ? `tl:${normalizeRolePart(title)}|${loc}|${unit}` : null;
       if (roleKey) {
         if (seenLinkedinRoles.has(roleKey)) {
           linkedinRepostsCollapsed += 1;
+          if (!reqId && !matches.has(String(id))) uncertainLinkedin++;
           continue;
         }
         seenLinkedinRoles.add(roleKey);
@@ -362,7 +375,9 @@ export const r12 = defineRecipe({
     if (!board) limitations.push('No verified public ATS board.');
     else if (!board.complete) limitations.push('ATS count is a deduplicated lower bound on the visible page.');
     if (totalRepostsCollapsed > 0) {
-      limitations.push(`Collapsed ${totalRepostsCollapsed} reposted duplicate opening(s) so reposts are not counted as net new hiring.`);
+      limitations.push(`Collapsed ${totalRepostsCollapsed} confirmed or possibly reposted opening(s). Counts and trend use the lower bound.` +
+        (board?.uncertain ? ` ATS visible range: ${board.postings.length}–${board.postings.length + board.uncertain}.` : '') +
+        (uncertainLinkedin ? ` LinkedIn sample range: ${matches.size}–${matches.size + uncertainLinkedin}.` : ''));
     }
     if (!change) limitations.push('Reporting current open stock only: trend requires a prior-period snapshot or dated postings in both 30-day windows.');
     if (!filing) limitations.push('Form D unavailable or no unambiguous match. Funding unknown.');

@@ -15,7 +15,7 @@ import {
   truncateStr,
 } from './types.js';
 
-const CAP_USD = 0.15;
+const CAP_USD = 0.12;
 const MAX_PAYLOAD_BYTES = 4096;
 
 const inputSchema = z.strictObject({
@@ -87,16 +87,21 @@ function maskEmail(email: string): string {
 }
 
 async function probeDnsMailAuth(domain: string): Promise<{
-  hasMx: boolean;
-  hasSpf: boolean;
-  hasDmarc: boolean;
+  hasMx: boolean | null;
+  hasSpf: boolean | null;
+  hasDmarc: boolean | null;
 } | null> {
   try {
-    const withTimeout = <T>(p: Promise<T>, ms: number): Promise<T | null> =>
-      Promise.race([
-        p.catch(() => null),
-        new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
-      ]);
+    const withTimeout = async <T>(p: Promise<T>, ms: number): Promise<T | null> => {
+      let timer: NodeJS.Timeout | undefined;
+      try {
+        return await Promise.race([p.catch(() => null), new Promise<null>((resolve) => {
+          timer = setTimeout(() => resolve(null), ms);
+        })]);
+      } finally {
+        clearTimeout(timer);
+      }
+    };
     const [mx, txt, dmarcTxt] = await Promise.all([
       withTimeout(resolveMx(domain), 2500),
       withTimeout(resolveTxt(domain), 2500),
@@ -106,9 +111,9 @@ async function probeDnsMailAuth(domain: string): Promise<{
     const flatTxt = (txt ?? []).map((chunks) => chunks.join('')).join('\n');
     const flatDmarc = (dmarcTxt ?? []).map((chunks) => chunks.join('')).join('\n');
     return {
-      hasMx: Array.isArray(mx) && mx.length > 0,
-      hasSpf: /v=spf1\b/i.test(flatTxt),
-      hasDmarc: /v=dmarc1\b/i.test(flatDmarc),
+      hasMx: mx === null ? null : mx.some((entry) => !!entry.exchange && entry.exchange !== '.'),
+      hasSpf: txt === null ? null : /v=spf1\b/i.test(flatTxt),
+      hasDmarc: dmarcTxt === null ? null : /v=dmarc1\b/i.test(flatDmarc),
     };
   } catch {
     return null;
@@ -129,10 +134,10 @@ export const r41 = defineRecipe({
   latencyTarget: '4–14s live Hunter × Apollo × LinkedPulse × Fundable × DNS',
   maxPayloadBytes: MAX_PAYLOAD_BYTES,
   tags: ['recipes', 'pro', 'b2b', 'sales-ops', 'hunterio', 'apollo', 'linkedpulse', 'fundable'],
-  requiredIngredients: ['hunterio_domain_search', 'apollo_org_enrich', 'fundable_company'],
-  optionalIngredients: ['linkedpulse_activity_check'],
+  requiredIngredients: ['hunterio_domain_search', 'apollo_org_enrich'],
+  optionalIngredients: ['linkedpulse_activity_check', 'fundable_company'],
   freeSources: ['Live DNS MX, SPF & DMARC mail-deliverability check'],
-  description: 'Fuses Hunter.io decision-maker email patterns, Apollo org headcount/revenue, Fundable funding, optional LinkedPulse profile liveness and live DNS MX/SPF/DMARC checks.',
+  description: 'Fuses Hunter.io decision-maker email patterns, Apollo organization and funding data, optional Fundable enrichment or LinkedPulse profile activity and live DNS MX/SPF/DMARC checks.',
   inputExample: {
     domain: 'linear.app',
     company_name: 'Linear',
@@ -145,11 +150,11 @@ export const r41 = defineRecipe({
     mcpName: 'verify_b2b_org_reachability',
     useWhen: 'Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding.',
     minimumInput: 'Requires root domain (optional company_name, department, linkedin_profile_url).',
-    valueAndOutput: 'Joins Hunter.io, Apollo, Fundable, LinkedPulse and DNS into a 0-100 reachability score.',
+    valueAndOutput: 'Checks Hunter.io contacts, Apollo and DNS. LinkedPulse or Fundable may supplement the result.',
     scopeBoundary: 'Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.',
     llmsRoutingTask: 'Verify B2B org email reachability, decision-maker contacts, LinkedIn activity, DNS MX/SPF/DMARC and funding',
     registryTitle: 'B2B Org Mail-Pattern & Reachability Pack | UnitCostLab',
-    registryDescription: 'Hunter.io × Apollo × LinkedPulse × Fundable × DNS B2B reachability audit — $0.65/call ($0 err).',
+    registryDescription: 'Hunter.io, Apollo and DNS reachability with optional activity or funding checks — $0.65/call.',
   },
   async execute(runtime, input) {
     if (!runtime.recipeRunner) {
@@ -167,7 +172,7 @@ export const r41 = defineRecipe({
       input.linkedin_profile_url && /linkedin\.com\/in\//i.test(input.linkedin_profile_url),
     );
 
-    const [hunterRes, apolloRes, fundRes, pulseRes, dnsRes] = await Promise.all([
+    const [hunterRes, apolloRes, pulseRes, dnsRes] = await Promise.all([
       scope.callMonid(
         'hunterio_domain_search',
         {
@@ -186,7 +191,6 @@ export const r41 = defineRecipe({
         },
         { required: false },
       ),
-      scope.callMonid('fundable_company', { domain: cleanDomain }, { required: false }),
       isPersonalLinkedin
         ? scope.callMonid(
             'linkedpulse_activity_check',
@@ -196,6 +200,18 @@ export const r41 = defineRecipe({
         : Promise.resolve(null),
       probeDnsMailAuth(cleanDomain),
     ]);
+
+    if (!hunterRes || !apolloRes) throw new RecipeUpstreamError('Hunter and Apollo are both required for company reachability.');
+    const aRoot = asRecord(asRecord(apolloRes.value)?.organization) ?? asRecord(asRecord(apolloRes.value)?.data) ?? asRecord(apolloRes.value);
+    const printed = pickString(aRoot, ['total_funding_printed'])?.match(/^\$([\d.]+)([KMB])$/i);
+    const scale = printed?.[2]?.toUpperCase();
+    const apolloFunding = pickNumber(aRoot, ['total_funding', 'total_funding_usd'])
+      ?? (printed && Number.isFinite(Number(printed[1])) ? Number(printed[1]) * (scale === 'B' ? 1e9 : scale === 'M' ? 1e6 : 1e3) : null);
+    const apolloStage = pickString(aRoot, ['latest_funding_stage']);
+    const needsFunding = apolloFunding === null || !apolloStage;
+    const fundRes = needsFunding
+      ? await scope.callMonid('fundable_company', { domain: cleanDomain }, { required: false })
+      : null;
 
     if (dnsRes) {
       scope.recordSource({
@@ -214,9 +230,6 @@ export const r41 = defineRecipe({
       });
     }
 
-    if (!hunterRes && !apolloRes && !fundRes && !pulseRes) {
-      throw new RecipeUpstreamError('All live Hunter.io, Apollo, Fundable and LinkedPulse B2B feeds failed ($0.00 charged).');
-    }
     assertMultiSourceQuorum(scope, 2, 'R41 b2b-decision-maker-verify-pack');
 
     const hRoot = asRecord(asRecord(hunterRes?.value)?.data) ?? asRecord(hunterRes?.value);
@@ -224,13 +237,23 @@ export const r41 = defineRecipe({
     const acceptAll = typeof hRoot?.accept_all === 'boolean' ? hRoot.accept_all : null;
     const rawEmails = asArray(hRoot?.emails ?? hRoot?.results ?? hRoot?.contacts)
       .map((e) => asRecord(e))
-      .filter((e): e is Record<string, unknown> => Boolean(e));
+      .filter((e): e is Record<string, unknown> => Boolean(e))
+      .filter((row) => {
+        const email = pickString(row, ['value', 'email'])?.toLowerCase();
+        if (!email || !z.string().email().safeParse(email).success || email.split('@')[1] !== cleanDomain) return false;
+        const dept = pickString(row, ['department'])?.toLowerCase();
+        const role = pickString(row, ['position', 'title', 'seniority'])?.toLowerCase() ?? '';
+        const executive = /\b(chief|ceo|coo|cto|cfo|executive|founder|president|c-level|owner)\b/.test(role);
+        if (input.department) return dept ? dept === input.department
+          : input.department === 'executive' ? executive : role.split(/\W+/).includes(input.department);
+        return dept === 'executive' || executive || /\b(director|head|vp|manager|partner)\b/.test(role);
+      });
 
     const contacts = rawEmails.slice(0, 5).map((row) => {
       const first = pickString(row, ['first_name', 'firstName']) ?? '';
       const last = pickString(row, ['last_name', 'lastName']) ?? '';
       const fullName = pickString(row, ['full_name', 'name']) ?? (`${first} ${last}`.trim() || null);
-      const email = pickString(row, ['value', 'email']) ?? `contact@${cleanDomain}`;
+      const email = pickString(row, ['value', 'email'])!;
       const ver = asRecord(row.verification);
       const vStatus = pickString(ver, ['status']) ?? pickString(row, ['verification_status', 'status']);
       const conf = pickNumber(row, ['confidence', 'score']);
@@ -250,7 +273,6 @@ export const r41 = defineRecipe({
       return st === 'valid' || st === 'verified';
     }).length;
 
-    const aRoot = asRecord(asRecord(apolloRes?.value)?.organization) ?? asRecord(asRecord(apolloRes?.value)?.data) ?? asRecord(apolloRes?.value);
     const orgName = input.company_name ?? pickString(aRoot, ['name']) ?? pickString(hRoot, ['organization', 'company']) ?? cleanDomain;
     const industry = pickString(aRoot, ['industry', 'sector']);
     const employeesRaw = pickNumber(aRoot, ['estimated_num_employees', 'employee_count', 'employees']);
@@ -258,10 +280,8 @@ export const r41 = defineRecipe({
     const revenue = pickNumber(aRoot, ['annual_revenue', 'estimated_annual_revenue', 'revenue_usd']);
 
     const fRoot = asRecord(asRecord(fundRes?.value)?.data) ?? asRecord(fundRes?.value);
-    const totalFunding = pickNumber(fRoot, ['total_funding_usd', 'totalFundingUsd', 'total_raised'])
-      ?? pickNumber(aRoot, ['total_funding', 'total_funding_usd']);
-    const latestStage = pickString(fRoot, ['latest_stage', 'last_funding_type', 'stage'])
-      ?? pickString(aRoot, ['latest_funding_stage']);
+    const totalFunding = apolloFunding ?? pickNumber(fRoot, ['total_funding_usd', 'totalFundingUsd', 'total_raised']);
+    const latestStage = apolloStage ?? pickString(fRoot, ['latest_stage', 'last_funding_type', 'stage']);
 
     const pRoot = asRecord(asRecord(pulseRes?.value)?.data) ?? asRecord(pulseRes?.value);
     const liActive = typeof pRoot?.is_active === 'boolean'
@@ -285,9 +305,9 @@ export const r41 = defineRecipe({
     if (totalFunding !== null && totalFunding > 0) score += 7;
     if (liActive === true) score += 8;
     else if (liActive === false) score -= 10;
-    const boundedScore = Math.max(0, Math.min(100, Math.round(score)));
+    const boundedScore = Math.max(0, Math.min(validVerified > 0 && dnsRes?.hasMx ? 100 : 60, Math.round(score)));
 
-    const mxKnown = dnsRes !== null;
+    const mxKnown = dnsRes?.hasMx != null;
     const mxVerified = dnsRes?.hasMx === true;
     const hasDirectContacts = rawEmails.length > 0;
     const hasOrgProfile = employees !== null || totalFunding !== null || industry !== null || revenue !== null;
@@ -296,17 +316,15 @@ export const r41 = defineRecipe({
       .map((r) => r.source);
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'ACTIVE_ORG_LOW_DIRECT_EMAILS';
-    if (!hunterRes && !apolloRes && !fundRes) {
-      verdict = 'LIMITED_EVIDENCE';
-    } else if (dnsRes?.hasMx === false) {
+    if (dnsRes?.hasMx === false) {
       verdict = 'STALE_OR_UNVERIFIED_TARGET';
     } else if (!mxKnown) {
       verdict = 'LIMITED_EVIDENCE';
-    } else if (!hasDirectContacts) {
+    } else if (validVerified === 0) {
       verdict = hasOrgProfile ? 'ACTIVE_ORG_LOW_DIRECT_EMAILS' : 'LIMITED_EVIDENCE';
     } else if (mxVerified && acceptAll === true) {
       verdict = 'REACHABLE_CATCH_ALL_CAUTION';
-    } else if (mxVerified && boundedScore >= 68 && (validVerified > 0 || rawEmails.length >= 2)) {
+    } else if (mxVerified && boundedScore >= 68 && validVerified > 0) {
       verdict = 'HIGH_REACHABILITY_DECISION_READY';
     }
 
@@ -314,6 +332,8 @@ export const r41 = defineRecipe({
     if (skippedChecks.length > 0) {
       limitations.push(`Budget cap skipped scheduled check(s): ${skippedChecks.join(', ')}.`);
     }
+    if (!needsFunding) limitations.push('Apollo supplied funding and stage. Fundable enrichment skipped.');
+    if (hasDirectContacts && !validVerified) limitations.push('No role-matched address has a valid verification result.');
     if (!mxKnown) {
       limitations.push('DNS MX record lookup returned unknown/unavailable; mail reachability cannot be certified without verified MX records.');
     }

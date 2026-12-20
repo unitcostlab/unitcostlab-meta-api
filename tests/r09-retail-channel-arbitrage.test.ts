@@ -28,6 +28,7 @@ type Feeds = Partial<Record<RecipeIngredientId, unknown>>;
 const feeds: Feeds = {
   amazon_search: { organic_results: [{ ...product, title: 'Acme AC-1234', asin: 'B000000001' }, product] },
   amazon_product: { product_results: product },
+  amazon_offers: { asin: product.asin, data: { buyBox: { sellerName: 'Acme', price: 36, currency: 'USD' } } },
   walmart_search: { products: [walmart] }, google_shopping: { shopping_results: [shopping] },
   alibaba1688_detail: { data: supplier },
 };
@@ -100,7 +101,7 @@ test('R09 sends the five inspected wire contracts once, bills bounded PER_CALL c
   assert.ok(sent.every(s => s.estimatedCostUsd === (s.provider === 'everyinfra' ? 0.002444 : 0.00015)));
   assert.ok(sent.reduce((sum, s) => sum + s.maxCost, 0) <= 0.010);
   for (const id of [...r09.requiredIngredients, ...r09.optionalIngredients]) {
-    assert.equal(RECIPE_INGREDIENTS[id].pricingModel, 'PER_CALL');
+    assert.equal(RECIPE_INGREDIENTS[id].pricingModel, id === 'amazon_offers' ? 'PER_UNIT_MATRIX' : 'PER_CALL');
   }
   assert.equal(data.meta.upstream_cost_usd, 0.003044);
   assert.deepEqual(data.retail_band, { low_unit_usd: 27, high_unit_usd: 36, spread_usd: 9, spread_pct_of_low: 33.33 });
@@ -138,7 +139,8 @@ test('R09 normalizes equivalent sizes and unit prices, excludes different packs,
   const rt = fixture(t);
   const item = { ...product, title: 'Acme AC-123 Black 2 pack 0.5 L', price: 40 };
   const same = { ...walmart, title: 'Acme AC123 Black pack of 2 500 ml', price: 30 };
-  const base = { amazon_search: { organic_results: [item] }, amazon_product: { product_results: item }, google_shopping: undefined };
+  const base = { amazon_search: { organic_results: [item] }, amazon_product: { product_results: item }, google_shopping: undefined,
+    amazon_offers: { asin: item.asin, offers: [{ price: 40, seller_name: 'Acme' }] } };
   const data = await run(rt, model, { ...base, walmart_search: { products: [same] } });
   assert.equal(data.retail_band.low_unit_usd, 15);
   assert.equal(data.retail_band.spread_usd, 5);
@@ -285,6 +287,7 @@ test('R09 HTTP 503 and invalid evidence debit zero credits, valid partial covera
     }, body: JSON.stringify(model) });
   };
   for (const broken of [{}, { ...feeds, amazon_product: undefined }, { ...feeds, walmart_search: undefined, google_shopping: undefined },
+    { ...feeds, amazon_offers: undefined }, { ...feeds, amazon_offers: { asin: 'B000000001', offers: [{ seller_name: 'Other', price: 36 }] } },
     { ...feeds, amazon_product: { product_results: { ...product, asin: 'B123456780' } } }]) {
     const res = await send(broken);
     assert.equal(res.status, 503);
@@ -298,6 +301,20 @@ test('R09 HTTP 503 and invalid evidence debit zero credits, valid partial covera
   assert.equal(success.headers.get('x-credits-charged'), '20');
   assert.equal(r09.outputSchema.parse(await success.json()).offers.length, 2);
   assert.equal(balance(), 80);
+});
+
+test('R09 chooses the cheapest matched delivered offer per channel and separates selling fees from freight', async t => {
+  const rt = fixture(t);
+  const data = await run(rt, model, { google_shopping: undefined, walmart_search: { products: [
+    { ...walmart, shipping: 15 }, { ...walmart, product_id: '456', price: 28, shipping: 0 },
+  ] } });
+  assert.equal(data.offers[0]?.listing_id, '456');
+  assert.equal(data.offers[0]?.unit_with_shipping_usd, 28);
+  assert.equal(data.verdict, 'SPREAD_OBSERVED');
+  assert.equal(data.retail_band.spread_usd, 8);
+  assert.equal(data.economics.net_spread_after_shipping_usd, 8);
+  assert.equal(data.economics.net_spread_after_selling_fee_usd, 2.6);
+  assert.equal(data.meta.distinct_providers_succeeded, 2);
 });
 
 test('R09 signed x402 request with upstream timeout returns HTTP 503 and no settlement', async t => {

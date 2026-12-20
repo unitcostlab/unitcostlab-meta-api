@@ -6,7 +6,7 @@
 
 ## Overview
 
-Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Does not guess comps or grade items; $0 HTTP 503 on outage.
+Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Bids require matching sales and current listings.
 
 - **Domain**: Collectibles, Trading Cards & Resale Pricing Intelligence
 - **Built For**: Card dealers, consignment shops, sneaker/watch flippers & acquisition bots
@@ -31,12 +31,12 @@ Use when pricing a graded trading card, sneaker, watch, or vintage collectible f
 
 ## Monid Ingredients
 
-The recipe can use these sources when enabled. A missing required feed returns HTTP 503 at zero charge. Check the source receipts on each successful result.
+Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
 
 | Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
 |---|---|---|---:|---|---|
 | `ebay_accepted_offers` | `anyapi:/ebay.accepted_offers` | Required | `$0.003` | `compsapi` | Verified eBay real sold & best-offer accepted comps (locked route: compsapi, 100% uptime) |
-| `ebay_search` | `litescrape:/ebay/search` | Optional | `$0.00015` | `default` | Live eBay active listings & asking-price distribution |
+| `ebay_search` | `litescrape:/ebay/search` | Required | `$0.00015` | `default` | Live eBay active listings & asking-price distribution |
 
 ## Free Official Feeds & Local Engines
 

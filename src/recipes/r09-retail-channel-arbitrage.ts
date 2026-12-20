@@ -50,6 +50,7 @@ const offerSchema = z.object({
   merchant: z.string(), listing_id: z.string().nullable(), title: z.string(),
   pack: z.number().int().positive(), price_usd: z.number().positive(), unit_usd: z.number().positive(),
   shipping_usd: z.number().nonnegative().optional(),
+  unit_with_shipping_usd: z.number().positive(),
 });
 const supplierSchema = z.object({
   offer_id: z.string(), min_quantity: z.number().int().positive(),
@@ -74,6 +75,7 @@ const outputSchema = z.object({
     max_landed_unit_usd: z.number().nonnegative(), cn_to_us: tariffSchema.nullable(),
     supplier: supplierSchema.nullable(), headroom_vs_fob_ceiling_usd: z.number().nullable(),
     net_spread_after_shipping_usd: z.number().optional(),
+    net_spread_after_selling_fee_usd: z.number(),
   }),
   data_freshness: z.object({ oldest_retail_fetch: z.string(), cached_sources: z.number() }),
   limitations: z.array(z.string()).max(12), sources: z.array(RecipeSourceReceiptSchema).max(7),
@@ -213,8 +215,22 @@ function offer(row: Row, page: Row, channel: Offer['channel'], input: Input, anc
   return {
     channel, merchant: truncateStr(merchant, 40), listing_id: listingId ? truncateStr(listingId, 36) : null,
     title: truncateStr(title, 90), pack: variant.pack, price_usd: price, unit_usd: Number((price / variant.pack).toFixed(6)),
+    unit_with_shipping_usd: Number(((price + shipping) / variant.pack).toFixed(6)),
     ...(shipping > 0 ? { shipping_usd: shipping } : {}),
   };
+}
+
+function sellerConfirmsAsk(raw: unknown, primary: Offer) {
+  const page = root(raw);
+  const checks = [asRecord(raw), page, asRecord(page.search_parameters)];
+  if (!checks.every(r => !r || (usdCurrency(r) && [r.asin, r.product].every(id => id == null || id === primary.listing_id) &&
+    [r.amazon_domain, r.region].every(region => region == null || region === US.amazon_domain)))) return false;
+  return [page.buyBox, page.buy_box, ...asArray(page.offers ?? page.items).slice(0, 32)].some(rawSeller => {
+    const row = asRecord(rawSeller);
+    return row && (row.asin === undefined || row.asin === primary.listing_id) &&
+      !!text(row, ['sellerName', 'seller_name', 'seller', 'merchant']) && usdPrice(row, page) === primary.price_usd &&
+      row.available !== false && row.in_stock !== false;
+  });
 }
 
 async function amazon(scope: RecipeCallScope, input: Input) {
@@ -362,9 +378,9 @@ export const r09 = defineRecipe({
   latencyTarget: 'Two Amazon requests plus parallel US retail searches, optional 1688 quote',
   maxPayloadBytes: MAX_BYTES, tags: ['retail', 'amazon', 'google-shopping', 'walmart', 'upc', '1688', 'monid-recipe'],
   requiredIngredients: ['amazon_search', 'amazon_product'],
-  optionalIngredients: ['walmart_search', 'google_shopping', 'alibaba1688_detail'],
+  optionalIngredients: ['walmart_search', 'google_shopping', 'alibaba1688_detail', 'amazon_offers'],
   freeSources: ['Local USITC HTSUS 2026 and Chapter 99', 'ECB USD/CNY via Frankfurter when needed'],
-  description: 'Match Amazon US to Walmart or a distinct Google Shopping retailer by UPC or model and pack. Compare USD asks, landed budget, conditional CN FOB ceiling and optional 1688 tier.',
+  description: 'Match Amazon US to Walmart or a distinct Google Shopping retailer by UPC or model and pack. Check delivery and fees against a second seller feed or a matched 1688 tier.',
   inputExample: { upc_or_model: 'fx-991CW' }, inputSchema, outputSchema,
   discoverability: {
     slug: 'retail-channel-arbitrage', mcpName: 'retail_channel_arbitrage',
@@ -390,24 +406,37 @@ export const r09 = defineRecipe({
     const offers = [primary];
     const gaps = [
       'Sampled asking prices only. Confirm variant, availability, checkout discounts, taxes and delivery.',
-      'Budget uses the lowest item ask. Unmodeled returns, ads, brokerage and other costs reduce headroom.',
+      'Budget uses the item ask on the lowest delivered purchase offer. Missing shipping is modeled as zero. Confirm checkout costs.',
     ];
     for (const [res, channel, key, query] of [
       [walmart, 'walmart', 'products', 'query'], [shopping, 'google_shopping', 'shopping_results', 'q'],
     ] as const) {
       const page = root(res?.value);
       const best = rows(res?.value, key, query, id).map(row => offer(row, page, channel, input, variant))
-        .filter((v): v is Offer => !!v).sort((a, b) => a.price_usd - b.price_usd)[0];
+        .filter((v): v is Offer => !!v).sort((a, b) => a.unit_with_shipping_usd - b.unit_with_shipping_usd || a.price_usd - b.price_usd)[0];
       if (best) offers.push(best);
       else gaps.push(channel + (res ? ': no independent same-spec USD offer.' : ': feed unavailable.'));
     }
     if (offers.length < 2) throw new RecipeUpstreamError('Live retail comparison requires two independent matching US channels.');
     offers.sort((a, b) => a.price_usd - b.price_usd);
-    const low = offers[0]!, high = offers.at(-1)!;
+    // A high shipping charge belongs to the acquisition cost. It is never resale revenue.
+    const high = offers.at(-1)!;
+    const low = offers.slice(0, -1).sort((a, b) => a.unit_with_shipping_usd - b.unit_with_shipping_usd)[0]!;
     const saleCents = Math.floor(amountCents(low.price_usd) / variant.pack);
     const retained = 10000 - Math.round((input.selling_fee_pct + input.target_margin_pct) * 100);
     const budget = Math.max(0, Math.floor(saleCents * retained / 10000) - amountCents(input.fulfillment_per_unit_usd)) / 100;
     const quote = supplier ? supplierQuote(supplier.value, input, variant) : null;
+    const invalidSources = new Set<string>();
+    if (!quote) {
+      if (supplier) invalidSources.add('everyinfra:/alibaba1688/product_detail');
+      const sellers = await scope.callMonid('amazon_offers', {
+        product: primary.listing_id!, region: US.amazon_domain, page: 1,
+      });
+      if (!sellers || !sellerConfirmsAsk(sellers.value, primary)) {
+        invalidSources.add('anyapi:/amazon.offers');
+        gaps.push('No independent Amazon seller confirmed the ASIN ask.');
+      } else gaps.push('An independent Amazon seller feed confirmed the ASIN ask.');
+    }
     if (input.alibaba_1688_url) gaps.push(quote
       ? '1688 is a single-item listing, not a confirmed FOB quote. Verify export costs and terms.'
       : '1688 unavailable or offer, pack, MOQ, tier, stock or currency unverified.');
@@ -423,12 +452,13 @@ export const r09 = defineRecipe({
       gaps.push(`Explicit shipping ($${lowShipping.toFixed(2)}) on ${low.merchant} subtracted from spread vs ${high.merchant}.`);
     }
     const spreadObserved = high.price_usd > low.price_usd && netSpreadAfterShipping > 0;
-    const sources = scope.receipts.map(({ note: _note, ...receipt }) => receipt);
+    const sources = scope.receipts.map(({ note: _note, ...receipt }) =>
+      invalidSources.has(receipt.source) ? { ...receipt, status: 'UNAVAILABLE' as const } : receipt);
     const timestamps = sources.filter(s => s.kind === 'monid' && !s.source.includes('1688') && s.fetched_at)
       .map(s => s.fetched_at!).sort();
     const output = outputSchema.parse({
       verdict: spreadObserved ? 'SPREAD_OBSERVED' : 'NO_SPREAD',
-      summary: offers.length + ' matched channels. Lowest ask at ' + low.merchant + ' and highest at ' + high.merchant + '.',
+      summary: offers.length + ' matched channels. Buy-side comparison at ' + low.merchant + ' versus the highest resale ask at ' + high.merchant + '.',
       upc_or_model: id, offers,
       retail_band: { low_unit_usd: low.unit_usd, high_unit_usd: high.unit_usd,
         spread_usd: Number(((high.price_usd - low.price_usd) / variant.pack).toFixed(6)),
@@ -437,7 +467,8 @@ export const r09 = defineRecipe({
         fulfillment_per_unit_usd: input.fulfillment_per_unit_usd, freight_usd: input.freight_usd ?? null,
         max_landed_unit_usd: budget, cn_to_us: cn, supplier: quote,
         headroom_vs_fob_ceiling_usd: ceiling != null && quote?.unit_usd != null ? round2(ceiling - quote.unit_usd) : null,
-        ...(lowShipping > 0 || input.fulfillment_per_unit_usd > 0 ? { net_spread_after_shipping_usd: netSpreadAfterShipping } : {}) },
+        net_spread_after_shipping_usd: netSpreadAfterShipping,
+        net_spread_after_selling_fee_usd: Number((netSpreadAfterShipping - high.unit_usd * input.selling_fee_pct / 100).toFixed(6)) },
       data_freshness: { oldest_retail_fetch: timestamps[0], cached_sources: scope.cacheHits }, limitations: gaps, sources,
       meta: { recipe_id: 'R09', schema_version: '1.0', generated_at: new Date().toISOString(),
         latency_ms: Math.ceil(performance.now() - started), upstream_cost_usd: scope.upstreamCostUsd,

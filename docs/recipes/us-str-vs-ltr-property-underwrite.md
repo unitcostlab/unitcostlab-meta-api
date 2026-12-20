@@ -29,12 +29,12 @@ Use when underwriting a US property purchase for Airbnb short-term rental versus
 
 ## Monid Ingredients
 
-The recipe can use these sources when enabled. A missing required feed returns HTTP 503 at zero charge. Check the source receipts on each successful result.
+Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
 
 | Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
 |---|---|---|---:|---|---|
 | `zillow_property` | `zillow:/get_property_details` | Required | `$0.01` | `default` | Zillow property details: list price, beds/baths, sqft, tax assessment & listing metadata by zpid |
-| `airbnb_search` | `litescrape:/airbnb/search` | Required | `$0.00015` | `default` | Live Airbnb short-term rental comps by destination, dates, room type and bedrooms |
+| `airbnb_search` | `litescrape:/airbnb/search` | Optional | `$0.00015` | `default` | Live Airbnb short-term rental comps by destination, dates, room type and bedrooms |
 | `zillow_zestimate` | `zillow:/get_zestimate` | Optional | `$0.03` | `default` | Zillow automated home valuation (Zestimate) and long-term Rent Zestimate by zpid |
 | `zillow_neighborhood` | `zillow:/get_neighborhood_data` | Optional | `$0.02` | `default` | Zillow area ZHVI home-value index, 100-month rent index (ZORI) and sale-to-list market stats |
 | `zillow_mortgage_rates` | `zillow:/get_mortgage_rates` | Optional | `$0.05` | `default` | Daily Zillow Home Loans 30-year fixed, 15-year fixed, FHA and VA mortgage interest rates |

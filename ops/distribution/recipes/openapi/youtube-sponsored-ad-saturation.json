@@ -111,7 +111,7 @@
                       "type": "string",
                       "enum": [
                         "GREENFIELD_HIGH_INTENT",
-                        "HEALTHY_SPONSOR_CONVERSION",
+                        "SPONSOR_BUYER_INTENT_SIGNAL",
                         "MODERATE_SATURATION",
                         "HIGH_AD_FATIGUE",
                         "LIMITED_EVIDENCE"
@@ -174,10 +174,16 @@
                           "type": "integer"
                         },
                         "buyer_intent_rate_pct": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         },
                         "ad_fatigue_rate_pct": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         },
                         "brand_comment_mentions": {
                           "type": "integer"

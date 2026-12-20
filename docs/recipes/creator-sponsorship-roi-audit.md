@@ -27,14 +27,14 @@ Use when vetting a TikTok creator before a paid brand sponsorship or affiliate d
 
 ## Monid Ingredients
 
-The recipe can use these sources when enabled. A missing required feed returns HTTP 503 at zero charge. Check the source receipts on each successful result.
+Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
 
 | Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
 |---|---|---|---:|---|---|
 | `scrapecreators_tiktok_videos` | `scrapecreators:/tiktok/profile-videos` | Required | `$0.00188` | `default` | TikTok creator video feed with play, like, comment, share and save dispersion metrics |
 | `tiktok_profile` | `crawl4ai:/tiktok/profile` | Required | `$0.00025` | `default` | TikTok profile followers, total likes, video count, verified status and bio |
-| `tiktok_shop_creator` | `everyinfra:/tiktok/shop_creator` | Required | `$0.000556` | `default` | TikTok Shop creator commerce profile: promoted products, units sold, average views & categories |
 | `scrapecreators_social_profiles` | `scrapecreators:/creators/social-profiles` | Optional | `$0.0188` | `default` | Cross-platform creator identity resolution across TikTok, Instagram, YouTube, X and Facebook |
+| `tiktok_shop_creator` | `everyinfra:/tiktok/shop_creator` | Optional | `$0.000556` | `default` | TikTok Shop creator commerce profile: promoted products, units sold, average views & categories |
 
 ## Free Official Feeds & Local Engines
 

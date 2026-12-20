@@ -81,7 +81,7 @@
                     "minimum": 2,
                     "maximum": 500,
                     "default": 29.99,
-                    "description": "Target TikTok Shop US retail price in USD used for gross arbitrage margin calculation (default 29.99)."
+                    "description": "Caller target in USD, used only for comparison with independently observed retail prices (default 29.99)."
                   },
                   "target_country": {
                     "type": "string",

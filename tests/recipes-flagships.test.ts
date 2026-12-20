@@ -499,7 +499,7 @@ describe('Flagship Live-Data Recipes R01–R12 (End-to-End Integration)', () => 
     assert.ok(data.channel_coverage.longest_running_days >= 40);
     assert.ok(data.landing_page_audits.length >= 1);
     assert.ok(data.landing_page_audits[0].conflict_count >= 1);
-    assert.equal(data.verdict, 'AGGRESSIVE_SCALING_WITH_DRIFT');
+    assert.equal(data.verdict, 'ACTIVE_TESTING');
     assert.ok(data.meta.upstream_cost_usd <= 0.01);
   });
 
@@ -642,6 +642,7 @@ describe('Flagship Live-Data Recipes R01–R12 (End-to-End Integration)', () => 
 
     // 4. HOLD_THIN_COMPS when < 3 clean comps survive
     const thinRunner = makeMockRecipeRunner({
+      ebay_search: () => ({ items: [{ title: 'Rare Card PSA 8', price: 360, currency: 'USD' }] }),
       ebay_accepted_offers: () => ({
         items: [{ title: 'Rare Card PSA 8', price: 300, currency: 'USD' }],
       }),
@@ -1477,7 +1478,7 @@ describe('Flagship Live-Data Recipes R01–R12 (End-to-End Integration)', () => 
   it('executes ADR-0016 Wave 2 flagship recipes R20–R30 end-to-end with tiered billing and fail-closed 503', async () => {
     const { runner: wave2Runner } = makeMockRecipeRunner({
       carfax_value: () => ({ onePrice: 27_400, listPrice: 29_900, badge: 'FAIR' }),
-      carfax_history: () => ({ hasAccidents: false, ownerCount: 1, serviceRecordCount: 9, isFleet: false }),
+      carfax_history: () => ({ hasAccidents: false, openRecalls: 0, ownerCount: 1, serviceRecordCount: 9, isFleet: false }),
       carfax_listing: () => ({ make: 'Tesla', model: 'Model 3', year: 2023, trim: 'Long Range', mileage: 24_500, price: 29_900 }),
       edmunds_vehicle: () => ({ make: 'Tesla', model: 'Model 3', year: 2023, price: 27_800, mileage: 24_500 }),
       edmunds_inventory: () => ({ listings: [{ price: 26_900 }, { price: 27_500 }, { price: 28_200 }] }),
@@ -1519,18 +1520,20 @@ describe('Flagship Live-Data Recipes R01–R12 (End-to-End Integration)', () => 
         { model: 'Gemini 2.5 Flash', elo: 1318 },
       ] }),
       aa_cost_per_task: () => ({ tasks: [{ model: 'DeepSeek V3', cost_usd: 0.04 }] }),
-      sec_13d_filings: () => ({ filings: [{ ticker: 'NVDA', filer: 'Elliott Investment Management' }] }),
-      sec_insider_trading: () => ({ transactions: [{ type: 'P', value: 1_500_000 }, { type: 'P', value: 850_000 }, { type: 'S', value: 400_000 }] }),
-      congress_trades: () => ({ trades: [{ type: 'Purchase', politician: 'Rep. Jane Doe' }, { type: 'Purchase', politician: 'Rep. John Smith' }] }),
+      sec_13d_filings: () => ({ filings: [{ ticker: 'NVDA', filing_date: '2026-12-10', filer: 'Elliott Investment Management' }] }),
+      sec_insider_trading: () => ({ transactions: [{ ticker: 'NVDA', filing_date: '2026-12-11', type: 'P', value: 1_500_000 }, { ticker: 'NVDA', filing_date: '2026-12-11', type: 'P', value: 850_000 }, { ticker: 'NVDA', filing_date: '2026-12-12', type: 'S', value: 400_000 }] }),
+      congress_trades: () => ({ trades: [{ ticker: 'NVDA', disclosure_date: '2026-12-12', type: 'Purchase', politician: 'Rep. Jane Doe' }, { ticker: 'NVDA', disclosure_date: '2026-12-12', type: 'Purchase', politician: 'Rep. John Smith' }] }),
       sec_hedge_fund_portfolio: () => ({ holdings: [{ ticker: 'NVDA', shares: 120_000 }] }),
       marketbeat_analyst_ratings: () => ({ consensus: 'Moderate Buy', priceTarget: 165 }),
       surf_project_detail: () => ({ token_info: { market_cap_usd: 3_200_000_000, fdv_usd: 3_500_000_000 } }),
-      surf_defi_metrics: (_params) => ({ data: [{ value: 520_000 }, { value: 550_000 }] }),
-      defillama_emissions: () => ({ data: [{ name: 'aave', symbol: 'AAVE' }] }),
+      surf_defi_metrics: (_params) => ({ data: [{ holder_revenue_30d_usd: 520_000 }, { holder_revenue_30d_usd: 550_000 }] }),
+      defillama_emissions: () => ({ data: [{ name: 'aave', symbol: 'AAVE', unlocked_pct: 91.5 }] }),
       surf_tokenomics: () => ({ data: [{ value: 91.5 }] }),
       twitter_mindshare: () => ({ data: [{ value: 0.012 }, { value: 0.016 }] }),
       clutch_company_profile: () => ({ name: 'Simform', rating: 4.8, hourly_rate: '$50 - $99 / hr', min_project_size: '$25,000+', employees: '1,000 - 9,999', year_founded: 2010 }),
-      clutch_company_reviews: () => ({ reviews: [{ rating: 4.9 }, { rating: 4.8 }, { rating: 4.7 }] }),
+      clutch_company_reviews: () => ({ reviews: [{ rating: 4.9, agency: 'Simform', date: '2026-05-12', text: 'Delivered a mobile application in four months.' },
+        { rating: 4.8, agency: 'Simform', date: '2026-06-03', text: 'Rebuilt our ecommerce checkout and payment integrations.' },
+        { rating: 4.7, agency: 'Simform', date: '2026-09-10', text: 'Maintained our logistics management service and its database.' }] }),
       trustpilot_review_summary: () => ({ trustScore: 4.4, numberOfReviews: 88 }),
       ahrefs_domain_rating: () => ({ domain_rating: { domain_rating: 68 } }),
       linkedin_company: () => ({ staffCount: 1120 }),
@@ -1549,7 +1552,7 @@ describe('Flagship Live-Data Recipes R01–R12 (End-to-End Integration)', () => 
       yc_company: () => ({ batch: 'S20', team_size: 120 }),
       wellfound_company: () => ({ size: '51-200' }),
       fundable_company: () => ({ total_funding_usd: 196_000_000, latest_stage: 'Series C' }),
-      stockanalysis_ipo_calendar: () => ({ upcoming: [{ company: 'Klarna Group', symbol: 'KLAR', ipo_date: '2026-04-15', exchange: 'NYSE', price_range: '$35-$37', market_cap: 15_000_000_000 }] }),
+      stockanalysis_ipo_calendar: () => ({ upcoming: [{ company: 'Klarna', symbol: 'KLAR', ipo_date: '2026-04-15', exchange: 'NYSE', price_range: '$35-$37', market_cap: 15_000_000_000 }] }),
       g2_profile: () => ({ rating: 4.5 }),
       app_store_reviews: () => ({ reviews: [{ rating: 4.7 }, { rating: 4.5 }] }),
       homes_for_rent: () => ({ listings: [{ price: 2150 }, { price: 2290 }, { price: 2400 }] }),
@@ -1562,7 +1565,7 @@ describe('Flagship Live-Data Recipes R01–R12 (End-to-End Integration)', () => 
         return { ok: true, status: 200, finalUrl: url, contentType: 'application/json', bodyText: body, truncated: false, bytesRead: body.length, latencyMs: 5 };
       }
       if (url.includes('api.nhtsa.gov/recalls')) {
-        const body = JSON.stringify({ results: [{ Component: 'VISIBILITY', Summary: 'Software OTA update for rearview camera image.' }] });
+        const body = JSON.stringify({ Count: 1, results: [{ Component: 'VISIBILITY', Summary: 'Software OTA update for rearview camera image.' }] });
         return { ok: true, status: 200, finalUrl: url, contentType: 'application/json', bodyText: body, truncated: false, bytesRead: body.length, latencyMs: 5 };
       }
       if (url.includes('api.llama.fi/tvl/')) {
@@ -1635,19 +1638,20 @@ describe('Flagship Live-Data Recipes R01–R12 (End-to-End Integration)', () => 
 
   it('executes ADR-0016 Wave 3 flagship recipes R31–R40 end-to-end with tiered billing and fail-closed 503', async () => {
     const { runner: wave3Runner } = makeMockRecipeRunner({
-      douyin_live_product_search: () => ({ data: [{ product_id: '3691234567890', title: '便携意式咖啡机', price_cny: 129, sales: 18_500 }, { product_id: '3691234567891', title: '车载咖啡机', price_cny: 149, sales: 9_200 }] }),
+      douyin_live_product_search: () => ({ data: [{ product_id: '3691234567890', title: '磁吸充电宝', price_cny: 129, sales: 18_500 }, { product_id: '3691234567891', title: '车载磁吸充电宝', price_cny: 149, sales: 9_200 }] }),
       douyin_product_detail: () => ({ data: { product_id: '3691234567890', price_cny: 129, sales: 18_500, rating: 4.8 } }),
       alibaba1688_search: () => ({ data: [{ title: 'OEM源头工厂直供', price_min: 38, price_cny: 38, min_order_quantity: 50 }, { title: '深度验厂直供', price_min: 44, price_cny: 44, min_order_quantity: 100 }] }),
       alibaba1688_detail: () => ({ data: { title: 'OEM源头工厂直供', price_cny: 38, min_order_quantity: 50 } }),
       youtube_search: () => ({ video_results: [
-        { id: 'dQw4w9WgXcQ', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', title: 'Top 5 VPN Reviews 2026', viewCount: 240_000 },
-        { id: 'abc123def45', url: 'https://www.youtube.com/watch?v=abc123def45', title: 'NordVPN Long-Term Test', viewCount: 180_000 },
+        { id: 'dQw4w9WgXcQ', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', title: 'Best Standing Desk Review 2026 FlexiSpot', viewCount: 240_000 },
+        { id: 'abc123def45', url: 'https://www.youtube.com/watch?v=abc123def45', title: 'FlexiSpot Standing Desk Review', viewCount: 180_000 },
       ] }),
       youtube_transcript: () => ({ transcript: [
-        { text: 'Today video is sponsored by NordVPN, use my discount code CREATOR in the description.' },
+        { text: 'Today video is sponsored by FlexiSpot, use my discount code CREATOR in the description.' },
         { text: 'Let us benchmark streaming speeds and security audits.' },
       ] }),
       youtube_comments: () => ({ comments: [
+        ...Array.from({ length: 10 }, (_, i) => ({ text: 'What is the pricing for desk size ' + (80 + i) + '?' })),
         { text: 'Where can I buy this plan and does the promo code still work?' },
         { text: 'Just signed up using the link, worth every penny!' },
       ] }),
@@ -1656,7 +1660,7 @@ describe('Flagship Live-Data Recipes R01–R12 (End-to-End Integration)', () => 
       ] }),
       channel3_brands_search: () => ({ brands: [{ id: 'br_stanley', name: 'Stanley' }] }),
       amazon_offers: () => ({ offers: [{ price: 38.99 }, { price: 45.0 }, { price: 42.5 }] }),
-      amazon_search: () => ({ organic_results: [{ price: 38.99, rating: 4.5 }, { price: 45.0, rating: 4.7 }] }),
+      amazon_search: () => ({ organic_results: [{ title: 'Magnetic Power Bank', price: 38.99, rating: 4.5 }, { title: 'Stanley Quencher H2.0 40oz', price: 45.0, rating: 4.7 }] }),
       walmart_search: () => ({ results: [{ price: 34.5 }, { price: 44.99 }] }),
       ebay_search: () => ({ results: [{ price: 29.99 }, { price: 36.0 }] }),
       google_shopping: () => ({ shopping_results: [{ price: 39.5 }, { price: 45.0 }] }),
@@ -1664,7 +1668,7 @@ describe('Flagship Live-Data Recipes R01–R12 (End-to-End Integration)', () => 
         { stats: { playCount: 4_200_000, diggCount: 195_000, commentCount: 3400, shareCount: 14_500 } },
         { stats: { playCount: 2_800_000, diggCount: 120_000, commentCount: 2100, shareCount: 9200 } },
       ] }),
-      tiktok_trending_hashtags: () => ({ results: [{ hashtag_name: 'skincare', publish_cnt: 420_000 }, { hashtag_name: 'koreanbeauty', publish_cnt: 310_000 }] }),
+      tiktok_trending_hashtags: () => ({ results: [{ hashtag_name: 'ledfacemask', publish_cnt: 420_000 }, { hashtag_name: 'koreanbeauty', publish_cnt: 310_000 }] }),
       google_trends_interest: () => ({ data: [{ value: 35 }, { value: 48 }, { value: 72 }, { value: 94 }] }),
       tiktok_shop_creator: () => ({ data: { units_sold: 5400, promoted_products: 12 } }),
       tikhub_creator_milestones: () => ({ data: { follower_growth_pct: 42 } }),
@@ -1674,27 +1678,27 @@ describe('Flagship Live-Data Recipes R01–R12 (End-to-End Integration)', () => 
         { like_count: 1420, collect_count: 710, comment_count: 96, is_ad: false },
       ] }),
       xiaohongshu_product_search: () => ({ data: [{ product_id: '65a1b2c3d4e5f6a7b8c9d0e1', title: '防晒霜', price_cny: 89, sales: 4200 }] }),
-      xiaohongshu_product_detail: () => ({ data: { product_id: '65a1b2c3d4e5f6a7b8c9d0e1', price_cny: 89, sales: 4200, rating: 4.8 } }),
+      xiaohongshu_product_detail: () => ({ data: { product_id: '65a1b2c3d4e5f6a7b8c9d0e1', price_cny: 89, sales: 4200, rating: 4.8, organic_impressions: 8000, attributed_organic_orders: 520 } }),
       xiaohongshu_reviews: () => ({ data: [{ rating: 5, content: '好用不油腻' }, { rating: 4, content: '性价比高' }, { rating: 5, content: '回购三次' }] }),
       taobao_search: () => ({ data: [{ title: '防晒霜', price_cny: 82, sales: 12_500 }, { title: '清爽防晒乳', price_cny: 95, sales: 8200 }] }),
       similarweb_overview: () => ({ monthlyVisits: 2_850_000, bounceRate: 0.41 }),
       dataforseo_domain_tech: () => ({ technologies: { ecommerce: ['Shopify Plus'], analytics: ['Klaviyo', 'Segment'] } }),
-      facebook_ads: () => ({ results: [{ id: 'fb1' }, { id: 'fb2' }, { id: 'fb3' }, { id: 'fb4' }] }),
-      google_ads_company: () => ({ ads: [{ id: 'ga1' }, { id: 'ga2' }] }),
-      tiktok_ads: () => ({ ads: [{ id: 'tt1' }, { id: 'tt2' }] }),
+      facebook_ads: () => ({ results: [{ id: 'fb1', page_name: 'Allbirds' }, { id: 'fb2', page_name: 'Allbirds' }, { id: 'fb3', page_name: 'Allbirds' }, { id: 'fb4', page_name: 'Allbirds' }] }),
+      google_ads_company: () => ({ ads: [{ id: 'ga1', advertiser_name: 'Allbirds' }, { id: 'ga2', advertiser_name: 'Allbirds' }] }),
+      tiktok_ads: () => ({ ads: [{ id: 'tt1', brand_name: 'Allbirds' }, { id: 'tt2', brand_name: 'Allbirds' }] }),
       trustpilot_review_summary: () => ({ trustScore: 4.5, numberOfReviews: 640 }),
-      g2_search_software: () => ({ results: [{ name: 'Notion', slug: 'notion', rating: 4.7, review_count: 5800 }] }),
+      g2_search_software: () => ({ results: [{ name: 'HubSpot CRM', slug: 'hubspot-crm', rating: 4.7, review_count: 5800 }] }),
       g2_alternatives: () => ({ alternatives: [{ name: 'Coda', rating: 4.6 }, { name: 'ClickUp', rating: 4.7 }, { name: 'Linear', rating: 4.8 }] }),
-      capterra_search_software: () => ({ results: [{ name: 'Notion', rating: 4.7, review_count: 2300 }] }),
+      capterra_search_software: () => ({ results: [{ name: 'HubSpot CRM', rating: 4.7, review_count: 2300 }] }),
       capterra_product_reviews: () => ({ reviews: [{ rating: 5, text: 'Great docs' }, { rating: 2, text: 'Slow search and high renewal pricing' }] }),
       g2_profile: () => ({ rating: 4.7, review_count: 5800 }),
-      reddit_search: () => ({ posts: [{ title: 'Switching from Notion to Obsidian because of lag' }, { title: 'Moved team from Notion to Linear' }] }),
-      tendata_company_list: () => ({ total: 42, items: [{ company_name: 'Shenzhen Audio Tech Co., Ltd.' }] }),
+      reddit_search: () => ({ posts: [{ title: 'Switching from HubSpot CRM to Obsidian because of lag' }, { title: 'Moved team from HubSpot CRM to Linear' }] }),
+      tendata_company_list: () => ({ total: 42, items: [{ company_name: 'Shenzhen Anker Innovations Co., Ltd.' }] }),
       tendata_row_count: () => ({ total: 186 }),
-      linkedin_company: () => ({ staffCount: 320, name: 'Shenzhen Audio Tech Co., Ltd.' }),
-      booking_search: () => ({ results: [{ hotel_name: 'Park Hyatt Tokyo', price: 620, rating: 9.1 }, { hotel_name: 'Shinjuku Granbell', price: 240, rating: 8.3 }] }),
+      linkedin_company: () => ({ staffCount: 320, name: 'Shenzhen Anker Innovations Co., Ltd.' }),
+      booking_search: () => ({ results: [{ hotel_name: 'Austin Grand', room_type: 'King', adults: 2, refundable: true, taxes_included: true, total_price: 1860, rating: 9.1 }, { hotel_name: 'Shinjuku Granbell', price: 240, rating: 8.3 }] }),
       airbnb_search: () => ({ results: [{ price: 310 }, { price: 350 }, { price: 280 }] }),
-      serpapi_google_hotels: () => ({ properties: [{ name: 'Park Hyatt Tokyo', rate_per_night: { extracted_lowest: 590 }, overall_rating: 4.7 }] }),
+      serpapi_google_hotels: () => ({ properties: [{ name: 'Austin Grand', room_type: 'King', adults: 2, refundable: true, taxes_included: true, rate_per_night: { extracted_lowest: 590 }, overall_rating: 4.7 }] }),
       google_maps_reviews: () => ({ reviews: [{ rating: 5, snippet: 'Quiet rooms and immaculate service' }, { rating: 4, snippet: 'Great view, minor lobby queue' }] }),
       ahrefs_keywords_overview: () => ({ keywords: [
         { keyword: 'issue tracking software', volume: 8400, difficulty: 32, cpc: 14.5 },
@@ -1819,7 +1823,11 @@ describe('Flagship Live-Data Recipes R01–R12 (End-to-End Integration)', () => 
     const rt23 = createAppRuntime({
       configOverrides: { ledgerDbPath: ':memory:', htsDbPath: ':memory:' },
       recipeRunner: r23LiveWire.runner,
-      recipePublicFetcher: publicFetcher,
+      recipePublicFetcher: makeMockPublicFetcher({
+        'https://openrouter.ai/api/v1/models': { status: 200, contentType: 'application/json',
+          body: JSON.stringify({ data: [{ id: 'minimax/minimax-m4', name: 'MiniMax-M4 (max)',
+            pricing: { prompt: '0.0000008', completion: '0.0000031' } }] }) },
+      }),
     });
     const app23 = createHttpApp(rt23);
     try {
@@ -1839,11 +1847,11 @@ describe('Flagship Live-Data Recipes R01–R12 (End-to-End Integration)', () => 
       assert.equal(json.benchmarks_scanned.aa_models_parsed, 2);
       assert.equal(json.recommended_primary.model, 'MiniMax-M4 (max)');
       assert.equal(json.recommended_primary.provider, 'MiniMax');
-      assert.equal(json.recommended_primary.blended_usd_per_1m, 1.38);
+      assert.equal(json.recommended_primary.blended_usd_per_1m, 1.375);
       assert.equal(json.recommended_primary.tokens_per_sec, 78.06);
-      assert.equal(json.recommended_primary.est_monthly_spend_usd, 345);
-      assert.equal(json.meta.distinct_providers_succeeded, 1);
-      assert.equal(json.meta.evidence_grade, 'SINGLE_SOURCE_DEGRADED');
+      assert.equal(json.recommended_primary.est_monthly_spend_usd, 343.75);
+      assert.equal(json.meta.distinct_providers_succeeded, 2);
+      assert.equal(json.meta.evidence_grade, 'MULTI_SOURCE_PARTIAL');
     } finally {
       rt23.close();
     }
@@ -1918,13 +1926,13 @@ describe('Flagship Live-Data Recipes R01–R12 (End-to-End Integration)', () => 
       }),
       similarweb_overview: () => ({ monthlyVisits: 2_850_000 }),
       dataforseo_domain_tech: () => ({ technologies: { ecommerce: ['Shopify'] } }),
-      facebook_ads: () => ({ results: [{ id: 'fb1' }, { id: 'fb2' }] }),
+      facebook_ads: () => ({ results: [{ id: 'fb1', page_name: 'Allbirds' }, { id: 'fb2', page_name: 'Allbirds' }] }),
       google_ads_company: () => ({ ads: [{ id: 'ga1' }] }),
       tiktok_ads: () => ({ ads: [] }),
       trustpilot_review_summary: () => ({ trustScore: 4.5, numberOfReviews: 640 }),
-      tendata_company_list: () => ({ items: [{ company_name: 'Shenzhen Anker' }, { company_name: 'Anker Tech' }] }),
+      tendata_company_list: () => ({ items: [{ company_name: 'Shenzhen Anker Manufacturing Co., Ltd.' }, { company_name: 'Shenzhen Anker Manufacturing Co Ltd' }] }),
       tendata_row_count: () => ({ total: 120 }),
-      linkedin_company: () => ({ staffCount: 320, name: 'Shenzhen Anker' }),
+      linkedin_company: () => ({ staffCount: 320, name: 'Shenzhen Anker Manufacturing Co., Ltd.' }),
     });
     const rtParsers = createAppRuntime({
       configOverrides: { ledgerDbPath: ':memory:', htsDbPath: ':memory:' },
@@ -2340,7 +2348,7 @@ describe('Flagship Live-Data Recipes R01–R12 (End-to-End Integration)', () => 
       // R06: litescrape app_store_reviews down -> automatic failover to dataforseo_app_store_reviews
       app_store_reviews: () => { throw new Error('litescrape degraded'); },
       dataforseo_app_store_reviews: () => ({
-        tasks: [{ result: [{ items: [
+        tasks: [{ data: { location_code: 2840 }, result: [{ items: [
           { rating: { value: 1 }, review_text: 'App crashes after login update', timestamp: '2026-12-19', version: '4.2.0' },
           { rating: { value: 5 }, review_text: 'Fast and reliable checkout', timestamp: '2026-12-18', version: '4.2.0' },
         ] }] }],
@@ -2364,7 +2372,7 @@ describe('Flagship Live-Data Recipes R01–R12 (End-to-End Integration)', () => 
       // R36: trustpilot_review_summary down -> automatic failover to google_search
       similarweb_overview: () => ({ monthlyVisits: 1_900_000 }),
       dataforseo_domain_tech: () => ({ technologies: { ecommerce: ['Shopify'] } }),
-      facebook_ads: () => ({ ads: [{ id: 'fb-1' }, { id: 'fb-2' }] }),
+      facebook_ads: () => ({ ads: [{ id: 'fb-1', page_name: 'Allbirds' }, { id: 'fb-2', page_name: 'Allbirds' }] }),
     });
 
     const rtFailover = createAppRuntime({
@@ -2675,7 +2683,8 @@ describe('Flagship Live-Data Recipes R01–R12 (End-to-End Integration)', () => 
         stage: 'seed',
         industry: 'ai_ml',
       });
-      assert.equal(r45Out.dry_powder_and_activity.fundable_investor_matches, 2);
+      // a16z crypto is a separate entity and cannot confirm an exact a16z match.
+      assert.equal(r45Out.dry_powder_and_activity.fundable_investor_matches, 1);
       assert.equal(r45Out.dry_powder_and_activity.yc_partners_indexed, 3);
       assert.equal(r45Out.top_fresh_funds[0].close_date, '2026-01-29');
       assert.equal(r45Out.top_fresh_funds[0].size_usd, 82_000_000);

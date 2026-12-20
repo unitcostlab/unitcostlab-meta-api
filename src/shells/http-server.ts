@@ -25,6 +25,8 @@ import { registerMonitorRoutes } from '../monitors/routes.js';
 import { registerPortalRoutes } from '../portal/routes.js';
 import { buildMcpServerCard } from '../portal/discovery.js';
 import { RECIPES, RECIPE_BY_MCP_NAME, compileRecipeMcpDescription } from '../recipes/index.js';
+import { relayHeader } from '../recipes/actor-relay.js';
+import { webLimiter } from '../kit/workbench.js';
 import { registerRecipeRoutes } from '../recipes/routes.js';
 import { products } from '../products/registry.js';
 import {
@@ -259,7 +261,7 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
   // Rate limiting middleware backed by workbench_kit @website/limiter
   const rateLimitGuard: MiddlewareHandler<RequestEnv> = async (c, next) => {
     const key = extractClientRateKey(c);
-    const decision = runtime.rateLimiter.check(key);
+    const decision = checkRate(c, key);
     c.header('X-RateLimit-Remaining', String(decision.remaining));
     if (!decision.allowed) {
       const retrySec = decision.retryAfterSec;
@@ -281,6 +283,31 @@ export function createHttpApp(runtime: AppRuntime, options: CreateHttpServerOpti
   const enabledTools = parseEnabledToolsEnv(process.env.UNITCOSTLAB_ENABLED_TOOLS);
   const studioCatalog = getStudioToolCatalog(config).filter(t => !enabledTools || enabledTools.has(t.mcpName));
   const recipes = RECIPES.filter(r => !enabledTools || enabledTools.has(r.mcpName));
+  // A catalog scan sends an empty POST and a small example to each paid
+  // operation. Only unsigned requests that cannot execute a tool qualify.
+  // Keep one client-wide bound as well as the normal per-operation ceiling.
+  const quotePaths = new Set([...studioCatalog, ...recipes].map(tool => tool.routePath));
+  const quoteLimits = x402Middleware && quotePaths.size ? {
+    client: webLimiter.createBoundedRateLimiter({
+      ...config.rateLimit, maxHits: Math.max(config.rateLimit.maxHits, 2 * quotePaths.size),
+    }),
+    operation: webLimiter.createBoundedRateLimiter(config.rateLimit),
+  } : null;
+  const credentialHeaders = ['authorization', 'payment-signature', 'x-payment', relayHeader,
+    'x-rapidapi-proxy-secret', 'x-unitcostlab-rapidapi-secret', 'x-zyla-proxy-secret', 'x-mcpize-proxy-secret'];
+  function checkRate(c: Context, key: string) {
+    const length = Number(c.req.header('content-length') ?? (c.req.raw.body ? Infinity : 0));
+    if (!quoteLimits || c.req.method !== 'POST' || !quotePaths.has(c.req.path) ||
+        !Number.isSafeInteger(length) || length < 0 || length > 4096 ||
+        credentialHeaders.some(name => c.req.header(name) !== undefined)) {
+      return runtime.rateLimiter.check(key);
+    }
+    const client = quoteLimits.client.check(key);
+    if (!client.allowed) return client;
+    const operation = quoteLimits.operation.check(key + ':' + c.req.path);
+    return operation.remaining <= client.remaining ? operation : client;
+  }
+
   const collections = buildMcpCollections(studioCatalog);
   const matrix = publicMatrix(studioCatalog, collections, recipes);
   const studioNames = new Set(matrix.studio_tools);

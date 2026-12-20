@@ -168,6 +168,9 @@
                             "null"
                           ]
                         },
+                        "unlinked_net_usd": {
+                          "type": "number"
+                        },
                         "unlinked_trades_count": {
                           "type": "integer",
                           "minimum": 0
@@ -256,6 +259,7 @@
                         "net_usd",
                         "amendments_excluded",
                         "edgar_matches",
+                        "unlinked_net_usd",
                         "clusters",
                         "largest_trades"
                       ],

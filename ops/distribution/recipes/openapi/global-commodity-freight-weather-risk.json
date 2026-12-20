@@ -163,7 +163,14 @@
                           ]
                         },
                         "nws_active_alerts_count": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "top_nws_alert": {
                           "type": [
@@ -210,7 +217,14 @@
                           ]
                         },
                         "gdelt_disruption_articles": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "top_disruption_headlines": {
                           "type": "array",

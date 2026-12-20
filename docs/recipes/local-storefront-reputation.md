@@ -6,7 +6,7 @@
 
 ## Overview
 
-Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id. Add yelp_place_id or the branch URL, name and date for hours. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.
+Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id and either yelp_place_id or official_url, business_name and target_date for the same branch. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting.
 
 - **Domain**: Local business operations
 - **Built For**: Branch managers, local search teams and visit planners
@@ -21,7 +21,7 @@ Use when a local store gets more bad Google Maps or Yelp reviews or customers re
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `place_id` | string | yes | Exact Google Maps place ID for one branch, e.g. ChIJN1t_tDeuEmsRUsoyG83frY4. Do not send URLs or names. |
-| `yelp_place_id` | string | no | Optional encoded Yelp business ID for that same location. Omit to check Google Maps only. |
+| `yelp_place_id` | string | no | Encoded Yelp business ID for the same branch. Supply this or the official website, venue name and visit date for a second source. |
 | `official_url` | string | no | Optional official HTTPS page with JSON-LD hours. Requires business_name and target_date. |
 | `business_name` | string | no | Exact venue name on the official page. Required with official_url. |
 | `branch_id` | string | no | Optional branchCode or JSON-LD identifier to distinguish branches on official_url. |
@@ -31,7 +31,7 @@ Use when a local store gets more bad Google Maps or Yelp reviews or customers re
 
 ## Monid Ingredients
 
-The recipe can use these sources when enabled. A missing required feed returns HTTP 503 at zero charge. Check the source receipts on each successful result.
+Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
 
 | Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
 |---|---|---|---:|---|---|
@@ -50,14 +50,18 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/local-storefront-reputat
   -H "Authorization: Bearer $UNITCOSTLAB_API_KEY" \
   -H "Idempotency-Key: $(uuidgen)" \
   -H "Content-Type: application/json" \
-  --data-raw '{"place_id":"ChIJN1t_tDeuEmsRUsoyG83frY4"}'
+  --data-raw '{"place_id":"ChIJaXQRs6lZwokRY6EFpJnhNNE","business_name":"Empire State Building","official_url":"https://www.esbnyc.com/visit","target_date":"2027-01-01","country_code":"US"}'
 ```
 
 ## Example Input
 
 ```json
 {
-  "place_id": "ChIJN1t_tDeuEmsRUsoyG83frY4"
+  "place_id": "ChIJaXQRs6lZwokRY6EFpJnhNNE",
+  "business_name": "Empire State Building",
+  "official_url": "https://www.esbnyc.com/visit",
+  "target_date": "2027-01-01",
+  "country_code": "US"
 }
 ```
 
@@ -71,7 +75,11 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/local-storefront-reputat
   "params": {
     "name": "local_storefront_reputation",
     "arguments": {
-      "place_id": "ChIJN1t_tDeuEmsRUsoyG83frY4"
+      "place_id": "ChIJaXQRs6lZwokRY6EFpJnhNNE",
+      "business_name": "Empire State Building",
+      "official_url": "https://www.esbnyc.com/visit",
+      "target_date": "2027-01-01",
+      "country_code": "US"
     }
   }
 }

@@ -31,7 +31,7 @@ Use when comparing US store retail arbitrage and resell headroom across Amazon, 
 
 ## Monid Ingredients
 
-The recipe can use these sources when enabled. A missing required feed returns HTTP 503 at zero charge. Check the source receipts on each successful result.
+Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
 
 | Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
 |---|---|---|---:|---|---|
@@ -40,6 +40,7 @@ The recipe can use these sources when enabled. A missing required feed returns H
 | `walmart_search` | `litescrape:/walmart/search` | Optional | `$0.00015` | `default` | Walmart US search listings for retail channel price comparison |
 | `google_shopping` | `litescrape:/google/shopping` | Optional | `$0.00015` | `default` | Google Shopping retail offer price bands |
 | `alibaba1688_detail` | `everyinfra:/alibaba1688/product_detail` | Optional | `$0.002444` | `default` | 1688 supplier product tier pricing, MOQ & specs by product URL |
+| `amazon_offers` | `anyapi:/amazon.offers` | Optional | `$0.00085` | `badger` | Amazon live seller offers, BuyBox winner & FBA/FBM seller count (locked route: badger) |
 
 ## Free Official Feeds & Local Engines
 

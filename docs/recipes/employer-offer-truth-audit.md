@@ -25,13 +25,13 @@ Use before accepting or negotiating a tech job offer to audit Levels.fyi comp ba
 | `job_family_slug` | string | no | Levels.fyi job family slug (e.g. "software-engineer", "product-manager", "data-scientist"). |
 | `location_slug` | string | no | Optional Levels.fyi location slug (e.g. "san-francisco-bay-area", "greater-seattle-area"). |
 | `offer_total_comp_usd` | number | no | Optional quoted annual total compensation in USD to benchmark against Levels.fyi median/percentiles. |
-| `offer_base_usd` | number | no | Optional quoted annual base salary in USD to compare against H-1B certified LCA base wages. |
+| `offer_base_usd` | number | no | Optional quoted annual base salary in USD to compare against same-role Levels.fyi base pay and matched H-1B wages. |
 | `glassdoor_url` | string | no | Optional full Glassdoor company Overview/Reviews URL (containing numeric E/IE ID) for employer profile enrichment. |
 | `h1b_year` | integer | no | H-1B LCA filing year to query on Levels.fyi (2020–2025). |
 
 ## Monid Ingredients
 
-The recipe can use these sources when enabled. A missing required feed returns HTTP 503 at zero charge. Check the source receipts on each successful result.
+Delivery requires two independent external sources. Missing required evidence without a verified fallback returns HTTP 503 at zero charge. Check source receipts, coverage and decision limits before acting.
 
 | Ingredient ID | Provider Endpoint | Role | Unit USD | Locked Route | Purpose |
 |---|---|---|---:|---|---|

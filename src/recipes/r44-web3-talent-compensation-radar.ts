@@ -44,6 +44,9 @@ const outputSchema = z.object({
     web3_career_open_roles: z.number().int(),
     wellfound_open_roles: z.number().int(),
     builtin_benchmark_roles: z.number().int(),
+    company_salary_samples: z.number().int(),
+    benchmark_salary_samples: z.number().int(),
+    benchmark_median_salary_usd: z.number().int().nullable(),
     median_salary_usd: z.number().int().nullable(),
     p25_salary_usd: z.number().int().nullable(),
     p75_salary_usd: z.number().int().nullable(),
@@ -64,9 +67,11 @@ const outputSchema = z.object({
 function extractSalaries(rows: Record<string, unknown>[]): number[] {
   const out: number[] = [];
   for (const r of rows) {
+    const currency = pickString(r, ['currency', 'salary_currency']) ?? pickString(asRecord(r.compensation), ['currency']);
+    if (currency && currency.toUpperCase() !== 'USD') continue;
     const directMin = pickNumber(r, ['salary_min', 'min_salary', 'compensation_min', 'minSalary']);
     const directMax = pickNumber(r, ['salary_max', 'max_salary', 'compensation_max', 'maxSalary']);
-    if (directMin !== null && directMax !== null && directMin >= 40_000 && directMax <= 900_000) {
+    if (directMin !== null && directMax !== null && directMin >= 40_000 && directMin <= directMax && directMax <= 900_000) {
       out.push(Math.round((directMin + directMax) / 2));
       continue;
     }
@@ -79,7 +84,7 @@ function extractSalaries(rows: Record<string, unknown>[]): number[] {
     if (compRec) {
       const cMin = pickNumber(compRec, ['min', 'minSalary', 'min_salary', 'low']);
       const cMax = pickNumber(compRec, ['max', 'maxSalary', 'max_salary', 'high']);
-      if (cMin !== null && cMax !== null && cMin >= 40_000 && cMax <= 900_000) {
+      if (cMin !== null && cMax !== null && cMin >= 40_000 && cMin <= cMax && cMax <= 900_000) {
         out.push(Math.round((cMin + cMax) / 2));
         continue;
       }
@@ -132,7 +137,7 @@ export const r44 = defineRecipe({
     mcpName: 'scan_web3_talent_comp_radar',
     useWhen: 'Use when benchmarking Web3 or AI engineering salary bands, remote mix and hiring velocity for a specific startup or protocol.',
     minimumInput: 'Requires company_slug and role_query (optional github_org, location).',
-    valueAndOutput: 'Fuses Web3.career, Wellfound, Built In salary bands, Surf funding and GitHub repos into P25/median/P75 pay and hiring verdict.',
+    valueAndOutput: 'Reports Web3.career and Wellfound employer pay separately from Built In market benchmarks.',
     scopeBoundary: 'Not for broad general-enterprise Glassdoor culture reviews or executive background checks.',
     llmsRoutingTask: 'Benchmark Web3 and AI engineering salaries and hiring velocity across Web3.career, Wellfound, Built In, Surf and GitHub',
     registryTitle: 'Web3 & AI Engineering Comp & Hiring Radar | UnitCostLab',
@@ -158,7 +163,8 @@ export const r44 = defineRecipe({
       .then((res) => {
         if (!res.ok) return null;
         const parsed = asRecord(JSON.parse(res.bodyText));
-        if (!parsed) return null;
+        if (!parsed || res.truncated || pickNumber(parsed, ['public_repos', 'followers']) === null) return null;
+        if (typeof parsed.login === 'string' && parsed.login.toLowerCase() !== ghOrg.toLowerCase()) return null;
         scope.recordSource({ source: 'github:public_org_api', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
         return {
           repos: pickNumber(parsed, ['public_repos']),
@@ -194,15 +200,24 @@ export const r44 = defineRecipe({
         .filter((r): r is Record<string, unknown> => Boolean(r));
     };
 
-    const w3Rows = toRows(w3Res?.value);
-    const wfRows = toRows(wfRes?.value);
+    const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const matchesCompany = (row: Record<string, unknown>) => {
+      const name = pickString(row, ['company_slug', 'company', 'company_name', 'employer'])
+        ?? pickString(asRecord(row.company), ['slug', 'name']);
+      return !name || normalize(name) === normalize(input.company_slug);
+    };
+    const w3Rows = toRows(w3Res?.value).filter(matchesCompany);
+    const wfRows = toRows(wfRes?.value).filter(matchesCompany);
     const biRows = toRows(biRes?.value);
-    const allJobRows = [...w3Rows, ...wfRows, ...biRows];
+    const allJobRows = [...w3Rows, ...wfRows];
     const salaries = extractSalaries(allJobRows);
+    const benchmark = extractSalaries(biRows);
 
     const pickPct = (sorted: number[], p: number): number | null => {
       if (!sorted.length) return null;
-      return sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * p))]!;
+      const idx = (sorted.length - 1) * p;
+      const lower = sorted[Math.floor(idx)]!;
+      return Math.round(lower + (sorted[Math.ceil(idx)]! - lower) * (idx - Math.floor(idx)));
     };
     const medSal = pickPct(salaries, 0.5);
     const p25Sal = pickPct(salaries, 0.25);
@@ -216,11 +231,13 @@ export const r44 = defineRecipe({
     }).length;
     const remoteShare = allJobRows.length > 0 ? round2((remoteMatches / allJobRows.length) * 100) : null;
 
-    const sObj = asRecord(asRecord(surfRes?.value)?.data) ?? asRecord(surfRes?.value);
+    const project = asRecord(asRecord(surfRes?.value)?.data) ?? asRecord(surfRes?.value);
+    const identity = pickString(project, ['project_slug', 'slug', 'project_name', 'name']);
+    const sObj = identity && normalize(identity) === normalize(input.company_slug) ? project : null;
     const surfTracked = Boolean(
       sObj && (pickString(sObj, ['name', 'slug', 'id', 'project_name', 'project_slug', 'project_id']) || Object.keys(sObj).length > 1),
     );
-    const surfRaise = pickNumber(sObj, ['total_raise', 'total_funding_usd', 'funding_usd'])
+    const surfRaise = pickNumber(sObj, ['total_raise', 'total_funding_usd', 'funding_total_usd', 'funding_usd'])
       ?? pickNumber(asRecord(sObj?.funding), ['total_raise', 'total_raised', 'total_funding_usd'])
       ?? pickNumber(asRecord(sObj?.fundraising), ['total_raise', 'total_raised']);
 
@@ -228,8 +245,6 @@ export const r44 = defineRecipe({
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'HEALTHY_COMPETITIVE_BANDS';
     if (allJobRows.length === 0) {
       verdict = 'LIMITED_EVIDENCE';
-    } else if (companyRoles === 0 && biRows.length > 0) {
-      verdict = 'HIRING_FREEZE_SIGNAL';
     } else if (salaries.length === 0) {
       verdict = 'LIMITED_EVIDENCE';
     } else if (companyRoles >= 8 && ((medSal ?? 0) >= 165_000 || (surfRaise ?? 0) >= 20_000_000)) {
@@ -238,7 +253,7 @@ export const r44 = defineRecipe({
       verdict = 'BELOW_MARKET_OR_SLOW_HIRING';
     }
 
-    const sampleRoles = [...w3Rows.slice(0, 2), ...wfRows.slice(0, 2), ...biRows.slice(0, 2)]
+    const sampleRoles = [...w3Rows.slice(0, 2), ...wfRows.slice(0, 3)]
       .map((r) => pickString(r, ['title', 'role', 'position', 'name']))
       .filter((t): t is string => Boolean(t))
       .slice(0, 5)
@@ -246,7 +261,7 @@ export const r44 = defineRecipe({
 
     const limitations: string[] = [];
     if (allJobRows.length === 0) {
-      limitations.push('Zero job listings or salary samples returned across Web3.career, Wellfound and Built In; project tracking alone cannot certify competitive pay.');
+      limitations.push('Zero target-company job listings. Market samples cannot establish company pay or a hiring freeze.');
     } else if (salaries.length === 0) {
       limitations.push('Zero disclosed USD salary samples found across sampled job listings; compensation competitiveness cannot be certified (equity/token grants excluded).');
     }
@@ -266,6 +281,9 @@ export const r44 = defineRecipe({
         web3_career_open_roles: w3Rows.length,
         wellfound_open_roles: wfRows.length,
         builtin_benchmark_roles: biRows.length,
+        company_salary_samples: salaries.length,
+        benchmark_salary_samples: benchmark.length,
+        benchmark_median_salary_usd: pickPct(benchmark, 0.5),
         median_salary_usd: medSal,
         p25_salary_usd: p25Sal,
         p75_salary_usd: p75Sal,

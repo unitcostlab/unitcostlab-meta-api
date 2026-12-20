@@ -3,7 +3,7 @@
   "info": {
     "title": "Multi-Model AI Brand Share-of-Voice (ChatGPT × Gemini × Google AI × Bing AI) | UnitCostLab",
     "version": "2.0.0",
-    "description": "Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors. Requires prompt, brand and brand_domain (optional competitors, country). Probes 4 live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots. $0.60/call ($0 on errors). Not for classic SEO backlinks, paid ads, or site crawl checks.",
+    "description": "Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors. Requires prompt, brand and brand_domain (optional competitors, country). Probes five live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots. $0.60/call ($0 on errors). Not for classic SEO backlinks, paid ads, or site crawl checks.",
     "contact": {
       "name": "UnitCostLab",
       "url": "https://api.unitcostlab.com"
@@ -30,7 +30,7 @@
       "post": {
         "operationId": "measure_multi_model_ai_brand_sov",
         "summary": "Multi-Model AI Brand Share-of-Voice (ChatGPT × Gemini × Google AI × Bing AI)",
-        "description": "Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors. Requires prompt, brand and brand_domain (optional competitors, country). Probes 4 live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots. $0.60/call ($0 on errors). Not for classic SEO backlinks, paid ads, or site crawl checks.",
+        "description": "Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors. Requires prompt, brand and brand_domain (optional competitors, country). Probes five live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots. $0.60/call ($0 on errors). Not for classic SEO backlinks, paid ads, or site crawl checks.",
         "tags": [
           "recipes",
           "pro",
@@ -99,8 +99,9 @@
                   },
                   "include_google_aio": {
                     "type": "boolean",
+                    "const": true,
                     "default": true,
-                    "description": "When true (default), also probes live Google AI Overview via LiteScrape alongside the 4 conversational AI engines (ChatGPT, Gemini, Google AI Mode, Bing AI Mode) for cross-provider verification."
+                    "description": "Omit or pass true. Google AI Overview supplies the second independent provider required for this comparison."
                   }
                 },
                 "required": [

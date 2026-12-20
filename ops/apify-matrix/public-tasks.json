@@ -255,7 +255,11 @@
       "input": {
         "tool": "local_storefront_reputation",
         "payload": {
-          "place_id": "ChIJN1t_tDeuEmsRUsoyG83frY4"
+          "place_id": "ChIJaXQRs6lZwokRY6EFpJnhNNE",
+          "business_name": "Empire State Building",
+          "official_url": "https://www.esbnyc.com/visit",
+          "target_date": "2027-01-01",
+          "country_code": "US"
         }
       }
     },
@@ -804,11 +808,11 @@
       "title": "Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit",
       "search_intent_query": "Detect brand MAP violations, unauthorized seller price leaks and 1688 counterfeit supply across retail channels",
       "matrix_group": "compliance-legal",
-      "description": "Amazon × Walmart × eBay × Google Shopping × 1688 MAP & counterfeit leak audit — $0.50/call.",
+      "description": "Audit SKU prices, MAP undercuts and seller evidence across retail channels — $0.50/call.",
       "store": {
         "title": "Brand MAP Leak & Unauthorized Seller Audit $0.50",
         "seoTitle": "Brand MAP Leak & Unauthorized Seller Audit $0.50",
-        "seoDescription": "$0.50/result. Amazon × Walmart × eBay × Google Shopping × 1688 MAP & counterfeit leak audit — $0.50/call."
+        "seoDescription": "$0.50/result. Audit SKU prices, MAP undercuts and seller evidence across retail channels — $0.50/call."
       },
       "actor_name": "unitcostlab-live-data-recipes",
       "credits_per_run": 50,
@@ -1000,11 +1004,11 @@
       "title": "B2B Org Mail-Pattern, Activity & Funding Reachability Pack",
       "search_intent_query": "Verify B2B org email reachability, decision-maker contacts, LinkedIn activity, DNS MX/SPF/DMARC and funding",
       "matrix_group": "trade-sourcing",
-      "description": "Hunter.io × Apollo × LinkedPulse × Fundable × DNS B2B reachability audit — $0.65/call ($0 err).",
+      "description": "Hunter.io, Apollo and DNS reachability with optional activity or funding checks — $0.65/call.",
       "store": {
         "title": "B2B Org Mail-Pattern & Reachability Pack $0.65",
         "seoTitle": "B2B Org Mail-Pattern & Reachability Pack $0.65",
-        "seoDescription": "$0.65/result. Hunter.io × Apollo × LinkedPulse × Fundable × DNS B2B reachability audit — $0.65/call ($0 err)."
+        "seoDescription": "$0.65/result. Hunter.io, Apollo and DNS reachability with optional activity or funding checks — $0.65/call."
       },
       "actor_name": "unitcostlab-live-data-recipes",
       "credits_per_run": 65,

@@ -135,14 +135,23 @@ export const r28 = defineRecipe({
 
     const vObj = asRecord(vela?.value);
     const vSummary = pickString(vObj, ['summary', 'headline', 'one_line_summary']);
-    const vSignals = asArray(vObj?.signals ?? vObj?.measures ?? vObj?.metrics)
-      .map(asRecord)
-      .filter((s): s is Record<string, unknown> => s !== null);
-    const risingCount = vSignals.filter((s) => {
-      const ratio = pickNumber(s, ['growth_ratio', 'ratio', 'growth', 'change_pct']);
-      const pct = pickNumber(s, ['peer_percentile', 'percentile']);
-      return (ratio !== null && ratio > 1.05) || (pct !== null && pct >= 70);
-    }).length;
+    const unique = new Map<string, boolean>();
+    const seenObservations = new Set<string>();
+    for (const item of asArray(vObj?.signals ?? vObj?.measures ?? vObj?.metrics)) {
+      const row = asRecord(item);
+      const metric = pickString(row, ['metric', 'metric_name', 'name', 'type', 'signal'])?.toLowerCase();
+      const period = pickString(row, ['window', 'period', 'timeframe', 'as_of', 'date'])?.toLowerCase();
+      const observation = pickString(row, ['observation_id', 'source_id', 'id']);
+      if (observation && seenObservations.has(observation)) continue;
+      if (observation) seenObservations.add(observation);
+      const key = JSON.stringify([metric, period]);
+      const ratio = pickNumber(row, ['growth_ratio', 'ratio']);
+      const change = pickNumber(row, ['change_pct', 'growth_pct']);
+      const rising = (ratio !== null && ratio > 1.05) || (change !== null && change > 5);
+      unique.set(key, (unique.get(key) ?? true) && rising);
+    }
+    const vSignals = [...unique.values()];
+    const risingCount = vSignals.filter(Boolean).length;
 
     const swOuter = asRecord(sw?.value);
     const swObj = asRecord(swOuter?.data) ?? swOuter;
@@ -167,11 +176,15 @@ export const r28 = defineRecipe({
         continue;
       }
       const employer = pickString(rec, ['company', 'company_name', 'employer', 'employer_name', 'organization']);
+      if (!jobDomain && !employer) {
+        excludedOtherEmployerJobs += 1;
+        continue;
+      }
       if (employer) {
         const key = normEmployerKey(employer);
         const aligned =
           key.length >= 2 &&
-          [...targetAliases].some((a) => key === a || (a.length >= 4 && (key.startsWith(a) || a.startsWith(key))));
+          targetAliases.has(key);
         if (!aligned) {
           excludedOtherEmployerJobs += 1;
           continue;
@@ -229,7 +242,7 @@ export const r28 = defineRecipe({
       verdict = 'LIMITED_EVIDENCE';
     } else if (hasRevenueTrafficConflict || hasFundingTrafficGap) {
       verdict = 'FUNDING_WITHOUT_TRAFFIC_GAP';
-    } else if (boundedScore >= 72) {
+    } else if (boundedScore >= 72 && risingCount >= 2) {
       verdict = 'CONFIRMED_BREAKOUT_MOMENTUM';
     } else if (boundedScore < 42) {
       verdict = 'STALLING_SIGNALS';
@@ -237,7 +250,7 @@ export const r28 = defineRecipe({
 
     const limitations: string[] = [];
     if (excludedOtherEmployerJobs > 0) {
-      limitations.push(`Excluded ${excludedOtherEmployerJobs} LinkedIn job posting(s) attributed to unrelated employers.`);
+      limitations.push(`Excluded ${excludedOtherEmployerJobs} LinkedIn job posting(s) without a matching employer.`);
     }
     if (hasRevenueTrafficConflict) {
       limitations.push(

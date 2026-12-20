@@ -56,11 +56,14 @@ const outputSchema = z.object({
   summary: z.string(),
   dry_powder_and_activity: z.object({
     recently_closed_sector_funds: z.number().int(),
+    matched_manager_funds: z.number().int(),
+    funds_with_disclosed_balance: z.number().int(),
+    remaining_capital_usd: z.number().nullable(),
     fundable_investor_matches: z.number().int(),
     surf_portfolio_deals_sampled: z.number().int(),
     surf_lead_deals_count: z.number().int(),
     yc_partners_indexed: z.number().int(),
-    sec_form_d_filings_matched: z.number().int(),
+    sec_form_d_filings_matched: z.number().int().nullable(),
   }),
   top_fresh_funds: z.array(FundHighlightSchema).max(5),
   recent_portfolio_names: z.array(z.string()).max(6),
@@ -86,7 +89,7 @@ export const r45 = defineRecipe({
   requiredIngredients: ['fundmomentum_funds', 'fundable_investor_search', 'surf_fund_portfolio', 'yc_partners'],
   optionalIngredients: [],
   freeSources: ['SEC EDGAR EFTS Form D Private-Placement Search'],
-  description: 'Identifies actively deploying VC dry powder by combining FundMomentum fresh fund closes, Fundable investor records, Surf lead portfolio velocity, YC partner thesis and SEC Form D filings.',
+  description: 'Checks VC fundraising and lead deals. Remaining capital requires both raised and deployed amounts for a manager-matched fund.',
   inputExample: {
     investor_name: 'a16z',
     stage: 'seed',
@@ -100,7 +103,7 @@ export const r45 = defineRecipe({
     mcpName: 'scan_vc_fund_dry_powder_thesis',
     useWhen: 'Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment.',
     minimumInput: 'Requires investor_name (optional stage, industry, country, closed_since).',
-    valueAndOutput: 'Fuses FundMomentum closes, Fundable investor profiles, Surf portfolio lead deals, YC partners and SEC Form D into a fundraising fit verdict.',
+    valueAndOutput: 'Reports fundraising and lead deals. Remaining capital requires disclosed amounts raised and deployed.',
     scopeBoundary: 'Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.',
     llmsRoutingTask: 'Scan VC fund dry powder, lead deal velocity and thesis alignment across FundMomentum, Fundable, Surf, YC and SEC Form D',
     registryTitle: 'VC Fund Dry Powder & Thesis Fit Radar | UnitCostLab',
@@ -126,15 +129,16 @@ export const r45 = defineRecipe({
       },
     )
       .then((res) => {
-        if (!res.ok) return 0;
+        if (!res.ok || res.truncated) return null;
         const parsed = asRecord(JSON.parse(res.bodyText));
         const hitsObj = asRecord(parsed?.hits);
         const totalObj = asRecord(hitsObj?.total);
-        const count = pickNumber(totalObj, ['value']) ?? asArray(hitsObj?.hits).length;
+        const count = pickNumber(totalObj, ['value']) ?? (Array.isArray(hitsObj?.hits) ? hitsObj.hits.length : null);
+        if (count === null || count < 0 || !Number.isInteger(count)) return null;
         scope.recordSource({ source: 'sec:edgar_form_d', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
         return Math.max(0, Math.round(count));
       })
-      .catch(() => 0);
+      .catch(() => null);
 
     const [fmRes, invRes, surfRes, ycRes, secFormDCount] = await Promise.all([
       scope.callMonid(
@@ -195,7 +199,7 @@ export const r45 = defineRecipe({
     const surfRows = asArray(sRec?.portfolio ?? sRec?.investments ?? sRec?.results ?? sRec?.data ?? surfRes?.value)
       .map(asRecord)
       .filter((r): r is Record<string, unknown> => Boolean(r));
-    const leadCount = surfRows.filter((r) => r.is_lead === true || r.lead === true || String(r.is_lead).toLowerCase() === 'true').length;
+
     const recentPortfolioNames = surfRows
       .map((r) => pickString(r, ['project_name', 'name', 'company_name', 'title']))
       .filter((n): n is string => Boolean(n))
@@ -206,43 +210,43 @@ export const r45 = defineRecipe({
     const ycData = asRecord(ycRec?.data);
     const ycRows = asArray(ycData?.partners ?? ycData?.results ?? ycRec?.partners ?? ycRec?.results ?? ycRec?.data ?? ycRes?.value);
 
-    const GENERIC_VC_TOKENS = new Set([
-      'capital', 'ventures', 'venture', 'partners', 'partner', 'fund', 'funds',
-      'management', 'advisors', 'group', 'holdings', 'equity', 'global', 'labs', 'llc', 'inc', 'lp',
-    ]);
-    const investorNorm = input.investor_name.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-    const investorDistinctiveTokens = investorNorm
-      .split(' ')
-      .filter((t) => t.length >= 3 && !GENERIC_VC_TOKENS.has(t));
-    const aliasTerms = new Set<string>([investorNorm]);
-    if (investorNorm === 'a16z' || investorNorm.includes('andreessen')) {
-      aliasTerms.add('a16z');
-      aliasTerms.add('andreessen horowitz');
+    const normalize = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    const aliases = new Set([normalize(input.investor_name)]);
+    if (aliases.has('a16z') || aliases.has('andreessenhorowitz')) {
+      aliases.add('a16z');
+      aliases.add('andreessenhorowitz');
     }
-    const matchesTargetManager = (row: Record<string, unknown>): boolean => {
-      const hay = [
-        pickString(row, ['firm_name', 'firmName', 'manager', 'gp', 'gp_name', 'investor_name', 'name', 'fund_name', 'fundName']) ?? '',
-      ]
-        .join(' ')
-        .toLowerCase()
-        .replace(/[^a-z0-9\s]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (!hay) return false;
-      for (const alias of aliasTerms) {
-        if (alias.length >= 3 && hay.includes(alias)) return true;
-      }
-      if (investorDistinctiveTokens.length === 0) return false;
-      return investorDistinctiveTokens.every((tok) => hay.split(' ').includes(tok));
+    const matchesManager = (row: Record<string, unknown>, includeName = false): boolean => {
+      const firm = pickString(row, ['firm_name', 'firmName', 'manager', 'gp', 'gp_name', 'investor_name', 'investor'])
+        ?? (includeName ? pickString(row, ['name']) : null);
+      return !!firm && aliases.has(normalize(firm));
     };
-
-    const managerMatchedFunds = fmRows.filter(matchesTargetManager).length;
-    const managerMatchedFundable = invRows.filter(matchesTargetManager).length;
+    const managerRows = fmRows.filter((r) => matchesManager(r));
+    const managerMatchedFunds = managerRows.length;
+    const managerMatchedFundable = invRows.filter((r) => matchesManager(r, true)).length;
+    const leadCount = surfRows.filter((r) => matchesManager(r) &&
+      (r.is_lead === true || r.lead === true || r.is_lead === 'true')).length;
+    const balances = new Map<string, { raised: number; balance: number } | null>();
+    for (const row of managerRows) {
+      const name = pickString(row, ['fund_id', 'fund_name', 'fundName', 'name']);
+      const raised = pickNumber(row, ['raised_usd', 'capital_raised_usd', 'total_raised_usd']);
+      const deployed = pickNumber(row, ['deployed_usd', 'invested_usd', 'capital_deployed_usd']);
+      if (!name || raised === null || deployed === null || raised <= 0 || deployed < 0 || deployed > raised) continue;
+      const key = normalize(name);
+      if (!key || aliases.has(key)) continue;
+      const balance = round2(raised - deployed);
+      const prior = balances.get(key);
+      const conflict = prior === null || (prior && (prior.balance !== balance || prior.raised !== raised));
+      balances.set(key, conflict ? null : { raised, balance });
+    }
+    const validBalances = [...balances.values()].filter((v): v is NonNullable<typeof v> => v !== null);
+    const remaining = validBalances.length ? round2(validBalances.reduce((sum, v) => sum + v.balance, 0)) : null;
+    const totalRaised = validBalances.reduce((sum, v) => sum + v.raised, 0);
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'SELECTIVE_OR_THIN_RECENT_DEALS';
     if (fmRows.length === 0 && invRows.length === 0 && surfRows.length === 0) {
       verdict = 'LIMITED_EVIDENCE';
-    } else if (leadCount >= 1 && (managerMatchedFunds >= 1 || secFormDCount >= 1)) {
+    } else if (leadCount >= 1 && remaining !== null && remaining >= totalRaised / 2) {
       verdict = 'HIGH_DRY_POWDER_ACTIVE_LEAD';
     } else if (managerMatchedFunds >= 1 || managerMatchedFundable >= 1 || surfRows.length >= 1) {
       verdict = leadCount >= 1 ? 'ACTIVE_SECTOR_MATCH' : 'SELECTIVE_OR_THIN_RECENT_DEALS';
@@ -251,6 +255,7 @@ export const r45 = defineRecipe({
     }
 
     const limitations: string[] = [];
+    limitations.push('Sector fund listings and Form D search counts do not measure deployable capital. High means at least half of disclosed raised capital remains undeployed across matched funds with both amounts.');
     if (fmRows.length > 0 && managerMatchedFunds === 0) {
       limitations.push(`0/${fmRows.length} recently closed sector funds matched manager "${input.investor_name}"; sector-wide closes do not prove target manager dry powder.`);
     }
@@ -262,7 +267,7 @@ export const r45 = defineRecipe({
     limitations.push('FundMomentum is capped to 8 fund records per call to preserve the $0.15 upstream budget guardrail.');
 
     const summary = truncateStr(
-      `VC Radar (${input.investor_name}, ${input.stage}/${input.industry}): ${verdict}. Manager-bound funds=${managerMatchedFunds}/${fmRows.length} sector funds, Fundable matches=${invRows.length}, Surf portfolio=${surfRows.length} (leads=${leadCount}), SEC Form D=${secFormDCount}.`,
+      `VC Radar (${input.investor_name}, ${input.stage}/${input.industry}): ${verdict}. Manager-bound funds=${managerMatchedFunds}/${fmRows.length} sector funds, Fundable matches=${managerMatchedFundable}, Surf portfolio=${surfRows.length} (leads=${leadCount}), SEC Form D=${secFormDCount ?? 'n/a'}.`,
       360,
     );
 
@@ -274,7 +279,10 @@ export const r45 = defineRecipe({
       summary,
       dry_powder_and_activity: {
         recently_closed_sector_funds: fmRows.length,
-        fundable_investor_matches: invRows.length,
+        matched_manager_funds: managerMatchedFunds,
+        funds_with_disclosed_balance: validBalances.length,
+        remaining_capital_usd: remaining,
+        fundable_investor_matches: managerMatchedFundable,
         surf_portfolio_deals_sampled: surfRows.length,
         surf_lead_deals_count: leadCount,
         yc_partners_indexed: ycRows.length,

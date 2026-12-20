@@ -30,7 +30,7 @@
       "post": {
         "operationId": "analyze_amazon_asin_profit_compliance",
         "summary": "Amazon ASIN Live Profit, FBA Cliff, Tariff & Compliance Recipe",
-        "description": "Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Fuses live Amazon product/offers/reviews with USITC tariffs, FBA cliffs & compliance into a GO/NEGOTIATE/HOLD verdict. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage. For eBay comps use price_collectible_live_market_bid; for company KYB use audit_company_live_due_diligence.",
+        "description": "Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA size-tier cliffs, US tariffs, CPSC/listing risks, and max FOB. Supply a 10-char Amazon asin (optional unit_fob_usd, alibaba_1688_url, hts_code, include_reviews). Returns max FOB. Test orders need package data, confirmed FOB, 10-digit HTS and target margins under stress. $0.20/call ($0 on errors). Does not guess live data; $0 HTTP 503 on feed outage. For eBay comps use price_collectible_live_market_bid; for company KYB use audit_company_live_due_diligence.",
         "tags": [
           "amazon",
           "asin",
@@ -92,7 +92,7 @@
                     "type": "number",
                     "exclusiveMinimum": 0,
                     "maximum": 100000,
-                    "description": "Optional known factory FOB cost per unit in USD. Omit to compute max allowable FOB or pull from alibaba_1688_url."
+                    "description": "Confirmed factory FOB cost per unit in USD. Omit for a conditional ceiling. A 1688 listing alone cannot qualify a test order."
                   },
                   "alibaba_1688_url": {
                     "type": "string",
@@ -369,6 +369,18 @@
                             "null"
                           ]
                         },
+                        "stress_fba_fee_per_pack_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "stress_duty_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "top_sensitivity_driver": {
                           "type": "string",
                           "enum": [
@@ -383,6 +395,8 @@
                         "max_allowable_fob_usd",
                         "max_tolerable_freight_per_unit_usd",
                         "breakeven_retail_price_usd",
+                        "stress_fba_fee_per_pack_usd",
+                        "stress_duty_pct",
                         "top_sensitivity_driver"
                       ],
                       "additionalProperties": false
@@ -1107,7 +1121,7 @@
       "post": {
         "operationId": "audit_competitor_ads_and_landing",
         "summary": "Competitor Live Ad Library & Landing-Page Offer Drift Recipe",
-        "description": "Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking winning creative hooks, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Fuses live Meta/Google/TikTok ad libraries with landing-page drift QA into one scaling & mismatch verdict. $0.20/call ($0 on errors). Does not guess live ads; $0 HTTP 503 if all ad feeds fail. For GEO/AI citations use measure_geo_ai_search_visibility; for company KYB use audit_company_live_due_diligence.",
+        "description": "Use when auditing a competitor’s live Meta, Google, or TikTok ads, ranking long-running creatives, and checking landing-page price, promo, or stock drift. Supply brand_or_domain (optional country, platforms, verify_landing_pages). Returns the current ad inventory, creative age, common hooks and verified landing-page mismatches. $0.20/call ($0 on errors). One snapshot cannot prove spend growth. HTTP 503 costs $0. For GEO/AI citations use measure_geo_ai_search_visibility; for company KYB use audit_company_live_due_diligence.",
         "tags": [
           "meta-ads",
           "google-ads",
@@ -1630,7 +1644,7 @@
       "post": {
         "operationId": "measure_geo_ai_search_visibility",
         "summary": "Live Google SERP, AI Overview & ChatGPT Brand Citation Recipe",
-        "description": "Use when measuring brand citations in Google AI Overview and ChatGPT Search vs organic SERP, rival cited domains, and robots.txt AI crawler blocks. Supply brand_domain and 1–3 queries (optional brand_aliases, country, check_site_crawler_access). Runs live Google SERP, AI Overview & ChatGPT Search probes plus robots.txt/llms.txt checks into a 0–100 GEO score. $0.25/call ($0 on errors). Does not guess citations; $0 HTTP 503 if all probes fail. For paid ad spy use audit_competitor_ads_and_landing; for company KYB use audit_company_live_due_diligence.",
+        "description": "Use when measuring brand citations in Google AI Overview and ChatGPT Search vs organic SERP, rival cited domains, and robots.txt AI crawler blocks. Supply brand_domain and 1–3 queries (optional brand_aliases, country, check_site_crawler_access). Separates search hits, mentions and citations across Google and ChatGPT, with a 0–100 GEO score. $0.25/call ($0 on errors). Incomplete required probes return HTTP 503 with no charge. For paid ad spy use audit_competitor_ads_and_landing; for company KYB use audit_company_live_due_diligence.",
         "tags": [
           "geo",
           "aeo",
@@ -1804,6 +1818,9 @@
                           "chatgpt_cited": {
                             "type": "boolean"
                           },
+                          "chatgpt_in_search_results": {
+                            "type": "boolean"
+                          },
                           "top_cited_competitors": {
                             "type": "array",
                             "items": {
@@ -1819,6 +1836,7 @@
                           "google_ai_overview_cited",
                           "chatgpt_mentioned",
                           "chatgpt_cited",
+                          "chatgpt_in_search_results",
                           "top_cited_competitors"
                         ],
                         "additionalProperties": false
@@ -2057,7 +2075,7 @@
       "post": {
         "operationId": "price_collectible_live_market_bid",
         "summary": "Collectible Live eBay Accepted-Offer Comps & Max Safe Bid Recipe",
-        "description": "Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Does not guess comps or grade items; $0 HTTP 503 on outage. For ASIN sourcing use analyze_amazon_asin_profit_compliance; for KYB use audit_company_live_due_diligence.",
+        "description": "Use when pricing a graded trading card, sneaker, watch, or vintage collectible from live eBay accepted offers to accept, counter-offer, or pass. Supply item_query (optional grade, exclude_terms, asking_price_usd, safety_margin_pct). Strips proxies, lots, wrong grades & outliers from live eBay accepted offers into P25/P50/P75 comps & max safe buy. $0.15/call ($0 on errors). Bids require matching sales and current listings. For ASIN sourcing use analyze_amazon_asin_profit_compliance; for KYB use audit_company_live_due_diligence.",
         "tags": [
           "collectibles",
           "ebay",
@@ -3720,6 +3738,9 @@
                             "null"
                           ]
                         },
+                        "unlinked_net_usd": {
+                          "type": "number"
+                        },
                         "unlinked_trades_count": {
                           "type": "integer",
                           "minimum": 0
@@ -3808,6 +3829,7 @@
                         "net_usd",
                         "amendments_excluded",
                         "edgar_matches",
+                        "unlinked_net_usd",
                         "clusters",
                         "largest_trades"
                       ],
@@ -4058,7 +4080,8 @@
           "amazon_product",
           "walmart_search",
           "google_shopping",
-          "alibaba1688_detail"
+          "alibaba1688_detail",
+          "amazon_offers"
         ],
         "security": [
           {
@@ -4197,6 +4220,10 @@
                           "shipping_usd": {
                             "type": "number",
                             "minimum": 0
+                          },
+                          "unit_with_shipping_usd": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
                           }
                         },
                         "required": [
@@ -4206,7 +4233,8 @@
                           "title",
                           "pack",
                           "price_usd",
-                          "unit_usd"
+                          "unit_usd",
+                          "unit_with_shipping_usd"
                         ],
                         "additionalProperties": false
                       },
@@ -4397,6 +4425,9 @@
                         },
                         "net_spread_after_shipping_usd": {
                           "type": "number"
+                        },
+                        "net_spread_after_selling_fee_usd": {
+                          "type": "number"
                         }
                       },
                       "required": [
@@ -4408,7 +4439,8 @@
                         "max_landed_unit_usd",
                         "cn_to_us",
                         "supplier",
-                        "headroom_vs_fob_ceiling_usd"
+                        "headroom_vs_fob_ceiling_usd",
+                        "net_spread_after_selling_fee_usd"
                       ],
                       "additionalProperties": false
                     },
@@ -4593,7 +4625,7 @@
       "post": {
         "operationId": "local_storefront_reputation",
         "summary": "Local Storefront Reputation, Hours & Review Inflection",
-        "description": "Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id. Add yelp_place_id or the branch URL, name and date for hours. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting. For app release reviews use app_release_review_triage.",
+        "description": "Use when a local store gets more bad Google Maps or Yelp reviews or customers report unexpected closures. Supply Google Maps place_id and either yelp_place_id or official_url, business_name and target_date for the same branch. Returns low-star shifts, complaint counts, owner reply rates and optional holiday risks. $0.15/call ($0 on errors). Samples only. No guaranteed opening times or review posting. For app release reviews use app_release_review_triage.",
         "tags": [
           "google-maps",
           "yelp",
@@ -4632,7 +4664,7 @@
                   "yelp_place_id": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9_-]{3,128}$",
-                    "description": "Optional encoded Yelp business ID for that same location. Omit to check Google Maps only."
+                    "description": "Encoded Yelp business ID for the same branch. Supply this or the official website, venue name and visit date for a second source."
                   },
                   "official_url": {
                     "type": "string",
@@ -4675,7 +4707,11 @@
                 "additionalProperties": false
               },
               "example": {
-                "place_id": "ChIJN1t_tDeuEmsRUsoyG83frY4"
+                "place_id": "ChIJaXQRs6lZwokRY6EFpJnhNNE",
+                "business_name": "Empire State Building",
+                "official_url": "https://www.esbnyc.com/visit",
+                "target_date": "2027-01-01",
+                "country_code": "US"
               }
             }
           }
@@ -7150,8 +7186,8 @@
         "x-unitcostlab-upstream-cost-cap-usd": 0.1,
         "x-unitcostlab-monid-ingredients": [
           "surf_pm_pairs",
-          "surf_polymarket_smart_money",
           "blockrun_uma_markets",
+          "surf_polymarket_smart_money",
           "surf_polymarket_markets",
           "x_search_posts"
         ],
@@ -7924,8 +7960,8 @@
         "x-unitcostlab-monid-ingredients": [
           "scrapecreators_tiktok_videos",
           "tiktok_profile",
-          "tiktok_shop_creator",
-          "scrapecreators_social_profiles"
+          "scrapecreators_social_profiles",
+          "tiktok_shop_creator"
         ],
         "security": [
           {
@@ -8105,7 +8141,10 @@
                       "type": "object",
                       "properties": {
                         "tiktok_shop_active": {
-                          "type": "boolean"
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
                         },
                         "tiktok_shop_units_sold": {
                           "anyOf": [
@@ -9518,7 +9557,14 @@
                           ]
                         },
                         "nhtsa_recalls_count": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "top_recalls": {
                           "type": "array",
@@ -9856,6 +9902,12 @@
                             "null"
                           ]
                         },
+                        "median_rent_per_sqft_yr": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "median_sqft": {
                           "type": [
                             "number",
@@ -9881,6 +9933,7 @@
                       "required": [
                         "crexi_listings_sampled",
                         "median_asking_price_usd",
+                        "median_rent_per_sqft_yr",
                         "median_sqft",
                         "subject_price_usd",
                         "subject_rent_per_sqft_yr",
@@ -10289,7 +10342,7 @@
                     "type": "number",
                     "minimum": 20000,
                     "maximum": 2000000,
-                    "description": "Optional quoted annual base salary in USD to compare against H-1B certified LCA base wages."
+                    "description": "Optional quoted annual base salary in USD to compare against same-role Levels.fyi base pay and matched H-1B wages."
                   },
                   "glassdoor_url": {
                     "type": "string",
@@ -10780,6 +10833,12 @@
                             },
                             "est_monthly_spend_usd": {
                               "type": "number"
+                            },
+                            "cost_per_task_usd": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
@@ -10839,6 +10898,12 @@
                             },
                             "est_monthly_spend_usd": {
                               "type": "number"
+                            },
+                            "cost_per_task_usd": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
@@ -10898,6 +10963,12 @@
                           },
                           "est_monthly_spend_usd": {
                             "type": "number"
+                          },
+                          "cost_per_task_usd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -12237,7 +12308,7 @@
       "post": {
         "operationId": "measure_multi_model_ai_brand_sov",
         "summary": "Multi-Model AI Brand Share-of-Voice (ChatGPT × Gemini × Google AI × Bing AI)",
-        "description": "Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors. Requires prompt, brand and brand_domain (optional competitors, country). Probes 4 live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots. $0.60/call ($0 on errors). Not for classic SEO backlinks, paid ads, or site crawl checks.",
+        "description": "Use when benchmarking brand Share-of-Voice across ChatGPT, Gemini, Google AI Mode and Bing AI Mode vs competitors. Requires prompt, brand and brand_domain (optional competitors, country). Probes five live AI engines in parallel for brand mention/citation rates, competitor wins and blind spots. $0.60/call ($0 on errors). Not for classic SEO backlinks, paid ads, or site crawl checks.",
         "tags": [
           "recipes",
           "pro",
@@ -12306,8 +12377,9 @@
                   },
                   "include_google_aio": {
                     "type": "boolean",
+                    "const": true,
                     "default": true,
-                    "description": "When true (default), also probes live Google AI Overview via LiteScrape alongside the 4 conversational AI engines (ChatGPT, Gemini, Google AI Mode, Bing AI Mode) for cross-provider verification."
+                    "description": "Omit or pass true. Google AI Overview supplies the second independent provider required for this comparison."
                   }
                 },
                 "required": [
@@ -13798,7 +13870,7 @@
                     "minimum": 2,
                     "maximum": 500,
                     "default": 29.99,
-                    "description": "Target TikTok Shop US retail price in USD used for gross arbitrage margin calculation (default 29.99)."
+                    "description": "Caller target in USD, used only for comparison with independently observed retail prices (default 29.99)."
                   },
                   "target_country": {
                     "type": "string",
@@ -14246,7 +14318,7 @@
                       "type": "string",
                       "enum": [
                         "GREENFIELD_HIGH_INTENT",
-                        "HEALTHY_SPONSOR_CONVERSION",
+                        "SPONSOR_BUYER_INTENT_SIGNAL",
                         "MODERATE_SATURATION",
                         "HIGH_AD_FATIGUE",
                         "LIMITED_EVIDENCE"
@@ -14309,10 +14381,16 @@
                           "type": "integer"
                         },
                         "buyer_intent_rate_pct": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         },
                         "ad_fatigue_rate_pct": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
                         },
                         "brand_comment_mentions": {
                           "type": "integer"
@@ -14499,7 +14577,7 @@
       "post": {
         "operationId": "detect_brand_channel_price_leak",
         "summary": "Brand Unauthorized Seller, MAP Leak & Wholesale Source Audit",
-        "description": "Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Scans Amazon, Walmart, eBay, Google Shopping, Channel3 and 1688 to quantify undercut %, violating listings and leak risk. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.",
+        "description": "Use when auditing a brand SKU for MAP violations, unauthorized third-party sellers, gray-market undercutting and 1688 wholesale leaks. Requires brand_name, product_query and map_price_usd (optional asin, cn_wholesale_query). Reports SKU-matched undercuts across Amazon, Walmart, eBay and Google Shopping with seller evidence where available. $0.50/call ($0 on errors). For brand owners enforcing MAP policies only; not for USITC patent searches or trademark filings.",
         "tags": [
           "recipes",
           "pro",
@@ -14594,6 +14672,7 @@
                       "enum": [
                         "SEVERE_MAP_AND_GRAY_MARKET_LEAK",
                         "UNAUTHORIZED_UNDERCUT_DETECTED",
+                        "PRICE_ANOMALY",
                         "MINOR_CHANNEL_DRIFT",
                         "MAP_COMPLIANT_CLEAN",
                         "LIMITED_EVIDENCE"
@@ -14712,6 +14791,12 @@
                               "null"
                             ]
                           },
+                          "sku_matches": {
+                            "type": "integer"
+                          },
+                          "unauthorized_undercuts": {
+                            "type": "integer"
+                          },
                           "map_violations": {
                             "type": "integer"
                           },
@@ -14727,6 +14812,8 @@
                           "listings_checked",
                           "lowest_price_usd",
                           "median_price_usd",
+                          "sku_matches",
+                          "unauthorized_undercuts",
                           "map_violations",
                           "max_undercut_pct"
                         ],
@@ -15279,7 +15366,7 @@
       "post": {
         "operationId": "audit_xiaohongshu_seeding_roi",
         "summary": "Xiaohongshu Seeding Authenticity & Taobao Price-Band Audit",
-        "description": "Use when auditing China Xiaohongshu seeding authenticity, store buyer reviews and Taobao/Tmall price-band leakage for a consumer product. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Fuses Xiaohongshu notes, store SKU details, buyer reviews and Taobao prices into seeding ratio, review risk and ROI verdict. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling.",
+        "description": "Use when auditing China Xiaohongshu seeding authenticity, store buyer reviews and Taobao/Tmall price-band leakage for a consumer product. Requires Chinese keyword (optional 24-char Xiaohongshu product_id, tmall_only). Reports seeding, reviews and price gaps. Organic conversion requires attributed orders and impressions. $0.45/call ($0 on errors). Not for US TikTok Shop arbitrage or Amazon FBA landed-cost modeling.",
         "tags": [
           "recipes",
           "pro",
@@ -15431,6 +15518,12 @@
                             }
                           ]
                         },
+                        "attributed_organic_conversion_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "reviews_sampled": {
                           "type": "integer"
                         },
@@ -15449,6 +15542,7 @@
                         "inspected_product_id",
                         "xhs_median_price_cny",
                         "inspected_sold_count",
+                        "attributed_organic_conversion_pct",
                         "reviews_sampled",
                         "avg_review_rating",
                         "negative_review_ratio_pct"
@@ -16862,12 +16956,12 @@
                   },
                   "check_in": {
                     "type": "string",
-                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "format": "date",
                     "description": "Check-in date in YYYY-MM-DD format (e.g. \"2027-02-10\")."
                   },
                   "check_out": {
                     "type": "string",
-                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "format": "date",
                     "description": "Check-out date in YYYY-MM-DD format (e.g. \"2027-02-13\")."
                   },
                   "adults": {
@@ -17282,7 +17376,10 @@
                           ]
                         },
                         "primary_keyword_ai_overview_present": {
-                          "type": "boolean"
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
                         },
                         "trends_latest_index": {
                           "type": [
@@ -17354,14 +17451,24 @@
                             ]
                           },
                           "winnable_for_domain": {
-                            "type": "boolean"
+                            "type": [
+                              "boolean",
+                              "null"
+                            ]
                           },
                           "ai_cannibalization_risk": {
-                            "type": "string",
-                            "enum": [
-                              "low",
-                              "medium",
-                              "high"
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "low",
+                                  "medium",
+                                  "high"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           }
                         },
@@ -17541,7 +17648,7 @@
       "post": {
         "operationId": "verify_b2b_org_reachability",
         "summary": "B2B Org Mail-Pattern, Activity & Funding Reachability Pack",
-        "description": "Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Joins Hunter.io, Apollo, Fundable, LinkedPulse and DNS into a 0-100 reachability score. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.",
+        "description": "Use before B2B outbound sequences to verify corporate email patterns, decision makers, DNS MX/SPF/DMARC and funding. Requires root domain (optional company_name, department, linkedin_profile_url). Checks Hunter.io contacts, Apollo and DNS. LinkedPulse or Fundable may supplement the result. $0.65/call ($0 on errors). Not for consumer emails, bulk scraping >10 contacts, or legal KYB sanctions.",
         "tags": [
           "recipes",
           "pro",
@@ -17555,12 +17662,12 @@
         "x-unitcostlab-recipe-id": "R41",
         "x-unitcostlab-credits": 65,
         "x-unitcostlab-price-usd": 0.65,
-        "x-unitcostlab-upstream-cost-cap-usd": 0.15,
+        "x-unitcostlab-upstream-cost-cap-usd": 0.12,
         "x-unitcostlab-monid-ingredients": [
           "hunterio_domain_search",
           "apollo_org_enrich",
-          "fundable_company",
-          "linkedpulse_activity_check"
+          "linkedpulse_activity_check",
+          "fundable_company"
         ],
         "security": [
           {
@@ -18220,10 +18327,24 @@
                       "type": "object",
                       "properties": {
                         "cpsc_recalls_found": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "fda_enforcements_found": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "exa_regulatory_articles": {
                           "type": "integer"
@@ -18814,7 +18935,7 @@
       "post": {
         "operationId": "scan_web3_talent_comp_radar",
         "summary": "Web3 & AI Engineering Compensation & Hiring Health Radar",
-        "description": "Use when benchmarking Web3 or AI engineering salary bands, remote mix and hiring velocity for a specific startup or protocol. Requires company_slug and role_query (optional github_org, location). Fuses Web3.career, Wellfound, Built In salary bands, Surf funding and GitHub repos into P25/median/P75 pay and hiring verdict. $0.45/call ($0 on errors). Not for broad general-enterprise Glassdoor culture reviews or executive background checks.",
+        "description": "Use when benchmarking Web3 or AI engineering salary bands, remote mix and hiring velocity for a specific startup or protocol. Requires company_slug and role_query (optional github_org, location). Reports Web3.career and Wellfound employer pay separately from Built In market benchmarks. $0.45/call ($0 on errors). Not for broad general-enterprise Glassdoor culture reviews or executive background checks.",
         "tags": [
           "recipes",
           "pro",
@@ -18923,6 +19044,22 @@
                         "builtin_benchmark_roles": {
                           "type": "integer"
                         },
+                        "company_salary_samples": {
+                          "type": "integer"
+                        },
+                        "benchmark_salary_samples": {
+                          "type": "integer"
+                        },
+                        "benchmark_median_salary_usd": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "median_salary_usd": {
                           "anyOf": [
                             {
@@ -18964,6 +19101,9 @@
                         "web3_career_open_roles",
                         "wellfound_open_roles",
                         "builtin_benchmark_roles",
+                        "company_salary_samples",
+                        "benchmark_salary_samples",
+                        "benchmark_median_salary_usd",
                         "median_salary_usd",
                         "p25_salary_usd",
                         "p75_salary_usd",
@@ -19184,7 +19324,7 @@
       "post": {
         "operationId": "scan_vc_fund_dry_powder_thesis",
         "summary": "VC Fund Dry Powder, Recent Deals & Thesis Fit Radar",
-        "description": "Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Fuses FundMomentum closes, Fundable investor profiles, Surf portfolio lead deals, YC partners and SEC Form D into a fundraising fit verdict. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.",
+        "description": "Use before pitching VCs to identify funds with freshly closed dry powder, verify lead-deal pace and check sector thesis alignment. Requires investor_name (optional stage, industry, country, closed_since). Reports fundraising and lead deals. Remaining capital requires disclosed amounts raised and deployed. $0.75/call ($0 on errors). Not for evaluating an individual startup target or auditing public-market hedge fund 13F/13D filings.",
         "tags": [
           "recipes",
           "executive",
@@ -19322,6 +19462,18 @@
                         "recently_closed_sector_funds": {
                           "type": "integer"
                         },
+                        "matched_manager_funds": {
+                          "type": "integer"
+                        },
+                        "funds_with_disclosed_balance": {
+                          "type": "integer"
+                        },
+                        "remaining_capital_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
                         "fundable_investor_matches": {
                           "type": "integer"
                         },
@@ -19335,11 +19487,21 @@
                           "type": "integer"
                         },
                         "sec_form_d_filings_matched": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
                         "recently_closed_sector_funds",
+                        "matched_manager_funds",
+                        "funds_with_disclosed_balance",
+                        "remaining_capital_usd",
                         "fundable_investor_matches",
                         "surf_portfolio_deals_sampled",
                         "surf_lead_deals_count",
@@ -19742,7 +19904,14 @@
                           ]
                         },
                         "nhtsa_recalls_count": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -19803,7 +19972,26 @@
                           "type": "number"
                         },
                         "breakeven_36m_residual_pct": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "monthly_lease_sensitivity_usd": {
+                          "type": "object",
+                          "properties": {
+                            "low": {
+                              "type": "number"
+                            },
+                            "high": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "low",
+                            "high"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -20109,9 +20297,16 @@
                       "type": "string"
                     },
                     "bubble_risk_score_0_to_100": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "summary": {
                       "type": "string"
@@ -20126,6 +20321,12 @@
                           ]
                         },
                         "mindshare_30d_change_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "mindshare_7d_change_pct": {
                           "type": [
                             "number",
                             "null"
@@ -20153,6 +20354,7 @@
                       "required": [
                         "mindshare_latest_pct",
                         "mindshare_30d_change_pct",
+                        "mindshare_7d_change_pct",
                         "bullish_sentiment_pct",
                         "bearish_sentiment_pct",
                         "net_sentiment_score"
@@ -20175,6 +20377,12 @@
                           ]
                         },
                         "fees_24h_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "fees_7d_usd": {
                           "type": [
                             "number",
                             "null"
@@ -20213,6 +20421,7 @@
                         "tvl_usd",
                         "tvl_7d_change_pct",
                         "fees_24h_usd",
+                        "fees_7d_usd",
                         "market_cap_usd",
                         "mcap_to_tvl_ratio",
                         "category_matched",
@@ -20543,15 +20752,36 @@
                     "supply_chain_advisories": {
                       "type": "object",
                       "properties": {
+                        "packages_requested": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 3
+                        },
                         "packages_checked": {
                           "type": "array",
                           "items": {
                             "type": "string"
                           },
-                          "maxItems": 4
+                          "maxItems": 3
+                        },
+                        "packages_unavailable": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 3
                         },
                         "osv_advisories_found": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "sample_advisory_ids": {
                           "type": "array",
@@ -20562,7 +20792,9 @@
                         }
                       },
                       "required": [
+                        "packages_requested",
                         "packages_checked",
+                        "packages_unavailable",
                         "osv_advisories_found",
                         "sample_advisory_ids"
                       ],
@@ -20740,7 +20972,7 @@
       "post": {
         "operationId": "audit_creator_newsletter_sponsor_fit",
         "summary": "Podcast, Long-Form Video & Newsletter Sponsor Fit Audit",
-        "description": "Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle (optional platform, domain, sample_youtube_url). Fuses ScrapeCreators reach, transcript sponsor cues, Exa press and SimilarWeb traffic into a 0-100 fit score. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.",
+        "description": "Use before booking podcast, newsletter or long-form video sponsorships to audit reach, ad density and brand safety. Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. Returns reach. Fit and pricing require audience evidence and a linked episode with views. $0.40/call ($0 on errors). Not for TikTok Shop live sellers or broad category-wide YouTube search saturation.",
         "tags": [
           "recipes",
           "pro",
@@ -20851,9 +21083,16 @@
                       "type": "string"
                     },
                     "fit_score_0_to_100": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 100
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "summary": {
                       "type": "string"
@@ -20892,7 +21131,30 @@
                           ]
                         },
                         "transcript_sponsor_mentions": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "episode_views": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "audience_category_match": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
                         },
                         "transcript_density_per_1k_words": {
                           "type": [
@@ -20912,6 +21174,8 @@
                         "newsletter_monthly_visits",
                         "transcript_word_count",
                         "transcript_sponsor_mentions",
+                        "episode_views",
+                        "audience_category_match",
                         "exa_sponsor_and_press_hits",
                         "brand_safety_flags_count"
                       ],
@@ -21277,7 +21541,14 @@
                           ]
                         },
                         "nws_active_alerts_count": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "top_nws_alert": {
                           "type": [
@@ -21324,7 +21595,14 @@
                           ]
                         },
                         "gdelt_disruption_articles": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "top_disruption_headlines": {
                           "type": "array",

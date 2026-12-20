@@ -44,8 +44,8 @@
         "x-unitcostlab-upstream-cost-cap-usd": 0.1,
         "x-unitcostlab-monid-ingredients": [
           "surf_pm_pairs",
-          "surf_polymarket_smart_money",
           "blockrun_uma_markets",
+          "surf_polymarket_smart_money",
           "surf_polymarket_markets",
           "x_search_posts"
         ],

@@ -137,13 +137,23 @@ export const r43 = defineRecipe({
         const events = asArray(parsed?.events).map(asRecord).filter((e): e is Record<string, unknown> => Boolean(e));
         const reg = events.find((e) => (pickString(e, ['eventAction']) ?? '').toLowerCase() === 'registration');
         const dateStr = pickString(reg ?? null, ['eventDate']);
+        if (res.truncated || !dateStr || !Number.isFinite(Date.parse(dateStr))) return null;
+        if (typeof parsed?.ldhName === 'string' && parsed.ldhName.toLowerCase() !== cleanDomain) return null;
         scope.recordSource({ source: 'rdap:domain_registration', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
-        if (!dateStr) return null;
         const ts = Date.parse(dateStr);
         return Number.isFinite(ts) ? Math.max(0, Math.floor((Date.now() - ts) / (24 * 60 * 60 * 1000))) : null;
       })
       .catch(() => null);
 
+    const normalize = (s: string | null) => s?.normalize('NFKC').toLowerCase()
+      .replace(/\bstreet\b/g, 'st').replace(/\bavenue\b/g, 'ave').replace(/\broad\b/g, 'rd')
+      .replace(/[^\p{L}\p{N}]/gu, '') ?? '';
+    const addressMatches = (address: string | null) => {
+      const normalized = normalize(address);
+      const expected = normalize(input.primary_line + ', ' + input.city + ', ' + input.state + ' ' + input.zip_code.slice(0, 5));
+      return normalized === expected || normalized === expected + 'usa' || normalized === expected + 'us';
+    };
+    const businessMatches = (name: string | null) => normalize(name) === normalize(input.business_name);
     const gleifPromise = fetcher(
       `https://api.gleif.org/api/v1/lei-records?filter[entity.legalName]=${encodeURIComponent(input.business_name)}&page[size]=3`,
       { timeoutMs: 4500, headers: { Accept: 'application/vnd.api+json, application/json' } },
@@ -151,9 +161,18 @@ export const r43 = defineRecipe({
       .then((res) => {
         if (!res.ok) return false;
         const parsed = asRecord(JSON.parse(res.bodyText));
-        const rows = asArray(parsed?.data);
+        if (res.truncated || !Array.isArray(parsed?.data)) return false;
+        const rows = parsed.data;
         scope.recordSource({ source: 'gleif:lei_registry', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
-        return rows.length > 0;
+        return rows.some((row) => {
+          const entity = asRecord(asRecord(asRecord(row)?.attributes)?.entity);
+          if (!businessMatches(pickString(asRecord(entity?.legalName), ['name'])) || entity?.status !== 'ACTIVE') return false;
+          const hq = asRecord(entity.headquartersAddress);
+          return normalize(String(asArray(hq?.addressLines)[0] ?? '')) === normalize(input.primary_line)
+            && normalize(pickString(hq, ['city'])) === normalize(input.city)
+            && pickString(hq, ['region'])?.replace(/^US-/, '') === input.state
+            && pickString(hq, ['postalCode'])?.slice(0, 5) === input.zip_code.slice(0, 5);
+        });
       })
       .catch(() => false);
 
@@ -186,9 +205,9 @@ export const r43 = defineRecipe({
     const analysis = asRecord(lobObj?.deliverability_analysis) ?? lobObj;
     const components = asRecord(lobObj?.components);
     const stdPrimary = pickString(lobObj, ['primary_line']);
-    const stdCity = pickString(components, ['city']) ?? input.city;
-    const stdState = pickString(components, ['state']) ?? input.state;
-    const stdZip = pickString(components, ['zip_code']) ?? input.zip_code;
+    const stdCity = pickString(components, ['city']) ?? pickString(lobObj, ['city']) ?? input.city;
+    const stdState = pickString(components, ['state']) ?? pickString(lobObj, ['state']) ?? input.state;
+    const stdZip = pickString(components, ['zip_code']) ?? pickString(lobObj, ['zip_code']) ?? input.zip_code;
     const standardizedAddress = stdPrimary ? truncateStr(`${stdPrimary}, ${stdCity}, ${stdState} ${stdZip}`, 140) : null;
     const deliverability = pickString(lobObj, ['deliverability']);
     const cmraFlag = parseBoolFlag(analysis?.dpv_cmra ?? lobObj?.dpv_cmra ?? lobObj?.is_cmra);
@@ -205,7 +224,13 @@ export const r43 = defineRecipe({
     const visits = visitsRaw !== null ? Math.round(visitsRaw) : null;
 
     const mapsObj = asRecord(mapsRes?.value);
-    const mapsRows = asArray(mapsObj?.reviews ?? mapsObj?.results ?? mapsObj?.data ?? mapsRes?.value);
+    const place = asRecord(mapsObj?.place) ?? asRecord(mapsObj?.place_info) ?? mapsObj;
+    const mapsRows = asArray(mapsObj?.reviews ?? mapsObj?.results ?? mapsObj?.data ?? mapsRes?.value).filter((value) => {
+      const review = asRecord(value);
+      const name = pickString(review, ['business_name', 'place_name']) ?? pickString(place, ['name', 'title', 'business_name']);
+      const address = pickString(review, ['business_address', 'place_address']) ?? pickString(place, ['address', 'formatted_address']);
+      return businessMatches(name) && addressMatches(address) && !!(review?.rating || review?.text || review?.snippet);
+    });
 
     const sanctionsHits = runtime.sanctionsStore.screen([input.business_name]).filter((h) => h.match_score >= 0.85);
     scope.recordSource({
@@ -246,13 +271,14 @@ export const r43 = defineRecipe({
     if (mapsRows.length >= 5) risk -= 8;
     const boundedRisk = Math.max(0, Math.min(100, Math.round(risk)));
 
-    const hasVerifiedLobReceipt = Boolean(lobRes && deliverability && /^deliverable/i.test(deliverability));
-    const hasOperatingFootprint = Boolean(gleifFound || mapsRows.length >= 1 || (visits !== null && visits >= 2_000));
+    const hasVerifiedLobReceipt = Boolean(lobRes && addressMatches(standardizedAddress) && deliverability?.toLowerCase() === 'deliverable');
+    const hasOperatingFootprint = mapsRows.length >= 1 && cmraFlag === false && vacantFlag === false;
 
+    if (lobRes && deliverability && !addressMatches(standardizedAddress)) riskFlags.push('Postal address missing or inconsistent with requested location.');
     if (!lobRes || !deliverability) {
       riskFlags.push('USPS/Lob address receipt missing — web traffic alone cannot certify a physical merchant address.');
     } else if (hasVerifiedLobReceipt && !hasOperatingFootprint) {
-      riskFlags.push('Address is USPS-deliverable, but independent operating footprint (LEI, storefront reviews, or web traffic) is unverified.');
+      riskFlags.push('Address is USPS-deliverable, but matched storefront reviews or explicit non-CMRA and occupancy checks are missing.');
     }
 
     let verdict: z.infer<typeof outputSchema>['verdict'] = 'VERIFIED_PHYSICAL_MERCHANT';

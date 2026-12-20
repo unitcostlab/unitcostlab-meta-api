@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createAppRuntime } from '../src/core/runtime.js';
 import { RECIPES } from '../src/recipes/index.js';
+import { countDistinctExternalProviders } from '../src/recipes/types.js';
 import { createHttpApp } from '../src/shells/http-server.js';
 import { BoundedTtlCache } from '../src/core/cache.js';
 import {
@@ -134,7 +135,7 @@ describe('Monid Recipe Ingredient Core (src/core/monid-recipes.ts)', () => {
     const policy = recipeSourcePolicy({ ...env, RECIPE_MONID_DAILY_USD: 'unlimited' });
     assert.equal(policy.dailyUsd, null);
     assert.equal(policy.enabledList.length, 2);
-    const { gateway, calls } = makeMockGateway();
+    const { gateway, calls } = makeMockGateway({ output: { results: [{ publicationNumber: 'US123456A1' }] } });
     let guardLimit = 0;
     gateway.createBudgetGuard = (limit) => { guardLimit = limit; return {}; };
     const runner = createMonidRecipeRunner({
@@ -152,7 +153,7 @@ describe('Monid Recipe Ingredient Core (src/core/monid-recipes.ts)', () => {
 
   it('dispatches queryParams vs body, enforces server-locked anyapi routes, strips spoofed routing fields, and caches hits at $0', async () => {
     const cache = new BoundedTtlCache<RecipeCachedPayload>({ maxEntries: 50, defaultTtlMs: 60_000 });
-    const { gateway, calls } = makeMockGateway();
+    const { gateway, calls } = makeMockGateway({ output: { asin: 'B09V3KXJPB', price: 39 } });
     const allowed = Object.fromEntries(ALL_RECIPE_INGREDIENT_IDS.map((id) => [id, true])) as Record<
       RecipeIngredientId,
       boolean
@@ -316,7 +317,7 @@ describe('Monid Recipe Ingredient Core (src/core/monid-recipes.ts)', () => {
           provider: spec.provider,
           endpoint: spec.endpoint,
           route: spec.lockedRoute,
-          value: { ok: true, id },
+          value: id === 'amazon_product' ? { asin: 'B09V3KXJPB', price: 39 } : { offers: [{ price: 39 }] },
           usd: spec.unitUsd,
           cached: false,
           fetchedAt: new Date().toISOString(),
@@ -358,7 +359,10 @@ describe('Monid Recipe Ingredient Core (src/core/monid-recipes.ts)', () => {
     assert.ok(RECIPE_INGREDIENTS.tiktok_ads.timeoutMs >= 32_000);
     assert.ok(RECIPE_INGREDIENTS.alibaba1688_detail.timeoutMs >= 30_000);
     assert.ok(RECIPE_INGREDIENTS.linkedin_company.timeoutMs >= 25_000);
-    assert.ok(RECIPE_INGREDIENTS.google_search.timeoutMs >= 22_000);
+    assert.ok(RECIPE_INGREDIENTS.google_search.timeoutMs > 29_445);
+    assert.ok(RECIPE_INGREDIENTS.google_ads_serp.timeoutMs > 55_844);
+    assert.ok(RECIPE_INGREDIENTS.dataforseo_app_store_reviews.timeoutMs > 35_965);
+    assert.ok(RECIPE_INGREDIENTS.dataforseo_google_play_reviews.timeoutMs > 24_595);
     assert.ok(RECIPE_INGREDIENTS.reddit_search.timeoutMs >= 20_000);
     assert.ok(RECIPE_INGREDIENTS.amazon_product.timeoutMs >= 20_000);
     assert.ok(RECIPE_INGREDIENTS.linkedin_jobs.timeoutMs >= 16_000);
@@ -474,4 +478,43 @@ describe('Monid Recipe Ingredient Core (src/core/monid-recipes.ts)', () => {
       unconfiguredRuntime.close();
     }
   });
+});
+
+it('enforces the published tier cap in addition to the 25% guard on every recipe', () => {
+  for (const r of RECIPES) {
+    const ceiling = r.priceUsd <= 0.25 ? 0.025 : r.priceUsd <= 0.65 ? 0.12 : 0.25;
+    assert.ok(r.upstreamCostCapUsd <= Math.min(ceiling, r.priceUsd * 0.25) + 1e-9, r.id);
+  }
+});
+
+it('rejects misrouted and echoed payloads before caching, retaining settled upstream spend', async () => {
+  const cache = new BoundedTtlCache<RecipeCachedPayload>({ maxEntries: 50, defaultTtlMs: 60_000 });
+  const payloads = [{ rating_compensation: 5 }, { input: { price: 9 } }, { price: 10, asin: 'B09V3KXJPB' }];
+  const scope = createRecipeCallScope({ cache, maxUpstreamCostUsd: 0.05, runner: async id => {
+    const spec = RECIPE_INGREDIENTS[id];
+    return { ingredientId: id, provider: spec.provider, endpoint: spec.endpoint, usd: spec.unitUsd,
+      value: payloads.shift(), cached: false, fetchedAt: new Date().toISOString() };
+  } });
+  const call = () => scope.callMonid('amazon_product', { asin: 'B09V3KXJPB' }, { required: false });
+  assert.equal(await call(), null);
+  assert.equal(await call(), null);
+  assert.equal((await call())?.cached, false);
+  assert.equal((await call())?.cached, true);
+  assert.equal(scope.upstreamCostUsd, 3 * RECIPE_INGREDIENTS.amazon_product.unitUsd);
+  assert.deepEqual(scope.receipts.map(r => r.status), ['UNAVAILABLE', 'UNAVAILABLE', 'OK', 'CACHED']);
+});
+
+it('counts caches and multiple routes to the same live agency or patent index once', () => {
+  const ok = (source: string, kind = 'official_live') => ({ source, kind, status: 'OK' });
+  for (const same of [
+    [ok('litescrape:/google/patents', 'monid'), ok('anyapi:/google.patents', 'monid'), ok('Google Patents US1234A', 'public_web')],
+    [ok('SEC tickers'), ok('SEC submissions'), ok('sec_edgar:s1_submissions')],
+    [ok('nhtsa:vpic_vin_decode'), ok('nhtsa:recalls_api')],
+    [ok('defillama:protocol_tvl'), ok('defillama:protocol_fees'), ok('defillama:/categories', 'monid')],
+    [ok('public_web:acme.test/robots.txt', 'public_web'), ok('public_web:acme.test/llms.txt', 'public_web')],
+  ]) {
+    assert.equal(countDistinctExternalProviders([...same, { ...same[0]!, status: 'CACHED' },
+      ok('rules', 'local_rules'), { ...ok('No data'), status: 'UNAVAILABLE' }]), 1);
+    assert.equal(countDistinctExternalProviders([...same, ok('Crossref')]), 2);
+  }
 });

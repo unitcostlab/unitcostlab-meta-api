@@ -139,14 +139,24 @@ export const r37 = defineRecipe({
       ),
     ]);
 
-    const g2Hits = rowsOf(g2SearchRes?.value);
-    const g2First = g2Hits[0] ?? asRecord(asRecord(g2SearchRes?.value)?.data) ?? asRecord(g2SearchRes?.value);
-    const resolvedG2Slug = input.g2_slug
-      ?? pickString(g2First, ['slug', 'product_slug'])
-      ?? input.product_name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const normalize = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    const publisher = (r: Record<string, unknown> | null) => normalize(pickString(r, ['publisher', 'vendor', 'company_name', 'developer']) ?? '');
+    const select = (rows: Record<string, unknown>[], owner = '') => {
+      const matches = rows.filter((r) => {
+        const name = pickString(r, ['name', 'product_name', 'title', 'slug']);
+        return name && normalize(name) === normalize(input.product_name) && (!owner || !publisher(r) || publisher(r) === owner);
+      });
+      return matches.length === 1 ? matches[0]! : null;
+    };
+    const profile = asRecord(asRecord(g2SearchRes?.value)?.data) ?? asRecord(g2SearchRes?.value);
+    const profileSlug = pickString(profile, ['slug', 'product_slug']);
+    const g2First = input.g2_slug
+      ? (profileSlug && normalize(profileSlug) !== normalize(input.g2_slug) ? null : profile)
+      : select(rowsOf(g2SearchRes?.value));
+    const resolvedG2Slug = input.g2_slug ?? pickString(g2First, ['slug', 'product_slug'])
+      ?? (g2First ? input.product_name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : null);
 
-    const capHits = rowsOf(capSearchRes?.value);
-    const capFirst = capHits[0] ?? null;
+    const capFirst = select(rowsOf(capSearchRes?.value), publisher(g2First));
     const resolvedCapId = input.capterra_product_id ?? pickString(capFirst, ['product_id', 'id']);
     const resolvedCapSlug = input.capterra_slug ?? pickString(capFirst, ['product_name', 'slug']);
 
@@ -181,13 +191,17 @@ export const r37 = defineRecipe({
       entry_price: pickString(row, ['entry_level_price', 'pricing']) ?? null,
     }));
 
-    const capReviews = rowsOf(capReviewsRes?.value);
+    const capReviews = rowsOf(capReviewsRes?.value).filter((row) => {
+      const id = pickString(row, ['product_id']);
+      return !id || id === resolvedCapId;
+    });
     const capRatings = capReviews
       .map((r) => parseAnyNumber(r.overall_rating ?? r.rating))
       .filter((v): v is number => v !== null && v > 0 && v <= 5);
+    const catalogRating = parseAnyNumber(capFirst?.rating ?? capFirst?.average_rating);
     const capAvg = capRatings.length > 0
       ? round2(capRatings.reduce((a, b) => a + b, 0) / capRatings.length)
-      : null;
+      : catalogRating !== null && catalogRating > 0 && catalogRating <= 5 ? catalogRating : null;
 
     const redditPosts = rowsOf(redditRes?.value);
     const corpusParts: string[] = [];

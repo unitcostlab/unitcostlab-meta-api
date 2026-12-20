@@ -36,7 +36,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 - `job_family_slug` — Levels.fyi job family slug (e.g. "software-engineer", "product-manager", "data-scientist").
 - `location_slug` — Optional Levels.fyi location slug (e.g. "san-francisco-bay-area", "greater-seattle-area").
 - `offer_total_comp_usd` — Optional quoted annual total compensation in USD to benchmark against Levels.fyi median/percentiles.
-- `offer_base_usd` — Optional quoted annual base salary in USD to compare against H-1B certified LCA base wages.
+- `offer_base_usd` — Optional quoted annual base salary in USD to compare against same-role Levels.fyi base pay and matched H-1B wages.
 - `glassdoor_url` — Optional full Glassdoor company Overview/Reviews URL (containing numeric E/IE ID) for employer profile enrichment.
 - `h1b_year` — H-1B LCA filing year to query on Levels.fyi (2020–2025).
 

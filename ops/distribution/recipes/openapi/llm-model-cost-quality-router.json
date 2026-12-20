@@ -186,6 +186,12 @@
                             },
                             "est_monthly_spend_usd": {
                               "type": "number"
+                            },
+                            "cost_per_task_usd": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
@@ -245,6 +251,12 @@
                             },
                             "est_monthly_spend_usd": {
                               "type": "number"
+                            },
+                            "cost_per_task_usd": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
@@ -304,6 +316,12 @@
                           },
                           "est_monthly_spend_usd": {
                             "type": "number"
+                          },
+                          "cost_per_task_usd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           }
                         },
                         "required": [

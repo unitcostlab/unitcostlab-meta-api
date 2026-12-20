@@ -252,10 +252,24 @@
                       "type": "object",
                       "properties": {
                         "cpsc_recalls_found": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "fda_enforcements_found": {
-                          "type": "integer"
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "exa_regulatory_articles": {
                           "type": "integer"

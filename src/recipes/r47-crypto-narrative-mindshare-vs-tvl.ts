@@ -37,11 +37,12 @@ const outputSchema = z.object({
   ]),
   protocol: z.string(),
   x_handle: z.string(),
-  bubble_risk_score_0_to_100: z.number().int().min(0).max(100),
+  bubble_risk_score_0_to_100: z.number().int().min(0).max(100).nullable(),
   summary: z.string(),
   narrative_signals: z.object({
     mindshare_latest_pct: z.number().nullable(),
     mindshare_30d_change_pct: z.number().nullable(),
+    mindshare_7d_change_pct: z.number().nullable(),
     bullish_sentiment_pct: z.number().nullable(),
     bearish_sentiment_pct: z.number().nullable(),
     net_sentiment_score: z.number().nullable(),
@@ -50,6 +51,7 @@ const outputSchema = z.object({
     tvl_usd: z.number().nullable(),
     tvl_7d_change_pct: z.number().nullable(),
     fees_24h_usd: z.number().nullable(),
+    fees_7d_usd: z.number().nullable(),
     market_cap_usd: z.number().nullable(),
     mcap_to_tvl_ratio: z.number().nullable(),
     category_matched: z.string().nullable(),
@@ -59,6 +61,27 @@ const outputSchema = z.object({
   sources: z.array(RecipeSourceReceiptSchema).max(8),
   meta: RecipeMetaSchema,
 });
+
+const DAY_MS = 86_400_000;
+
+function dailySeries(rows: Record<string, unknown>[], value: (row: Record<string, unknown>) => number | null) {
+  const points = new Map<number, number>();
+  for (const row of rows) {
+    const date = row.date ?? row.timestamp ?? row.time;
+    const ts = typeof date === 'number' ? date * (date < 1e11 ? 1000 : 1)
+      : typeof date === 'string' && /^\d{4}-\d\d-\d\d/.test(date) ? Date.parse(date) : NaN;
+    const v = value(row);
+    if (Number.isFinite(ts) && v !== null && v >= 0) points.set(Math.floor(ts / DAY_MS), v);
+  }
+  let last: number | null = null;
+  for (const day of points.keys()) if (last === null || day > last) last = day;
+  const latest = last === null ? null : points.get(last)!;
+  const change = (days: number) => {
+    const previous = last === null ? undefined : points.get(last - days);
+    return previous && previous > 0 && latest !== null ? round2((latest / previous - 1) * 100) : null;
+  };
+  return { latest, last, change };
+}
 
 export const r47 = defineRecipe({
   id: 'R47',
@@ -115,30 +138,25 @@ export const r47 = defineRecipe({
       headers: { Accept: 'application/json, text/plain' },
     })
       .then((res) => {
-        if (!res.ok) return null;
+        if (!res.ok || res.truncated) return null;
         const text = res.bodyText.trim();
-        const direct = parseAnyNumber(text);
-        if (direct !== null && direct > 0 && /^[\d.,eE+-]+$/.test(text)) {
+        const direct = Number(text);
+        if (Number.isFinite(direct) && direct > 0) {
           scope.recordSource({ source: 'defillama:protocol_tvl', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
           return { tvl: direct, change7d: null as number | null, category: null as string | null, latestTsMs: null as number | null };
         }
         const parsed = asRecord(JSON.parse(text));
         if (!parsed) return null;
+        const rows = asArray(parsed.tvl).map(asRecord).filter((r): r is Record<string, unknown> => Boolean(r));
+        const series = dailySeries(rows, (row) => pickNumber(row, ['totalLiquidityUSD']));
+        const tvl = series.latest ?? pickNumber(parsed, ['tvl']);
+        if (tvl === null || tvl < 0) return null;
         scope.recordSource({ source: 'defillama:protocol_tvl', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
-        const tvlArr = asArray(parsed.tvl).map(asRecord).filter((r): r is Record<string, unknown> => Boolean(r));
-        const latestRow = tvlArr.length ? tvlArr[tvlArr.length - 1]! : null;
-        const latest = latestRow ? pickNumber(latestRow, ['totalLiquidityUSD']) : null;
-        const latestDateNum = latestRow ? pickNumber(latestRow, ['date']) : null;
-        const latestTsMs = latestDateNum !== null
-          ? (latestDateNum > 1e11 ? latestDateNum : latestDateNum * 1000)
-          : null;
-        const weekAgo = tvlArr.length >= 8 ? pickNumber(tvlArr[tvlArr.length - 8]!, ['totalLiquidityUSD']) : null;
-        const change7d = latest !== null && weekAgo && weekAgo > 0 ? round2(((latest - weekAgo) / weekAgo) * 100) : null;
         return {
-          tvl: latest ?? pickNumber(parsed, ['tvl']),
-          change7d,
+          tvl,
+          change7d: series.change(7),
           category: pickString(parsed, ['category']),
-          latestTsMs,
+          latestTsMs: series.last !== null ? series.last * DAY_MS : null,
         };
       })
       .catch(() => null);
@@ -151,12 +169,15 @@ export const r47 = defineRecipe({
       },
     )
       .then((res) => {
-        if (!res.ok) return null;
+        if (!res.ok || res.truncated) return null;
         const parsed = asRecord(JSON.parse(res.bodyText));
         if (!parsed) return null;
+        const fees24h = pickNumber(parsed, ['total24h']);
+        const fees7d = pickNumber(parsed, ['total7d']);
+        if (fees24h === null && fees7d === null) return null;
         scope.recordSource({ source: 'defillama:protocol_fees', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
         return {
-          fees24h: pickNumber(parsed, ['total24h', 'total7d']),
+          fees24h, fees7d,
           category: pickString(parsed, ['category']),
         };
       })
@@ -181,33 +202,34 @@ export const r47 = defineRecipe({
     const msRows = asArray(msObj?.data ?? msObj?.points ?? msRes?.value)
       .map(asRecord)
       .filter((r): r is Record<string, unknown> => Boolean(r));
-    const orderedMsRows = [...msRows].sort((a, b) => {
-      const ta = Date.parse(pickString(a, ['date', 'timestamp', 'time']) ?? '');
-      const tb = Date.parse(pickString(b, ['date', 'timestamp', 'time']) ?? '');
-      if (Number.isFinite(ta) && Number.isFinite(tb)) return ta - tb;
-      return 0;
+    const mindshare = dailySeries(msRows, (row) => {
+      const pct = pickNumber(row, ['mindshare_pct']);
+      if (pct !== null) return pct <= 100 ? pct : null;
+      const v = pickNumber(row, ['value', 'share_ratio', 'mindshare']);
+      return v !== null && v <= 100 ? (v <= 1 ? v * 100 : v) : null;
     });
-    const msPoints = orderedMsRows
-      .map((p) => pickNumber(p, ['value', 'share_ratio', 'mindshare', 'mindshare_pct']))
-      .filter((v): v is number => v !== null);
-    const scalarMs = pickNumber(msObj, ['mindshare_pct', 'mindshare', 'value']);
-    const latestMs = msPoints.length
-      ? round2(msPoints[msPoints.length - 1]! * (msPoints[msPoints.length - 1]! <= 1 ? 100 : 1))
-      : scalarMs !== null
-        ? round2(scalarMs <= 1 ? scalarMs * 100 : scalarMs)
-        : null;
-    const msChange30d = msPoints.length >= 2 && msPoints[0]! > 0
-      ? round2(((msPoints[msPoints.length - 1]! - msPoints[0]!) / msPoints[0]!) * 100)
-      : pickNumber(msObj, ['change_30d_pct', 'change_7d_pct']);
-    const latestMsDateStr = orderedMsRows.length > 0
-      ? pickString(orderedMsRows[orderedMsRows.length - 1]!, ['date', 'timestamp', 'time'])
-      : pickString(msObj, ['date', 'timestamp', 'as_of']);
-    const msLatestTsMs = latestMsDateStr ? Date.parse(latestMsDateStr) : Number.NaN;
-    const tvlLatestTsMs = llamaProto?.latestTsMs ?? null;
-    const dateGapDays = Number.isFinite(msLatestTsMs) && tvlLatestTsMs !== null
-      ? round2(Math.abs(msLatestTsMs - tvlLatestTsMs) / (24 * 60 * 60 * 1000))
-      : null;
-    const dateWindowMisaligned = dateGapDays !== null && dateGapDays > 7;
+    const latestMs = mindshare.latest ?? pickNumber(msObj, ['mindshare_pct']);
+    const msChange30d = mindshare.change(30);
+    const msChange7d = mindshare.change(7);
+    let seriesTvl = llamaProto;
+    // /tvl commonly returns a scalar. Only fetch bounded history if a matching window is possible.
+    if (msChange7d !== null && seriesTvl?.latestTsMs == null) {
+      try {
+        const res = await fetcher('https://api.llama.fi/protocol/' + encodeURIComponent(protoSlug),
+          { timeoutMs: 4500, maxBytes: 2 * 1024 * 1024, headers: { Accept: 'application/json' } });
+        const history = res.ok && !res.truncated ? asRecord(JSON.parse(res.bodyText)) : null;
+        const rows = asArray(history?.tvl).map(asRecord).filter((r): r is Record<string, unknown> => Boolean(r));
+        const series = dailySeries(rows, (row) => pickNumber(row, ['totalLiquidityUSD']));
+        if (series.latest !== null && series.last !== null) {
+          seriesTvl = { tvl: series.latest, change7d: series.change(7), category: pickString(history, ['category']), latestTsMs: series.last * DAY_MS };
+          scope.recordSource({ source: 'defillama:protocol_history', kind: 'official_live', status: 'OK', cost_usd: 0, fetched_at: new Date().toISOString() });
+        }
+      } catch {
+        scope.recordSource({ source: 'defillama:protocol_history', kind: 'official_live', status: 'UNAVAILABLE', cost_usd: 0 });
+      }
+    }
+    const aligned = msChange7d !== null && seriesTvl?.change7d != null && mindshare.last !== null
+      && mindshare.last * DAY_MS === seriesTvl.latestTsMs;
 
     const sentObj = asRecord(asRecord(sentRes?.value)?.data) ?? asRecord(asRecord(sentRes?.value)?.sentiment) ?? asRecord(sentRes?.value);
     const rawBull = pickNumber(sentObj, ['bullish_pct', 'positive_pct', 'bullish', 'positive']);
@@ -220,10 +242,10 @@ export const r47 = defineRecipe({
     const sObj = asRecord(asRecord(surfRes?.value)?.data) ?? asRecord(surfRes?.value);
     const tokenInfo = asRecord(sObj?.token_info ?? sObj?.tokenomics ?? sObj);
     const mcap = pickNumber(tokenInfo, ['market_cap_usd', 'market_cap', 'marketCap']);
-    const tvl = llamaProto?.tvl ?? pickNumber(sObj, ['tvl_usd', 'tvl']);
+    const tvl = seriesTvl?.tvl ?? pickNumber(sObj, ['tvl_usd', 'tvl']);
     const mcapToTvl = mcap !== null && tvl !== null && tvl > 0 ? round2(mcap / tvl) : null;
 
-    const targetCategory = input.category ?? llamaProto?.category ?? llamaFees?.category ?? null;
+    const targetCategory = input.category ?? seriesTvl?.category ?? llamaFees?.category ?? null;
     const catRec = asRecord(catRes?.value);
     const catDataRec = asRecord(catRec?.data);
     let categoriesMap = asRecord(catRec?.categories ?? catDataRec?.categories ?? catRec?.data ?? catRec);
@@ -253,51 +275,36 @@ export const r47 = defineRecipe({
     }
 
     let bubble = 42;
-    if (msChange30d !== null && msChange30d >= 45) bubble += 22;
-    else if (msChange30d !== null && msChange30d <= -20) bubble -= 10;
+    if (msChange7d !== null && msChange7d >= 45) bubble += 22;
+    else if (msChange7d !== null && msChange7d <= -20) bubble -= 10;
     if (bullishPct !== null && bullishPct >= 75) bubble += 14;
     else if (bullishPct === null && netSent !== null && netSent >= 0.45) bubble += 10;
-    if (llamaProto?.change7d !== null && llamaProto?.change7d !== undefined) {
-      if (llamaProto.change7d <= -8) bubble += 16;
-      else if (llamaProto.change7d >= 10) bubble -= 14;
+    if (seriesTvl?.change7d != null) {
+      if (seriesTvl.change7d <= -8) bubble += 16;
+      else if (seriesTvl.change7d >= 10) bubble -= 14;
     }
     if (mcapToTvl !== null) {
       if (mcapToTvl >= 3.0) bubble += 15;
       else if (mcapToTvl <= 0.4) bubble -= 14;
     }
     if (fees24h !== null && fees24h >= 250_000) bubble -= 10;
-    const boundedBubble = Math.max(0, Math.min(100, Math.round(bubble)));
-
-    const hasNarrativeSignal = latestMs !== null || bullishPct !== null || netSent !== null;
-    const hasOnchainFundamentals = tvl !== null || fees24h !== null;
-
-    let verdict: z.infer<typeof outputSchema>['verdict'] = 'ALIGNED_MOMENTUM_AND_TVL';
-    if (!hasNarrativeSignal || !hasOnchainFundamentals || dateWindowMisaligned) {
-      verdict = 'LIMITED_EVIDENCE';
-    } else if (boundedBubble >= 68) {
-      verdict = 'NARRATIVE_BUBBLE_WARNING';
-    } else if (boundedBubble <= 32 && (tvl ?? 0) >= 50_000_000) {
-      verdict = 'UNDERHYPED_FUNDAMENTAL_VALUE';
-    } else if ((msChange30d ?? 0) < -15 && (llamaProto?.change7d ?? 0) < -5) {
-      verdict = 'FADING_NARRATIVE_AND_TVL';
+    const boundedBubble = aligned ? Math.max(0, Math.min(100, Math.round(bubble))) : null;
+    let verdict: z.infer<typeof outputSchema>['verdict'] = 'LIMITED_EVIDENCE';
+    if (aligned && boundedBubble !== null && msChange7d !== null && seriesTvl?.change7d != null) {
+      if (msChange7d < -15 && seriesTvl.change7d < -5) verdict = 'FADING_NARRATIVE_AND_TVL';
+      else if (boundedBubble >= 68 && msChange7d > seriesTvl.change7d) verdict = 'NARRATIVE_BUBBLE_WARNING';
+      else if (boundedBubble <= 32 && (tvl ?? 0) >= 50_000_000 && msChange7d < seriesTvl.change7d) verdict = 'UNDERHYPED_FUNDAMENTAL_VALUE';
+      else if (Math.sign(msChange7d) === Math.sign(seriesTvl.change7d)) verdict = 'ALIGNED_MOMENTUM_AND_TVL';
     }
 
     const limitations: string[] = [];
-    if (!hasNarrativeSignal) {
-      limitations.push('X narrative mindshare and sentiment signals are unavailable; market cap or TVL alone cannot certify narrative synchronization.');
-    }
-    if (!hasOnchainFundamentals) {
-      limitations.push('On-chain TVL and 24h fee series are unavailable; market cap alone cannot certify narrative-vs-TVL alignment.');
-    }
-    if (dateWindowMisaligned) {
-      limitations.push(`Mindshare and TVL observation timestamps differ by ${dateGapDays} days; align observation dates before concluding synchronization.`);
-    }
+    if (!aligned) limitations.push('Missing matched seven-day series or timestamps differ. Align observation dates before comparing mindshare and TVL.');
     if (tvl === null) limitations.push('DefiLlama public TVL not matched under exact protocol slug; pass canonical DefiLlama slug.');
     if (fees24h === null) limitations.push('Protocol 24h fee summary unavailable on DefiLlama.');
     limitations.push('USD TVL reflects both native token price moves and net inflows; adjust for token price and align observation windows before trading.');
 
     const summary = truncateStr(
-      `${input.protocol} (@${cleanHandle}): ${verdict} (bubble score ${boundedBubble}/100). Mindshare 30d=${msChange30d !== null ? `${msChange30d}%` : 'n/a'}, bullish=${bullishPct ?? 'n/a'}%, TVL=${tvl ? `$${round2(tvl / 1e6)}M` : 'n/a'}, MCap/TVL=${mcapToTvl ?? 'n/a'}x.`,
+      `${input.protocol} (@${cleanHandle}): ${verdict} (bubble score ${boundedBubble ?? 'n/a'}/100). Mindshare 30d=${msChange30d !== null ? `${msChange30d}%` : 'n/a'}, bullish=${bullishPct ?? 'n/a'}%, TVL=${tvl ? `$${round2(tvl / 1e6)}M` : 'n/a'}, MCap/TVL=${mcapToTvl ?? 'n/a'}x.`,
       360,
     );
 
@@ -310,13 +317,15 @@ export const r47 = defineRecipe({
       narrative_signals: {
         mindshare_latest_pct: latestMs,
         mindshare_30d_change_pct: msChange30d,
+        mindshare_7d_change_pct: msChange7d,
         bullish_sentiment_pct: bullishPct,
         bearish_sentiment_pct: bearishPct,
         net_sentiment_score: netSent !== null ? round2(netSent) : null,
       },
       onchain_fundamentals: {
         tvl_usd: tvl !== null ? round2(tvl) : null,
-        tvl_7d_change_pct: llamaProto?.change7d ?? null,
+        tvl_7d_change_pct: seriesTvl?.change7d ?? null,
+        fees_7d_usd: llamaFees?.fees7d ?? null,
         fees_24h_usd: fees24h !== null ? round2(fees24h) : null,
         market_cap_usd: mcap !== null ? round2(mcap) : null,
         mcap_to_tvl_ratio: mcapToTvl,
