@@ -1,0 +1,134 @@
+# #36 Food listing allergens and recall lot QA
+
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/food-allergen-recall-qa) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+
+> **REST:** `POST https://api.unitcostlab.com/v1/food-allergen-recall-qa`  
+> **MCP Tool:** `food_allergen_recall_qa` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Price:** `5 credits` (`$0.05` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
+> **Vertical:** Compliance, HR & Ad QA · **Domain:** Food catalog quality  
+> **Target Audience:** Grocery catalog and store QA teams  
+> **Latency Target:** <2s snapshot · **Execution Mode:** Pure deterministic local engine
+
+## Overview
+
+Separate allergen declarations, trace warnings and contradictory claims. Check the GTIN and lot against supplied openFDA notices before reviewing the package.
+
+**Tags:** `gtin` `allergens` `openfda`
+
+## Supported Scenarios (3 Built-In Presets)
+
+- **Check allergen copy and a recall lot** — Compare one label snapshot, GTIN and lot against notice records.
+- **Correct a sesame-free claim even when the notice lists another lot** — Route the allergen contradiction to the catalog editor and keep the other lot distinct in the notice review.
+- **Keep the recall check open when the notice feed is missing** — The listing names soy and egg. Request the missing notices before making a lot decision even when the label check finds no gaps.
+
+## Input Parameters
+
+| Parameter | Type | Required | Constraints / Default | Description |
+| :--- | :--- | :---: | :--- | :--- |
+| `barcode` | string | **Yes** | — | — |
+| `lot` | string | No | minLen: `1`, maxLen: `128` | — |
+| `label_revision` | string | **Yes** | minLen: `1`, maxLen: `128` | — |
+| `allergens` | array<string> | **Yes** | maxItems: `40` | — |
+| `listing` | string | **Yes** | maxLen: `4000` | — |
+| `openfda` | array<object ({ recall_number, barcodes, lots, status })> \| null | **Yes** | — | — |
+
+## Usage Examples
+
+### 1. REST API (`curl` + Prepaid Bearer Key)
+
+```bash
+curl -sS -X POST "https://api.unitcostlab.com/v1/food-allergen-recall-qa" \
+  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+  "barcode": "3017620422003",
+  "lot": "L-12",
+  "label_revision": "2026-11",
+  "allergens": [
+    "en:milk",
+    "en:soybeans",
+    "en:nuts"
+  ],
+  "listing": "Contains hazelnuts and soy",
+  "openfda": [
+    {
+      "recall_number": "EXAMPLE-1",
+      "barcodes": [
+        "3017620422003"
+      ],
+      "lots": [
+        "L-12"
+      ],
+      "status": "Ongoing"
+    }
+  ]
+}'
+```
+
+### 2. Streamable HTTP MCP (`POST /mcp`)
+
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `food_allergen_recall_qa`:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "food_allergen_recall_qa",
+    "arguments": {
+      "barcode": "3017620422003",
+      "lot": "L-12",
+      "label_revision": "2026-11",
+      "allergens": [
+        "en:milk",
+        "en:soybeans",
+        "en:nuts"
+      ],
+      "listing": "Contains hazelnuts and soy",
+      "openfda": [
+        {
+          "recall_number": "EXAMPLE-1",
+          "barcodes": [
+            "3017620422003"
+          ],
+          "lots": [
+            "L-12"
+          ],
+          "status": "Ongoing"
+        }
+      ]
+    }
+  }
+}
+```
+
+### 3. Pay-Per-Request via x402 (Base Mainnet USDC, No Account Needed)
+
+Send the same `POST https://api.unitcostlab.com/v1/food-allergen-recall-qa` request without an API key to receive an `HTTP 402` quote for **$0.05 USDC** on Base Mainnet (`eip155:8453`), then retry with your signed `PAYMENT-SIGNATURE` header.
+
+### 4. Run on Apify Store (Pay-Per-Event)
+
+- **Dedicated Vertical Actor:** [UnitCostLab Compliance, HR & Ad QA — 9 MCP APIs](https://apify.com/unitcostlab/unitcostlab-compliance-legal-mcp)
+- **Full 38-API Studio Actor:** [UnitCostLab — 38 Trade, Compliance, Research & Market MCP APIs](https://apify.com/unitcostlab/unitcostlab-meta-api)
+
+**Ready-to-Run Apify Public Tasks:**
+
+- [Check allergen copy and a recall lot](https://apify.com/unitcostlab/unitcostlab-compliance-legal-mcp/examples/check-allergen-copy-and-a-recall-lot) (`unitcostlab-compliance-legal-mcp`)
+
+## Pricing & Zero-Charge Contract
+
+- **Unit Cost:** `5 credits` (`$0.05`) under the unified `cent_v2` ledger (`1 credit = $0.01`).
+- **Zero Charge on Failures:** Invalid requests (`HTTP 400`), auth/quota rejections (`401`/`402`), payload limits (`413`), rate limits (`429`), and upstream outages (`503`) always cost **`$0.00`**.
+- **Idempotency:** Pass an `Idempotency-Key` header on REST requests to prevent duplicate charges on network retries.
+
+## Related Tools in Compliance, HR & Ad QA
+
+- [#3 US Product Compliance, CPSC eFiling & Listing Copy Linter](./us-compliance-guard.md) (`12 cr` / `$0.12`)
+- [#6 US Pay Transparency & ATS-to-Job-Board Salary Compliance Gate](./us-job-posting-compliance.md) (`12 cr` / `$0.12`)
+- [#7 EU Omnibus Art. 6a, UK DMCC & US FTC Promo Price Auditor](./promo-price-compliance.md) (`12 cr` / `$0.12`)
+- [#14 Job Listing Official ATS & Remote Geo-Limit Verifier](./job-board-verify.md) (`6 cr` / `$0.06`)
+- [#15 Paid Ad Copy vs. Landing Page Price, Stock & Promo Auditor](./ad-landing-drift.md) (`6 cr` / `$0.06`)
+- [#25 LEI, EU VAT & Corporate Lineage Screening](./eu-global-entity-kyb-graph.md) (`8 cr` / `$0.08`)
+- [#35 Vehicle campaigns, complaint timing and EV payback](./vehicle-recall-complaint-roi.md) (`6 cr` / `$0.06`)
+- [#38 Venue weather alert overlap](./outdoor-event-weather-guard.md) (`4 cr` / `$0.04`)

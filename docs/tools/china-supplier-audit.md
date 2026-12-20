@@ -1,0 +1,129 @@
+# #4 China & HK Supplier Due Diligence, USCC, UFLPA & OFAC Screener
+
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/china-supplier-audit) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+
+> **REST:** `POST https://api.unitcostlab.com/v1/china-supplier-audit`  
+> **MCP Tool:** `audit_china_supplier` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Price:** `24 credits` (`$0.24` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
+> **Vertical:** Trade, Tariffs & Sourcing · **Domain:** Supply-Chain Due Diligence  
+> **Target Audience:** Procurement agents, risk officers & B2B sourcing platforms  
+> **Latency Target:** <50ms local / 4s GLEIF timeout · **Execution Mode:** Deterministic rules + optional live zero-cost official APIs
+
+## Overview
+
+Screen China and Hong Kong factories or trading companies before paying a deposit or issuing a PO. Use when validating an 18-digit GB 32100 USCC checksum, checking factory vs. trading-company scope, screening seller/payee/exporter/factory/owners against DHS UFLPA, OFAC SDN, BIS Entity List, and non-SDN CMIC, checking 50% ownership risk, detecting R13 proxy-export gaps, or verifying GLEIF legal names. Returns risk verdict, sanctions breakdown, and verification gaps. For global non-China vendor email/domain RDAP age or changed wire-payee checks, use check_entity_domain_consistency. Screening only; not legal clearance.
+
+**Tags:** `china-sourcing` `hong-kong-supplier` `supplier-due-diligence` `uflpa-sanctions` `ofac-screening` `bis-entity-list` `uscc-validator` `gleif` `factory-audit` `trading-company-check` `supply-chain-risk`
+
+## Supported Scenarios (2 Built-In Presets)
+
+- **DHS UFLPA & OFAC SDN China Supplier Pre-Deposit Screen** — Compare seller, payee, exporter, factory and direct owners. Distinguish DHS and OFAC matches from BIS and CMIC review before a deposit.
+- **China GB 32100 USCC & Factory vs. Trading Company Audit** — Compare a seller USCC with GLEIF legal names using verify_registration. Verify factory status, ownership and proxy exports separately.
+
+## Input Parameters
+
+| Parameter | Type | Required | Constraints / Default | Description |
+| :--- | :--- | :---: | :--- | :--- |
+| `supplier_name` | string | **Yes** | minLen: `2`, maxLen: `200` | — |
+| `supplier_name_en` | string | No | minLen: `2`, maxLen: `200` | — |
+| `beneficiary_name` | string | No | minLen: `2`, maxLen: `200` | Corporate payee only. No bank numbers. |
+| `exporter_name` | string | No | minLen: `2`, maxLen: `200` | — |
+| `manufacturer_name` | string | No | minLen: `2`, maxLen: `200` | — |
+| `verify_registration` | boolean | No | default: `false` | Send only the seller USCC to GLEIF. Compare current LEI legal names. Limited coverage, not GSXT. |
+| `beneficiary_uscc` | string | No | — | — |
+| `exporter_uscc` | string | No | — | — |
+| `manufacturer_uscc` | string | No | — | — |
+| `owners` | array<object ({ name, uscc, share_pct })> | No | minItems: `1`, maxItems: `8` | Direct corporate owners of the supplier, one row per owner. No individuals or indirect shares. Local screening only. |
+| `include_trade_signals` | boolean | No | default: `false` | Opt in to send only the supplier name to Monid/Tendata for candidate and prior-year import-line counts. Requires configured gateway. |
+| `uscc` | string | No | — | 18-character China Unified Social Credit Code (GB 32100-2015). |
+| `city_or_address` | string | No | minLen: `2`, maxLen: `240` | — |
+| `business_scope` | string | No | minLen: `2`, maxLen: `800` | — |
+| `product_category` | string | No | minLen: `2`, maxLen: `80` | — |
+| `claimed_certifications` | array<string> | No | default: `[]`, maxItems: `12` | — |
+| `claimed_direct_us_exports` | boolean | No | default: `false` | — |
+| `provided_bol_count` | integer \| null | No | min: `0`, max: `100000` | Caller assertion only. Never verifies direct exporting. |
+
+## Usage Examples
+
+### 1. REST API (`curl` + Prepaid Bearer Key)
+
+```bash
+curl -sS -X POST "https://api.unitcostlab.com/v1/china-supplier-audit" \
+  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+  "supplier_name": "东莞市华创精密模塑制造有限公司",
+  "supplier_name_en": "Dongguan Huachuang Precision Molding Manufacturing Co., Ltd.",
+  "uscc": "91441900MA51ABCD10",
+  "city_or_address": "Dongguan, Guangdong",
+  "business_scope": "塑料制品生产、注塑加工、开模、玩具及包装组装、ISO9001",
+  "product_category": "molding",
+  "claimed_certifications": [
+    "ISO 9001",
+    "BSCI"
+  ],
+  "claimed_direct_us_exports": false,
+  "provided_bol_count": 0
+}'
+```
+
+### 2. Streamable HTTP MCP (`POST /mcp`)
+
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `audit_china_supplier`:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "audit_china_supplier",
+    "arguments": {
+      "supplier_name": "东莞市华创精密模塑制造有限公司",
+      "supplier_name_en": "Dongguan Huachuang Precision Molding Manufacturing Co., Ltd.",
+      "uscc": "91441900MA51ABCD10",
+      "city_or_address": "Dongguan, Guangdong",
+      "business_scope": "塑料制品生产、注塑加工、开模、玩具及包装组装、ISO9001",
+      "product_category": "molding",
+      "claimed_certifications": [
+        "ISO 9001",
+        "BSCI"
+      ],
+      "claimed_direct_us_exports": false,
+      "provided_bol_count": 0
+    }
+  }
+}
+```
+
+### 3. Pay-Per-Request via x402 (Base Mainnet USDC, No Account Needed)
+
+Send the same `POST https://api.unitcostlab.com/v1/china-supplier-audit` request without an API key to receive an `HTTP 402` quote for **$0.24 USDC** on Base Mainnet (`eip155:8453`), then retry with your signed `PAYMENT-SIGNATURE` header.
+
+### 4. Run on Apify Store (Pay-Per-Event)
+
+- **Dedicated Vertical Actor:** [UnitCostLab Trade, Tariffs & Sourcing — 10 MCP APIs](https://apify.com/unitcostlab/unitcostlab-trade-sourcing-mcp)
+- **Full 38-API Studio Actor:** [UnitCostLab — 38 Trade, Compliance, Research & Market MCP APIs](https://apify.com/unitcostlab/unitcostlab-meta-api)
+
+**Ready-to-Run Apify Public Tasks:**
+
+- [DHS UFLPA & OFAC SDN China Supplier Pre-Deposit Screen](https://apify.com/unitcostlab/unitcostlab-meta-api/examples/dhs-uflpa-ofac-sdn-china-supplier-pre-deposit-screen) (`unitcostlab-meta-api`)
+- [China GB 32100 USCC & Factory vs. Trading Company Audit](https://apify.com/unitcostlab/unitcostlab-trade-sourcing-mcp/examples/china-gb-32100-uscc-factory-vs-trading-company-audit) (`unitcostlab-trade-sourcing-mcp`)
+
+## Pricing & Zero-Charge Contract
+
+- **Unit Cost:** `24 credits` (`$0.24`) under the unified `cent_v2` ledger (`1 credit = $0.01`).
+- **Zero Charge on Failures:** Invalid requests (`HTTP 400`), auth/quota rejections (`401`/`402`), payload limits (`413`), rate limits (`429`), and upstream outages (`503`) always cost **`$0.00`**.
+- **Idempotency:** Pass an `Idempotency-Key` header on REST requests to prevent duplicate charges on network retries.
+
+## Related Tools in Trade, Tariffs & Sourcing
+
+- [#1 China to US Landed Cost, Tariff, Freight & Margin Calculator](./cn-us-landed-cost.md) (`12 cr` / `$0.12`)
+- [#2 Amazon FBA, UPS & FedEx Packaging Fee-Cliff Optimizer](./packaging-fee-cliff.md) (`12 cr` / `$0.12`)
+- [#5 UL, FCC, FDA 510(k)/UDI & CPSC Lab Certificate Verifier](./cert-lab-verify.md) (`24 cr` / `$0.24`)
+- [#9 Reverse Max FOB Ceiling & Supplier MOQ Counteroffer Solver](./max-fob-reverse-calc.md) (`3 cr` / `$0.03`)
+- [#16 Multi-Pack, Weight, Volume & FX Unit-Price Comparator](./unit-price-normalize.md) (`3 cr` / `$0.03`)
+- [#21 1688 MOQ, Purchase Ceiling & Break-Even Sell-Through](./wholesale-1688-moq-margin-room.md) (`8 cr` / `$0.08`)
+- [#31 Bill of lading search scope and cost preview](./customs-bol-budget-probe.md) (`4 cr` / `$0.04`)
+- [#33 Collectible net bids, grading hurdles and box recovery](./collectible-bid-grading-suite.md) (`8 cr` / `$0.08`)
+- [#34 Overseas buyer feedback to sample requirement](./overseas-pain-to-sourcing-brief.md) (`6 cr` / `$0.06`)

@@ -1,0 +1,135 @@
+# #2 Amazon FBA, UPS & FedEx Packaging Fee-Cliff Optimizer
+
+[← All 44 UnitCostLab Tools](./README.md) · [Main README](../../README.md) · [Live Interactive Page](https://api.unitcostlab.com/tools/packaging-fee-cliff) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi.json)
+
+> **REST:** `POST https://api.unitcostlab.com/v1/packaging-fee-cliff`  
+> **MCP Tool:** `check_packaging_fee_cliff` (Streamable HTTP `https://api.unitcostlab.com/mcp`)  
+> **Price:** `12 credits` (`$0.12` per valid result; `$0.00` on `400/401/402/413/429/503` errors)  
+> **Vertical:** Trade, Tariffs & Sourcing · **Domain:** Parcel Logistics & Fulfillment  
+> **Target Audience:** Amazon FBA sellers, 3PL optimizers & packaging engineers  
+> **Latency Target:** <25ms deterministic · **Execution Mode:** Pure deterministic local engine
+
+## Overview
+
+Optimize box dimensions to escape 2026 US Amazon FBA size-tier jumps and UPS/FedEx Ground AHS, LPS, and DIM-weight surcharge cliffs. Use when checking whether trimming millimeters off length, width, or height cuts fulfillment fees, calculating bulge tolerance and carton fit, or comparing merchant contract quotes. Returns exact factory_outer_mm targets, acceptance limits, annual net savings, and tooling payback. For China-to-US customs duties and ocean/air freight use calculate_cn_us_landed_cost; for reverse FOB bidding use calculate_max_fob_reverse. Covers non-apparel US FBA and contiguous-US Ground.
+
+**Tags:** `amazon-fba` `fba-fee-calculator` `packaging-optimization` `box-dimensions` `ups-surcharges` `fedex-ahs` `lps-surcharge` `dimensional-weight` `ecommerce-fulfillment` `supply-chain`
+
+## Supported Scenarios (2 Built-In Presets)
+
+- **Amazon FBA 2026 Size-Tier Millimeter Trim Optimizer** — Set wall_thickness_mm and min_inner_mm. Compare factory_outer_mm with max_packed_mm and check first_year_net_usd before tooling.
+- **UPS & FedEx Ground 2026 AHS/LPS Surcharge Cliff Detector** — Compare Ground rates, handling and large-package fees. Set ground_zone for one zone or merchant_quotes for contract pricing.
+
+## Input Parameters
+
+| Parameter | Type | Required | Constraints / Default | Description |
+| :--- | :--- | :---: | :--- | :--- |
+| `length_cm` | number | No | > `0`, max: `350` | — |
+| `width_cm` | number | No | > `0`, max: `350` | — |
+| `height_cm` | number | No | > `0`, max: `350` | — |
+| `length_in` | number | No | > `0`, max: `140` | — |
+| `width_in` | number | No | > `0`, max: `140` | — |
+| `height_in` | number | No | > `0`, max: `140` | — |
+| `unit_weight_kg` | number | No | > `0`, max: `100` | — |
+| `unit_weight_lb` | number | No | > `0`, max: `220` | — |
+| `channels` | array<enum (`amazon_fba_us`, `ups_ground`, `fedex_ground`)> | No | default: `["amazon_fba_us","ups_ground","fedex_ground"]`, minItems: `1`, maxItems: `3` | — |
+| `unit_price_usd` | number | No | default: `25`, > `0`, max: `50000` | — |
+| `zone` | enum (`2`, `3_4`, `5_6`, `7_8`) | No | default: `"5_6"` | — |
+| `ground_zone` | integer | No | min: `2`, max: `8` | Exact contiguous US Ground zone. Overrides zone. Otherwise compare the lower saving across the zone band. |
+| `ground_residential` | boolean | No | — | UPS residential or FedEx Home Delivery. Commercial by default. |
+| `merchant_quotes` | array<object ({ channel, current_fee_usd, target_fee_usd, target_outer_mm })> | No | minItems: `1`, maxItems: `3` | Matched all-in USD per unit on the same lane and terms. Target fee must cover packed size through tolerance_mm. Only quoted channels compete. |
+| `is_peak_season` | boolean | No | default: `false` | False models regular rates. True models Dec 19, 2026 peak rates for the full quantity. |
+| `annual_units` | integer | No | default: `10000`, min: `1`, max: `50000000` | — |
+| `wall_thickness_mm` | number | No | min: `0`, max: `25` | Per side. Supply min_inner_mm in original axis order. |
+| `carton_change_usd_per_unit` | number | No | default: `0`, min: `0`, max: `50000` | — |
+| `tooling_cost_usd` | number | No | default: `0`, min: `0`, max: `100000000` | — |
+| `tolerance_mm` | number | No | default: `2`, min: `0`, max: `25` | — |
+| `min_inner_mm` | object ({ length, width, height }) | No | — | Object with fields: `length`, `width`, `height`. |
+| `include_fba_fuel_surcharge` | boolean | No | default: `true` | — |
+
+## Usage Examples
+
+### 1. REST API (`curl` + Prepaid Bearer Key)
+
+```bash
+curl -sS -X POST "https://api.unitcostlab.com/v1/packaging-fee-cliff" \
+  -H "Authorization: Bearer ama_live_YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+  "length_cm": 44.5,
+  "width_cm": 34,
+  "height_cm": 20.8,
+  "unit_weight_kg": 1.4,
+  "channels": [
+    "amazon_fba_us",
+    "ups_ground",
+    "fedex_ground"
+  ],
+  "unit_price_usd": 29.99,
+  "zone": "5_6",
+  "annual_units": 12000,
+  "tolerance_mm": 2
+}'
+```
+
+### 2. Streamable HTTP MCP (`POST /mcp`)
+
+Connect any MCP client (Claude, Cursor, Windsurf, custom agents) to `https://api.unitcostlab.com/mcp` and invoke `check_packaging_fee_cliff`:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "check_packaging_fee_cliff",
+    "arguments": {
+      "length_cm": 44.5,
+      "width_cm": 34,
+      "height_cm": 20.8,
+      "unit_weight_kg": 1.4,
+      "channels": [
+        "amazon_fba_us",
+        "ups_ground",
+        "fedex_ground"
+      ],
+      "unit_price_usd": 29.99,
+      "zone": "5_6",
+      "annual_units": 12000,
+      "tolerance_mm": 2
+    }
+  }
+}
+```
+
+### 3. Pay-Per-Request via x402 (Base Mainnet USDC, No Account Needed)
+
+Send the same `POST https://api.unitcostlab.com/v1/packaging-fee-cliff` request without an API key to receive an `HTTP 402` quote for **$0.12 USDC** on Base Mainnet (`eip155:8453`), then retry with your signed `PAYMENT-SIGNATURE` header.
+
+### 4. Run on Apify Store (Pay-Per-Event)
+
+- **Dedicated Vertical Actor:** [UnitCostLab Trade, Tariffs & Sourcing — 10 MCP APIs](https://apify.com/unitcostlab/unitcostlab-trade-sourcing-mcp)
+- **Full 38-API Studio Actor:** [UnitCostLab — 38 Trade, Compliance, Research & Market MCP APIs](https://apify.com/unitcostlab/unitcostlab-meta-api)
+
+**Ready-to-Run Apify Public Tasks:**
+
+- [Amazon FBA 2026 Size-Tier Millimeter Trim Optimizer](https://apify.com/unitcostlab/unitcostlab-meta-api/examples/amazon-fba-2026-size-tier-millimeter-trim-optimizer) (`unitcostlab-meta-api`)
+- [UPS & FedEx Ground 2026 AHS/LPS Surcharge Cliff Detector](https://apify.com/unitcostlab/unitcostlab-trade-sourcing-mcp/examples/ups-fedex-ground-2026-ahs-lps-surcharge-cliff-detector) (`unitcostlab-trade-sourcing-mcp`)
+
+## Pricing & Zero-Charge Contract
+
+- **Unit Cost:** `12 credits` (`$0.12`) under the unified `cent_v2` ledger (`1 credit = $0.01`).
+- **Zero Charge on Failures:** Invalid requests (`HTTP 400`), auth/quota rejections (`401`/`402`), payload limits (`413`), rate limits (`429`), and upstream outages (`503`) always cost **`$0.00`**.
+- **Idempotency:** Pass an `Idempotency-Key` header on REST requests to prevent duplicate charges on network retries.
+
+## Related Tools in Trade, Tariffs & Sourcing
+
+- [#1 China to US Landed Cost, Tariff, Freight & Margin Calculator](./cn-us-landed-cost.md) (`12 cr` / `$0.12`)
+- [#4 China & HK Supplier Due Diligence, USCC, UFLPA & OFAC Screener](./china-supplier-audit.md) (`24 cr` / `$0.24`)
+- [#5 UL, FCC, FDA 510(k)/UDI & CPSC Lab Certificate Verifier](./cert-lab-verify.md) (`24 cr` / `$0.24`)
+- [#9 Reverse Max FOB Ceiling & Supplier MOQ Counteroffer Solver](./max-fob-reverse-calc.md) (`3 cr` / `$0.03`)
+- [#16 Multi-Pack, Weight, Volume & FX Unit-Price Comparator](./unit-price-normalize.md) (`3 cr` / `$0.03`)
+- [#21 1688 MOQ, Purchase Ceiling & Break-Even Sell-Through](./wholesale-1688-moq-margin-room.md) (`8 cr` / `$0.08`)
+- [#31 Bill of lading search scope and cost preview](./customs-bol-budget-probe.md) (`4 cr` / `$0.04`)
+- [#33 Collectible net bids, grading hurdles and box recovery](./collectible-bid-grading-suite.md) (`8 cr` / `$0.08`)
+- [#34 Overseas buyer feedback to sample requirement](./overseas-pain-to-sourcing-brief.md) (`6 cr` / `$0.06`)
