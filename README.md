@@ -10,7 +10,7 @@ claude mcp add --transport http unitcostlab-ecommerce https://api.unitcostlab.co
 claude mcp add --transport http unitcostlab https://api.unitcostlab.com/mcp/recipes
 ```
 
-[Check availability and examples](https://api.unitcostlab.com/v1/recipes) · [All 50 recipe guides](docs/recipes/README.md) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi/live-data.json) · [Technical reference](docs/tools/README.md) · [Monitor API](https://api.unitcostlab.com/v1/monitors)
+[Check availability and examples](https://api.unitcostlab.com/v1/recipes) · [Spearhead live case studies](docs/SPEARHEAD_CASE_STUDIES.md) · [All 50 recipe guides](docs/recipes/README.md) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi/live-data.json) · [Technical reference](docs/tools/README.md) · [Monitor API](https://api.unitcostlab.com/v1/monitors)
 
 ## Vertical MCP packs & free discovery
 
@@ -27,6 +27,12 @@ To keep agent tool-context overhead under ~13k tokens (-80% to -88% vs mounting 
 | `/mcp/recipes/pack/tech-talent-ip` | Apps, AI Models, Cyber Exposure, Talent, Patents & Statutes | 7 | Prepaid key on paid calls |
 
 Every recipe MCP endpoint also exposes free sanitized illustrative output previews via MCP resources (`resources/list` and `resources/read` on `unitcostlab://recipes/{slug}/sample`, `$0.00`).
+
+## Live case studies, pre-wire combo & outcome calibration
+
+- **[Spearhead Case Studies & Decision Playbook](docs/SPEARHEAD_CASE_STUDIES.md)**: Verified 50/50 live-data audit examples covering `R01`, `R38`, `R20`, `R08`, `R23`, Tier-2 commercial verifiers, and Wave 3/4 recipes.
+- **`$1.05` Pre-Wire Amazon Sourcing + China Factory Combo (`R01` `$0.20` → `R38` `$0.85`)**: Ready-to-install [Agent Skill](ops/distribution/combos/skills/unitcostlab-amazon-factory-due-diligence/SKILL.md) and [n8n Workflow](ops/distribution/combos/n8n/amazon-sourcing-factory-audit-combo.workflow.json) with early-exit margin/compliance gates and payee/sanctions wire-hold checks.
+- **90-Day Entity Memory & Free Outcome Loop (`$0.00`)**: Repeat audits on the same ASIN, supplier, VIN, ticker, or domain automatically return `meta.entity_history` (`STABLE`, `PRIOR_VETO_FLAGGED`, `VERDICT_FLIPPED`), and authenticated accounts can report real-world outcomes via `POST /v1/recipes/feedback` at zero charge.
 
 ## Choose a recipe (50 live-data recipes)
 
@@ -100,11 +106,16 @@ The remote MCP collection at `/mcp` combines **50 recipes** and **[16 official/r
 
 The **6 asynchronous monitors** (`GET /v1/monitors`) cover ads, search visibility, SaaS churn, filings, patents and hiring. Choose a scheduled recipe with an explicit credit budget or supply authorized snapshots. The prepaid account that created a job owns its reports.
 
-## Clients and examples
+## Develop and verify
 
-- [Remote MCP configuration](mcp-servers/) and [agent skills](skills/)
-- [MCP command-line client](ops/distribution/npm-bridge/README.md) and [n8n node](ops/distribution/n8n/node-package/README.md)
-- [Postman collections](ops/distribution/postman/) and [n8n workflows](ops/distribution/n8n/templates/)
-- [Recipe request schemas](ops/distribution/recipes/openapi/) and [supporting data and monitor reference](docs/tools/README.md)
+Use Node.js 22.12+ and `npm ci`. Configure local paths using `.env.example`. Run `npm run sync:hts` for the USITC schedule and `npm run dev` for local development. Keep credentials out of source and generated artifacts. Without an explicitly enabled upstream, recipe discovery works and executions fail closed (`HTTP 503`, `$0.00`).
 
-Set credentials in your client. Keep them out of public files. Report comparisons are scoped to the same prepaid key and subject. Screening results require independent review for legal, tax, financial and safety decisions.
+```sh
+npm run matrix:export-apify
+npm run matrix:export-distribution
+npm run recipes:export
+npm run docs:tools
+npm run verify:release
+```
+
+Screening results require independent review for legal, tax, financial and safety decisions.

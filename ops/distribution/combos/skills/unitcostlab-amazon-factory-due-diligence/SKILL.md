@@ -96,15 +96,15 @@ curl -sS -X POST "https://api.unitcostlab.com/v1/recipes/feedback" \
     "report_id": "rep_replace_with_meta_report_id",
     "outcome_status": "PREVENTED_BAD_DEAL",
     "estimated_loss_avoided_usd": 25000,
-    "notes": "Held deposit wire after payee mismatch veto."
+    "note": "Held deposit wire after payee mismatch veto."
   }'
 ```
 
 Allowed `outcome_status` values:
 - `PREVENTED_BAD_DEAL` — audit veto or risk flag saved you from a bad order/wire
 - `CONFIRMED_ACCURATE` — live post-order reality matched the audit verdict
-- `FALSE_POSITIVE` — audit warned or vetoed a deal that proved healthy
-- `FALSE_NEGATIVE` — audit passed a deal that later failed
+- `FALSE_POSITIVE_VETO` — audit warned or vetoed a deal that proved healthy
+- `FALSE_NEGATIVE_MISS` — audit passed a deal that later failed
 
 ---
 
