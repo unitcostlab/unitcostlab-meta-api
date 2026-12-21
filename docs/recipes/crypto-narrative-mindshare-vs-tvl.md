@@ -34,6 +34,7 @@ Delivery requires independent external evidence across multiple live sources. Mi
 - X (Twitter) Account Sentiment
 - DefiLlama DeFi Category TVL
 - Web3 Protocol Overview
+- DeFi Protocol Revenue & TVL Metrics
 
 ### Official, Public & Analytical Sources
 

@@ -121,8 +121,7 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 100,
-            "default": 1,
-            "description": "Optional number of identical units per retail pack (default 1) to normalize per-unit retail price and max FOB."
+            "description": "Optional number of identical units per retail pack (defaults to 1, or auto-detected from multi-pack title) to normalize per-unit retail price and max FOB."
           },
           "previous_report_id": {
             "type": "string",
@@ -2565,6 +2564,7 @@
         "Amazon Search Results",
         "Douyin Product Details",
         "TikTok Shop Creator Sales",
+        "Google Shopping Listings",
         "CNY-to-USD FX & landed gross-multiple arbitrage engine"
       ],
       "source_groups": {
@@ -2574,7 +2574,8 @@
           "Google Trends Search Interest",
           "Amazon Search Results",
           "Douyin Product Details",
-          "TikTok Shop Creator Sales"
+          "TikTok Shop Creator Sales",
+          "Google Shopping Listings"
         ],
         "official_and_public": [
           "CNY-to-USD FX & landed gross-multiple arbitrage engine"
@@ -3119,6 +3120,12 @@
             "minLength": 2,
             "maxLength": 160,
             "description": "English or Chinese legal name of the China supplier/factory (e.g. \"Shenzhen Anker Innovations Co., Ltd.\")."
+          },
+          "supplier_name_cn": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "description": "Optional Mandarin 1688 storefront entity name (e.g. \"安克创新科技股份有限公司\") for bilingual 1688 catalog matching."
           },
           "product_keyword_cn": {
             "type": "string",
@@ -3911,6 +3918,7 @@
         "X (Twitter) Account Sentiment",
         "DefiLlama DeFi Category TVL",
         "Web3 Protocol Overview",
+        "DeFi Protocol Revenue & TVL Metrics",
         "DefiLlama Public Protocol TVL & 24h Fees API"
       ],
       "source_groups": {
@@ -3918,7 +3926,8 @@
           "X (Twitter) Topic Mindshare",
           "X (Twitter) Account Sentiment",
           "DefiLlama DeFi Category TVL",
-          "Web3 Protocol Overview"
+          "Web3 Protocol Overview",
+          "DeFi Protocol Revenue & TVL Metrics"
         ],
         "official_and_public": [
           "DefiLlama Public Protocol TVL & 24h Fees API"

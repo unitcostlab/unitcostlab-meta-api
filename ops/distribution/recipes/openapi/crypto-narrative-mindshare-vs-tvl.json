@@ -49,6 +49,7 @@
           "X (Twitter) Account Sentiment",
           "DefiLlama DeFi Category TVL",
           "Web3 Protocol Overview",
+          "DeFi Protocol Revenue & TVL Metrics",
           "DefiLlama Public Protocol TVL & 24h Fees API"
         ],
         "security": [
@@ -365,6 +366,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },

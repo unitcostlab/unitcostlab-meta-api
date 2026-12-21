@@ -50,6 +50,7 @@
           "Amazon Search Results",
           "Douyin Product Details",
           "TikTok Shop Creator Sales",
+          "Google Shopping Listings",
           "CNY-to-USD FX & landed gross-multiple arbitrage engine"
         ],
         "security": [
@@ -391,6 +392,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },

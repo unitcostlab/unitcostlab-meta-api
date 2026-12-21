@@ -21,6 +21,7 @@ Use before wiring deposits to a China factory (中国验厂/1688海关) to verif
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `supplier_name` | string | yes | English or Chinese legal name of the China supplier/factory (e.g. "Shenzhen Anker Innovations Co., Ltd."). |
+| `supplier_name_cn` | string | no | Optional Mandarin 1688 storefront entity name (e.g. "安克创新科技股份有限公司") for bilingual 1688 catalog matching. |
 | `product_keyword_cn` | string | yes | Chinese product keyword to cross-check real 1688 factory wholesale listings (e.g. "氮化镓充电器"). |
 | `uscc` | string | no | Optional 18-character China Unified Social Credit Code (USCC) for checksum & province industrial-belt validation. |
 | `alibaba_1688_url` | string | no | Optional specific 1688 offer URL to inspect exact tier pricing and MOQ. |

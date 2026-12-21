@@ -139,8 +139,7 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 100,
-                    "default": 1,
-                    "description": "Optional number of identical units per retail pack (default 1) to normalize per-unit retail price and max FOB."
+                    "description": "Optional number of identical units per retail pack (defaults to 1, or auto-detected from multi-pack title) to normalize per-unit retail price and max FOB."
                   },
                   "previous_report_id": {
                     "type": "string",
@@ -610,6 +609,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },

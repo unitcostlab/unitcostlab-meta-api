@@ -38,6 +38,7 @@ Delivery requires independent external evidence across multiple live sources. Mi
 - Amazon Search Results
 - Douyin Product Details
 - TikTok Shop Creator Sales
+- Google Shopping Listings
 
 ### Official, Public & Analytical Sources
 

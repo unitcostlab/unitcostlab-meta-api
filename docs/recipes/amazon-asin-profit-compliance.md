@@ -30,7 +30,7 @@ Use when auditing an Amazon ASIN for FBA sourcing, live BuyBox competition, FBA 
 | `target_margin_pct` | number | no | Target net contribution margin percentage used to reverse-solve max allowable FOB (default: 25). |
 | `referral_fee_pct` | number | no | Amazon marketplace referral fee percentage (default: 15). |
 | `include_reviews` | boolean | no | Set true to also fetch live Amazon customer reviews and cluster return/defect pain points. |
-| `pack_units` | integer | no | Optional number of identical units per retail pack (default 1) to normalize per-unit retail price and max FOB. |
+| `pack_units` | integer | no | Optional number of identical units per retail pack (defaults to 1, or auto-detected from multi-pack title) to normalize per-unit retail price and max FOB. |
 | `previous_report_id` | string | no | Optional prior R01 report_id to compute delta changes in retail price, duty rate, and net margin. |
 | `compare_previous` | boolean | no | When true, automatically compares against the latest cached R01 snapshot for this ASIN. |
 

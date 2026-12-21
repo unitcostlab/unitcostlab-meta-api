@@ -1,0 +1,467 @@
+{
+  "name": "UnitCostLab — Amazon ASIN Profit + China Factory Wire-Safety Combo (R01 + R38)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-combo-start",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        180,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "in-asin",
+              "name": "asin",
+              "value": "B00004OCNS",
+              "type": "string"
+            },
+            {
+              "id": "in-qty",
+              "name": "quantity",
+              "value": 1000,
+              "type": "number"
+            },
+            {
+              "id": "in-margin",
+              "name": "target_margin_pct",
+              "value": 25,
+              "type": "number"
+            },
+            {
+              "id": "in-supplier",
+              "name": "supplier_name",
+              "value": "Anker Innovations Technology Co., Ltd.",
+              "type": "string"
+            },
+            {
+              "id": "in-keyword",
+              "name": "product_keyword_cn",
+              "value": "氮化镓充电器",
+              "type": "string"
+            },
+            {
+              "id": "in-payee",
+              "name": "declared_payee_name",
+              "value": "Anker Innovations Technology Co., Ltd.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-deal-inputs",
+      "name": "Set Sourcing & Factory Inputs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/amazon-asin-profit-compliance",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n-combo"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"combo-r01-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ asin: $json.asin, amazon_domain: 'amazon.com', origin_country: 'CN', quantity: $json.quantity, target_margin_pct: $json.target_margin_pct, include_reviews: false }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-r01-asin-audit",
+      "name": "Step 1 — R01 Amazon ASIN Audit ($0.20)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        640,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-not-compliance-hold",
+              "leftValue": "={{ $json.verdict }}",
+              "rightValue": "COMPLIANCE_HOLD",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "cond-not-avoid-margin",
+              "leftValue": "={{ $json.verdict }}",
+              "rightValue": "AVOID_THIN_OR_NEGATIVE_MARGIN",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-r01-viable",
+      "name": "Gate 1 — ASIN Viable for Factory Check?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        880,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-action-stop",
+              "name": "decision",
+              "value": "STOP_AT_ASIN_GATE",
+              "type": "string"
+            },
+            {
+              "id": "out-r01-verdict",
+              "name": "r01_verdict",
+              "value": "={{ $json.verdict }}",
+              "type": "string"
+            },
+            {
+              "id": "out-max-fob",
+              "name": "max_allowable_fob_usd",
+              "value": "={{ $json.economics.max_allowable_fob_usd }}",
+              "type": "number"
+            },
+            {
+              "id": "out-r01-summary",
+              "name": "summary",
+              "value": "={{ $json.summary }}",
+              "type": "string"
+            },
+            {
+              "id": "out-r01-report-id",
+              "name": "r01_report_id",
+              "value": "={{ $json.meta.report_id || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-stop-asin",
+      "name": "Stop — Reject ASIN (Saved $0.85)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1140,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/china-factory-export-truth-deep",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n-combo"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"combo-r38-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ supplier_name: $('Set Sourcing & Factory Inputs').item.json.supplier_name, product_keyword_cn: $('Set Sourcing & Factory Inputs').item.json.product_keyword_cn, declared_payee_name: $('Set Sourcing & Factory Inputs').item.json.declared_payee_name }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-r38-factory-audit",
+      "name": "Step 2 — R38 China Factory Audit ($0.85)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1140,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-factory-verified",
+              "leftValue": "={{ $json.verdict }}",
+              "rightValue": "VERIFIED_EXPORT_FACTORY",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-no-conflict-veto",
+              "leftValue": "={{ $json.counterparty_roles?.conflict_veto === true }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-r38-wire-safe",
+      "name": "Gate 2 — Safe to Proceed to Wire?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-approve",
+              "name": "decision",
+              "value": "APPROVE_SAMPLE_OR_DEPOSIT",
+              "type": "string"
+            },
+            {
+              "id": "out-approve-fob",
+              "name": "max_allowable_fob_usd",
+              "value": "={{ $('Step 1 — R01 Amazon ASIN Audit ($0.20)').item.json.economics.max_allowable_fob_usd }}",
+              "type": "number"
+            },
+            {
+              "id": "out-approve-1688",
+              "name": "median_1688_price_cny",
+              "value": "={{ $json.factory_1688_footprint.median_1688_price_cny }}",
+              "type": "number"
+            },
+            {
+              "id": "out-approve-summary",
+              "name": "factory_summary",
+              "value": "={{ $json.summary }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-approve-wire",
+      "name": "Approve — Anchor FOB & Proceed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1660,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-hold",
+              "name": "decision",
+              "value": "HOLD_WIRE_COMPLIANCE_REVIEW",
+              "type": "string"
+            },
+            {
+              "id": "out-hold-verdict",
+              "name": "r38_verdict",
+              "value": "={{ $json.verdict }}",
+              "type": "string"
+            },
+            {
+              "id": "out-hold-flags",
+              "name": "risk_flags",
+              "value": "={{ $json.risk_flags }}",
+              "type": "array"
+            },
+            {
+              "id": "out-hold-summary",
+              "name": "factory_summary",
+              "value": "={{ $json.summary }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-hold-wire",
+      "name": "Hold Wire — Escalate Risk Flags",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1660,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## UnitCostLab — Amazon ASIN + China Factory Wire-Safety Combo\n\nChains **R01** (`$0.20`) → Margin & Compliance Gate → **R38** (`$0.85`) → Wire-Safety Gate.\n\n1. Create an **HTTP Header Auth** credential with Name `Authorization` and Value `Bearer ama_live_...` (get keys at https://api.unitcostlab.com/pricing).\n2. Edit `Set Sourcing & Factory Inputs` with your target ASIN, order quantity, target margin, Chinese factory legal name, product keyword (`product_keyword_cn`), and Proforma Invoice beneficiary (`declared_payee_name`).\n3. Unprofitable or compliance-blocked ASINs exit early at Gate 1 (saving `$0.85`). Sanctions hits (UFLPA/OFAC/BIS CSL), payee mismatches, trading middlemen, or thin footprints route to **Hold Wire** at Gate 2.\n4. Optional: call `POST https://api.unitcostlab.com/v1/recipes/feedback` (`$0.00`) with `meta.report_id` after closing your deal.",
+        "height": 270,
+        "width": 560
+      },
+      "id": "note-combo-setup",
+      "name": "Combo Playbook Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        10
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Sourcing & Factory Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Sourcing & Factory Inputs": {
+      "main": [
+        [
+          {
+            "node": "Step 1 — R01 Amazon ASIN Audit ($0.20)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Step 1 — R01 Amazon ASIN Audit ($0.20)": {
+      "main": [
+        [
+          {
+            "node": "Gate 1 — ASIN Viable for Factory Check?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gate 1 — ASIN Viable for Factory Check?": {
+      "main": [
+        [
+          {
+            "node": "Step 2 — R38 China Factory Audit ($0.85)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop — Reject ASIN (Saved $0.85)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Step 2 — R38 China Factory Audit ($0.85)": {
+      "main": [
+        [
+          {
+            "node": "Gate 2 — Safe to Proceed to Wire?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gate 2 — Safe to Proceed to Wire?": {
+      "main": [
+        [
+          {
+            "node": "Approve — Anchor FOB & Proceed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Hold Wire — Escalate Risk Flags",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_combo": "r01-r38-amazon-factory-due-diligence",
+    "unitcostlab_recipes": [
+      "amazon-asin-profit-compliance",
+      "china-factory-export-truth-deep"
+    ],
+    "unitcostlab_docs": "https://api.unitcostlab.com/recipes/china-factory-export-truth-deep"
+  }
+}

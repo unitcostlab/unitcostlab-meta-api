@@ -429,6 +429,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [

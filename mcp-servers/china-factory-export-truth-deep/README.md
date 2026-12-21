@@ -32,6 +32,7 @@ Or connect via OAuth 2.1 dynamic client registration (RFC 9728 + RFC 7591 + PKCE
 ## Input Parameters
 
 - `supplier_name` *(required)* — English or Chinese legal name of the China supplier/factory (e.g. "Shenzhen Anker Innovations Co., Ltd.").
+- `supplier_name_cn` — Optional Mandarin 1688 storefront entity name (e.g. "安克创新科技股份有限公司") for bilingual 1688 catalog matching.
 - `product_keyword_cn` *(required)* — Chinese product keyword to cross-check real 1688 factory wholesale listings (e.g. "氮化镓充电器").
 - `uscc` — Optional 18-character China Unified Social Credit Code (USCC) for checksum & province industrial-belt validation.
 - `alibaba_1688_url` — Optional specific 1688 offer URL to inspect exact tier pricing and MOQ.

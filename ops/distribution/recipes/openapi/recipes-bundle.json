@@ -139,8 +139,7 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 100,
-                    "default": 1,
-                    "description": "Optional number of identical units per retail pack (default 1) to normalize per-unit retail price and max FOB."
+                    "description": "Optional number of identical units per retail pack (defaults to 1, or auto-detected from multi-pack title) to normalize per-unit retail price and max FOB."
                   },
                   "previous_report_id": {
                     "type": "string",
@@ -610,6 +609,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -1180,6 +1182,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -1771,6 +1776,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -2291,6 +2299,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -2884,6 +2895,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -3525,6 +3539,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -4066,6 +4083,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -4616,6 +4636,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -5254,6 +5277,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -6066,6 +6092,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -6671,6 +6700,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -7133,6 +7165,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -7759,6 +7794,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -8284,6 +8322,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -8748,6 +8789,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -9203,6 +9247,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -9768,6 +9815,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -10236,6 +10286,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -10732,6 +10785,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -11247,6 +11303,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -11831,6 +11890,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -12326,6 +12388,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -12901,6 +12966,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -13389,6 +13457,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -13837,6 +13908,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -14271,6 +14345,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -14732,6 +14809,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -15196,6 +15276,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -15654,6 +15737,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -16104,6 +16190,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -16237,6 +16326,7 @@
           "Amazon Search Results",
           "Douyin Product Details",
           "TikTok Shop Creator Sales",
+          "Google Shopping Listings",
           "CNY-to-USD FX & landed gross-multiple arbitrage engine"
         ],
         "security": [
@@ -16578,6 +16668,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -16993,6 +17086,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -17478,6 +17574,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -17920,6 +18019,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -18351,6 +18453,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -18776,6 +18881,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -19208,6 +19316,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -19362,6 +19473,12 @@
                     "maxLength": 160,
                     "description": "English or Chinese legal name of the China supplier/factory (e.g. \"Shenzhen Anker Innovations Co., Ltd.\")."
                   },
+                  "supplier_name_cn": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 160,
+                    "description": "Optional Mandarin 1688 storefront entity name (e.g. \"安克创新科技股份有限公司\") for bilingual 1688 catalog matching."
+                  },
                   "product_keyword_cn": {
                     "type": "string",
                     "minLength": 1,
@@ -19425,6 +19542,7 @@
                         "VERIFIED_EXPORT_FACTORY",
                         "LIKELY_TRADING_MIDDLEMAN",
                         "UNVERIFIED_THIN_FOOTPRINT",
+                        "PAYEE_OR_IDENTITY_CONFLICT_HOLD",
                         "SANCTIONS_OR_UFLPA_HOLD",
                         "LIMITED_EVIDENCE"
                       ]
@@ -19557,6 +19675,15 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "product_capability_verified": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "product_capability_mismatch": {
+                          "type": "boolean"
                         },
                         "unresolved_links": {
                           "type": "array",
@@ -19709,6 +19836,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -20140,6 +20270,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -20582,6 +20715,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -21094,6 +21230,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -21619,6 +21758,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -22070,6 +22212,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -22503,6 +22648,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -22967,6 +23115,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -23525,6 +23676,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -23673,6 +23827,7 @@
           "X (Twitter) Account Sentiment",
           "DefiLlama DeFi Category TVL",
           "Web3 Protocol Overview",
+          "DeFi Protocol Revenue & TVL Metrics",
           "DefiLlama Public Protocol TVL & 24h Fees API"
         ],
         "security": [
@@ -23989,6 +24144,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -24432,6 +24590,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
@@ -24927,6 +25088,9 @@
                         },
                         "delta_diff": {
                           "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -25378,6 +25542,9 @@
                           "minimum": 0
                         },
                         "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
                           "type": "object"
                         }
                       },
