@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — Amazon Submodular PPC Keyword Portfolio & Newsvendor Replenishment Optimizer",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-ecommerce-submodular-keyword-newsvendor-optimizer",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/ecommerce-submodular-keyword-newsvendor-optimizer",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"ecommerce-submodular-keyword-newsvendor-optimizer-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"asin\": \"B00006JSUA\",\n  \"unit_landed_cost_usd\": 7.5,\n  \"ppc_budget_usd\": 2500,\n  \"forecast_monthly_demand_units\": 500,\n  \"demand_cv_pct\": 35\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-ecommerce-submodular-keyword-newsvendor-optimizer",
+      "name": "Keyword & Newsvendor Opt",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Amazon Submodular PPC Keyword Portfolio & Newsvendor Replenishment Optimizer\n\nUse when deduplicating overlapping Amazon PPC keywords under an ad budget and solving Newsvendor critical-fractile Q* restock quantity. Requires asin and unit_landed_cost_usd (optional ppc_budget_usd, demand_cv_pct). Returns live BuyBox net margin, Newsvendor optimal order Q* (0 if unprofitable), and submodular deduplicated PPC keywords. $0.55/call ($0 on errors). PPC keyword deduplication and Newsvendor Q* math only; not live ad bidding.\n\n- **Pricing**: $0.55 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/ecommerce-submodular-keyword-newsvendor-optimizer",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-ecommerce-submodular-keyword-newsvendor-optimizer",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Keyword & Newsvendor Opt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "ecommerce-submodular-keyword-newsvendor-optimizer",
+    "unitcostlab_mcp_tool": "optimize_amazon_keywords_and_inventory",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/ecommerce-submodular-keyword-newsvendor-optimizer"
+  }
+}

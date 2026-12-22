@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — Flight True All-In Fare (Bag-Safe), Calendar Price Advice & FAA Disruption Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-flight-fare-true-cost-disruption-audit",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/flight-fare-true-cost-disruption-audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"flight-fare-true-cost-disruption-audit-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"origin\": \"JFK\",\n  \"destination\": \"LAX\",\n  \"departure_date\": \"2027-01-15\",\n  \"trip_type\": \"oneway\",\n  \"cabin_class\": \"economy\",\n  \"checked_bags\": 1\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-flight-fare-true-cost-disruption-audit",
+      "name": "Flight True Cost & FAA Risk",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Flight True All-In Fare (Bag-Safe), Calendar Price Advice & FAA Disruption Audit\n\nUse before booking a flight to verify bag-inclusive true fares, nearby cheaper calendar dates, buy-vs-wait advice, and live FAA airport delays. Requires 3-letter IATA origin, destination, and departure_date (YYYY-MM-DD). Returns dual-source lowest fare, bag-safe all-in total, calendar savings, buy/wait advice, FAA delay alerts, and destination weather. $0.35/call ($0 on errors). Live fare and disruption audit only; does not book tickets or lock airline inventory.\n\n- **Pricing**: $0.35 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/flight-fare-true-cost-disruption-audit",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-flight-fare-true-cost-disruption-audit",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Flight True Cost & FAA Risk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "flight-fare-true-cost-disruption-audit",
+    "unitcostlab_mcp_tool": "audit_flight_fare_true_cost_disruption",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/flight-fare-true-cost-disruption-audit"
+  }
+}

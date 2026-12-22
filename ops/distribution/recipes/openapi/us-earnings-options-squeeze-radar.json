@@ -1,0 +1,537 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "US Earnings Options Implied vs Realized Move & Short Squeeze Radar | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before US stock earnings to compare ATM options implied move against historical post-earnings swings and measure short-squeeze pressure. Requires ticker (optional include_reddit_sentiment). Returns ATM implied move, split-safe realized earnings moves, IV/realized ratio, EPS beat rate, short float %, and squeeze tier. $0.79/call ($0 on errors). Market positioning analytics only; rejects >25% illiquid ATM spreads and excludes split artifacts.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/us-earnings-options-squeeze-radar": {
+      "post": {
+        "operationId": "audit_us_earnings_options_squeeze",
+        "summary": "US Earnings Options Implied vs Realized Move & Short Squeeze Radar",
+        "description": "Use before US stock earnings to compare ATM options implied move against historical post-earnings swings and measure short-squeeze pressure. Requires ticker (optional include_reddit_sentiment). Returns ATM implied move, split-safe realized earnings moves, IV/realized ratio, EPS beat rate, short float %, and squeeze tier. $0.79/call ($0 on errors). Market positioning analytics only; rejects >25% illiquid ATM spreads and excludes split artifacts.",
+        "tags": [
+          "recipes",
+          "executive",
+          "options",
+          "earnings",
+          "implied-move",
+          "short-squeeze",
+          "volatility",
+          "13f"
+        ],
+        "x-unitcostlab-recipe-id": "R55",
+        "x-unitcostlab-credits": 79,
+        "x-unitcostlab-price-usd": 0.79,
+        "x-unitcostlab-data-sources": [
+          "Nasdaq Live Option Chain",
+          "MarketBeat Earnings & Consensus",
+          "Yahoo Finance Historical Prices",
+          "Yahoo Finance Options Chain",
+          "Nasdaq Bi-Monthly Short Interest",
+          "MarketBeat Short Interest Metrics",
+          "Nasdaq Institutional Holdings",
+          "Reddit Discussions",
+          "SEC EDGAR Submissions"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ticker": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{1,6}(?:[.-][A-Z])?$",
+                    "description": "US listed equity ticker symbol (e.g. \"NVDA\", \"TSLA\", \"GME\", \"AMD\")."
+                  },
+                  "include_reddit_sentiment": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Include recent Reddit retail-options chatter alongside institutional/short data (default true)."
+                  }
+                },
+                "required": [
+                  "ticker"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "ticker": "NVDA",
+                "include_reddit_sentiment": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "IV_OVERPRICED_SELL_VOL_EDGE",
+                        "IV_UNDERPRICED_BUY_GAMMA_EDGE",
+                        "HIGH_SQUEEZE_ASYMMETRY_ALERT",
+                        "BALANCED_EARNINGS_PRICING",
+                        "ILLIQUID_OPTIONS_SPREAD_REJECTED",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "ticker": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "implied_vs_realized_vol": {
+                      "type": "object",
+                      "properties": {
+                        "spot_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "selected_expiry_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "atm_strike_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "atm_bid_ask_spread_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "implied_move_rejected_illiquid": {
+                          "type": "boolean"
+                        },
+                        "implied_move_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "historical_avg_earnings_move_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "historical_earnings_sampled": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "excluded_split_artifact_days": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "iv_to_realized_ratio": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "options_source_used": {
+                          "type": "string",
+                          "enum": [
+                            "primary_chain",
+                            "secondary_chain",
+                            "unavailable"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "spot_price_usd",
+                        "selected_expiry_date",
+                        "atm_strike_usd",
+                        "atm_bid_ask_spread_pct",
+                        "implied_move_rejected_illiquid",
+                        "implied_move_pct",
+                        "historical_avg_earnings_move_pct",
+                        "historical_earnings_sampled",
+                        "excluded_split_artifact_days",
+                        "iv_to_realized_ratio",
+                        "options_source_used"
+                      ]
+                    },
+                    "earnings_track_record": {
+                      "type": "object",
+                      "properties": {
+                        "quarters_sampled": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "eps_beat_rate_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "avg_eps_surprise_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "quarters_sampled",
+                        "eps_beat_rate_pct",
+                        "avg_eps_surprise_pct"
+                      ]
+                    },
+                    "short_squeeze_and_ownership": {
+                      "type": "object",
+                      "properties": {
+                        "short_interest_shares": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "short_percent_of_float": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "days_to_cover": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "institutional_ownership_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "top_institutions_sampled": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "reddit_mentions_30d": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "squeeze_pressure_tier": {
+                          "type": "string",
+                          "enum": [
+                            "HIGH",
+                            "MODERATE",
+                            "LOW",
+                            "UNKNOWN"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "short_interest_shares",
+                        "short_percent_of_float",
+                        "days_to_cover",
+                        "institutional_ownership_pct",
+                        "top_institutions_sampled",
+                        "reddit_mentions_30d",
+                        "squeeze_pressure_tier"
+                      ]
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "ticker",
+                    "summary",
+                    "implied_vs_realized_vol",
+                    "earnings_track_record",
+                    "short_squeeze_and_ownership",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "IV_OVERPRICED_SELL_VOL_EDGE",
+                  "ticker": "NVDA",
+                  "summary": "Illustrative sanitized R55 (Earnings Options & Squeeze Radar) sample report. Call /v1/recipes/us-earnings-options-squeeze-radar for live data.",
+                  "implied_vs_realized_vol": {
+                    "spot_price_usd": 49.99,
+                    "selected_expiry_date": "2026-12-20",
+                    "atm_strike_usd": 49.99,
+                    "atm_bid_ask_spread_pct": 24.5,
+                    "implied_move_rejected_illiquid": false,
+                    "implied_move_pct": 24.5,
+                    "historical_avg_earnings_move_pct": 24.5,
+                    "historical_earnings_sampled": 12,
+                    "excluded_split_artifact_days": 12,
+                    "iv_to_realized_ratio": 15,
+                    "options_source_used": "primary_chain"
+                  },
+                  "earnings_track_record": {
+                    "quarters_sampled": 12,
+                    "eps_beat_rate_pct": 24.5,
+                    "avg_eps_surprise_pct": 24.5
+                  },
+                  "short_squeeze_and_ownership": {
+                    "short_interest_shares": 15,
+                    "short_percent_of_float": 15,
+                    "days_to_cover": 15,
+                    "institutional_ownership_pct": 24.5,
+                    "top_institutions_sampled": 12,
+                    "reddit_mentions_30d": 12,
+                    "squeeze_pressure_tier": "HIGH"
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Nasdaq Live Option Chain",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "MarketBeat Earnings & Consensus",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "SEC EDGAR Submissions",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R55",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R55-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

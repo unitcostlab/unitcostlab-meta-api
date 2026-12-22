@@ -1,0 +1,521 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SEC XBRL Earnings Accrual Bloat vs Operating Cash-Flow Forensics | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when auditing a US stock whose EPS beats estimates to check whether operating cash flow and receivables DSO diverge from paper net income. Requires ticker_or_cik (US ticker or SEC CIK). Returns GAAP net income vs operating cash flow gap, Sloan accrual ratio, DSO spike, SBC revenue share, and earnings-quality verdict. $0.55/call ($0 on errors). Forensic accounting accrual and cash-flow quality audit only; not buy/sell investment advice.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/xbrl-accrual-cashflow-revenue-quality-forensics": {
+      "post": {
+        "operationId": "audit_sec_xbrl_cashflow_accrual_divergence",
+        "summary": "SEC XBRL Earnings Accrual Bloat vs Operating Cash-Flow Forensics",
+        "description": "Use when auditing a US stock whose EPS beats estimates to check whether operating cash flow and receivables DSO diverge from paper net income. Requires ticker_or_cik (US ticker or SEC CIK). Returns GAAP net income vs operating cash flow gap, Sloan accrual ratio, DSO spike, SBC revenue share, and earnings-quality verdict. $0.55/call ($0 on errors). Forensic accounting accrual and cash-flow quality audit only; not buy/sell investment advice.",
+        "tags": [
+          "recipes",
+          "pro",
+          "equities",
+          "sec-xbrl",
+          "accruals",
+          "sloan",
+          "dso",
+          "cash-flow",
+          "forensic-accounting"
+        ],
+        "x-unitcostlab-recipe-id": "R76",
+        "x-unitcostlab-credits": 55,
+        "x-unitcostlab-price-usd": 0.55,
+        "x-unitcostlab-data-sources": [
+          "Nasdaq Financial Statements",
+          "MarketBeat Multi-Period Financial Statements",
+          "StockAnalysis Equity Fundamentals",
+          "Nasdaq Bi-Monthly Short Interest",
+          "SEC EDGAR XBRL CompanyFacts Official GAAP Taxonomy API",
+          "Deterministic Sloan Accrual Ratio & Cash-Flow Conservation Kernel"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ticker_or_cik": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20,
+                    "description": "US public company ticker symbol or 10-digit SEC CIK (e.g. \"SMCI\", \"NVDA\", \"0001375365\")."
+                  },
+                  "exchange": {
+                    "type": "string",
+                    "enum": [
+                      "NASDAQ",
+                      "NYSE",
+                      "AMEX",
+                      "AUTO"
+                    ],
+                    "default": "AUTO",
+                    "description": "Optional exchange hint for multi-period statement lookup (default \"AUTO\")."
+                  }
+                },
+                "required": [
+                  "ticker_or_cik"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "ticker_or_cik": "SMCI"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "AGGRESSIVE_ACCRUAL_DIVERGENCE_WARNING",
+                        "MODERATE_WORKING_CAPITAL_STRETCH",
+                        "HIGH_CASH_CONVERSION_QUALITY",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "ticker_or_cik": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "accrual_and_cashflow_forensics": {
+                      "type": "object",
+                      "properties": {
+                        "comparison_period_basis": {
+                          "type": "string",
+                          "enum": [
+                            "ANNUAL_10K",
+                            "QUARTERLY_10Q_YOY",
+                            "STATEMENT_FEED_DEFAULT"
+                          ]
+                        },
+                        "dso_period_days": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "revenue_current_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "revenue_prior_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "revenue_growth_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "net_income_current_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "net_income_prior_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "net_income_growth_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "operating_cash_flow_current_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "ocf_to_net_income_ratio": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "sloan_accrual_ratio_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "cashflow_conservation_violated": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "comparison_period_basis",
+                        "dso_period_days",
+                        "revenue_current_usd",
+                        "revenue_prior_usd",
+                        "revenue_growth_pct",
+                        "net_income_current_usd",
+                        "net_income_prior_usd",
+                        "net_income_growth_pct",
+                        "operating_cash_flow_current_usd",
+                        "ocf_to_net_income_ratio",
+                        "sloan_accrual_ratio_pct",
+                        "cashflow_conservation_violated"
+                      ]
+                    },
+                    "working_capital_and_sbc_signals": {
+                      "type": "object",
+                      "properties": {
+                        "accounts_receivable_current_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "accounts_receivable_growth_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "dso_current_days": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "dso_prior_days": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "dso_jump_days": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "sbc_pct_of_revenue": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "short_interest_days_to_cover": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "accounts_receivable_current_usd",
+                        "accounts_receivable_growth_pct",
+                        "dso_current_days",
+                        "dso_prior_days",
+                        "dso_jump_days",
+                        "sbc_pct_of_revenue",
+                        "short_interest_days_to_cover"
+                      ]
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "ticker_or_cik",
+                    "summary",
+                    "accrual_and_cashflow_forensics",
+                    "working_capital_and_sbc_signals",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "AGGRESSIVE_ACCRUAL_DIVERGENCE_WARNING",
+                  "ticker_or_cik": "SMCI",
+                  "summary": "Illustrative sanitized R76 (XBRL Accrual Forensics) sample report. Call /v1/recipes/xbrl-accrual-cashflow-revenue-quality-forensics for live data.",
+                  "accrual_and_cashflow_forensics": {
+                    "comparison_period_basis": "ANNUAL_10K",
+                    "dso_period_days": 12,
+                    "revenue_current_usd": 49.99,
+                    "revenue_prior_usd": 49.99,
+                    "revenue_growth_pct": 24.5,
+                    "net_income_current_usd": 49.99,
+                    "net_income_prior_usd": 49.99,
+                    "net_income_growth_pct": 24.5,
+                    "operating_cash_flow_current_usd": 4.4,
+                    "ocf_to_net_income_ratio": 15,
+                    "sloan_accrual_ratio_pct": 24.5,
+                    "cashflow_conservation_violated": false
+                  },
+                  "working_capital_and_sbc_signals": {
+                    "accounts_receivable_current_usd": 49.99,
+                    "accounts_receivable_growth_pct": 24.5,
+                    "dso_current_days": 15,
+                    "dso_prior_days": 15,
+                    "dso_jump_days": 15,
+                    "sbc_pct_of_revenue": 24.5,
+                    "short_interest_days_to_cover": 15
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Nasdaq Financial Statements",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "MarketBeat Multi-Period Financial Statements",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "SEC EDGAR XBRL CompanyFacts Official GAAP Taxonomy API",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R76",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R76-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

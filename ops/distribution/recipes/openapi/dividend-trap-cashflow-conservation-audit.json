@@ -1,0 +1,562 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "High-Yield Equity Dividend Trap, Cash-Flow Conservation & Yield-Illusion Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before buying a high-yield dividend stock to check whether cash dividends are covered by SEC XBRL FCF or funded by debt and price collapse. Requires ticker (optional issuer_cik, sector_type). Returns FCF conservation coverage, debt-funded dividend trap veto, Price yield decomposition, and short/institutional data. $0.75/call ($0 on errors). Dividend cash-flow conservation diagnostics only; not personalized investment advice.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/dividend-trap-cashflow-conservation-audit": {
+      "post": {
+        "operationId": "audit_dividend_trap_cashflow_conservation",
+        "summary": "High-Yield Equity Dividend Trap, Cash-Flow Conservation & Yield-Illusion Audit",
+        "description": "Use before buying a high-yield dividend stock to check whether cash dividends are covered by SEC XBRL FCF or funded by debt and price collapse. Requires ticker (optional issuer_cik, sector_type). Returns FCF conservation coverage, debt-funded dividend trap veto, Price yield decomposition, and short/institutional data. $0.75/call ($0 on errors). Dividend cash-flow conservation diagnostics only; not personalized investment advice.",
+        "tags": [
+          "recipes",
+          "executive",
+          "dividends",
+          "sec-xbrl",
+          "free-cash-flow",
+          "conservation",
+          "yield-trap",
+          "short-interest"
+        ],
+        "x-unitcostlab-recipe-id": "R70",
+        "x-unitcostlab-credits": 75,
+        "x-unitcostlab-price-usd": 0.75,
+        "x-unitcostlab-data-sources": [
+          "Nasdaq Historical Dividend Schedule",
+          "Corporate Multi-Period Income Statements",
+          "StockAnalysis Equity Fundamentals",
+          "Nasdaq Financial Statements",
+          "SEC 13F Institutional Ownership Registry",
+          "Nasdaq Retail Trading Activity Feed",
+          "MarketBeat Short Interest Metrics",
+          "SEC EDGAR XBRL CompanyFacts (Operating Cash Flow, CapEx, Cash Dividends Paid, Debt Issuance)",
+          "Deterministic Cash-Flow Conservation (M04) & Price Equation Yield Decomposition (B14) kernels"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ticker": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{1,6}(?:[.-][A-Z])?$",
+                    "description": "US listed dividend-paying stock ticker symbol (e.g. \"T\", \"VZ\", \"WBA\", \"JNJ\", \"MO\")."
+                  },
+                  "issuer_cik": {
+                    "type": "string",
+                    "pattern": "^\\d{1,10}$",
+                    "description": "Optional numeric SEC EDGAR CIK override for XBRL cash-flow extraction."
+                  },
+                  "sector_type": {
+                    "type": "string",
+                    "enum": [
+                      "corporate",
+                      "reit_or_bdc",
+                      "utility_or_energy"
+                    ],
+                    "default": "corporate",
+                    "description": "Issuer accounting profile to calibrate free-cash-flow vs operating-cash-flow payout thresholds (default \"corporate\")."
+                  },
+                  "include_retail_flow": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Whether to include market-wide retail equity activity alongside institutional holdings (default true)."
+                  }
+                },
+                "required": [
+                  "ticker"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "ticker": "VZ",
+                "sector_type": "corporate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "DEBT_FUNDED_DIVIDEND_TRAP_VETO",
+                        "UNCOVERED_FCF_DIVIDEND_DEFICIT_VETO",
+                        "YIELD_ILLUSION_PRICE_COLLAPSE",
+                        "STRETCHED_FCF_PAYOUT_WATCH",
+                        "CASH_CONSERVED_SUSTAINABLE_DIVIDEND",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "ticker": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "cashflow_conservation": {
+                      "type": "object",
+                      "properties": {
+                        "operating_cash_flow_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "capex_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "free_cash_flow_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "cash_dividends_paid_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "share_buybacks_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "long_term_debt_issued_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "fcf_dividend_coverage_ratio": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "fcf_payout_ratio_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "conservation_violated": {
+                          "type": "boolean"
+                        },
+                        "debt_funded_payout_flag": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "operating_cash_flow_usd",
+                        "capex_usd",
+                        "free_cash_flow_usd",
+                        "cash_dividends_paid_usd",
+                        "share_buybacks_usd",
+                        "long_term_debt_issued_usd",
+                        "fcf_dividend_coverage_ratio",
+                        "fcf_payout_ratio_pct",
+                        "conservation_violated",
+                        "debt_funded_payout_flag"
+                      ]
+                    },
+                    "dividend_yield_price_decomposition": {
+                      "type": "object",
+                      "properties": {
+                        "current_annualized_dps_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "prior_annualized_dps_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "dps_yoy_growth_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "headline_dividend_yield_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "yield_change_bps": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "price_collapse_selection_bps": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "genuine_dps_transmission_bps": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "dominant_yield_driver": {
+                          "type": "string",
+                          "enum": [
+                            "MIX_SELECTION_SHIFT",
+                            "GENUINE_WITHIN_SHIFT",
+                            "BALANCED"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "current_annualized_dps_usd",
+                        "prior_annualized_dps_usd",
+                        "dps_yoy_growth_pct",
+                        "headline_dividend_yield_pct",
+                        "yield_change_bps",
+                        "price_collapse_selection_bps",
+                        "genuine_dps_transmission_bps",
+                        "dominant_yield_driver"
+                      ]
+                    },
+                    "ownership_and_short_context": {
+                      "type": "object",
+                      "properties": {
+                        "institutional_holders_observed": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "short_interest_pct_float": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "days_to_cover": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "retail_activity_ticker_present": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "institutional_holders_observed",
+                        "short_interest_pct_float",
+                        "days_to_cover",
+                        "retail_activity_ticker_present"
+                      ]
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "ticker",
+                    "summary",
+                    "cashflow_conservation",
+                    "dividend_yield_price_decomposition",
+                    "ownership_and_short_context",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "DEBT_FUNDED_DIVIDEND_TRAP_VETO",
+                  "ticker": "VZ",
+                  "summary": "Illustrative sanitized R70 (Dividend Trap Audit) sample report. Call /v1/recipes/dividend-trap-cashflow-conservation-audit for live data.",
+                  "cashflow_conservation": {
+                    "operating_cash_flow_usd": 4.4,
+                    "capex_usd": 49.99,
+                    "free_cash_flow_usd": 49.99,
+                    "cash_dividends_paid_usd": 49.99,
+                    "share_buybacks_usd": 49.99,
+                    "long_term_debt_issued_usd": 49.99,
+                    "fcf_dividend_coverage_ratio": 15,
+                    "fcf_payout_ratio_pct": 24.5,
+                    "conservation_violated": false,
+                    "debt_funded_payout_flag": false
+                  },
+                  "dividend_yield_price_decomposition": {
+                    "current_annualized_dps_usd": 49.99,
+                    "prior_annualized_dps_usd": 49.99,
+                    "dps_yoy_growth_pct": 24.5,
+                    "headline_dividend_yield_pct": 24.5,
+                    "yield_change_bps": 15,
+                    "price_collapse_selection_bps": 49.99,
+                    "genuine_dps_transmission_bps": 15,
+                    "dominant_yield_driver": "MIX_SELECTION_SHIFT"
+                  },
+                  "ownership_and_short_context": {
+                    "institutional_holders_observed": 12,
+                    "short_interest_pct_float": 24.5,
+                    "days_to_cover": 15,
+                    "retail_activity_ticker_present": false
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Nasdaq Historical Dividend Schedule",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Corporate Multi-Period Income Statements",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "SEC EDGAR XBRL CompanyFacts (Operating Cash Flow, CapEx, Cash Dividends Paid, Debt Issuance)",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R70",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R70-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

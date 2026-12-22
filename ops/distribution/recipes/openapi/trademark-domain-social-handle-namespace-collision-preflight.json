@@ -1,0 +1,690 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "New Brand/Product Name Trademark, Domain, Package-Registry & GEO Collision Gate | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before naming a startup or SaaS product to check RDAP domains, App Store, npm/PyPI squatting, SERP hygiene, and brand collisions. Requires proposed_brand_name and software_or_goods_class. Returns 6-dimension namespace collision matrix, npm/PyPI hijack risk, SERP/LLM check, and rebrand veto. $0.50/call ($0 on errors). Multi-namespace naming preflight only; not a formal USPTO attorney opinion.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/trademark-domain-social-handle-namespace-collision-preflight": {
+      "post": {
+        "operationId": "preflight_new_product_name_trademark_domain_package_collision",
+        "summary": "New Brand/Product Name Trademark, Domain, Package-Registry & GEO Collision Gate",
+        "description": "Use before naming a startup or SaaS product to check RDAP domains, App Store, npm/PyPI squatting, SERP hygiene, and brand collisions. Requires proposed_brand_name and software_or_goods_class. Returns 6-dimension namespace collision matrix, npm/PyPI hijack risk, SERP/LLM check, and rebrand veto. $0.50/call ($0 on errors). Multi-namespace naming preflight only; not a formal USPTO attorney opinion.",
+        "tags": [
+          "recipes",
+          "pro",
+          "branding",
+          "trademark",
+          "rdap",
+          "npm",
+          "pypi",
+          "app-store",
+          "namespace-collision"
+        ],
+        "x-unitcostlab-recipe-id": "R86",
+        "x-unitcostlab-credits": 50,
+        "x-unitcostlab-price-usd": 0.5,
+        "x-unitcostlab-data-sources": [
+          "Google Search Results",
+          "Global Brand Identity Directory",
+          "Apple App Store Catalog Search",
+          "ChatGPT Live Answer",
+          "Authoritative RDAP Domain Registration Lookup",
+          "npm Package Registry API",
+          "PyPI Package JSON API",
+          "GitHub Namespace Lookup API"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "proposed_brand_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80,
+                    "description": "Candidate brand, startup, or software product name to preflight across 6 namespaces (e.g. \"Cursor\")."
+                  },
+                  "software_or_goods_class": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 160,
+                    "description": "Product category or Nice trademark class (e.g. \"AI developer software Class 9 / 42\")."
+                  },
+                  "preferred_tlds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z]{2,12}$"
+                    },
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "default": [
+                      "com",
+                      "ai"
+                    ],
+                    "description": "Up to 3 TLDs to inspect via authoritative RDAP (default [\"com\", \"ai\"])."
+                  },
+                  "check_package_registries": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Whether to check npm and PyPI root package availability for developer/software supply-chain collisions (default true)."
+                  }
+                },
+                "required": [
+                  "proposed_brand_name",
+                  "software_or_goods_class"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "proposed_brand_name": "Cursor",
+                "software_or_goods_class": "AI developer software Class 9 / 42",
+                "preferred_tlds": [
+                  "com",
+                  "ai"
+                ],
+                "check_package_registries": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "proposed_brand_name": {
+                      "type": "string"
+                    },
+                    "canonical_slug": {
+                      "type": "string"
+                    },
+                    "software_or_goods_class": {
+                      "type": "string"
+                    },
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "REBRAND_BEFORE_LAUNCH_VETO",
+                        "PROCEED_WITH_DEFENSIVE_FILINGS",
+                        "NAMESPACE_CLEAR_LOCK_NOW",
+                        "INCOMPLETE_NAMESPACE_CHECK_MANUAL_VERIFY"
+                      ]
+                    },
+                    "hard_veto_triggered": {
+                      "type": "boolean"
+                    },
+                    "hard_veto_code": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "NAMESPACE_COLLISION_REBRAND_VETO"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "namespace_coverage": {
+                      "type": "object",
+                      "properties": {
+                        "checked_clear": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "collision_detected": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "unverified_not_queried": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "formal_trademark_registry_checked": {
+                          "type": "boolean"
+                        },
+                        "legal_trademark_review_required": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "checked_clear",
+                        "collision_detected",
+                        "unverified_not_queried",
+                        "formal_trademark_registry_checked",
+                        "legal_trademark_review_required"
+                      ]
+                    },
+                    "six_dimension_matrix": {
+                      "type": "object",
+                      "properties": {
+                        "domain_rdap": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "domain": {
+                                "type": "string"
+                              },
+                              "registered": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ]
+                              },
+                              "registrar": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "created_at": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "domain",
+                              "registered",
+                              "registrar",
+                              "created_at"
+                            ]
+                          }
+                        },
+                        "package_registries": {
+                          "type": "object",
+                          "properties": {
+                            "npm_taken": {
+                              "type": [
+                                "boolean",
+                                "null"
+                              ]
+                            },
+                            "npm_owner_or_desc": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "pypi_taken": {
+                              "type": [
+                                "boolean",
+                                "null"
+                              ]
+                            },
+                            "pypi_owner_or_desc": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "github_org_or_user_taken": {
+                              "type": [
+                                "boolean",
+                                "null"
+                              ]
+                            },
+                            "github_owner_or_desc": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "supply_chain_typosquat_risk": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "npm_taken",
+                            "npm_owner_or_desc",
+                            "pypi_taken",
+                            "pypi_owner_or_desc",
+                            "github_org_or_user_taken",
+                            "github_owner_or_desc",
+                            "supply_chain_typosquat_risk"
+                          ]
+                        },
+                        "app_store_collisions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "app_title": {
+                                "type": "string"
+                              },
+                              "developer": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "exact_name_collision": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "app_title",
+                              "developer",
+                              "exact_name_collision"
+                            ]
+                          }
+                        },
+                        "brand_directory_matches": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "domain": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "exact_match": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "domain",
+                              "exact_match"
+                            ]
+                          }
+                        },
+                        "serp_semantic_hygiene": {
+                          "type": "object",
+                          "properties": {
+                            "serp_results_checked": {
+                              "type": "integer"
+                            },
+                            "exact_brand_hits_in_top10": {
+                              "type": "integer"
+                            },
+                            "adult_or_grey_contamination_detected": {
+                              "type": "boolean"
+                            },
+                            "contaminated_snippets": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "serp_results_checked",
+                            "exact_brand_hits_in_top10",
+                            "adult_or_grey_contamination_detected",
+                            "contaminated_snippets"
+                          ]
+                        },
+                        "llm_prior_association": {
+                          "type": "object",
+                          "properties": {
+                            "checked": {
+                              "type": "boolean"
+                            },
+                            "existing_entity_recognized": {
+                              "type": "boolean"
+                            },
+                            "contamination_flag": {
+                              "type": "boolean"
+                            },
+                            "summary_excerpt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "checked",
+                            "existing_entity_recognized",
+                            "contamination_flag",
+                            "summary_excerpt"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "domain_rdap",
+                        "package_registries",
+                        "app_store_collisions",
+                        "brand_directory_matches",
+                        "serp_semantic_hygiene",
+                        "llm_prior_association"
+                      ]
+                    },
+                    "defensive_lock_checklist": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "verdict_rationale": {
+                      "type": "string"
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "proposed_brand_name",
+                    "canonical_slug",
+                    "software_or_goods_class",
+                    "verdict",
+                    "hard_veto_triggered",
+                    "hard_veto_code",
+                    "namespace_coverage",
+                    "six_dimension_matrix",
+                    "defensive_lock_checklist",
+                    "verdict_rationale",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "proposed_brand_name": "Cursor",
+                  "canonical_slug": "sample_canonical_slug",
+                  "software_or_goods_class": "AI developer software Class 9 / 42",
+                  "verdict": "REBRAND_BEFORE_LAUNCH_VETO",
+                  "hard_veto_triggered": false,
+                  "hard_veto_code": "NAMESPACE_COLLISION_REBRAND_VETO",
+                  "namespace_coverage": {
+                    "checked_clear": [
+                      "sample_checked_clear_0"
+                    ],
+                    "collision_detected": [
+                      "sample_collision_detected_0"
+                    ],
+                    "unverified_not_queried": [
+                      "sample_unverified_not_queried_0"
+                    ],
+                    "formal_trademark_registry_checked": false,
+                    "legal_trademark_review_required": false
+                  },
+                  "six_dimension_matrix": {
+                    "domain_rdap": [
+                      {
+                        "domain": "example.com",
+                        "registered": false,
+                        "registrar": "sample_registrar",
+                        "created_at": "sample_created_at"
+                      }
+                    ],
+                    "package_registries": {
+                      "npm_taken": false,
+                      "npm_owner_or_desc": "sample_npm_owner_or_desc",
+                      "pypi_taken": false,
+                      "pypi_owner_or_desc": "sample_pypi_owner_or_desc",
+                      "github_org_or_user_taken": false,
+                      "github_owner_or_desc": "sample_github_owner_or_desc",
+                      "supply_chain_typosquat_risk": false
+                    },
+                    "app_store_collisions": [
+                      {
+                        "app_title": "sample_app_title",
+                        "developer": "sample_developer",
+                        "exact_name_collision": false
+                      }
+                    ],
+                    "brand_directory_matches": [
+                      {
+                        "name": "sample_name",
+                        "domain": "example.com",
+                        "exact_match": false
+                      }
+                    ],
+                    "serp_semantic_hygiene": {
+                      "serp_results_checked": 12,
+                      "exact_brand_hits_in_top10": 12,
+                      "adult_or_grey_contamination_detected": false,
+                      "contaminated_snippets": [
+                        "sample_contaminated_snippets_0"
+                      ]
+                    },
+                    "llm_prior_association": {
+                      "checked": false,
+                      "existing_entity_recognized": false,
+                      "contamination_flag": false,
+                      "summary_excerpt": "sample_summary_excerpt"
+                    }
+                  },
+                  "defensive_lock_checklist": [
+                    "sample_defensive_lock_checklist"
+                  ],
+                  "verdict_rationale": "sample_verdict_rationale",
+                  "sources": [
+                    {
+                      "source": "Google Search Results",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Global Brand Identity Directory",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Authoritative RDAP Domain Registration Lookup",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R86",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R86-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

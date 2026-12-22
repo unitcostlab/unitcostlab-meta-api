@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-defi-yield-stablecoin-safety-audit-v1",
+    "name": "UnitCostLab — DeFi Yield Decomposition, Stablecoin Depeg, Exploit & Exit-Liquidity Audit",
+    "description": "Use before depositing into a DeFi stablecoin or lending pool to split base vs reward APY and enforce depeg, exploit, and exit-liquidity vetoes. Requires protocol_slug (optional stablecoin_symbol, chain, target_allocation_usd). Returns base vs reward APY split, stablecoin peg drift veto, exploit history, RWA backing, and TVL exit-liquidity test. $0.50/call ($0 on errors). On-chain pool underwriting only; vetoes >0.5% depeg, uncompensated hacks, or >5% pool TVL size.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/defi-yield-stablecoin-safety-audit`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/defi-yield-stablecoin-safety-audit`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/defi-yield-stablecoin-safety-audit\n- **Pricing**: 50 credits ($0.50 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "DeFi Yield & Stablecoin Safety (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "defi-yield-stablecoin-safety-audit-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"protocol_slug\": \"aave-v3\",\n  \"stablecoin_symbol\": \"USDC\",\n  \"chain\": \"Ethereum\",\n  \"target_allocation_usd\": 250000\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/defi-yield-stablecoin-safety-audit",
+        "description": "Primary example payload for DeFi Yield Decomposition, Stablecoin Depeg, Exploit & Exit-Liquidity Audit."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/defi-yield-stablecoin-safety-audit",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

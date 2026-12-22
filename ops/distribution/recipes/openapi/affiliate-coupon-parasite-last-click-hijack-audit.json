@@ -1,0 +1,537 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DTC Affiliate Coupon-Site & Browser-Extension Last-Click Hijack Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when DTC affiliate payouts spike without incremental revenue to detect coupon-extension last-click hijacking and leaked codes. Requires brand_name and brand_domain (optional tracked_creator_codes). Returns coupon-parasite SERP share, leaked creator codes, margin bleed USD, and checkout hardening steps. $0.35/call ($0 on errors). Coupon-parasite attribution leak audit only; no private Shopify admin access.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/affiliate-coupon-parasite-last-click-hijack-audit": {
+      "post": {
+        "operationId": "audit_affiliate_coupon_extension_last_click_hijack",
+        "summary": "DTC Affiliate Coupon-Site & Browser-Extension Last-Click Hijack Audit",
+        "description": "Use when DTC affiliate payouts spike without incremental revenue to detect coupon-extension last-click hijacking and leaked codes. Requires brand_name and brand_domain (optional tracked_creator_codes). Returns coupon-parasite SERP share, leaked creator codes, margin bleed USD, and checkout hardening steps. $0.35/call ($0 on errors). Coupon-parasite attribution leak audit only; no private Shopify admin access.",
+        "tags": [
+          "recipes",
+          "standard",
+          "dtc",
+          "affiliate",
+          "coupon-hijack",
+          "attribution",
+          "margin-protection",
+          "ecommerce"
+        ],
+        "x-unitcostlab-recipe-id": "R82",
+        "x-unitcostlab-credits": 35,
+        "x-unitcostlab-price-usd": 0.35,
+        "x-unitcostlab-data-sources": [
+          "Google Search Results",
+          "Ahrefs Anchor Text Profile",
+          "TikTok Hashtag Posts"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "brand_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "description": "DTC or SaaS brand name being audited for coupon-site last-click commission theft (e.g. \"FableHush\")."
+                  },
+                  "brand_domain": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 180,
+                    "description": "Official brand domain (e.g. \"fablehush.com\")."
+                  },
+                  "tracked_creator_codes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 3,
+                      "maxLength": 40
+                    },
+                    "maxItems": 20,
+                    "description": "Optional private creator/influencer promo codes to check for public leakage onto coupon scrapers (e.g. [\"SARAH20\"])."
+                  },
+                  "affiliate_commission_rate_pct": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 60,
+                    "default": 12,
+                    "description": "Current affiliate payout commission rate percentage (default 12%)."
+                  },
+                  "coupon_affiliate_order_share_pct": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "Optional observed share (%) of affiliate orders attributed to coupon sites/extensions from your affiliate dashboard."
+                  },
+                  "monthly_affiliate_gmv_usd": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 500000000,
+                    "description": "Optional monthly affiliate-attributed GMV in USD to quantify commission leakage."
+                  }
+                },
+                "required": [
+                  "brand_name",
+                  "brand_domain"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "brand_name": "FableHush",
+                "brand_domain": "fablehush.com",
+                "tracked_creator_codes": [
+                  "SARAH20",
+                  "VIP15"
+                ],
+                "affiliate_commission_rate_pct": 12,
+                "monthly_affiliate_gmv_usd": 150000
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "brand_name": {
+                      "type": "string"
+                    },
+                    "brand_domain": {
+                      "type": "string"
+                    },
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "FREEZE_COUPON_COMMISSIONS_VETO",
+                        "MONITOR_AND_HARDEN_CHECKOUT",
+                        "LOW_PARASITE_EXPOSURE"
+                      ]
+                    },
+                    "hard_veto_triggered": {
+                      "type": "boolean"
+                    },
+                    "hard_veto_code": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "COUPON_EXTENSION_ATTRIBUTION_THEFT_VETO"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "hijack_metrics": {
+                      "type": "object",
+                      "properties": {
+                        "serp_results_audited": {
+                          "type": "integer"
+                        },
+                        "coupon_parasite_serp_count": {
+                          "type": "integer"
+                        },
+                        "coupon_parasite_serp_share_pct": {
+                          "type": "number"
+                        },
+                        "coupon_anchor_backlink_share_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "hijack_estimation_basis": {
+                          "type": "string",
+                          "enum": [
+                            "OBSERVED_DASHBOARD_ORDER_SHARE",
+                            "SERP_EXPOSURE_PROXY_UNVERIFIED_ORDERS"
+                          ]
+                        },
+                        "estimated_last_click_hijack_share_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "estimated_monthly_margin_bleed_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "organic_tiktok_creator_posts_sampled": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "serp_results_audited",
+                        "coupon_parasite_serp_count",
+                        "coupon_parasite_serp_share_pct",
+                        "coupon_anchor_backlink_share_pct",
+                        "hijack_estimation_basis",
+                        "estimated_last_click_hijack_share_pct",
+                        "estimated_monthly_margin_bleed_usd",
+                        "organic_tiktok_creator_posts_sampled"
+                      ]
+                    },
+                    "parasite_sites": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "rank": {
+                            "type": "integer"
+                          },
+                          "domain": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "parasite_type": {
+                            "type": "string",
+                            "enum": [
+                              "KNOWN_COUPON_EXTENSION_OR_SCRAPER",
+                              "KEYWORD_COUPON_AGGREGATOR"
+                            ]
+                          },
+                          "leaked_codes_detected": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "rank",
+                          "domain",
+                          "url",
+                          "title",
+                          "parasite_type",
+                          "leaked_codes_detected"
+                        ]
+                      }
+                    },
+                    "leaked_creator_codes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "found_on_domains": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "action": {
+                            "type": "string",
+                            "enum": [
+                              "REVOKE_AND_ROTATE_TO_SINGLE_USE_DYNAMIC"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "found_on_domains",
+                          "action"
+                        ]
+                      }
+                    },
+                    "checkout_hardening_prescription": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "verdict_rationale": {
+                      "type": "string"
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "brand_name",
+                    "brand_domain",
+                    "verdict",
+                    "hard_veto_triggered",
+                    "hard_veto_code",
+                    "hijack_metrics",
+                    "parasite_sites",
+                    "leaked_creator_codes",
+                    "checkout_hardening_prescription",
+                    "verdict_rationale",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "brand_name": "FableHush",
+                  "brand_domain": "fablehush.com",
+                  "verdict": "FREEZE_COUPON_COMMISSIONS_VETO",
+                  "hard_veto_triggered": false,
+                  "hard_veto_code": "COUPON_EXTENSION_ATTRIBUTION_THEFT_VETO",
+                  "hijack_metrics": {
+                    "serp_results_audited": 12,
+                    "coupon_parasite_serp_count": 12,
+                    "coupon_parasite_serp_share_pct": 24.5,
+                    "coupon_anchor_backlink_share_pct": 24.5,
+                    "hijack_estimation_basis": "OBSERVED_DASHBOARD_ORDER_SHARE",
+                    "estimated_last_click_hijack_share_pct": 24.5,
+                    "estimated_monthly_margin_bleed_usd": 49.99,
+                    "organic_tiktok_creator_posts_sampled": 12
+                  },
+                  "parasite_sites": [
+                    {
+                      "rank": 12,
+                      "domain": "example.com",
+                      "url": "https://example.com/public-evidence",
+                      "title": "sample_title",
+                      "parasite_type": "KNOWN_COUPON_EXTENSION_OR_SCRAPER",
+                      "leaked_codes_detected": [
+                        "sample_leaked_codes_detected_0"
+                      ]
+                    }
+                  ],
+                  "leaked_creator_codes": [
+                    {
+                      "code": "sample_code",
+                      "found_on_domains": [
+                        "example.com"
+                      ],
+                      "action": "REVOKE_AND_ROTATE_TO_SINGLE_USE_DYNAMIC"
+                    }
+                  ],
+                  "checkout_hardening_prescription": [
+                    "sample_checkout_hardening_presc"
+                  ],
+                  "verdict_rationale": "sample_verdict_rationale",
+                  "sources": [
+                    {
+                      "source": "Google Search Results",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Ahrefs Anchor Text Profile",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R82",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 3,
+                    "sources_total": 3,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R82-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

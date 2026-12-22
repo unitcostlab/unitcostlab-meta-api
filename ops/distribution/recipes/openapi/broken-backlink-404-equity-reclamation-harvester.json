@@ -1,0 +1,597 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Broken High-Authority Backlink Equity Reclamation & Competitor-404 Hijack | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when reclaiming high-DR 404 broken backlinks after a redesign with precision 301 rules or harvesting competitor dead resource pages. Requires target_domain (optional competitor_domain and known_live_paths). Returns submodular-ranked 404 URLs, referring DR, Cloudflare/Next.js 301 rules, and Soft-404 homepage-dump veto. $0.25/call ($0 on errors). Technical backlink reclamation & 301 mapping only; does not edit DNS or send outreach.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/broken-backlink-404-equity-reclamation-harvester": {
+      "post": {
+        "operationId": "reclaim_high_authority_broken_backlink_equity",
+        "summary": "Broken High-Authority Backlink Equity Reclamation & Competitor-404 Hijack",
+        "description": "Use when reclaiming high-DR 404 broken backlinks after a redesign with precision 301 rules or harvesting competitor dead resource pages. Requires target_domain (optional competitor_domain and known_live_paths). Returns submodular-ranked 404 URLs, referring DR, Cloudflare/Next.js 301 rules, and Soft-404 homepage-dump veto. $0.25/call ($0 on errors). Technical backlink reclamation & 301 mapping only; does not edit DNS or send outreach.",
+        "tags": [
+          "recipes",
+          "standard",
+          "seo",
+          "backlinks",
+          "404",
+          "301-redirect",
+          "soft-404",
+          "link-building"
+        ],
+        "x-unitcostlab-recipe-id": "R80",
+        "x-unitcostlab-credits": 25,
+        "x-unitcostlab-price-usd": 0.25,
+        "x-unitcostlab-data-sources": [
+          "Ahrefs Broken Backlink Index",
+          "Ahrefs Domain Authority Metrics",
+          "Live HTTP Status & On-Page Probe",
+          "Direct HTTP Status & Canonical Redirect Probe"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "target_domain": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 180,
+                    "description": "Your domain whose 404/410 broken pages are leaking high-authority backlink equity (e.g. \"linear.app\")."
+                  },
+                  "competitor_domain": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 180,
+                    "description": "Optional competitor domain to harvest broken high-authority resource pages for outreach replacement."
+                  },
+                  "known_live_paths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "maxItems": 30,
+                    "description": "Optional list of live destination paths on target_domain (e.g. [\"/docs/webhooks\", \"/pricing\"]) for exact semantic 301 pairing."
+                  },
+                  "max_redirect_rules": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30,
+                    "default": 12,
+                    "description": "Maximum prioritized 301 redirect rules to emit (default 12)."
+                  }
+                },
+                "required": [
+                  "target_domain"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "target_domain": "linear.app",
+                "competitor_domain": "atlassian.com",
+                "known_live_paths": [
+                  "/docs/webhooks",
+                  "/pricing",
+                  "/changelog"
+                ],
+                "max_redirect_rules": 12
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "target_domain": {
+                      "type": "string"
+                    },
+                    "competitor_domain": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "RECLAIM_VIA_PRECISION_301",
+                        "REBUILD_TARGET_BEFORE_301",
+                        "COMPETITOR_HIJACK_READY",
+                        "VERIFY_BROKEN_OR_DESTINATION_STATUS",
+                        "CLEAN_NO_HIGH_AUTHORITY_BLEED"
+                      ]
+                    },
+                    "hard_veto_triggered": {
+                      "type": "boolean"
+                    },
+                    "hard_veto_code": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "SOFT_404_HOMEPAGE_DUMP_VETO"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "target_domain_rating": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "equity_summary": {
+                      "type": "object",
+                      "properties": {
+                        "own_broken_links_found": {
+                          "type": "integer"
+                        },
+                        "competitor_broken_links_found": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "competitor_audit_status": {
+                          "type": "string",
+                          "enum": [
+                            "AUDITED",
+                            "NOT_REQUESTED",
+                            "SKIPPED_BUDGET_CAP",
+                            "UNAVAILABLE"
+                          ]
+                        },
+                        "total_reclaimable_referring_dr_sum": {
+                          "type": "number"
+                        },
+                        "unmatched_topical_paths_at_soft404_risk": {
+                          "type": "integer"
+                        },
+                        "submodular_selected_count": {
+                          "type": "integer"
+                        },
+                        "submodular_overlap_dedup_saved_pct": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "own_broken_links_found",
+                        "competitor_broken_links_found",
+                        "competitor_audit_status",
+                        "total_reclaimable_referring_dr_sum",
+                        "unmatched_topical_paths_at_soft404_risk",
+                        "submodular_selected_count",
+                        "submodular_overlap_dedup_saved_pct"
+                      ]
+                    },
+                    "reclamation_queue": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source_side": {
+                            "type": "string",
+                            "enum": [
+                              "OWN_DOMAIN",
+                              "COMPETITOR_HIJACK"
+                            ]
+                          },
+                          "broken_url": {
+                            "type": "string"
+                          },
+                          "broken_path": {
+                            "type": "string"
+                          },
+                          "referring_domain": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "referring_dr": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "http_status": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "anchor_text": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "matched_live_path": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "destination_http_status": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "semantic_match_score": {
+                            "type": "number"
+                          },
+                          "reclamation_action": {
+                            "type": "string",
+                            "enum": [
+                              "DEPLOY_EXACT_301_REDIRECT",
+                              "REBUILD_TOPICAL_PAGE_NO_HOMEPAGE_DUMP",
+                              "OUTREACH_COMPETITOR_REPLACEMENT",
+                              "LIVE_NO_REDIRECT_NEEDED",
+                              "VERIFY_STATUS_BEFORE_REDIRECT"
+                            ]
+                          },
+                          "soft_404_homepage_trap": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "source_side",
+                          "broken_url",
+                          "broken_path",
+                          "referring_domain",
+                          "referring_dr",
+                          "http_status",
+                          "anchor_text",
+                          "matched_live_path",
+                          "destination_http_status",
+                          "semantic_match_score",
+                          "reclamation_action",
+                          "soft_404_homepage_trap"
+                        ]
+                      }
+                    },
+                    "ready_redirect_rules": {
+                      "type": "object",
+                      "properties": {
+                        "cloudflare_redirects": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "nextjs_redirects": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "source": {
+                                "type": "string"
+                              },
+                              "destination": {
+                                "type": "string"
+                              },
+                              "permanent": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "source",
+                              "destination",
+                              "permanent"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "cloudflare_redirects",
+                        "nextjs_redirects"
+                      ]
+                    },
+                    "verdict_rationale": {
+                      "type": "string"
+                    },
+                    "recommended_actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "target_domain",
+                    "competitor_domain",
+                    "verdict",
+                    "hard_veto_triggered",
+                    "hard_veto_code",
+                    "target_domain_rating",
+                    "equity_summary",
+                    "reclamation_queue",
+                    "ready_redirect_rules",
+                    "verdict_rationale",
+                    "recommended_actions",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "target_domain": "linear.app",
+                  "competitor_domain": "atlassian.com",
+                  "verdict": "RECLAIM_VIA_PRECISION_301",
+                  "hard_veto_triggered": false,
+                  "hard_veto_code": "SOFT_404_HOMEPAGE_DUMP_VETO",
+                  "target_domain_rating": 4.4,
+                  "equity_summary": {
+                    "own_broken_links_found": 12,
+                    "competitor_broken_links_found": 12,
+                    "competitor_audit_status": "AUDITED",
+                    "total_reclaimable_referring_dr_sum": 15,
+                    "unmatched_topical_paths_at_soft404_risk": 12,
+                    "submodular_selected_count": 12,
+                    "submodular_overlap_dedup_saved_pct": 24.5
+                  },
+                  "reclamation_queue": [
+                    {
+                      "source_side": "OWN_DOMAIN",
+                      "broken_url": "https://example.com/public-evidence",
+                      "broken_path": "sample_broken_path",
+                      "referring_domain": "example.com",
+                      "referring_dr": 15,
+                      "http_status": 12,
+                      "anchor_text": "sample_anchor_text",
+                      "matched_live_path": "sample_matched_live_path",
+                      "destination_http_status": 12,
+                      "semantic_match_score": 15,
+                      "reclamation_action": "DEPLOY_EXACT_301_REDIRECT",
+                      "soft_404_homepage_trap": false
+                    }
+                  ],
+                  "ready_redirect_rules": {
+                    "cloudflare_redirects": [
+                      "sample_cloudflare_redirects_0"
+                    ],
+                    "nextjs_redirects": [
+                      {
+                        "source": "sample_source",
+                        "destination": "sample_destination",
+                        "permanent": false
+                      }
+                    ]
+                  },
+                  "verdict_rationale": "sample_verdict_rationale",
+                  "recommended_actions": [
+                    "sample_recommended_actions_0"
+                  ],
+                  "sources": [
+                    {
+                      "source": "Ahrefs Broken Backlink Index",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Ahrefs Domain Authority Metrics",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Direct HTTP Status & Canonical Redirect Probe",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R80",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R80-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

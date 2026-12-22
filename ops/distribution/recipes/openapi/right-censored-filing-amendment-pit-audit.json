@@ -1,0 +1,480 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SEC Late-Filing (NT 10-K/Q), Restatement & Right-Censoring Risk Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before trusting low multiples on a US stock to verify delayed NT 10-K/Q filings, 10-K/A restatements, or auditor exits. Requires ticker_or_cik (US ticker or SEC CIK). Returns NT late filings, /A amendments, Item 4.02 non-reliance, auditor turnover, delisting alerts, and accounting veto. $0.50/call ($0 on errors). SEC filing timeliness and restatement audit only; not legal or trading advice.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/right-censored-filing-amendment-pit-audit": {
+      "post": {
+        "operationId": "audit_sec_late_filing_and_restatement_pit",
+        "summary": "SEC Late-Filing (NT 10-K/Q), Restatement & Right-Censoring Risk Audit",
+        "description": "Use before trusting low multiples on a US stock to verify delayed NT 10-K/Q filings, 10-K/A restatements, or auditor exits. Requires ticker_or_cik (US ticker or SEC CIK). Returns NT late filings, /A amendments, Item 4.02 non-reliance, auditor turnover, delisting alerts, and accounting veto. $0.50/call ($0 on errors). SEC filing timeliness and restatement audit only; not legal or trading advice.",
+        "tags": [
+          "recipes",
+          "pro",
+          "sec",
+          "nt-10k",
+          "restatement",
+          "item-402",
+          "auditor",
+          "right-censoring",
+          "accounting"
+        ],
+        "x-unitcostlab-recipe-id": "R77",
+        "x-unitcostlab-credits": 50,
+        "x-unitcostlab-price-usd": 0.5,
+        "x-unitcostlab-data-sources": [
+          "Nasdaq SEC Filings Stream",
+          "MarketBeat Corporate Filings & News Headlines",
+          "Finviz News & Sentiment",
+          "Nasdaq Bi-Monthly Short Interest",
+          "SEC EDGAR Submissions Full Filing-Timestamp & Form-Type Stream",
+          "Deterministic Right-Censoring & Item 4.01/4.02 Accounting Non-Reliance Rules"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ticker_or_cik": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20,
+                    "description": "US public company ticker symbol or 10-digit SEC CIK (e.g. \"CELH\", \"SMCI\", \"0001341766\")."
+                  },
+                  "lookback_years": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5,
+                    "default": 3,
+                    "description": "Trailing window in years for scanning NT 10-K/Q, /A amendments, and Item 4.01/4.02 events (default 3)."
+                  },
+                  "as_of_date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Optional point-in-time cutoff date (YYYY-MM-DD); defaults to current UTC date. Filings dated after as_of_date or undated are excluded."
+                  }
+                },
+                "required": [
+                  "ticker_or_cik"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "ticker_or_cik": "CELH"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "ACCOUNTING_NON_RELIANCE_VETO",
+                        "ELEVATED_FILING_GOVERNANCE_RISK",
+                        "TIMELY_CLEAN_FILING_RECORD",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "ticker_or_cik": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "filing_timeliness_and_restatements": {
+                      "type": "object",
+                      "properties": {
+                        "as_of_date": {
+                          "type": "string"
+                        },
+                        "total_filings_scanned": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "excluded_future_or_undated_filings_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "nt_late_filings_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "latest_nt_filing_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "amendment_filings_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "item_402_non_reliance_detected": {
+                          "type": "boolean"
+                        },
+                        "item_401_auditor_change_detected": {
+                          "type": "boolean"
+                        },
+                        "delisting_or_grace_period_signal": {
+                          "type": "boolean"
+                        },
+                        "material_weakness_signal": {
+                          "type": "boolean"
+                        },
+                        "flagged_filings": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "form": {
+                                "type": "string"
+                              },
+                              "filing_date": {
+                                "type": "string"
+                              },
+                              "category": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "form",
+                              "filing_date",
+                              "category"
+                            ]
+                          },
+                          "maxItems": 8
+                        }
+                      },
+                      "required": [
+                        "as_of_date",
+                        "total_filings_scanned",
+                        "excluded_future_or_undated_filings_count",
+                        "nt_late_filings_count",
+                        "latest_nt_filing_date",
+                        "amendment_filings_count",
+                        "item_402_non_reliance_detected",
+                        "item_401_auditor_change_detected",
+                        "delisting_or_grace_period_signal",
+                        "material_weakness_signal",
+                        "flagged_filings"
+                      ]
+                    },
+                    "market_risk_signals": {
+                      "type": "object",
+                      "properties": {
+                        "adverse_accounting_headlines": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "finviz_sentiment_score": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "short_interest_days_to_cover": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "adverse_accounting_headlines",
+                        "finviz_sentiment_score",
+                        "short_interest_days_to_cover"
+                      ]
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "ticker_or_cik",
+                    "summary",
+                    "filing_timeliness_and_restatements",
+                    "market_risk_signals",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "ACCOUNTING_NON_RELIANCE_VETO",
+                  "ticker_or_cik": "CELH",
+                  "summary": "Illustrative sanitized R77 (Late Filing & Restatement) sample report. Call /v1/recipes/right-censored-filing-amendment-pit-audit for live data.",
+                  "filing_timeliness_and_restatements": {
+                    "as_of_date": "2026-12-20",
+                    "total_filings_scanned": 12,
+                    "excluded_future_or_undated_filings_count": 12,
+                    "nt_late_filings_count": 12,
+                    "latest_nt_filing_date": "2026-12-20",
+                    "amendment_filings_count": 12,
+                    "item_402_non_reliance_detected": false,
+                    "item_401_auditor_change_detected": false,
+                    "delisting_or_grace_period_signal": false,
+                    "material_weakness_signal": false,
+                    "flagged_filings": [
+                      {
+                        "form": "sample_form",
+                        "filing_date": "2026-12-20",
+                        "category": "sample_category"
+                      }
+                    ]
+                  },
+                  "market_risk_signals": {
+                    "adverse_accounting_headlines": 12,
+                    "finviz_sentiment_score": 15,
+                    "short_interest_days_to_cover": 15
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Nasdaq SEC Filings Stream",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "MarketBeat Corporate Filings & News Headlines",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "SEC EDGAR Submissions Full Filing-Timestamp & Form-Type Stream",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R77",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R77-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — Biotech Clinical Trial, FDA Safety, SEC Cash Runway & Options Catalyst Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-biotech-fda-clinical-catalyst-audit",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/biotech-fda-clinical-catalyst-audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"biotech-fda-clinical-catalyst-audit-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"ticker\": \"VRTX\",\n  \"drug_name\": \"suzetrigine\",\n  \"sponsor_name\": \"Vertex Pharmaceuticals\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-biotech-fda-clinical-catalyst-audit",
+      "name": "Biotech FDA Catalyst Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Biotech Clinical Trial, FDA Safety, SEC Cash Runway & Options Catalyst Audit\n\nUse before a biotech FDA PDUFA or clinical trial readout to audit ClinicalTrials.gov status, openFDA recalls, SEC cash runway, and options/short risk. Requires ticker (optional drug_name, nct_id, sponsor_name, issuer_cik). Returns trial phase/readout date, openFDA FAERS/recall flags, SEC XBRL cash runway dilution veto, and options/short positioning. $0.99/call ($0 on errors). Clinical catalyst and dilution risk intelligence only; not medical or investment advice.\n\n- **Pricing**: $0.99 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/biotech-fda-clinical-catalyst-audit",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-biotech-fda-clinical-catalyst-audit",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Biotech FDA Catalyst Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "biotech-fda-clinical-catalyst-audit",
+    "unitcostlab_mcp_tool": "audit_biotech_fda_clinical_catalyst",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/biotech-fda-clinical-catalyst-audit"
+  }
+}

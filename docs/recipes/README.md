@@ -1,4 +1,4 @@
-# UnitCostLab · 50 live-data recipes
+# UnitCostLab · 90 live-data recipes
 
 [Supporting API reference](../tools/README.md) · [Recipe MCP](https://api.unitcostlab.com/mcp/recipes) · [OpenAPI](https://api.unitcostlab.com/openapi/recipes.json)
 
@@ -56,3 +56,43 @@ Each request uses one identifier and optional filters. A valid result costs the 
 | R48 | [Enterprise External Tech-Stack CVE & Supply-Chain Exposure Audit](./enterprise-cyber-supplychain-exposure.md) | Requires enterprise domain (optional up to 3 npm_packages). | $0.55 |
 | R49 | [Podcast, Long-Form Video & Newsletter Sponsor Fit Audit](./podcast-newsletter-sponsor-fit.md) | Requires creator_name and handle. Add sample_youtube_url and sponsor_category for fit. | $0.40 |
 | R50 | [Global Freight Hub Weather, Fuel & Tariff Disruption Radar](./global-commodity-freight-weather-risk.md) | Requires hub_city (optional us_state_code, hs_code, commodity_keyword). | $0.50 |
+| R51 | [Supplier, Payee, Customs Exporter & Manufacturer 4-Role Match Pack](./supplier-payee-exporter-match.md) | Requires supplier_name and declared_payee_name (optional aliases, USCC, domain). | $0.95 |
+| R52 | [Cross-Border Matched SKU Max-FOB Bid Ceiling & Freight Breakeven Pack](./cross-border-sku-bid-ceiling.md) | Requires asin_or_url (optional verified freight, FOB quote, HTS code, quantity). | $0.60 |
+| R53 | [Point-in-Time Equity Disclosure vs Wall Street Expectation Divergence Pack](./equity-disclosure-expectation-divergence.md) | Requires ticker (optional as_of_date YYYY-MM-DD, issuer_cik, lookback_days). | $0.99 |
+| R54 | [Biotech Clinical Trial, FDA Safety, SEC Cash Runway & Options Catalyst Audit](./biotech-fda-clinical-catalyst-audit.md) | Requires ticker (optional drug_name, nct_id, sponsor_name, issuer_cik). | $0.99 |
+| R55 | [US Earnings Options Implied vs Realized Move & Short Squeeze Radar](./us-earnings-options-squeeze-radar.md) | Requires ticker (optional include_reddit_sentiment). | $0.79 |
+| R56 | [US Domestic Manufacturer & Nearshoring Anti-Reseller Verification Pack](./us-domestic-factory-nearshore-audit.md) | Requires company_name, product_or_capability, and single-line us_address. | $0.85 |
+| R57 | [DeFi Yield Decomposition, Stablecoin Depeg, Exploit & Exit-Liquidity Audit](./defi-yield-stablecoin-safety-audit.md) | Requires protocol_slug (optional stablecoin_symbol, chain, target_allocation_usd). | $0.50 |
+| R58 | [Steam Game Live CCU, Boxleiter Gross Revenue & Twitch Hype-to-Retention Audit](./steam-game-launch-retention-audit.md) | Requires steam_app_id or game_name (optional country). | $0.45 |
+| R59 | [Open-Source & AI DevTool Launch Hype vs Real Adoption & Bus-Factor Audit](./oss-ai-launch-hype-vs-adoption-audit.md) | Requires github_owner and github_repo (optional npm_package, pypi_package). | $0.45 |
+| R60 | [Flight True All-In Fare (Bag-Safe), Calendar Price Advice & FAA Disruption Audit](./flight-fare-true-cost-disruption-audit.md) | Requires 3-letter IATA origin, destination, and departure_date (YYYY-MM-DD). | $0.35 |
+| R61 | [Winning Competitor Video Ad Library & Spoken 3-Second Hook Teardown](./winning-video-ad-hook-teardown.md) | Requires brand_or_keyword (optional country and up to 3 video URLs/ad IDs). | $0.50 |
+| R62 | [Etsy Handmade Authenticity vs AliExpress/Temu/1688 Dropship Clone & Margin Audit](./etsy-handmade-vs-dropship-margin-audit.md) | Requires product_query (optional etsy_url, product_keyword_cn). | $0.40 |
+| R63 | [Restaurant & SMB Foot-Traffic, Menu Pricing & Claimed Revenue Acquisition Audit](./restaurant-foot-traffic-acquisition-audit.md) | Requires restaurant_name and city_state (optional seats, claimed_annual_revenue_usd). | $0.55 |
+| R64 | [Perpetual Futures Liquidation Cascade & Market Fragility Radar](./perp-liquidation-cascade-fragility-radar.md) | Requires symbol (optional quote_asset, primary_exchange, time_range). | $0.85 |
+| R65 | [Consumer Product Viral Hype vs Completed Resale Reality Falsifier](./consumer-hype-resale-falsifier.md) | Requires product_keyword (optional market US/CN, retail_msrp_usd). | $0.50 |
+| R66 | [Prediction Market Cross-Venue No-Arbitrage Convex Hull & CLOB Depth Audit](./prediction-market-convex-arb-depth.md) | Requires query (optional target_stake_usd, kalshi_market_ticker, category). | $0.75 |
+| R67 | [Company Operational Distress, Restructuring & Layoff Early-Warning Radar](./company-distress-layoff-early-warning.md) | Requires company_name and domain (optional ticker, issuer_cik). | $0.79 |
+| R68 | [US Home Buyer Closed-Comps Nash Bargaining Offer & Tolerance-Stack Underwriter](./us-home-buyer-nash-offer-underwriter.md) | Requires location and asking_price_usd (optional sqft, beds, days_on_market). | $0.75 |
+| R69 | [Supply Chain Multi-Supplier Common-Cause Failure, Ownership & Leontief Graph Audit](./supply-chain-common-cause-failure-graph.md) | Requires suppliers array (1–6 items with name; optional domain, country, lei). | $0.95 |
+| R70 | [High-Yield Equity Dividend Trap, Cash-Flow Conservation & Yield-Illusion Audit](./dividend-trap-cashflow-conservation-audit.md) | Requires ticker (optional issuer_cik, sector_type). | $0.75 |
+| R71 | [Fintech & Financial Institution CFPB Complaint Stability & Enforcement Audit](./fintech-consumer-complaint-stability-audit.md) | Requires company_name (optional domain, app_store_id, google_play_id). | $0.55 |
+| R72 | [Amazon Submodular PPC Keyword Portfolio & Newsvendor Replenishment Optimizer](./ecommerce-submodular-keyword-newsvendor-optimizer.md) | Requires asin and unit_landed_cost_usd (optional ppc_budget_usd, demand_cv_pct). | $0.55 |
+| R73 | [Creator Economy IP Monetization Funnel Conservation & Multi-Platform Moat Audit](./creator-ip-funnel-conservation-audit.md) | Requires creator_name and handle (optional patreon_username, substack_publication, domain). | $0.50 |
+| R74 | [Third-Country Transshipment & US AD/CVD Anti-Circumvention Radar](./transshipment-origin-circumvention-radar.md) | Requires exporter_name, claimed_origin_country (ISO-2), and hs_code_6 (6 digits). | $0.85 |
+| R75 | [Pre-Wire Ocean Container Live Milestone vs Fake/Unloaded B/L Shield](./container-vessel-milestone-vs-paper-bl-fraud.md) | Requires container_number, origin_port, and destination_port. | $0.50 |
+| R76 | [SEC XBRL Earnings Accrual Bloat vs Operating Cash-Flow Forensics](./xbrl-accrual-cashflow-revenue-quality-forensics.md) | Requires ticker_or_cik (US ticker or SEC CIK). | $0.55 |
+| R77 | [SEC Late-Filing (NT 10-K/Q), Restatement & Right-Censoring Risk Audit](./right-censored-filing-amendment-pit-audit.md) | Requires ticker_or_cik (US ticker or SEC CIK). | $0.50 |
+| R78 | [Corporate Low-Coupon Debt Maturity Wall & Refinancing Cliff Stress Test](./debt-maturity-refinancing-rate-cliff-audit.md) | Requires ticker (US public stock symbol). | $0.50 |
+| R79 | [Biotech Clinical-Trial Silent Primary-Endpoint Switching Forensics](./clinical-trial-endpoint-amendment-drift-forensics.md) | Requires nct_id_or_drug (NCT ID or drug name) and sponsor ticker. | $0.85 |
+| R80 | [Broken High-Authority Backlink Equity Reclamation & Competitor-404 Hijack](./broken-backlink-404-equity-reclamation-harvester.md) | Requires target_domain (optional competitor_domain and known_live_paths). | $0.25 |
+| R81 | [LLM Hallucinated-URL 404 Catcher & Semantic Route-Recovery Engine](./ai-hallucinated-url-404-traffic-catcher.md) | Requires brand_domain and brand_name (optional known_live_routes). | $0.25 |
+| R82 | [DTC Affiliate Coupon-Site & Browser-Extension Last-Click Hijack Audit](./affiliate-coupon-parasite-last-click-hijack-audit.md) | Requires brand_name and brand_domain (optional tracked_creator_codes). | $0.35 |
+| R83 | [Residential Property Hidden Insurance-Surge, Property-Tax Reset & HOA Cliff Audit](./residential-flip-hidden-hoa-special-assessment-insurance-trap.md) | Requires property_address (optional purchase_price_usd and total_building_units). | $0.45 |
+| R84 | [Clinic & MedSpa Roll-Up Key-Practitioner Dependency & Patient-Churn Audit](./dental-medspa-clinic-rollup-patient-retention-diligence.md) | Requires clinic_name_and_city and clinic_domain (optional founder_or_lead_doctor_name). | $0.45 |
+| R85 | [Commercial Web-Font & Static-Asset Copyright-Troll Exposure Preflight](./commercial-font-icon-music-copyright-troll-preflight-shield.md) | Requires website_url (optional licensed_font_families). | $0.25 |
+| R86 | [New Brand/Product Name Trademark, Domain, Package-Registry & GEO Collision Gate](./trademark-domain-social-handle-namespace-collision-preflight.md) | Requires proposed_brand_name and software_or_goods_class. | $0.50 |
+| R87 | [Visual Reverse-Search Same-Photo Reseller Collapse & True Mold-Owner Finder](./visual-image-reverse-factory-vs-reseller-cluster.md) | Requires product_image_url and product_keyword_cn. | $0.45 |
+| R88 | [Token Bytecode Proxy-Trap, Dynamic Tax & Honeypot Arms-Race Shield](./smart-contract-honeypot-bytecode-arms-race-shield.md) | Requires chain and token_contract_address. | $0.45 |
+| R89 | [Treasury Wallet Dormant Unlimited-Approval & Abandoned-Proxy Blast-Radius Audit](./wallet-unlimited-approval-dormant-proxy-exposure.md) | Requires wallet_address (optional chain and dormancy_days_threshold). | $0.45 |
+| R90 | [Flight Delay/Cancellation Root-Cause Verification & EU261/DOT Entitlement Checker](./flight-cancel-rebooking-eu261-dot-compensation-entitlement.md) | Requires flight_number, flight_date, origin_airport_iata, and destination_airport_iata. | $0.45 |

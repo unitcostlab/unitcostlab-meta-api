@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — Biotech Clinical-Trial Silent Primary-Endpoint Switching Forensics",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-clinical-trial-endpoint-amendment-drift-forensics",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/clinical-trial-endpoint-amendment-drift-forensics",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"clinical-trial-endpoint-amendment-drift-forensics-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"nct_id_or_drug\": \"NCT05432109\",\n  \"ticker\": \"SAVA\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-clinical-trial-endpoint-amendment-drift-forensics",
+      "name": "Clinical Endpoint Forensics",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Biotech Clinical-Trial Silent Primary-Endpoint Switching Forensics\n\nUse before a Phase 2/3 biotech readout to detect primary-endpoint switching, surrogate scale downgrades, or insider sales. Requires nct_id_or_drug (NCT ID or drug name) and sponsor ticker. Compares ClinicalTrials.gov primary vs secondary outcomes, Holm-Bonferroni alpha inflation, literature, and Form 4 sales. $0.85/call ($0 on errors). Clinical trial endpoint drift and insider forensics only; not medical or trading advice.\n\n- **Pricing**: $0.85 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/clinical-trial-endpoint-amendment-drift-forensics",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-clinical-trial-endpoint-amendment-drift-forensics",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Clinical Endpoint Forensics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "clinical-trial-endpoint-amendment-drift-forensics",
+    "unitcostlab_mcp_tool": "audit_clinical_trial_endpoint_switching_forensics",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/clinical-trial-endpoint-amendment-drift-forensics"
+  }
+}

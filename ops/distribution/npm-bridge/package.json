@@ -1,7 +1,7 @@
 {
   "name": "@unitcostlab/mcp",
-  "version": "2.0.1",
-  "description": "MCP bridge for 50 UnitCostLab recipes and 16 supporting APIs. Use --tool recipes for the recipe catalog.",
+  "version": "2.0.0",
+  "description": "MCP bridge for 90 UnitCostLab recipes and 16 supporting APIs. Use --tool recipes for the recipe catalog.",
   "type": "module",
   "license": "MIT",
   "homepage": "https://api.unitcostlab.com/tools",

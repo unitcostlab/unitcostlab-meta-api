@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — Third-Country Transshipment & US AD/CVD Anti-Circumvention Radar",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-transshipment-origin-circumvention-radar",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/transshipment-origin-circumvention-radar",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"transshipment-origin-circumvention-radar-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"exporter_name\": \"Viet Star Solar Aluminum Co Ltd\",\n  \"claimed_origin_country\": \"VN\",\n  \"hs_code_6\": \"760421\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-transshipment-origin-circumvention-radar",
+      "name": "Transshipment AD/CVD Radar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Third-Country Transshipment & US AD/CVD Anti-Circumvention Radar\n\nUse before clearing a Vietnam, ASEAN, or Mexico supplier shipment to detect China transshipment and US AD/CVD anti-circumvention risk. Requires exporter_name, claimed_origin_country (ISO-2), and hs_code_6 (6 digits). Compares inbound China HS6 customs flows vs outbound US exports, local workforce size, and US AD/CVD circumvention orders. $0.85/call ($0 on errors). Customs transshipment and AD/CVD screening only; not formal CBP binding ruling counsel.\n\n- **Pricing**: $0.85 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/transshipment-origin-circumvention-radar",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-transshipment-origin-circumvention-radar",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Transshipment AD/CVD Radar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "transshipment-origin-circumvention-radar",
+    "unitcostlab_mcp_tool": "audit_transshipment_adcvd_circumvention",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/transshipment-origin-circumvention-radar"
+  }
+}

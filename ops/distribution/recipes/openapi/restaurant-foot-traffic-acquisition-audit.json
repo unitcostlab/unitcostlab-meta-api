@@ -1,0 +1,569 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Restaurant & SMB Foot-Traffic, Menu Pricing & Claimed Revenue Acquisition Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when vetting a restaurant for acquisition or lease underwriting via Google Maps popular times, Yelp menu prices, and OpenTable demand. Requires restaurant_name and city_state (optional seats, claimed_annual_revenue_usd). Returns hourly traffic occupancy, observed menu price, implied revenue band, inflation veto, Yelp alerts, and area income. $0.55/call ($0 on errors). OSINT sanity check only; returns null revenue if traffic/menu missing.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/restaurant-foot-traffic-acquisition-audit": {
+      "post": {
+        "operationId": "audit_restaurant_foot_traffic_acquisition",
+        "summary": "Restaurant & SMB Foot-Traffic, Menu Pricing & Claimed Revenue Acquisition Audit",
+        "description": "Use when vetting a restaurant for acquisition or lease underwriting via Google Maps popular times, Yelp menu prices, and OpenTable demand. Requires restaurant_name and city_state (optional seats, claimed_annual_revenue_usd). Returns hourly traffic occupancy, observed menu price, implied revenue band, inflation veto, Yelp alerts, and area income. $0.55/call ($0 on errors). OSINT sanity check only; returns null revenue if traffic/menu missing.",
+        "tags": [
+          "recipes",
+          "pro",
+          "restaurant",
+          "smb-acquisition",
+          "foot-traffic",
+          "popular-times",
+          "menu-pricing",
+          "yelp",
+          "census"
+        ],
+        "x-unitcostlab-recipe-id": "R63",
+        "x-unitcostlab-credits": 55,
+        "x-unitcostlab-price-usd": 0.55,
+        "x-unitcostlab-data-sources": [
+          "Google Maps Local Business Directory",
+          "Google Maps Hourly Foot Traffic",
+          "Google Maps Restaurant Menu Prices",
+          "Yelp Restaurant Profile & Alerts",
+          "Google Maps Business Reviews",
+          "OpenTable Verified Diner Reviews",
+          "U.S. Census Bureau ACS Demographics",
+          "Seat-Turnover & Occupancy Revenue Triangulation Model"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "restaurant_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 140,
+                    "description": "Target restaurant or hospitality venue name (e.g. \"Balthazar\", \"Joe's Pizza\")."
+                  },
+                  "city_state": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 100,
+                    "description": "US city and state (e.g. \"New York, NY\", \"Austin, TX\")."
+                  },
+                  "google_maps_place_id": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 160,
+                    "description": "Optional Google Maps place_id (e.g. \"ChIJ...\") to directly pull hourly popular times and menu prices."
+                  },
+                  "yelp_place_id": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 120,
+                    "description": "Optional Yelp business alias/place_id to cross-check full menu and business/health alerts."
+                  },
+                  "opentable_rid": {
+                    "type": "string",
+                    "pattern": "^\\d{2,10}$",
+                    "description": "Optional OpenTable numeric restaurant ID (rid) to sample diner sentiment."
+                  },
+                  "estimated_seats": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 1000,
+                    "default": 60,
+                    "description": "Estimated dining room seat capacity for revenue triangulation (default 60)."
+                  },
+                  "claimed_annual_revenue_usd": {
+                    "type": "number",
+                    "minimum": 10000,
+                    "maximum": 500000000,
+                    "description": "Optional broker/seller-claimed annual gross revenue in USD to audit for inflation."
+                  },
+                  "observed_avg_check_usd": {
+                    "type": "number",
+                    "minimum": 5,
+                    "maximum": 500,
+                    "description": "Optional verified average diner check in USD override when menu prices are missing."
+                  }
+                },
+                "required": [
+                  "restaurant_name",
+                  "city_state"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "restaurant_name": "Balthazar",
+                "city_state": "New York, NY",
+                "estimated_seats": 120
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "PLAUSIBLE_FOOT_TRAFFIC_AND_REVENUE",
+                        "CONSERVATIVE_REVENUE_VERIFY_POS",
+                        "REVENUE_CLAIM_INFLATED",
+                        "BUSINESS_CLOSURE_OR_ALERT_VETO",
+                        "INSUFFICIENT_TRAFFIC_OR_MENU_DATA"
+                      ]
+                    },
+                    "restaurant_name": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "foot_traffic_and_menu": {
+                      "type": "object",
+                      "properties": {
+                        "resolved_place_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "google_rating": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "google_reviews_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "active_busy_hours_per_week": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "avg_hourly_occupancy_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "peak_occupancy_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "menu_items_sampled": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "observed_median_menu_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "estimated_avg_check_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "resolved_place_id",
+                        "google_rating",
+                        "google_reviews_count",
+                        "active_busy_hours_per_week",
+                        "avg_hourly_occupancy_pct",
+                        "peak_occupancy_pct",
+                        "menu_items_sampled",
+                        "observed_median_menu_price_usd",
+                        "estimated_avg_check_usd"
+                      ]
+                    },
+                    "revenue_triangulation": {
+                      "type": "object",
+                      "properties": {
+                        "estimated_seats": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "claimed_annual_revenue_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "implied_annual_revenue_low_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "implied_annual_revenue_high_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "claim_to_implied_high_ratio": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "revenue_claim_inflated": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "estimated_seats",
+                        "claimed_annual_revenue_usd",
+                        "implied_annual_revenue_low_usd",
+                        "implied_annual_revenue_high_usd",
+                        "claim_to_implied_high_ratio",
+                        "revenue_claim_inflated"
+                      ]
+                    },
+                    "reputation_and_trade_area": {
+                      "type": "object",
+                      "properties": {
+                        "yelp_rating": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "yelp_business_alert": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "opentable_reviews_sampled": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recent_reviews_avg_rating": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "area_median_household_income_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "yelp_rating",
+                        "yelp_business_alert",
+                        "opentable_reviews_sampled",
+                        "recent_reviews_avg_rating",
+                        "area_median_household_income_usd"
+                      ]
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "restaurant_name",
+                    "summary",
+                    "foot_traffic_and_menu",
+                    "revenue_triangulation",
+                    "reputation_and_trade_area",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "PLAUSIBLE_FOOT_TRAFFIC_AND_REVENUE",
+                  "restaurant_name": "Balthazar",
+                  "summary": "Illustrative sanitized R63 (Restaurant Foot-Traffic Audit) sample report. Call /v1/recipes/restaurant-foot-traffic-acquisition-audit for live data.",
+                  "foot_traffic_and_menu": {
+                    "resolved_place_id": "sample_resolved_place_id",
+                    "google_rating": 4.4,
+                    "google_reviews_count": 12,
+                    "active_busy_hours_per_week": 12,
+                    "avg_hourly_occupancy_pct": 24.5,
+                    "peak_occupancy_pct": 24.5,
+                    "menu_items_sampled": 12,
+                    "observed_median_menu_price_usd": 49.99,
+                    "estimated_avg_check_usd": 49.99
+                  },
+                  "revenue_triangulation": {
+                    "estimated_seats": 12,
+                    "claimed_annual_revenue_usd": 49.99,
+                    "implied_annual_revenue_low_usd": 49.99,
+                    "implied_annual_revenue_high_usd": 49.99,
+                    "claim_to_implied_high_ratio": 15,
+                    "revenue_claim_inflated": false
+                  },
+                  "reputation_and_trade_area": {
+                    "yelp_rating": 4.4,
+                    "yelp_business_alert": "sample_yelp_business_alert",
+                    "opentable_reviews_sampled": 12,
+                    "recent_reviews_avg_rating": 4.4,
+                    "area_median_household_income_usd": 49.99
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Google Maps Local Business Directory",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Google Maps Hourly Foot Traffic",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Seat-Turnover & Occupancy Revenue Triangulation Model",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R63",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R63-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

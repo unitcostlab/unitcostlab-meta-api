@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — LLM Hallucinated-URL 404 Catcher & Semantic Route-Recovery Engine",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-ai-hallucinated-url-404-traffic-catcher",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/ai-hallucinated-url-404-traffic-catcher",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"ai-hallucinated-url-404-traffic-catcher-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"brand_domain\": \"unitcostlab.com\",\n  \"brand_name\": \"UnitCostLab\",\n  \"known_live_routes\": [\n    \"/pricing#calculator\",\n    \"/docs\",\n    \"/security\"\n  ],\n  \"country\": \"US\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-ai-hallucinated-url-404-traffic-catcher",
+      "name": "AI Hallucinated 404 Catcher",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## LLM Hallucinated-URL 404 Catcher & Semantic Route-Recovery Engine\n\nUse when finding brand URLs hallucinated by ChatGPT or Gemini that hit 404 to recover AI-referral traffic via safe 301 rules. Requires brand_domain and brand_name (optional known_live_routes). Returns cited URL survival rate, dead 404 slugs, Next.js/Cloudflare 301 rules, and fabricated-claim disclosure gate. $0.25/call ($0 on errors). AI-cited URL 404 recovery & disclosure routing only; not full brand SOV tracking.\n\n- **Pricing**: $0.25 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/ai-hallucinated-url-404-traffic-catcher",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-ai-hallucinated-url-404-traffic-catcher",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Hallucinated 404 Catcher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "ai-hallucinated-url-404-traffic-catcher",
+    "unitcostlab_mcp_tool": "capture_llm_hallucinated_dead_urls_and_competitor_slugs",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/ai-hallucinated-url-404-traffic-catcher"
+  }
+}

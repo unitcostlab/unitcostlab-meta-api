@@ -1,0 +1,510 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Winning Competitor Video Ad Library & Spoken 3-Second Hook Teardown | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when tearing down competitor winning video ads across Meta Ad Library, TikTok, Reels, and YouTube to inspect 30d+ longevity and real spoken hooks. Requires brand_or_keyword (optional country and up to 3 video URLs/ad IDs). Returns active Meta/TikTok ad counts, 30d+ winner longevity, capped real spoken transcripts, 3-second hook patterns, and CTAs. $0.50/call ($0 on errors). Caps transcript extraction at <=3 per call and never fabricates scripts when captions are empty.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/winning-video-ad-hook-teardown": {
+      "post": {
+        "operationId": "teardown_winning_video_ad_hooks",
+        "summary": "Winning Competitor Video Ad Library & Spoken 3-Second Hook Teardown",
+        "description": "Use when tearing down competitor winning video ads across Meta Ad Library, TikTok, Reels, and YouTube to inspect 30d+ longevity and real spoken hooks. Requires brand_or_keyword (optional country and up to 3 video URLs/ad IDs). Returns active Meta/TikTok ad counts, 30d+ winner longevity, capped real spoken transcripts, 3-second hook patterns, and CTAs. $0.50/call ($0 on errors). Caps transcript extraction at <=3 per call and never fabricates scripts when captions are empty.",
+        "tags": [
+          "recipes",
+          "pro",
+          "video-ads",
+          "ad-hooks",
+          "facebook-ads",
+          "tiktok-ads",
+          "transcript",
+          "dtc-creative"
+        ],
+        "x-unitcostlab-recipe-id": "R61",
+        "x-unitcostlab-credits": 50,
+        "x-unitcostlab-price-usd": 0.5,
+        "x-unitcostlab-data-sources": [
+          "Meta Ad Library",
+          "TikTok Ad Library",
+          "YouTube Channel & Video Search",
+          "Semantic Web Research Index",
+          "Meta Ad Library Creative Details",
+          "Meta Video Ad Transcripts",
+          "TikTok Video Transcripts",
+          "Instagram Reels Transcripts",
+          "YouTube Video Transcripts",
+          "Rule-Based 3-Second Hook Pattern & CTA Classifier"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "brand_or_keyword": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "Competitor brand name or product keyword to pull active Meta & TikTok ads (e.g. \"AG1\", \"Ridge Wallet\", \"Oura Ring\")."
+                  },
+                  "country": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$",
+                    "default": "US",
+                    "description": "2-letter target ad market country code (default \"US\")."
+                  },
+                  "facebook_ad_id": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 60,
+                    "description": "Optional specific Meta Ad Library ID to inspect details and extract spoken video transcript."
+                  },
+                  "tiktok_video_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Optional TikTok ad/video URL for spoken transcript hook teardown."
+                  },
+                  "instagram_reel_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Optional Instagram Reel URL for spoken transcript hook teardown."
+                  },
+                  "youtube_video_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Optional YouTube Shorts/video ad URL for spoken selling-points transcript extraction."
+                  }
+                },
+                "required": [
+                  "brand_or_keyword"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "brand_or_keyword": "Ridge Wallet",
+                "country": "US"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "PROVEN_SCALING_CREATIVES_DECODED",
+                        "ACTIVE_AD_LIBRARY_NO_TRANSCRIPTS",
+                        "EARLY_TESTING_CREATIVES_ONLY",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "brand_or_keyword": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "ad_library_telemetry": {
+                      "type": "object",
+                      "properties": {
+                        "meta_active_ads_found": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "tiktok_ads_found": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "proven_winners_30d_plus": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "longest_active_ad_days": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "longest_active_ad_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "creative_fatigue_risk": {
+                          "type": "string",
+                          "enum": [
+                            "HIGH",
+                            "MODERATE",
+                            "LOW",
+                            "UNKNOWN"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "meta_active_ads_found",
+                        "tiktok_ads_found",
+                        "proven_winners_30d_plus",
+                        "longest_active_ad_days",
+                        "longest_active_ad_id",
+                        "creative_fatigue_risk"
+                      ]
+                    },
+                    "transcript_teardown": {
+                      "type": "object",
+                      "properties": {
+                        "transcript_extractions_attempted": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 3
+                        },
+                        "transcript_extractions_succeeded": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 3
+                        },
+                        "extracted_hooks": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "platform": {
+                                "type": "string",
+                                "enum": [
+                                  "meta",
+                                  "tiktok",
+                                  "instagram",
+                                  "youtube"
+                                ]
+                              },
+                              "transcript_extracted": {
+                                "type": "boolean"
+                              },
+                              "opening_3s_hook_text": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "hook_pattern": {
+                                "type": "string",
+                                "enum": [
+                                  "PAIN_PROBLEM_CALLOUT",
+                                  "PATTERN_INTERRUPT_QUESTION",
+                                  "SOCIAL_PROOF_OR_STAT",
+                                  "OFFER_DISCOUNT_LEAD",
+                                  "PRODUCT_DEMO_RESULT",
+                                  "UNCLASSIFIED"
+                                ]
+                              },
+                              "detected_cta": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "platform",
+                              "transcript_extracted",
+                              "opening_3s_hook_text",
+                              "hook_pattern",
+                              "detected_cta"
+                            ]
+                          },
+                          "maxItems": 3
+                        }
+                      },
+                      "required": [
+                        "transcript_extractions_attempted",
+                        "transcript_extractions_succeeded",
+                        "extracted_hooks"
+                      ]
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "brand_or_keyword",
+                    "summary",
+                    "ad_library_telemetry",
+                    "transcript_teardown",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "PROVEN_SCALING_CREATIVES_DECODED",
+                  "brand_or_keyword": "Ridge Wallet",
+                  "summary": "Illustrative sanitized R61 (Winning Video Ad Hook Teardown) sample report. Call /v1/recipes/winning-video-ad-hook-teardown for live data.",
+                  "ad_library_telemetry": {
+                    "meta_active_ads_found": 12,
+                    "tiktok_ads_found": 12,
+                    "proven_winners_30d_plus": 12,
+                    "longest_active_ad_days": 12,
+                    "longest_active_ad_id": "sample_longest_active_ad_id",
+                    "creative_fatigue_risk": "HIGH"
+                  },
+                  "transcript_teardown": {
+                    "transcript_extractions_attempted": 3,
+                    "transcript_extractions_succeeded": 3,
+                    "extracted_hooks": [
+                      {
+                        "platform": "meta",
+                        "transcript_extracted": false,
+                        "opening_3s_hook_text": "sample_opening_3s_hook_text",
+                        "hook_pattern": "PAIN_PROBLEM_CALLOUT",
+                        "detected_cta": "sample_detected_cta"
+                      }
+                    ]
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Meta Ad Library",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "TikTok Ad Library",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Rule-Based 3-Second Hook Pattern & CTA Classifier",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R61",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R61-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

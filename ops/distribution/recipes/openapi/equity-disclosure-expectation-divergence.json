@@ -1,0 +1,670 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Point-in-Time Equity Disclosure vs Wall Street Expectation Divergence Pack | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when auditing US stock SEC Form 4, Schedule 13D activist, and Congress disclosures vs Street consensus under strict point-in-time cutoffs. Requires ticker (optional as_of_date YYYY-MM-DD, issuer_cik, lookback_days). Returns PIT-filtered Form 4 flows, separate 13D holdings, Congress trades, excluded post-cutoff samples, and divergence verdict. $0.99/call ($0 on errors). Never counts 13D holdings as Form 4 buys or backfills current ratings onto historical dates.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/equity-disclosure-expectation-divergence": {
+      "post": {
+        "operationId": "audit_equity_disclosure_expectation_divergence",
+        "summary": "Point-in-Time Equity Disclosure vs Wall Street Expectation Divergence Pack",
+        "description": "Use when auditing US stock SEC Form 4, Schedule 13D activist, and Congress disclosures vs Street consensus under strict point-in-time cutoffs. Requires ticker (optional as_of_date YYYY-MM-DD, issuer_cik, lookback_days). Returns PIT-filtered Form 4 flows, separate 13D holdings, Congress trades, excluded post-cutoff samples, and divergence verdict. $0.99/call ($0 on errors). Never counts 13D holdings as Form 4 buys or backfills current ratings onto historical dates.",
+        "tags": [
+          "recipes",
+          "executive",
+          "point-in-time",
+          "sec-edgar",
+          "form-4",
+          "13d",
+          "congress-trades",
+          "analyst-ratings"
+        ],
+        "x-unitcostlab-recipe-id": "R53",
+        "x-unitcostlab-credits": 99,
+        "x-unitcostlab-price-usd": 0.99,
+        "x-unitcostlab-data-sources": [
+          "SEC Form 4 Insider Filings",
+          "MarketBeat Analyst Consensus",
+          "SEC Schedule 13D/13G Activist Filings",
+          "U.S. Congressional Stock Trade Disclosures",
+          "Nasdaq Financial Statements",
+          "SEC EDGAR Submissions & Company Tickers"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ticker": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{1,6}(?:[.-][A-Z])?$",
+                    "description": "US listed equity ticker symbol (e.g. \"AAPL\", \"NVDA\", \"MSFT\")."
+                  },
+                  "issuer_cik": {
+                    "type": "string",
+                    "pattern": "^\\d{1,10}$",
+                    "description": "Optional numeric SEC EDGAR CIK override if ticker resolution is ambiguous."
+                  },
+                  "as_of_date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Optional strict point-in-time cutoff date (YYYY-MM-DD). Filings first disclosed after as_of_date are excluded even if event_date is earlier."
+                  },
+                  "lookback_days": {
+                    "type": "integer",
+                    "minimum": 7,
+                    "maximum": 365,
+                    "default": 90,
+                    "description": "Disclosure lookback window in calendar days ending on as_of_date (default 90)."
+                  },
+                  "include_congress": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Include US Congressional STOCK Act disclosures in the point-in-time audit (default true)."
+                  },
+                  "include_financials": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Include recent Nasdaq financial snapshot alongside analyst consensus (default true)."
+                  }
+                },
+                "required": [
+                  "ticker"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "ticker": "NVDA",
+                "lookback_days": 90,
+                "include_congress": true,
+                "include_financials": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "THREE_WAY_BULLISH_CONVERGENCE",
+                        "INSIDER_VS_STREET_BEARISH_DIVERGENCE",
+                        "INSIDER_VS_STREET_CONTRARIAN_BUY",
+                        "PARTIAL_DISCLOSURE_SIGNAL",
+                        "NEUTRAL_OR_NO_SIGNAL",
+                        "HISTORICAL_PIT_EXPECTATIONS_UNAVAILABLE",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "ticker": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "point_in_time_audit": {
+                      "type": "object",
+                      "properties": {
+                        "as_of_date": {
+                          "type": "string"
+                        },
+                        "is_historical_cutoff": {
+                          "type": "boolean"
+                        },
+                        "window_start_date": {
+                          "type": "string"
+                        },
+                        "excluded_post_cutoff_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "excluded_undated_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "duplicates_dropped_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "excluded_records_sample": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "channel": {
+                                "type": "string",
+                                "enum": [
+                                  "form4",
+                                  "schedule_13d",
+                                  "congress"
+                                ]
+                              },
+                              "event_date": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "first_public_date": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "reason": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "channel",
+                              "event_date",
+                              "first_public_date",
+                              "reason"
+                            ]
+                          },
+                          "maxItems": 5
+                        }
+                      },
+                      "required": [
+                        "as_of_date",
+                        "is_historical_cutoff",
+                        "window_start_date",
+                        "excluded_post_cutoff_count",
+                        "excluded_undated_count",
+                        "duplicates_dropped_count",
+                        "excluded_records_sample"
+                      ]
+                    },
+                    "form4_insiders": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "NET_BUYING",
+                            "NET_SELLING",
+                            "MIXED_OFFSET",
+                            "NO_DISCLOSED_TRADES",
+                            "UNCOVERED"
+                          ]
+                        },
+                        "buys": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sells": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "net_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "edgar_form4_filings_matched": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "latest_event_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "latest_first_public_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "buys",
+                        "sells",
+                        "net_usd",
+                        "edgar_form4_filings_matched",
+                        "latest_event_date",
+                        "latest_first_public_date"
+                      ]
+                    },
+                    "activist_13d_holdings": {
+                      "type": "object",
+                      "properties": {
+                        "note": {
+                          "type": "string"
+                        },
+                        "matched_filings": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recent_filers": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 5
+                        },
+                        "latest_event_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "latest_first_public_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "note",
+                        "matched_filings",
+                        "recent_filers",
+                        "latest_event_date",
+                        "latest_first_public_date"
+                      ]
+                    },
+                    "congress_disclosures": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "NET_BUYING",
+                            "NET_SELLING",
+                            "MIXED_OFFSET",
+                            "NO_DISCLOSED_TRADES",
+                            "UNCOVERED"
+                          ]
+                        },
+                        "purchases": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sales": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "latest_event_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "latest_first_public_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "purchases",
+                        "sales",
+                        "latest_event_date",
+                        "latest_first_public_date"
+                      ]
+                    },
+                    "expectation_snapshot": {
+                      "type": "object",
+                      "properties": {
+                        "point_in_time_valid": {
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "LIVE_SNAPSHOT",
+                            "CURRENT_SNAPSHOT_NOT_HISTORICAL",
+                            "UNAVAILABLE"
+                          ]
+                        },
+                        "wall_street_consensus": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "consensus_target_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "latest_revenue_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "point_in_time_valid",
+                        "status",
+                        "wall_street_consensus",
+                        "consensus_target_price_usd",
+                        "latest_revenue_usd"
+                      ]
+                    },
+                    "divergence_signals": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "ticker",
+                    "summary",
+                    "point_in_time_audit",
+                    "form4_insiders",
+                    "activist_13d_holdings",
+                    "congress_disclosures",
+                    "expectation_snapshot",
+                    "divergence_signals",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "THREE_WAY_BULLISH_CONVERGENCE",
+                  "ticker": "NVDA",
+                  "summary": "Illustrative sanitized R53 (PIT Disclosure vs Expectations) sample report. Call /v1/recipes/equity-disclosure-expectation-divergence for live data.",
+                  "point_in_time_audit": {
+                    "as_of_date": "2026-12-20",
+                    "is_historical_cutoff": false,
+                    "window_start_date": "2026-12-20",
+                    "excluded_post_cutoff_count": 12,
+                    "excluded_undated_count": 12,
+                    "duplicates_dropped_count": 12,
+                    "excluded_records_sample": [
+                      {
+                        "channel": "form4",
+                        "event_date": "2026-12-20",
+                        "first_public_date": "2026-12-20",
+                        "reason": "sample_reason"
+                      }
+                    ]
+                  },
+                  "form4_insiders": {
+                    "state": "NET_BUYING",
+                    "buys": 12,
+                    "sells": 12,
+                    "net_usd": 49.99,
+                    "edgar_form4_filings_matched": 12,
+                    "latest_event_date": "2026-12-20",
+                    "latest_first_public_date": "2026-12-20"
+                  },
+                  "activist_13d_holdings": {
+                    "note": "sample_note",
+                    "matched_filings": 12,
+                    "recent_filers": [
+                      "sample_recent_filers_0"
+                    ],
+                    "latest_event_date": "2026-12-20",
+                    "latest_first_public_date": "2026-12-20"
+                  },
+                  "congress_disclosures": {
+                    "state": "NET_BUYING",
+                    "purchases": 12,
+                    "sales": 12,
+                    "latest_event_date": "2026-12-20",
+                    "latest_first_public_date": "2026-12-20"
+                  },
+                  "expectation_snapshot": {
+                    "point_in_time_valid": false,
+                    "status": "LIVE_SNAPSHOT",
+                    "wall_street_consensus": "sample_wall_street_consensus",
+                    "consensus_target_price_usd": 49.99,
+                    "latest_revenue_usd": 49.99
+                  },
+                  "divergence_signals": [
+                    "sample_divergence_signals_0"
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "SEC Form 4 Insider Filings",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "MarketBeat Analyst Consensus",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "SEC EDGAR Submissions & Company Tickers",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R53",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R53-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,549 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "US Domestic Manufacturer & Nearshoring Anti-Reseller Verification Pack | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when vetting a claimed Made-in-USA factory or US nearshoring supplier to separate real domestic plants from virtual mailboxes and import resellers. Requires company_name, product_or_capability, and single-line us_address. Returns Thomasnet match, USPS CMRA/vacancy check, 12m US import bills, USASpending federal awards, GLEIF LEI, and reseller veto. $0.85/call ($0 on errors). OSINT factory truth audit; pass imports_are_raw_materials=true when imports are raw inputs.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/us-domestic-factory-nearshore-audit": {
+      "post": {
+        "operationId": "audit_us_domestic_factory_nearshore",
+        "summary": "US Domestic Manufacturer & Nearshoring Anti-Reseller Verification Pack",
+        "description": "Use when vetting a claimed Made-in-USA factory or US nearshoring supplier to separate real domestic plants from virtual mailboxes and import resellers. Requires company_name, product_or_capability, and single-line us_address. Returns Thomasnet match, USPS CMRA/vacancy check, 12m US import bills, USASpending federal awards, GLEIF LEI, and reseller veto. $0.85/call ($0 on errors). OSINT factory truth audit; pass imports_are_raw_materials=true when imports are raw inputs.",
+        "tags": [
+          "recipes",
+          "executive",
+          "us-manufacturing",
+          "nearshoring",
+          "made-in-usa",
+          "thomasnet",
+          "usaspending",
+          "cmra"
+        ],
+        "x-unitcostlab-recipe-id": "R56",
+        "x-unitcostlab-credits": 85,
+        "x-unitcostlab-price-usd": 0.85,
+        "x-unitcostlab-data-sources": [
+          "Thomasnet US Industrial Supplier Directory",
+          "USPS Address Deliverability Verification",
+          "Tendata Global Trade Directory",
+          "Tendata Customs Shipment Records",
+          "LinkedIn Company Profiles",
+          "Google Maps Business Reviews",
+          "USASpending.gov Federal Awards API",
+          "GLEIF Global LEI Registry",
+          "OFAC / BIS / UFLPA Sanctions Store",
+          "Native DNS Security Posture"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "company_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 160,
+                    "description": "Claimed US domestic manufacturer legal or DBA name (e.g. \"Fastenal Company\", \"Protolabs\")."
+                  },
+                  "product_or_capability": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "Manufacturing capability or product category to verify on Thomasnet (e.g. \"CNC machining\", \"injection molding\")."
+                  },
+                  "us_address": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 260,
+                    "description": "Single-line US plant street address (e.g. \"5540 Pioneer Creek Dr, Maple Plain, MN 55359\")."
+                  },
+                  "website_domain": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 160,
+                    "description": "Optional supplier website domain for DNS/RDAP maturity verification."
+                  },
+                  "linkedin_slug": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100,
+                    "description": "Optional LinkedIn company slug override."
+                  },
+                  "imports_are_raw_materials": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Set true if caller confirmed inbound US customs imports are raw materials/sub-components rather than finished resale goods (default false)."
+                  }
+                },
+                "required": [
+                  "company_name",
+                  "product_or_capability",
+                  "us_address"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "company_name": "Proto Labs",
+                "product_or_capability": "CNC machining",
+                "us_address": "5540 Pioneer Creek Dr, Maple Plain, MN 55359",
+                "website_domain": "protolabs.com"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "VERIFIED_US_DOMESTIC_MANUFACTURER",
+                        "LIKELY_US_PLANT_NEEDS_AUDIT",
+                        "IMPORT_RESELLER_OR_VIRTUAL_PLANT_VETO",
+                        "SANCTIONS_OR_COMPLIANCE_HOLD",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "company_name": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "industrial_footprint": {
+                      "type": "object",
+                      "properties": {
+                        "thomasnet_directory_matched": {
+                          "type": "boolean"
+                        },
+                        "thomasnet_candidates_found": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "usps_standardized_address": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "usps_deliverability": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "usps_cmra_virtual_mailbox": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "usps_vacant_premises": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "usps_address_type": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "maps_facility_reviews_found": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "linkedin_employees": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "thomasnet_directory_matched",
+                        "thomasnet_candidates_found",
+                        "usps_standardized_address",
+                        "usps_deliverability",
+                        "usps_cmra_virtual_mailbox",
+                        "usps_vacant_premises",
+                        "usps_address_type",
+                        "maps_facility_reviews_found",
+                        "linkedin_employees"
+                      ]
+                    },
+                    "import_reseller_xray": {
+                      "type": "object",
+                      "properties": {
+                        "us_import_rows_12m": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "customs_directory_matches": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "imports_treated_as_raw_materials": {
+                          "type": "boolean"
+                        },
+                        "finished_goods_reseller_risk": {
+                          "type": "string",
+                          "enum": [
+                            "HIGH",
+                            "MODERATE",
+                            "LOW",
+                            "UNKNOWN"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "us_import_rows_12m",
+                        "customs_directory_matches",
+                        "imports_treated_as_raw_materials",
+                        "finished_goods_reseller_risk"
+                      ]
+                    },
+                    "federal_and_registry_proof": {
+                      "type": "object",
+                      "properties": {
+                        "usaspending_awards_found": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "usaspending_total_award_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "gleif_lei_active": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "dns_posture_ok": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "sanctions_hit": {
+                          "type": "boolean"
+                        },
+                        "matched_lists": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 6
+                        }
+                      },
+                      "required": [
+                        "usaspending_awards_found",
+                        "usaspending_total_award_usd",
+                        "gleif_lei_active",
+                        "dns_posture_ok",
+                        "sanctions_hit",
+                        "matched_lists"
+                      ]
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "company_name",
+                    "summary",
+                    "industrial_footprint",
+                    "import_reseller_xray",
+                    "federal_and_registry_proof",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "VERIFIED_US_DOMESTIC_MANUFACTURER",
+                  "company_name": "Proto Labs",
+                  "summary": "Illustrative sanitized R56 (US Domestic Factory Audit) sample report. Call /v1/recipes/us-domestic-factory-nearshore-audit for live data.",
+                  "industrial_footprint": {
+                    "thomasnet_directory_matched": false,
+                    "thomasnet_candidates_found": 12,
+                    "usps_standardized_address": "sample_usps_standardized_addres",
+                    "usps_deliverability": "sample_usps_deliverability",
+                    "usps_cmra_virtual_mailbox": false,
+                    "usps_vacant_premises": false,
+                    "usps_address_type": "sample_usps_address_type",
+                    "maps_facility_reviews_found": 12,
+                    "linkedin_employees": 12
+                  },
+                  "import_reseller_xray": {
+                    "us_import_rows_12m": 12,
+                    "customs_directory_matches": 12,
+                    "imports_treated_as_raw_materials": false,
+                    "finished_goods_reseller_risk": "HIGH"
+                  },
+                  "federal_and_registry_proof": {
+                    "usaspending_awards_found": 12,
+                    "usaspending_total_award_usd": 49.99,
+                    "gleif_lei_active": false,
+                    "dns_posture_ok": false,
+                    "sanctions_hit": false,
+                    "matched_lists": [
+                      "sample_matched_lists_0"
+                    ]
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Thomasnet US Industrial Supplier Directory",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "USPS Address Deliverability Verification",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "USASpending.gov Federal Awards API",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R56",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R56-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

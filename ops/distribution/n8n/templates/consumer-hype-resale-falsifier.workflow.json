@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — Consumer Product Viral Hype vs Completed Resale Reality Falsifier",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-consumer-hype-resale-falsifier",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/consumer-hype-resale-falsifier",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"consumer-hype-resale-falsifier-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"product_keyword\": \"Sony WH-1000XM5\",\n  \"market\": \"US\",\n  \"retail_msrp_usd\": 399\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-consumer-hype-resale-falsifier",
+      "name": "Hype vs Resale Falsifier",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Consumer Product Viral Hype vs Completed Resale Reality Falsifier\n\nUse when testing whether viral consumer hardware buzz is durable demand or a resale-collapse bubble across US or CN markets. Requires product_keyword (optional market US/CN, retail_msrp_usd). Returns noise-filtered resale retention, condition-stratified Simpson check, hype d-prime/bias, and Manski bounds. $0.50/call ($0 on errors). Consumer resale and hype-falsification only; not grading or authentication.\n\n- **Pricing**: $0.50 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/consumer-hype-resale-falsifier",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-consumer-hype-resale-falsifier",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Hype vs Resale Falsifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "consumer-hype-resale-falsifier",
+    "unitcostlab_mcp_tool": "falsify_consumer_hype_vs_resale",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/consumer-hype-resale-falsifier"
+  }
+}

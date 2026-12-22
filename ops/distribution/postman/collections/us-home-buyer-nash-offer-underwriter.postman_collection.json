@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-us-home-buyer-nash-offer-underwriter-v1",
+    "name": "UnitCostLab — US Home Buyer Closed-Comps Nash Bargaining Offer & Tolerance-Stack Underwriter",
+    "description": "Use before submitting a US home offer to anchor fair value on closed sales, solve a Nash offer ladder, and stress-test PITI solvency. Requires location and asking_price_usd (optional sqft, beds, days_on_market). Returns closed-comps fair value, opening/Nash/walk-away ladder (or NO_ZOPA walk-away), and stressed monthly PITI. $0.75/call ($0 on errors). US buyer offer underwriting only; not an appraisal, mortgage quote, or legal advice.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/us-home-buyer-nash-offer-underwriter`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/us-home-buyer-nash-offer-underwriter`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/us-home-buyer-nash-offer-underwriter\n- **Pricing**: 75 credits ($0.75 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Home Nash Offer Underwrite (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "us-home-buyer-nash-offer-underwriter-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"location\": \"Denver, CO 80202\",\n  \"asking_price_usd\": 585000,\n  \"sqft\": 2100,\n  \"beds\": 3,\n  \"days_on_market\": 48,\n  \"price_cuts_count\": 1,\n  \"down_payment_pct\": 20\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/us-home-buyer-nash-offer-underwriter",
+        "description": "Primary example payload for US Home Buyer Closed-Comps Nash Bargaining Offer & Tolerance-Stack Underwriter."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/us-home-buyer-nash-offer-underwriter",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

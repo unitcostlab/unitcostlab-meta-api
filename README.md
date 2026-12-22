@@ -1,30 +1,30 @@
 # UnitCostLab · Live-data recipes
 
-Give an agent a product ID, domain, ticker, VIN, Zillow ZPID or research question. Choose one of **50 live-data recipes** for a decision report with sources, prices and limitations. Each recipe has one guide below.
+Give an agent a product ID, domain, ticker, VIN, Zillow ZPID or research question. Choose one of **90 live-data recipes** for a decision report with sources, prices and limitations. Each recipe has one guide below.
 
 ```sh
-# Recommended: connect a focused vertical pack (<13k tokens) or the free $0.00 catalog meta-router
+# Recommended: connect a focused vertical pack (<15k tokens) or the free $0.00 catalog meta-router
 claude mcp add --transport http unitcostlab-router https://api.unitcostlab.com/mcp/router
 claude mcp add --transport http unitcostlab-ecommerce https://api.unitcostlab.com/mcp/recipes/pack/ecommerce-sourcing
-# Or mount all 50 recipes at once:
+# Or mount all 90 recipes at once:
 claude mcp add --transport http unitcostlab https://api.unitcostlab.com/mcp/recipes
 ```
 
-[Check availability and examples](https://api.unitcostlab.com/v1/recipes) · [Spearhead live case studies](docs/SPEARHEAD_CASE_STUDIES.md) · [All 50 recipe guides](docs/recipes/README.md) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi/live-data.json) · [Technical reference](docs/tools/README.md) · [Monitor API](https://api.unitcostlab.com/v1/monitors)
+[Check availability and examples](https://api.unitcostlab.com/v1/recipes) · [Spearhead live case studies](docs/SPEARHEAD_CASE_STUDIES.md) · [All 90 recipe guides](docs/recipes/README.md) · [OpenAPI 3.1](https://api.unitcostlab.com/openapi/live-data.json) · [Technical reference](docs/tools/README.md) · [Monitor API](https://api.unitcostlab.com/v1/monitors)
 
 ## Vertical MCP packs & free discovery
 
-To keep agent tool-context overhead under ~13k tokens (-80% to -88% vs mounting all 50 tools at once), mount a vertical pack or start with the free `$0.00` zero-auth bilingual catalog router:
+To keep agent tool-context overhead lean (-75% to -89% vs mounting all 90 tools at once), mount a vertical pack or start with the free `$0.00` zero-auth bilingual catalog router:
 
 | Endpoint | Scope | Tools | Auth / Cost |
 |---|---|---:|---|
-| `/mcp/router` | Free EN/CN catalog search (`search_unitcostlab_recipes`) across all 50 recipes + 16 official APIs | 1 | Zero auth · `$0.00` |
-| `/mcp/recipes/pack/ecommerce-sourcing` | E-Commerce, Amazon FBA & Cross-Border Sourcing | 9 | Prepaid key on paid calls |
-| `/mcp/recipes/pack/equities-defi` | Equities, SEC Filings, Prediction Markets & DeFi Alpha | 8 | Prepaid key on paid calls |
-| `/mcp/recipes/pack/b2b-revops` | B2B KYB Due Diligence, RevOps, SaaS & VC Intel | 10 | Prepaid key on paid calls |
-| `/mcp/recipes/pack/seo-geo-creator` | SEO, AI Search (GEO), Paid Ads & Creator ROI | 8 | Prepaid key on paid calls |
-| `/mcp/recipes/pack/realestate-local` | Real Estate, Local Storefronts, Auto Fleet, Travel & Freight | 8 | Prepaid key on paid calls |
-| `/mcp/recipes/pack/tech-talent-ip` | Apps, AI Models, Cyber Exposure, Talent, Patents & Statutes | 7 | Prepaid key on paid calls |
+| `/mcp/router` | Free EN/CN catalog search (`search_unitcostlab_recipes`) across all 90 recipes + 16 official APIs | 1 | Zero auth · `$0.00` |
+| `/mcp/recipes/pack/ecommerce-sourcing` | E-Commerce, Amazon FBA & Cross-Border Sourcing | 18 | Prepaid key on paid calls |
+| `/mcp/recipes/pack/equities-defi` | Equities, SEC Filings, Prediction Markets & DeFi Alpha | 21 | Prepaid key on paid calls |
+| `/mcp/recipes/pack/b2b-revops` | B2B KYB Due Diligence, RevOps, SaaS & VC Intel | 13 | Prepaid key on paid calls |
+| `/mcp/recipes/pack/seo-geo-creator` | SEO, AI Search (GEO), Paid Ads & Creator ROI | 14 | Prepaid key on paid calls |
+| `/mcp/recipes/pack/realestate-local` | Real Estate, Local Storefronts, Auto Fleet, Travel & Freight | 14 | Prepaid key on paid calls |
+| `/mcp/recipes/pack/tech-talent-ip` | Apps, AI Models, Cyber Exposure, Talent, Patents & Statutes | 10 | Prepaid key on paid calls |
 
 Every recipe MCP endpoint also exposes free sanitized illustrative output previews via MCP resources (`resources/list` and `resources/read` on `unitcostlab://recipes/{slug}/sample`, `$0.00`).
 
@@ -34,7 +34,7 @@ Every recipe MCP endpoint also exposes free sanitized illustrative output previe
 - **`$1.05` Pre-Wire Amazon Sourcing + China Factory Combo (`R01` `$0.20` → `R38` `$0.85`)**: Ready-to-install [Agent Skill](ops/distribution/combos/skills/unitcostlab-amazon-factory-due-diligence/SKILL.md) and [n8n Workflow](ops/distribution/combos/n8n/amazon-sourcing-factory-audit-combo.workflow.json) with early-exit margin/compliance gates and payee/sanctions wire-hold checks.
 - **90-Day Entity Memory & Free Outcome Loop (`$0.00`)**: Repeat audits on the same ASIN, supplier, VIN, ticker, or domain automatically return `meta.entity_history` (`STABLE`, `PRIOR_VETO_FLAGGED`, `VERDICT_FLIPPED`), and authenticated accounts can report real-world outcomes via `POST /v1/recipes/feedback` at zero charge.
 
-## Choose a recipe (50 live-data recipes)
+## Choose a recipe (90 live-data recipes)
 
 | ID | Decision and evidence | Minimum input | Price per success |
 |---|---|---|---:|
@@ -88,6 +88,46 @@ Every recipe MCP endpoint also exposes free sanitized illustrative output previe
 | R48 | [Enterprise External Tech-Stack CVE & Supply-Chain Exposure Audit](docs/recipes/enterprise-cyber-supplychain-exposure.md) | `domain` | $0.55 |
 | R49 | [Podcast, Long-Form Video & Newsletter Sponsor Fit Audit](docs/recipes/podcast-newsletter-sponsor-fit.md) | `creator_name`, `handle` | $0.40 |
 | R50 | [Global Freight Hub Weather, Fuel & Tariff Disruption Radar](docs/recipes/global-commodity-freight-weather-risk.md) | `hub_city` | $0.50 |
+| R51 | [Supplier, Payee, Customs Exporter & Manufacturer 4-Role Match Pack](docs/recipes/supplier-payee-exporter-match.md) | `supplier_name`, `declared_payee_name`, `supplier_name_cn` | $0.95 |
+| R52 | [Cross-Border Matched SKU Max-FOB Bid Ceiling & Freight Breakeven Pack](docs/recipes/cross-border-sku-bid-ceiling.md) | `asin_or_url`, `amazon_domain`, `origin_country` | $0.60 |
+| R53 | [Point-in-Time Equity Disclosure vs Wall Street Expectation Divergence Pack](docs/recipes/equity-disclosure-expectation-divergence.md) | `ticker`, `lookback_days`, `include_congress` | $0.99 |
+| R54 | [Biotech Clinical Trial, FDA Safety, SEC Cash Runway & Options Catalyst Audit](docs/recipes/biotech-fda-clinical-catalyst-audit.md) | `ticker`, `drug_name`, `sponsor_name` | $0.99 |
+| R55 | [US Earnings Options Implied vs Realized Move & Short Squeeze Radar](docs/recipes/us-earnings-options-squeeze-radar.md) | `ticker`, `include_reddit_sentiment` | $0.79 |
+| R56 | [US Domestic Manufacturer & Nearshoring Anti-Reseller Verification Pack](docs/recipes/us-domestic-factory-nearshore-audit.md) | `company_name`, `product_or_capability`, `us_address` | $0.85 |
+| R57 | [DeFi Yield Decomposition, Stablecoin Depeg, Exploit & Exit-Liquidity Audit](docs/recipes/defi-yield-stablecoin-safety-audit.md) | `protocol_slug`, `stablecoin_symbol`, `chain` | $0.50 |
+| R58 | [Steam Game Live CCU, Boxleiter Gross Revenue & Twitch Hype-to-Retention Audit](docs/recipes/steam-game-launch-retention-audit.md) | `steam_app_id`, `game_name`, `country` | $0.45 |
+| R59 | [Open-Source & AI DevTool Launch Hype vs Real Adoption & Bus-Factor Audit](docs/recipes/oss-ai-launch-hype-vs-adoption-audit.md) | `github_owner`, `github_repo`, `npm_package` | $0.45 |
+| R60 | [Flight True All-In Fare (Bag-Safe), Calendar Price Advice & FAA Disruption Audit](docs/recipes/flight-fare-true-cost-disruption-audit.md) | `origin`, `destination`, `departure_date` | $0.35 |
+| R61 | [Winning Competitor Video Ad Library & Spoken 3-Second Hook Teardown](docs/recipes/winning-video-ad-hook-teardown.md) | `brand_or_keyword`, `country` | $0.50 |
+| R62 | [Etsy Handmade Authenticity vs AliExpress/Temu/1688 Dropship Clone & Margin Audit](docs/recipes/etsy-handmade-vs-dropship-margin-audit.md) | `product_query`, `product_keyword_cn` | $0.40 |
+| R63 | [Restaurant & SMB Foot-Traffic, Menu Pricing & Claimed Revenue Acquisition Audit](docs/recipes/restaurant-foot-traffic-acquisition-audit.md) | `restaurant_name`, `city_state`, `estimated_seats` | $0.55 |
+| R64 | [Perpetual Futures Liquidation Cascade & Market Fragility Radar](docs/recipes/perp-liquidation-cascade-fragility-radar.md) | `symbol` | $0.85 |
+| R65 | [Consumer Product Viral Hype vs Completed Resale Reality Falsifier](docs/recipes/consumer-hype-resale-falsifier.md) | `product_keyword` | $0.50 |
+| R66 | [Prediction Market Cross-Venue No-Arbitrage Convex Hull & CLOB Depth Audit](docs/recipes/prediction-market-convex-arb-depth.md) | `query` | $0.75 |
+| R67 | [Company Operational Distress, Restructuring & Layoff Early-Warning Radar](docs/recipes/company-distress-layoff-early-warning.md) | `company_name`, `domain` | $0.79 |
+| R68 | [US Home Buyer Closed-Comps Nash Bargaining Offer & Tolerance-Stack Underwriter](docs/recipes/us-home-buyer-nash-offer-underwriter.md) | `location`, `asking_price_usd` | $0.75 |
+| R69 | [Supply Chain Multi-Supplier Common-Cause Failure, Ownership & Leontief Graph Audit](docs/recipes/supply-chain-common-cause-failure-graph.md) | `suppliers` | $0.95 |
+| R70 | [High-Yield Equity Dividend Trap, Cash-Flow Conservation & Yield-Illusion Audit](docs/recipes/dividend-trap-cashflow-conservation-audit.md) | `ticker` | $0.75 |
+| R71 | [Fintech & Financial Institution CFPB Complaint Stability & Enforcement Audit](docs/recipes/fintech-consumer-complaint-stability-audit.md) | `company_name` | $0.55 |
+| R72 | [Amazon Submodular PPC Keyword Portfolio & Newsvendor Replenishment Optimizer](docs/recipes/ecommerce-submodular-keyword-newsvendor-optimizer.md) | `asin`, `unit_landed_cost_usd` | $0.55 |
+| R73 | [Creator Economy IP Monetization Funnel Conservation & Multi-Platform Moat Audit](docs/recipes/creator-ip-funnel-conservation-audit.md) | `creator_name`, `handle` | $0.50 |
+| R74 | [Third-Country Transshipment & US AD/CVD Anti-Circumvention Radar](docs/recipes/transshipment-origin-circumvention-radar.md) | `exporter_name`, `claimed_origin_country` | $0.85 |
+| R75 | [Pre-Wire Ocean Container Live Milestone vs Fake/Unloaded B/L Shield](docs/recipes/container-vessel-milestone-vs-paper-bl-fraud.md) | `container_number`, `origin_port` | $0.50 |
+| R76 | [SEC XBRL Earnings Accrual Bloat vs Operating Cash-Flow Forensics](docs/recipes/xbrl-accrual-cashflow-revenue-quality-forensics.md) | `ticker_or_cik` | $0.55 |
+| R77 | [SEC Late-Filing (NT 10-K/Q), Restatement & Right-Censoring Risk Audit](docs/recipes/right-censored-filing-amendment-pit-audit.md) | `ticker_or_cik` | $0.50 |
+| R78 | [Corporate Low-Coupon Debt Maturity Wall & Refinancing Cliff Stress Test](docs/recipes/debt-maturity-refinancing-rate-cliff-audit.md) | `ticker` | $0.50 |
+| R79 | [Biotech Clinical-Trial Silent Primary-Endpoint Switching Forensics](docs/recipes/clinical-trial-endpoint-amendment-drift-forensics.md) | `nct_id_or_drug`, `ticker` | $0.85 |
+| R80 | [Broken High-Authority Backlink Equity Reclamation & Competitor-404 Hijack](docs/recipes/broken-backlink-404-equity-reclamation-harvester.md) | `target_domain`, `competitor_domain` | $0.25 |
+| R81 | [LLM Hallucinated-URL 404 Catcher & Semantic Route-Recovery Engine](docs/recipes/ai-hallucinated-url-404-traffic-catcher.md) | `brand_domain`, `brand_name` | $0.25 |
+| R82 | [DTC Affiliate Coupon-Site & Browser-Extension Last-Click Hijack Audit](docs/recipes/affiliate-coupon-parasite-last-click-hijack-audit.md) | `brand_name`, `brand_domain` | $0.35 |
+| R83 | [Residential Property Hidden Insurance-Surge, Property-Tax Reset & HOA Cliff Audit](docs/recipes/residential-flip-hidden-hoa-special-assessment-insurance-trap.md) | `property_address`, `purchase_price_usd` | $0.45 |
+| R84 | [Clinic & MedSpa Roll-Up Key-Practitioner Dependency & Patient-Churn Audit](docs/recipes/dental-medspa-clinic-rollup-patient-retention-diligence.md) | `clinic_name_and_city`, `clinic_domain` | $0.45 |
+| R85 | [Commercial Web-Font & Static-Asset Copyright-Troll Exposure Preflight](docs/recipes/commercial-font-icon-music-copyright-troll-preflight-shield.md) | `website_url` | $0.25 |
+| R86 | [New Brand/Product Name Trademark, Domain, Package-Registry & GEO Collision Gate](docs/recipes/trademark-domain-social-handle-namespace-collision-preflight.md) | `proposed_brand_name`, `software_or_goods_class` | $0.50 |
+| R87 | [Visual Reverse-Search Same-Photo Reseller Collapse & True Mold-Owner Finder](docs/recipes/visual-image-reverse-factory-vs-reseller-cluster.md) | `product_image_url`, `product_keyword_cn` | $0.45 |
+| R88 | [Token Bytecode Proxy-Trap, Dynamic Tax & Honeypot Arms-Race Shield](docs/recipes/smart-contract-honeypot-bytecode-arms-race-shield.md) | `chain`, `token_contract_address` | $0.45 |
+| R89 | [Treasury Wallet Dormant Unlimited-Approval & Abandoned-Proxy Blast-Radius Audit](docs/recipes/wallet-unlimited-approval-dormant-proxy-exposure.md) | `wallet_address`, `chain` | $0.45 |
+| R90 | [Flight Delay/Cancellation Root-Cause Verification & EU261/DOT Entitlement Checker](docs/recipes/flight-cancel-rebooking-eu261-dot-compensation-entitlement.md) | `flight_number`, `flight_date` | $0.45 |
 
 ## Call the API
 
@@ -100,7 +140,7 @@ curl https://api.unitcostlab.com/v1/recipes/llm-model-cost-quality-router \
   -d '{"workload":"coding","max_blended_usd_per_1m":5,"min_tokens_per_sec":60,"monthly_tokens_millions":250}'
 ```
 
-The remote MCP collection at `/mcp` combines **50 recipes** and **[16 official/reference data APIs](docs/tools/README.md)** (66 tools total). Prefer `/mcp/router` (free `$0.00` search) or one of the 6 vertical packs (`/mcp/recipes/pack/<slug>`) for lean context; or use `/mcp/recipes` for all 50 recipes, `/mcp/pack/data` for the 16 data APIs alone, or `/mcp/recipes/<slug>` for a single recipe. Use a prepaid key for paid MCP calls. REST also supports x402 Base Mainnet USDC where enabled. One credit has a list price of `$0.01`.
+The remote MCP collection at `/mcp` combines **90 recipes** and **[16 official/reference data APIs](docs/tools/README.md)** (106 tools total). Prefer `/mcp/router` (free `$0.00` search) or one of the 6 vertical packs (`/mcp/recipes/pack/<slug>`) for lean context; or use `/mcp/recipes` for all 90 recipes, `/mcp/pack/data` for the 16 data APIs alone, or `/mcp/recipes/<slug>` for a single recipe. Use a prepaid key for paid MCP calls. REST also supports x402 Base Mainnet USDC where enabled. One credit has a list price of `$0.01`.
 
 ## Supporting data and monitoring
 

@@ -1,0 +1,579 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Clinic & MedSpa Roll-Up Key-Practitioner Dependency & Patient-Churn Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when underwriting a dental, medspa, or vet clinic roll-up to measure key-doctor review dependency and PE earn-out lockup risk. Requires clinic_name_and_city and clinic_domain (optional founder_or_lead_doctor_name). Returns practitioner Hill diversity, top-doctor share %, institutional traffic mix, staff churn flags, and earn-out veto. $0.45/call ($0 on errors). Clinic roll-up key-person & retention diligence only; no HIPAA EHR access.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/dental-medspa-clinic-rollup-patient-retention-diligence": {
+      "post": {
+        "operationId": "audit_medical_dental_clinic_acquisition_keyperson_churn_risk",
+        "summary": "Clinic & MedSpa Roll-Up Key-Practitioner Dependency & Patient-Churn Audit",
+        "description": "Use when underwriting a dental, medspa, or vet clinic roll-up to measure key-doctor review dependency and PE earn-out lockup risk. Requires clinic_name_and_city and clinic_domain (optional founder_or_lead_doctor_name). Returns practitioner Hill diversity, top-doctor share %, institutional traffic mix, staff churn flags, and earn-out veto. $0.45/call ($0 on errors). Clinic roll-up key-person & retention diligence only; no HIPAA EHR access.",
+        "tags": [
+          "recipes",
+          "pro",
+          "private-equity",
+          "clinic-rollup",
+          "dental",
+          "medspa",
+          "key-person-risk",
+          "due-diligence"
+        ],
+        "x-unitcostlab-recipe-id": "R84",
+        "x-unitcostlab-credits": 45,
+        "x-unitcostlab-price-usd": 0.45,
+        "x-unitcostlab-data-sources": [
+          "Google Maps Business Reviews",
+          "Ahrefs Organic Search Keyword Portfolio",
+          "Yelp Business Reviews",
+          "Indeed Employee Reviews",
+          "CMS NPPES NPI Healthcare Provider Registry API"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "clinic_name_and_city": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 160,
+                    "description": "Target dental, medspa, or vet clinic name plus city (e.g. \"Tend Dental New York\")."
+                  },
+                  "clinic_domain": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 180,
+                    "description": "Clinic official website domain (e.g. \"hellotend.com\")."
+                  },
+                  "founder_or_lead_doctor_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80,
+                    "description": "Optional selling founder or star practitioner name to measure personal-goodwill dependency (e.g. \"Dr. Chen\")."
+                  },
+                  "yelp_place_id": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 120,
+                    "description": "Optional Yelp business alias/ID for cross-platform patient sentiment audit."
+                  },
+                  "asking_ebitda_multiple": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 25,
+                    "description": "Optional seller asking EV/EBITDA multiple (e.g. 6.5) to compute risk-adjusted earn-out structure."
+                  }
+                },
+                "required": [
+                  "clinic_name_and_city",
+                  "clinic_domain"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "clinic_name_and_city": "Tend Dental New York",
+                "clinic_domain": "hellotend.com",
+                "asking_ebitda_multiple": 7
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "clinic_name_and_city": {
+                      "type": "string"
+                    },
+                    "clinic_domain": {
+                      "type": "string"
+                    },
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "VETO_ALL_CASH_MANDATE_EARNOUT",
+                        "PARTIAL_KEYPERSON_HOLDBACK",
+                        "INSTITUTIONAL_BRAND_ROLLUP_READY",
+                        "INSUFFICIENT_SAMPLE_VERIFY_ROSTER"
+                      ]
+                    },
+                    "hard_veto_triggered": {
+                      "type": "boolean"
+                    },
+                    "hard_veto_code": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "KEY_DOCTOR_DEPARTURE_CLIFF_VETO"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "practitioner_concentration": {
+                      "type": "object",
+                      "properties": {
+                        "total_patient_reviews_analyzed": {
+                          "type": "integer"
+                        },
+                        "reviews_naming_a_practitioner": {
+                          "type": "integer"
+                        },
+                        "unique_practitioners_named": {
+                          "type": "integer"
+                        },
+                        "hill_effective_practitioners_d1": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "top_practitioner_name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "top_practitioner_mention_share_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "top_practitioners": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "mentions": {
+                                "type": "integer"
+                              },
+                              "share_pct": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "mentions",
+                              "share_pct"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "total_patient_reviews_analyzed",
+                        "reviews_naming_a_practitioner",
+                        "unique_practitioners_named",
+                        "hill_effective_practitioners_d1",
+                        "top_practitioner_name",
+                        "top_practitioner_mention_share_pct",
+                        "top_practitioners"
+                      ]
+                    },
+                    "institutional_demand_and_staff_health": {
+                      "type": "object",
+                      "properties": {
+                        "organic_keywords_sampled": {
+                          "type": "integer"
+                        },
+                        "doctor_name_search_traffic_share_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "institutional_non_doctor_traffic_share_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "employee_reviews_sampled": {
+                          "type": "integer"
+                        },
+                        "employee_avg_rating": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "upsell_or_staff_churn_flag_count": {
+                          "type": "integer"
+                        },
+                        "npi_registry_status": {
+                          "type": "string",
+                          "enum": [
+                            "INDIVIDUALS_VERIFIED",
+                            "ORG_ONLY_NO_INDIVIDUALS_FOUND",
+                            "ZERO_MATCHES_FOUND",
+                            "UNVERIFIED"
+                          ]
+                        },
+                        "npi_matched_clinicians_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "npi_organization_records_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "organic_keywords_sampled",
+                        "doctor_name_search_traffic_share_pct",
+                        "institutional_non_doctor_traffic_share_pct",
+                        "employee_reviews_sampled",
+                        "employee_avg_rating",
+                        "upsell_or_staff_churn_flag_count",
+                        "npi_registry_status",
+                        "npi_matched_clinicians_count"
+                      ]
+                    },
+                    "deal_structuring_guidance": {
+                      "type": "object",
+                      "properties": {
+                        "recommended_max_cash_at_close_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "recommended_retention_earnout_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "recommended_doctor_lockup_months": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "asking_ebitda_multiple": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "adjusted_fair_ebitda_multiple": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "recommended_max_cash_at_close_pct",
+                        "recommended_retention_earnout_pct",
+                        "recommended_doctor_lockup_months",
+                        "asking_ebitda_multiple",
+                        "adjusted_fair_ebitda_multiple"
+                      ]
+                    },
+                    "verdict_rationale": {
+                      "type": "string"
+                    },
+                    "recommended_actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "clinic_name_and_city",
+                    "clinic_domain",
+                    "verdict",
+                    "hard_veto_triggered",
+                    "hard_veto_code",
+                    "practitioner_concentration",
+                    "institutional_demand_and_staff_health",
+                    "deal_structuring_guidance",
+                    "verdict_rationale",
+                    "recommended_actions",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "clinic_name_and_city": "Tend Dental New York",
+                  "clinic_domain": "hellotend.com",
+                  "verdict": "VETO_ALL_CASH_MANDATE_EARNOUT",
+                  "hard_veto_triggered": false,
+                  "hard_veto_code": "KEY_DOCTOR_DEPARTURE_CLIFF_VETO",
+                  "practitioner_concentration": {
+                    "total_patient_reviews_analyzed": 12,
+                    "reviews_naming_a_practitioner": 12,
+                    "unique_practitioners_named": 12,
+                    "hill_effective_practitioners_d1": 15,
+                    "top_practitioner_name": "sample_top_practitioner_name",
+                    "top_practitioner_mention_share_pct": 24.5,
+                    "top_practitioners": [
+                      {
+                        "name": "sample_name",
+                        "mentions": 12,
+                        "share_pct": 24.5
+                      }
+                    ]
+                  },
+                  "institutional_demand_and_staff_health": {
+                    "organic_keywords_sampled": 12,
+                    "doctor_name_search_traffic_share_pct": 24.5,
+                    "institutional_non_doctor_traffic_share_pct": 24.5,
+                    "employee_reviews_sampled": 12,
+                    "employee_avg_rating": 4.4,
+                    "upsell_or_staff_churn_flag_count": 12,
+                    "npi_registry_status": "INDIVIDUALS_VERIFIED",
+                    "npi_matched_clinicians_count": 12,
+                    "npi_organization_records_count": 12
+                  },
+                  "deal_structuring_guidance": {
+                    "recommended_max_cash_at_close_pct": 24.5,
+                    "recommended_retention_earnout_pct": 24.5,
+                    "recommended_doctor_lockup_months": 12,
+                    "asking_ebitda_multiple": 15,
+                    "adjusted_fair_ebitda_multiple": 15
+                  },
+                  "verdict_rationale": "sample_verdict_rationale",
+                  "recommended_actions": [
+                    "sample_recommended_actions_0"
+                  ],
+                  "sources": [
+                    {
+                      "source": "Google Maps Business Reviews",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Ahrefs Organic Search Keyword Portfolio",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "CMS NPPES NPI Healthcare Provider Registry API",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R84",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R84-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

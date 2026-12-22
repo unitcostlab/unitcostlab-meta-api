@@ -1,0 +1,594 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "LLM Hallucinated-URL 404 Catcher & Semantic Route-Recovery Engine | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when finding brand URLs hallucinated by ChatGPT or Gemini that hit 404 to recover AI-referral traffic via safe 301 rules. Requires brand_domain and brand_name (optional known_live_routes). Returns cited URL survival rate, dead 404 slugs, Next.js/Cloudflare 301 rules, and fabricated-claim disclosure gate. $0.25/call ($0 on errors). AI-cited URL 404 recovery & disclosure routing only; not full brand SOV tracking.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/ai-hallucinated-url-404-traffic-catcher": {
+      "post": {
+        "operationId": "capture_llm_hallucinated_dead_urls_and_competitor_slugs",
+        "summary": "LLM Hallucinated-URL 404 Catcher & Semantic Route-Recovery Engine",
+        "description": "Use when finding brand URLs hallucinated by ChatGPT or Gemini that hit 404 to recover AI-referral traffic via safe 301 rules. Requires brand_domain and brand_name (optional known_live_routes). Returns cited URL survival rate, dead 404 slugs, Next.js/Cloudflare 301 rules, and fabricated-claim disclosure gate. $0.25/call ($0 on errors). AI-cited URL 404 recovery & disclosure routing only; not full brand SOV tracking.",
+        "tags": [
+          "recipes",
+          "standard",
+          "geo",
+          "ai-search",
+          "hallucinated-urls",
+          "404",
+          "301-redirect",
+          "chatgpt",
+          "gemini"
+        ],
+        "x-unitcostlab-recipe-id": "R81",
+        "x-unitcostlab-credits": 25,
+        "x-unitcostlab-price-usd": 0.25,
+        "x-unitcostlab-data-sources": [
+          "ChatGPT Live Answer",
+          "Google Gemini Live Answer",
+          "Live HTTP Status & On-Page Probe",
+          "Direct HTTP Status & Sitemap Route Probe"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "brand_domain": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 180,
+                    "description": "Brand root domain to catch AI-hallucinated 404 URLs on (e.g. \"unitcostlab.com\")."
+                  },
+                  "brand_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "description": "Brand or product name queried in ChatGPT and Gemini (e.g. \"UnitCostLab\")."
+                  },
+                  "probe_prompts": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 4,
+                      "maxLength": 240
+                    },
+                    "minItems": 1,
+                    "maxItems": 2,
+                    "description": "Optional 1-2 commercial/documentation prompts to trigger AI URL citations."
+                  },
+                  "known_live_routes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "maxItems": 30,
+                    "description": "Optional known valid live routes on brand_domain (e.g. [\"/pricing#calculator\", \"/docs\", \"/security\"])."
+                  },
+                  "unsupported_claims_or_certs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 2,
+                      "maxLength": 80
+                    },
+                    "maxItems": 20,
+                    "description": "Optional compliance certifications or features the product explicitly does NOT possess (e.g. [\"hipaa\", \"fedramp\"])."
+                  },
+                  "country": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z]{2}$",
+                    "default": "US",
+                    "description": "2-letter ISO country code for AI search geo context (default US)."
+                  }
+                },
+                "required": [
+                  "brand_domain",
+                  "brand_name"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "brand_domain": "unitcostlab.com",
+                "brand_name": "UnitCostLab",
+                "known_live_routes": [
+                  "/pricing#calculator",
+                  "/docs",
+                  "/security"
+                ],
+                "country": "US"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "brand_domain": {
+                      "type": "string"
+                    },
+                    "brand_name": {
+                      "type": "string"
+                    },
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "HONEST_DISCLOSURE_GATE_REQUIRED",
+                        "DEPLOY_HALLUCINATION_301_CATCHERS",
+                        "TRANSIENT_PROBE_ERRORS_RETRY",
+                        "ALL_CITED_URLS_HEALTHY",
+                        "NO_BRAND_URLS_CITED"
+                      ]
+                    },
+                    "hard_veto_triggered": {
+                      "type": "boolean"
+                    },
+                    "hard_veto_code": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "HONEST_CAPABILITY_DISCLOSURE_GATE"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "url_health_summary": {
+                      "type": "object",
+                      "properties": {
+                        "total_brand_urls_cited": {
+                          "type": "integer"
+                        },
+                        "live_200_count": {
+                          "type": "integer"
+                        },
+                        "hallucinated_404_count": {
+                          "type": "integer"
+                        },
+                        "transient_or_blocked_count": {
+                          "type": "integer"
+                        },
+                        "live_survival_rate_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "fabricated_claim_urls_blocked": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "total_brand_urls_cited",
+                        "live_200_count",
+                        "hallucinated_404_count",
+                        "transient_or_blocked_count",
+                        "live_survival_rate_pct",
+                        "fabricated_claim_urls_blocked"
+                      ]
+                    },
+                    "probed_urls": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "cited_by_models": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "chatgpt",
+                                "gemini"
+                              ]
+                            }
+                          },
+                          "http_status": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "classification": {
+                            "type": "string",
+                            "enum": [
+                              "LIVE_200",
+                              "REDIRECT_3XX",
+                              "HALLUCINATED_404",
+                              "ACCESS_BLOCKED_403",
+                              "RATE_LIMITED_429",
+                              "SERVER_ERROR_5XX",
+                              "UNVERIFIED_ERROR"
+                            ]
+                          },
+                          "fabricated_compliance_or_feature_risk": {
+                            "type": "boolean"
+                          },
+                          "recommended_destination": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "match_confidence": {
+                            "type": "number"
+                          },
+                          "routing_policy": {
+                            "type": "string",
+                            "enum": [
+                              "KEEP_LIVE",
+                              "DEPLOY_301_SEMANTIC_RECOVERY",
+                              "ROUTE_TO_HONEST_CAPABILITY_DISCLOSURE",
+                              "CREATE_MISSING_DESTINATION",
+                              "INVESTIGATE_ACCESS_OR_TRANSIENT_ERROR"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "path",
+                          "cited_by_models",
+                          "http_status",
+                          "classification",
+                          "fabricated_compliance_or_feature_risk",
+                          "recommended_destination",
+                          "match_confidence",
+                          "routing_policy"
+                        ]
+                      }
+                    },
+                    "competitor_urls_cited_instead": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "edge_redirect_rules": {
+                      "type": "object",
+                      "properties": {
+                        "nextjs_redirects": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "source": {
+                                "type": "string"
+                              },
+                              "destination": {
+                                "type": "string"
+                              },
+                              "permanent": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "source",
+                              "destination",
+                              "permanent"
+                            ]
+                          }
+                        },
+                        "cloudflare_redirects": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "nextjs_redirects",
+                        "cloudflare_redirects"
+                      ]
+                    },
+                    "verdict_rationale": {
+                      "type": "string"
+                    },
+                    "recommended_actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "brand_domain",
+                    "brand_name",
+                    "verdict",
+                    "hard_veto_triggered",
+                    "hard_veto_code",
+                    "url_health_summary",
+                    "probed_urls",
+                    "competitor_urls_cited_instead",
+                    "edge_redirect_rules",
+                    "verdict_rationale",
+                    "recommended_actions",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "brand_domain": "unitcostlab.com",
+                  "brand_name": "UnitCostLab",
+                  "verdict": "HONEST_DISCLOSURE_GATE_REQUIRED",
+                  "hard_veto_triggered": false,
+                  "hard_veto_code": "HONEST_CAPABILITY_DISCLOSURE_GATE",
+                  "url_health_summary": {
+                    "total_brand_urls_cited": 12,
+                    "live_200_count": 12,
+                    "hallucinated_404_count": 12,
+                    "transient_or_blocked_count": 12,
+                    "live_survival_rate_pct": 24.5,
+                    "fabricated_claim_urls_blocked": 12
+                  },
+                  "probed_urls": [
+                    {
+                      "url": "https://example.com/public-evidence",
+                      "path": "sample_path",
+                      "cited_by_models": [
+                        "chatgpt"
+                      ],
+                      "http_status": 12,
+                      "classification": "LIVE_200",
+                      "fabricated_compliance_or_feature_risk": false,
+                      "recommended_destination": "sample_recommended_destination",
+                      "match_confidence": 15,
+                      "routing_policy": "KEEP_LIVE"
+                    }
+                  ],
+                  "competitor_urls_cited_instead": [
+                    "https://example.com/public-evidence"
+                  ],
+                  "edge_redirect_rules": {
+                    "nextjs_redirects": [
+                      {
+                        "source": "sample_source",
+                        "destination": "sample_destination",
+                        "permanent": false
+                      }
+                    ],
+                    "cloudflare_redirects": [
+                      "sample_cloudflare_redirects_0"
+                    ]
+                  },
+                  "verdict_rationale": "sample_verdict_rationale",
+                  "recommended_actions": [
+                    "sample_recommended_actions_0"
+                  ],
+                  "sources": [
+                    {
+                      "source": "ChatGPT Live Answer",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Google Gemini Live Answer",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Direct HTTP Status & Sitemap Route Probe",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R81",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R81-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

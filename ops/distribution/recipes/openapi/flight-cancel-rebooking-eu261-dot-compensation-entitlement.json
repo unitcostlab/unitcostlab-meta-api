@@ -1,0 +1,604 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Flight Delay/Cancellation Root-Cause Verification & EU261/DOT Entitlement Checker | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when a flight is delayed or canceled to verify METAR weather excuses, calculate EU261/UK261/US DOT cash rights, and find reroutes. Requires flight_number, flight_date, origin_airport_iata, and destination_airport_iata. Returns METAR weather verification, excuse-falsification flag, statutory cash/care entitlement, and reroute flights. $0.45/call ($0 on errors). Compensation & reroute rights verification only; does not file claims or book.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/flight-cancel-rebooking-eu261-dot-compensation-entitlement": {
+      "post": {
+        "operationId": "audit_flight_disruption_eu261_dot_compensation_reroute",
+        "summary": "Flight Delay/Cancellation Root-Cause Verification & EU261/DOT Entitlement Checker",
+        "description": "Use when a flight is delayed or canceled to verify METAR weather excuses, calculate EU261/UK261/US DOT cash rights, and find reroutes. Requires flight_number, flight_date, origin_airport_iata, and destination_airport_iata. Returns METAR weather verification, excuse-falsification flag, statutory cash/care entitlement, and reroute flights. $0.45/call ($0 on errors). Compensation & reroute rights verification only; does not file claims or book.",
+        "tags": [
+          "recipes",
+          "pro",
+          "travel",
+          "flights",
+          "eu261",
+          "uk261",
+          "us-dot",
+          "compensation",
+          "aviation-weather"
+        ],
+        "x-unitcostlab-recipe-id": "R90",
+        "x-unitcostlab-credits": 45,
+        "x-unitcostlab-price-usd": 0.45,
+        "x-unitcostlab-data-sources": [
+          "Live Airline Route Flight Schedule",
+          "Open-Meteo Weather Forecast",
+          "Live Airline Itinerary & Fare Search",
+          "NOAA Aviation Weather Center METAR API",
+          "Open-Meteo Direct Weather API"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "flight_number": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9]{2}\\d{1,4}$",
+                    "description": "Airline IATA flight designator (e.g. \"BA283\", \"LH400\", \"UA901\")."
+                  },
+                  "flight_date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Scheduled departure date in YYYY-MM-DD format (e.g. \"2026-12-20\")."
+                  },
+                  "origin_airport_iata": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z]{3}$",
+                    "description": "3-letter IATA origin airport code (e.g. \"LHR\", \"FRA\", \"JFK\")."
+                  },
+                  "destination_airport_iata": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z]{3}$",
+                    "description": "3-letter IATA destination airport code (e.g. \"LAX\", \"JFK\", \"CDG\")."
+                  },
+                  "route_jurisdiction": {
+                    "type": "string",
+                    "enum": [
+                      "AUTO",
+                      "EU261",
+                      "UK261",
+                      "US_DOT"
+                    ],
+                    "default": "AUTO",
+                    "description": "Applicable passenger rights regime (default AUTO inferred from origin/destination & carrier)."
+                  },
+                  "actual_arrival_delay_hours": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 72,
+                    "description": "Optional observed or projected final-destination arrival delay in hours. When omitted, inferred strictly from live schedule/status telemetry (never assumed delayed)."
+                  },
+                  "flight_cancelled": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Whether the carrier cancelled the flight with <14 days notice (default false)."
+                  },
+                  "airline_stated_reason": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "Optional reason stated by airline gate/email (e.g. \"Extraordinary weather conditions\")."
+                  },
+                  "route_distance_km": {
+                    "type": "integer",
+                    "minimum": 100,
+                    "maximum": 20000,
+                    "description": "Optional great-circle route distance in km (auto-computed for major hubs when omitted)."
+                  }
+                },
+                "required": [
+                  "flight_number",
+                  "flight_date",
+                  "origin_airport_iata",
+                  "destination_airport_iata"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "flight_number": "BA283",
+                "flight_date": "2026-12-20",
+                "origin_airport_iata": "LHR",
+                "destination_airport_iata": "LAX",
+                "route_jurisdiction": "UK261",
+                "actual_arrival_delay_hours": 4.25,
+                "flight_cancelled": false,
+                "airline_stated_reason": "Extraordinary weather conditions"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "flight_number": {
+                      "type": "string"
+                    },
+                    "flight_date": {
+                      "type": "string"
+                    },
+                    "route": {
+                      "type": "string"
+                    },
+                    "applicable_jurisdiction": {
+                      "type": "string",
+                      "enum": [
+                        "EU261",
+                        "UK261",
+                        "US_DOT",
+                        "MONTREAL_CONVENTION"
+                      ]
+                    },
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "CARRIER_CONTROLLABLE_COMPENSATION_DUE",
+                        "EXTRAORDINARY_WEATHER_EXEMPT_CARE_ONLY",
+                        "BELOW_STATUTORY_DELAY_THRESHOLD",
+                        "DELAY_UNVERIFIED_TELEMETRY_REQUIRED"
+                      ]
+                    },
+                    "hard_veto_triggered": {
+                      "type": "boolean"
+                    },
+                    "hard_veto_code": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "EXTRAORDINARY_WEATHER_EXEMPT_CARE_ONLY"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "weather_truth_verification": {
+                      "type": "object",
+                      "properties": {
+                        "origin_metar_raw": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "destination_metar_raw": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "weather_time_aligned_to_flight_date": {
+                          "type": "boolean"
+                        },
+                        "origin_severe_weather_confirmed": {
+                          "type": "boolean"
+                        },
+                        "destination_severe_weather_confirmed": {
+                          "type": "boolean"
+                        },
+                        "airline_claimed_weather_excuse": {
+                          "type": "boolean"
+                        },
+                        "weather_excuse_falsified": {
+                          "type": "boolean"
+                        },
+                        "origin_max_wind_kmh": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "origin_precip_mm": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "origin_metar_raw",
+                        "destination_metar_raw",
+                        "weather_time_aligned_to_flight_date",
+                        "origin_severe_weather_confirmed",
+                        "destination_severe_weather_confirmed",
+                        "airline_claimed_weather_excuse",
+                        "weather_excuse_falsified",
+                        "origin_max_wind_kmh",
+                        "origin_precip_mm"
+                      ]
+                    },
+                    "statutory_entitlement": {
+                      "type": "object",
+                      "properties": {
+                        "route_distance_km": {
+                          "type": "integer"
+                        },
+                        "arrival_delay_hours": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "observed_flight_status": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "flight_cancelled": {
+                          "type": "boolean"
+                        },
+                        "cash_compensation_eligible": {
+                          "type": "boolean"
+                        },
+                        "statutory_cash_amount": {
+                          "type": "number"
+                        },
+                        "statutory_currency": {
+                          "type": "string",
+                          "enum": [
+                            "EUR",
+                            "GBP",
+                            "USD"
+                          ]
+                        },
+                        "duty_of_care_hotel_meals_mandatory": {
+                          "type": "boolean"
+                        },
+                        "automatic_cash_refund_right_if_declining_travel": {
+                          "type": "boolean"
+                        },
+                        "legal_basis_citation": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "route_distance_km",
+                        "arrival_delay_hours",
+                        "observed_flight_status",
+                        "flight_cancelled",
+                        "cash_compensation_eligible",
+                        "statutory_cash_amount",
+                        "statutory_currency",
+                        "duty_of_care_hotel_meals_mandatory",
+                        "automatic_cash_refund_right_if_declining_travel",
+                        "legal_basis_citation"
+                      ]
+                    },
+                    "same_day_reroute_candidates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "flight_number": {
+                            "type": "string"
+                          },
+                          "carrier": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "departure_time": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "estimated_fare_usd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "flight_number",
+                          "carrier",
+                          "departure_time",
+                          "estimated_fare_usd"
+                        ]
+                      }
+                    },
+                    "claim_evidence_checklist": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "verdict_rationale": {
+                      "type": "string"
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "flight_number",
+                    "flight_date",
+                    "route",
+                    "applicable_jurisdiction",
+                    "verdict",
+                    "hard_veto_triggered",
+                    "hard_veto_code",
+                    "weather_truth_verification",
+                    "statutory_entitlement",
+                    "same_day_reroute_candidates",
+                    "claim_evidence_checklist",
+                    "verdict_rationale",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "flight_number": "BA283",
+                  "flight_date": "2026-12-20",
+                  "route": "sample_route",
+                  "applicable_jurisdiction": "EU261",
+                  "verdict": "CARRIER_CONTROLLABLE_COMPENSATION_DUE",
+                  "hard_veto_triggered": false,
+                  "hard_veto_code": "EXTRAORDINARY_WEATHER_EXEMPT_CARE_ONLY",
+                  "weather_truth_verification": {
+                    "origin_metar_raw": "sample_origin_metar_raw",
+                    "destination_metar_raw": "sample_destination_metar_raw",
+                    "weather_time_aligned_to_flight_date": false,
+                    "origin_severe_weather_confirmed": false,
+                    "destination_severe_weather_confirmed": false,
+                    "airline_claimed_weather_excuse": false,
+                    "weather_excuse_falsified": false,
+                    "origin_max_wind_kmh": 15,
+                    "origin_precip_mm": 15
+                  },
+                  "statutory_entitlement": {
+                    "route_distance_km": 12,
+                    "arrival_delay_hours": 15,
+                    "observed_flight_status": "sample_observed_flight_status",
+                    "flight_cancelled": false,
+                    "cash_compensation_eligible": false,
+                    "statutory_cash_amount": 15,
+                    "statutory_currency": "EUR",
+                    "duty_of_care_hotel_meals_mandatory": false,
+                    "automatic_cash_refund_right_if_declining_travel": false,
+                    "legal_basis_citation": "sample_legal_basis_citation"
+                  },
+                  "same_day_reroute_candidates": [
+                    {
+                      "flight_number": "BA283",
+                      "carrier": "sample_carrier",
+                      "departure_time": "sample_departure_time",
+                      "estimated_fare_usd": 49.99
+                    }
+                  ],
+                  "claim_evidence_checklist": [
+                    "sample_claim_evidence_checklist"
+                  ],
+                  "verdict_rationale": "sample_verdict_rationale",
+                  "sources": [
+                    {
+                      "source": "Live Airline Route Flight Schedule",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Open-Meteo Weather Forecast",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "NOAA Aviation Weather Center METAR API",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R90",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R90-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,626 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Company Operational Distress, Restructuring & Layoff Early-Warning Radar | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before signing an enterprise vendor contract or executive offer to test multi-channel layoff and distress signals under Holm-Bonferroni FWER. Requires company_name and domain (optional ticker, issuer_cik). Returns confirmed vs noise-rejected distress verdict, ATS/hiring/traffic/SEC 8-K 2.05 telemetry, and Holm p-values. $0.79/call ($0 on errors). Operational distress and layoff signals only; not credit rating or legal advice.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/company-distress-layoff-early-warning": {
+      "post": {
+        "operationId": "audit_company_distress_layoff_risk",
+        "summary": "Company Operational Distress, Restructuring & Layoff Early-Warning Radar",
+        "description": "Use before signing an enterprise vendor contract or executive offer to test multi-channel layoff and distress signals under Holm-Bonferroni FWER. Requires company_name and domain (optional ticker, issuer_cik). Returns confirmed vs noise-rejected distress verdict, ATS/hiring/traffic/SEC 8-K 2.05 telemetry, and Holm p-values. $0.79/call ($0 on errors). Operational distress and layoff signals only; not credit rating or legal advice.",
+        "tags": [
+          "recipes",
+          "executive",
+          "layoffs",
+          "distress",
+          "sec-8k",
+          "ats",
+          "hiring",
+          "holm-bonferroni",
+          "cusum"
+        ],
+        "x-unitcostlab-recipe-id": "R67",
+        "x-unitcostlab-credits": 79,
+        "x-unitcostlab-price-usd": 0.79,
+        "x-unitcostlab-data-sources": [
+          "LinkedIn Job Postings",
+          "B2B Organization Firmographics",
+          "Similarweb Web Traffic",
+          "Greenhouse Corporate ATS Job Board",
+          "Lever Corporate ATS Job Board",
+          "LinkedIn Company Profiles",
+          "Indeed Employee Reviews",
+          "SEC Form 4 Insider Filings",
+          "Finviz News & Sentiment",
+          "SEC EDGAR Submissions API (Form 8-K Item 2.05 restructuring & Item 5.02 exec departures)",
+          "Deterministic Holm-Bonferroni FWER, CUSUM drift, and Manski bounds kernels"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "company_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "Company legal or brand name to audit for operational distress and layoff risk (e.g. \"Intel\", \"Snowflake\", \"Block\")."
+                  },
+                  "domain": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 120,
+                    "description": "Primary company web domain (e.g. \"intel.com\", \"snowflake.com\")."
+                  },
+                  "ticker": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{1,6}(?:[.-][A-Z])?$",
+                    "description": "Optional US stock ticker to unlock official SEC EDGAR 8-K Item 2.05 restructuring filings, Form 4, and news."
+                  },
+                  "issuer_cik": {
+                    "type": "string",
+                    "pattern": "^\\d{1,10}$",
+                    "description": "Optional numeric SEC EDGAR CIK override."
+                  },
+                  "ats_board_slug": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80,
+                    "description": "Optional Greenhouse or Lever job board slug override (defaults to company domain stem)."
+                  },
+                  "ats_platform": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "greenhouse",
+                      "lever"
+                    ],
+                    "default": "auto",
+                    "description": "ATS job board probe mode: \"auto\" (both Greenhouse and Lever), \"greenhouse\", or \"lever\"."
+                  },
+                  "linkedin_slug": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100,
+                    "description": "Optional LinkedIn company slug override."
+                  },
+                  "historical_headcount_series": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 5000000
+                    },
+                    "minItems": 4,
+                    "maxItems": 48,
+                    "description": "Optional historical quarterly/monthly headcount or open-req series to run CUSUM contraction drift testing."
+                  }
+                },
+                "required": [
+                  "company_name",
+                  "domain"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "company_name": "Intel",
+                "domain": "intel.com",
+                "ticker": "INTC"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "HIGH_DISTRESS_CONFIRMED",
+                        "ELEVATED_RESTRUCTURING_WATCH",
+                        "SINGLE_CHANNEL_NOISE_UNCONFIRMED",
+                        "HEALTHY_OPERATING_STABILITY",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "company_name": {
+                      "type": "string"
+                    },
+                    "domain": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "orthogonal_telemetry": {
+                      "type": "object",
+                      "properties": {
+                        "estimated_headcount": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "ats_open_roles": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "linkedin_active_jobs": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "openings_per_1000_employees": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "indeed_layoff_mention_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "web_monthly_visits": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "web_traffic_mom_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "sec_8k_item_205_count_180d": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "sec_8k_item_502_count_180d": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "insider_net_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "estimated_headcount",
+                        "ats_open_roles",
+                        "linkedin_active_jobs",
+                        "openings_per_1000_employees",
+                        "indeed_layoff_mention_pct",
+                        "web_monthly_visits",
+                        "web_traffic_mom_pct",
+                        "sec_8k_item_205_count_180d",
+                        "sec_8k_item_502_count_180d",
+                        "insider_net_usd"
+                      ]
+                    },
+                    "holm_bonferroni_audit": {
+                      "type": "object",
+                      "properties": {
+                        "family_wise_alpha": {
+                          "type": "number"
+                        },
+                        "tested_channels": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "raw_adverse_p05_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "holm_adverse_significant_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "channels": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "raw_p_value": {
+                                "type": "number"
+                              },
+                              "adjusted_p_value": {
+                                "type": "number"
+                              },
+                              "significant": {
+                                "type": "boolean"
+                              },
+                              "direction": {
+                                "type": "string",
+                                "enum": [
+                                  "ADVERSE",
+                                  "FAVORABLE",
+                                  "NEUTRAL"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "raw_p_value",
+                              "adjusted_p_value",
+                              "significant",
+                              "direction"
+                            ]
+                          },
+                          "maxItems": 8
+                        }
+                      },
+                      "required": [
+                        "family_wise_alpha",
+                        "tested_channels",
+                        "raw_adverse_p05_count",
+                        "holm_adverse_significant_count",
+                        "channels"
+                      ]
+                    },
+                    "drift_and_partial_id": {
+                      "type": "object",
+                      "properties": {
+                        "cusum_contraction_triggered": {
+                          "type": "boolean"
+                        },
+                        "cusum_normalized_peak": {
+                          "type": "number"
+                        },
+                        "observed_channels": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "unobserved_channels": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "manski_distress_lower_0_100": {
+                          "type": "number"
+                        },
+                        "manski_distress_upper_0_100": {
+                          "type": "number"
+                        },
+                        "highest_voi_missing_channel": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "cusum_contraction_triggered",
+                        "cusum_normalized_peak",
+                        "observed_channels",
+                        "unobserved_channels",
+                        "manski_distress_lower_0_100",
+                        "manski_distress_upper_0_100",
+                        "highest_voi_missing_channel"
+                      ]
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "company_name",
+                    "domain",
+                    "summary",
+                    "orthogonal_telemetry",
+                    "holm_bonferroni_audit",
+                    "drift_and_partial_id",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "HIGH_DISTRESS_CONFIRMED",
+                  "company_name": "Intel",
+                  "domain": "intel.com",
+                  "summary": "Illustrative sanitized R67 (Distress & Layoff Radar) sample report. Call /v1/recipes/company-distress-layoff-early-warning for live data.",
+                  "orthogonal_telemetry": {
+                    "estimated_headcount": 12,
+                    "ats_open_roles": 12,
+                    "linkedin_active_jobs": 12,
+                    "openings_per_1000_employees": 15,
+                    "indeed_layoff_mention_pct": 24.5,
+                    "web_monthly_visits": 12,
+                    "web_traffic_mom_pct": 24.5,
+                    "sec_8k_item_205_count_180d": 12,
+                    "sec_8k_item_502_count_180d": 12,
+                    "insider_net_usd": 49.99
+                  },
+                  "holm_bonferroni_audit": {
+                    "family_wise_alpha": 15,
+                    "tested_channels": 12,
+                    "raw_adverse_p05_count": 12,
+                    "holm_adverse_significant_count": 12,
+                    "channels": [
+                      {
+                        "id": "sample_id",
+                        "raw_p_value": 15,
+                        "adjusted_p_value": 15,
+                        "significant": false,
+                        "direction": "ADVERSE"
+                      }
+                    ]
+                  },
+                  "drift_and_partial_id": {
+                    "cusum_contraction_triggered": false,
+                    "cusum_normalized_peak": 15,
+                    "observed_channels": 12,
+                    "unobserved_channels": 12,
+                    "manski_distress_lower_0_100": 15,
+                    "manski_distress_upper_0_100": 15,
+                    "highest_voi_missing_channel": "sample_highest_voi_missing_chan"
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "LinkedIn Job Postings",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "B2B Organization Firmographics",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "SEC EDGAR Submissions API (Form 8-K Item 2.05 restructuring & Item 5.02 exec departures)",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R67",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R67-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

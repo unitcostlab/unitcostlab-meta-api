@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — Supplier, Payee, Customs Exporter & Manufacturer 4-Role Match Pack",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-supplier-payee-exporter-match",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/supplier-payee-exporter-match",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"supplier-payee-exporter-match-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"supplier_name\": \"Shenzhen Anker Innovations Co., Ltd.\",\n  \"declared_payee_name\": \"Shenzhen Anker Innovations Co., Ltd.\",\n  \"supplier_name_cn\": \"安克创新科技股份有限公司\",\n  \"product_keyword_cn\": \"氮化镓充电器\",\n  \"uscc\": \"914403005879045692\",\n  \"website_domain\": \"anker.com\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-supplier-payee-exporter-match",
+      "name": "Supplier 4-Role Payee Match",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Supplier, Payee, Customs Exporter & Manufacturer 4-Role Match Pack\n\nUse before wiring a deposit or paying an overseas supplier invoice to verify contracting entity, wire payee, customs exporter, and factory match. Requires supplier_name and declared_payee_name (optional aliases, USCC, domain). Returns 4-role pairwise links, customs export proof, GLEIF LEI, USCC/UFLPA/OFAC holds, and bank verification checklist. $0.95/call ($0 on errors). OSINT and registry match only; never replaces bank-to-bank callback payment authorization.\n\n- **Pricing**: $0.95 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/supplier-payee-exporter-match",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-supplier-payee-exporter-match",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Supplier 4-Role Payee Match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "supplier-payee-exporter-match",
+    "unitcostlab_mcp_tool": "verify_supplier_payee_exporter_match",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/supplier-payee-exporter-match"
+  }
+}

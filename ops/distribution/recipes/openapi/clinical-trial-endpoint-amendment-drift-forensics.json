@@ -1,0 +1,520 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Biotech Clinical-Trial Silent Primary-Endpoint Switching Forensics | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before a Phase 2/3 biotech readout to detect primary-endpoint switching, surrogate scale downgrades, or insider sales. Requires nct_id_or_drug (NCT ID or drug name) and sponsor ticker. Compares ClinicalTrials.gov primary vs secondary outcomes, Holm-Bonferroni alpha inflation, literature, and Form 4 sales. $0.85/call ($0 on errors). Clinical trial endpoint drift and insider forensics only; not medical or trading advice.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/clinical-trial-endpoint-amendment-drift-forensics": {
+      "post": {
+        "operationId": "audit_clinical_trial_endpoint_switching_forensics",
+        "summary": "Biotech Clinical-Trial Silent Primary-Endpoint Switching Forensics",
+        "description": "Use before a Phase 2/3 biotech readout to detect primary-endpoint switching, surrogate scale downgrades, or insider sales. Requires nct_id_or_drug (NCT ID or drug name) and sponsor ticker. Compares ClinicalTrials.gov primary vs secondary outcomes, Holm-Bonferroni alpha inflation, literature, and Form 4 sales. $0.85/call ($0 on errors). Clinical trial endpoint drift and insider forensics only; not medical or trading advice.",
+        "tags": [
+          "recipes",
+          "executive",
+          "biotech",
+          "clinical-trials",
+          "endpoint-switching",
+          "fda",
+          "holm-bonferroni",
+          "form4"
+        ],
+        "x-unitcostlab-recipe-id": "R79",
+        "x-unitcostlab-credits": 85,
+        "x-unitcostlab-price-usd": 0.85,
+        "x-unitcostlab-data-sources": [
+          "Google Scholar Scientific Literature",
+          "SEC Form 4 Insider Filings",
+          "Nasdaq Live Option Chain",
+          "Nasdaq Bi-Monthly Short Interest",
+          "MarketBeat Analyst Consensus",
+          "ClinicalTrials.gov v2 Protocol Registry & Outcome Modules",
+          "Deterministic Holm-Bonferroni Multiplicity Alpha-Inflation Kernel"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nct_id_or_drug": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 120,
+                    "description": "ClinicalTrials.gov NCT identifier (e.g. \"NCT05432109\") or investigational drug name."
+                  },
+                  "ticker": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 16,
+                    "description": "Sponsor biotech public ticker symbol (e.g. \"SAVA\", \"BIIB\", \"MRNA\")."
+                  },
+                  "cik": {
+                    "type": "string",
+                    "pattern": "^\\d{1,10}$",
+                    "description": "Optional SEC CIK for insider Form 4 lookup (auto-resolved from ticker when omitted)."
+                  },
+                  "original_primary_endpoint": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "Optional baseline primary endpoint from earlier protocol/press release to compare against live registry primary outcomes."
+                  },
+                  "reported_p_values": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1
+                    },
+                    "maxItems": 12,
+                    "description": "Optional raw unadjusted p-values reported across co-primary/subgroup endpoints to compute exact Holm-Bonferroni adjusted minimum p-value."
+                  }
+                },
+                "required": [
+                  "nct_id_or_drug",
+                  "ticker"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "nct_id_or_drug": "NCT05432109",
+                "ticker": "SAVA"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "ENDPOINT_SWITCHING_RED_FLAG_VETO",
+                        "PROTOCOL_DRIFT_CAUTION",
+                        "STABLE_HARD_ENDPOINT_PROTOCOL",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "nct_id_or_drug": {
+                      "type": "string"
+                    },
+                    "ticker": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "protocol_endpoint_forensics": {
+                      "type": "object",
+                      "properties": {
+                        "nct_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "phase": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "overall_status": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "enrollment_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "primary_outcomes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 6
+                        },
+                        "secondary_outcomes_sample": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 6
+                        },
+                        "endpoint_comparison_basis": {
+                          "type": "string",
+                          "enum": [
+                            "CALLER_BASELINE_MATCHED",
+                            "CALLER_BASELINE_DIVERGED",
+                            "SINGLE_SNAPSHOT_WITH_LITERATURE",
+                            "SINGLE_SNAPSHOT_ONLY"
+                          ]
+                        },
+                        "hard_endpoint_demoted_to_secondary": {
+                          "type": "boolean"
+                        },
+                        "surrogate_promoted_to_primary": {
+                          "type": "boolean"
+                        },
+                        "late_stage_protocol_update_detected": {
+                          "type": "boolean"
+                        },
+                        "multiplicity_alpha_inflation_risk": {
+                          "type": "boolean"
+                        },
+                        "holm_adjusted_min_p": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "nct_id",
+                        "phase",
+                        "overall_status",
+                        "enrollment_count",
+                        "primary_outcomes",
+                        "secondary_outcomes_sample",
+                        "endpoint_comparison_basis",
+                        "hard_endpoint_demoted_to_secondary",
+                        "surrogate_promoted_to_primary",
+                        "late_stage_protocol_update_detected",
+                        "multiplicity_alpha_inflation_risk",
+                        "holm_adjusted_min_p"
+                      ]
+                    },
+                    "insider_and_literature_signals": {
+                      "type": "object",
+                      "properties": {
+                        "scholar_publications_found": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "open_market_insider_sales_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "open_market_insider_buys_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "faers_adverse_events_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "short_interest_days_to_cover": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "scholar_publications_found",
+                        "open_market_insider_sales_count",
+                        "open_market_insider_buys_count",
+                        "faers_adverse_events_count",
+                        "short_interest_days_to_cover"
+                      ]
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "nct_id_or_drug",
+                    "ticker",
+                    "summary",
+                    "protocol_endpoint_forensics",
+                    "insider_and_literature_signals",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "ENDPOINT_SWITCHING_RED_FLAG_VETO",
+                  "nct_id_or_drug": "NCT05432109",
+                  "ticker": "SAVA",
+                  "summary": "Illustrative sanitized R79 (Clinical Endpoint Forensics) sample report. Call /v1/recipes/clinical-trial-endpoint-amendment-drift-forensics for live data.",
+                  "protocol_endpoint_forensics": {
+                    "nct_id": "sample_nct_id",
+                    "phase": "sample_phase",
+                    "overall_status": "sample_overall_status",
+                    "enrollment_count": 12,
+                    "primary_outcomes": [
+                      "sample_primary_outcomes_0"
+                    ],
+                    "secondary_outcomes_sample": [
+                      "sample_secondary_outcomes_sampl"
+                    ],
+                    "endpoint_comparison_basis": "CALLER_BASELINE_MATCHED",
+                    "hard_endpoint_demoted_to_secondary": false,
+                    "surrogate_promoted_to_primary": false,
+                    "late_stage_protocol_update_detected": false,
+                    "multiplicity_alpha_inflation_risk": false,
+                    "holm_adjusted_min_p": 15
+                  },
+                  "insider_and_literature_signals": {
+                    "scholar_publications_found": 12,
+                    "open_market_insider_sales_count": 12,
+                    "open_market_insider_buys_count": 12,
+                    "faers_adverse_events_count": 12,
+                    "short_interest_days_to_cover": 15
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Google Scholar Scientific Literature",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "SEC Form 4 Insider Filings",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "ClinicalTrials.gov v2 Protocol Registry & Outcome Modules",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R79",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R79-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

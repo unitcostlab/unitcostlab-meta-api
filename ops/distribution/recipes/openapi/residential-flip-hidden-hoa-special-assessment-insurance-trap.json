@@ -1,0 +1,636 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Residential Property Hidden Insurance-Surge, Property-Tax Reset & HOA Cliff Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before buying a US condo or flip to catch post-close property tax resets, insurance spikes, and HOA special-assessment sell-offs. Requires property_address (optional purchase_price_usd and total_building_units). Returns post-close tax reset, stressed monthly carrying stack, building sell-off ratio, and HOA cliff veto. $0.45/call ($0 on errors). Hidden carrying-cost, HOA assessment & insurance shock audit; not title search.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/residential-flip-hidden-hoa-special-assessment-insurance-trap": {
+      "post": {
+        "operationId": "audit_residential_acquisition_insurance_and_hoa_cliff",
+        "summary": "Residential Property Hidden Insurance-Surge, Property-Tax Reset & HOA Cliff Audit",
+        "description": "Use before buying a US condo or flip to catch post-close property tax resets, insurance spikes, and HOA special-assessment sell-offs. Requires property_address (optional purchase_price_usd and total_building_units). Returns post-close tax reset, stressed monthly carrying stack, building sell-off ratio, and HOA cliff veto. $0.45/call ($0 on errors). Hidden carrying-cost, HOA assessment & insurance shock audit; not title search.",
+        "tags": [
+          "recipes",
+          "pro",
+          "real-estate",
+          "hoa",
+          "special-assessment",
+          "property-tax",
+          "insurance",
+          "condo"
+        ],
+        "x-unitcostlab-recipe-id": "R83",
+        "x-unitcostlab-credits": 45,
+        "x-unitcostlab-price-usd": 0.45,
+        "x-unitcostlab-data-sources": [
+          "Homes.com Property Tax & HOA Records",
+          "Realtor.com Active MLS Listings",
+          "Zillow Property Records",
+          "Live Public Web Research Index",
+          "FEMA National Flood Hazard Layer (NFHL) & US Census Geocoder Live API",
+          "US State Effective Property Tax Reset Table (ACS 2023 Static Rule Table)"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "property_address": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 200,
+                    "description": "Full US street address including city, state, and ZIP (e.g. \"888 Brickell Key Dr, Miami, FL 33131\")."
+                  },
+                  "purchase_price_usd": {
+                    "type": "number",
+                    "minimum": 25000,
+                    "maximum": 50000000,
+                    "description": "Optional target purchase price in USD for post-closing property tax reset modeling."
+                  },
+                  "estimated_monthly_rent_usd": {
+                    "type": "number",
+                    "minimum": 300,
+                    "maximum": 100000,
+                    "description": "Optional expected gross monthly rent in USD to compute carrying-cost burden."
+                  },
+                  "total_building_units": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5000,
+                    "description": "Optional total units in the condo/HOA building to detect owner sell-off stampede (>12% listed)."
+                  },
+                  "year_built": {
+                    "type": "integer",
+                    "minimum": 1850,
+                    "maximum": 2030,
+                    "description": "Optional construction year (pre-1995 coastal condos face mandatory milestone/SIRS reserve assessments)."
+                  },
+                  "current_monthly_hoa_usd": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 25000,
+                    "description": "Optional seller-disclosed monthly HOA fee in USD."
+                  },
+                  "current_annual_insurance_usd": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100000,
+                    "description": "Optional seller-disclosed annual property insurance premium in USD."
+                  },
+                  "zpid": {
+                    "type": "string",
+                    "pattern": "^\\d{4,15}$",
+                    "description": "Optional Zillow Property ID (zpid) for direct listing tax/HOA cross-check."
+                  },
+                  "homes_listing_url": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 260,
+                    "description": "Optional Homes.com property listing URL for detailed HOA/tax/building metadata."
+                  }
+                },
+                "required": [
+                  "property_address"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "property_address": "888 Brickell Key Dr, Miami, FL 33131",
+                "purchase_price_usd": 540000,
+                "estimated_monthly_rent_usd": 3400,
+                "total_building_units": 180,
+                "year_built": 1982,
+                "current_monthly_hoa_usd": 1150
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "property_address": {
+                      "type": "string"
+                    },
+                    "state_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "ABORT_HOA_INSURANCE_CLIFF_VETO",
+                        "DEMAND_SELLER_ASSESSMENT_ESCROW",
+                        "CARRYING_COSTS_WITHIN_TOLERANCE",
+                        "INSUFFICIENT_PRICE_DATA_MANUAL_UNDERWRITE"
+                      ]
+                    },
+                    "hard_veto_triggered": {
+                      "type": "boolean"
+                    },
+                    "hard_veto_code": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "HOA_SPECIAL_ASSESSMENT_STAMPEDE_VETO"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "hidden_cost_breakdown": {
+                      "type": "object",
+                      "properties": {
+                        "modeled_purchase_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "seller_prior_annual_tax_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "post_close_annual_tax_reset_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "annual_tax_jump_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "state_effective_tax_rate_pct": {
+                          "type": "number"
+                        },
+                        "property_tax_table_vintage": {
+                          "type": "string"
+                        },
+                        "monthly_hoa_usd": {
+                          "type": "number"
+                        },
+                        "stressed_monthly_insurance_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "stressed_monthly_total_carry_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "worst_case_monthly_carry_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "rss_monthly_carry_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "carry_to_gross_rent_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "modeled_purchase_price_usd",
+                        "seller_prior_annual_tax_usd",
+                        "post_close_annual_tax_reset_usd",
+                        "annual_tax_jump_usd",
+                        "state_effective_tax_rate_pct",
+                        "property_tax_table_vintage",
+                        "monthly_hoa_usd",
+                        "stressed_monthly_insurance_usd",
+                        "stressed_monthly_total_carry_usd",
+                        "worst_case_monthly_carry_usd",
+                        "rss_monthly_carry_usd",
+                        "carry_to_gross_rent_pct"
+                      ]
+                    },
+                    "fema_flood_hazard": {
+                      "type": "object",
+                      "properties": {
+                        "verification_status": {
+                          "type": "string",
+                          "enum": [
+                            "VERIFIED_LIVE",
+                            "UNVERIFIED"
+                          ]
+                        },
+                        "matched_address": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "flood_zone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sfha_high_risk": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "firm_effective_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "verification_status",
+                        "matched_address",
+                        "flood_zone",
+                        "sfha_high_risk",
+                        "firm_effective_date"
+                      ]
+                    },
+                    "building_stampede_audit": {
+                      "type": "object",
+                      "properties": {
+                        "same_building_active_listings": {
+                          "type": "integer"
+                        },
+                        "same_building_price_cut_listings": {
+                          "type": "integer"
+                        },
+                        "total_building_units": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "building_active_listing_rate_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "stampede_threshold_breached": {
+                          "type": "boolean"
+                        },
+                        "year_built": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "coastal_milestone_sirs_exposure": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "same_building_active_listings",
+                        "same_building_price_cut_listings",
+                        "total_building_units",
+                        "building_active_listing_rate_pct",
+                        "stampede_threshold_breached",
+                        "year_built",
+                        "coastal_milestone_sirs_exposure"
+                      ]
+                    },
+                    "special_assessment_news_hits": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "signal_excerpt": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "url",
+                          "signal_excerpt"
+                        ]
+                      }
+                    },
+                    "verdict_rationale": {
+                      "type": "string"
+                    },
+                    "due_diligence_demands": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "property_address",
+                    "state_code",
+                    "verdict",
+                    "hard_veto_triggered",
+                    "hard_veto_code",
+                    "hidden_cost_breakdown",
+                    "fema_flood_hazard",
+                    "building_stampede_audit",
+                    "special_assessment_news_hits",
+                    "verdict_rationale",
+                    "due_diligence_demands",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "property_address": "888 Brickell Key Dr, Miami, FL 33131",
+                  "state_code": "sample_state_code",
+                  "verdict": "ABORT_HOA_INSURANCE_CLIFF_VETO",
+                  "hard_veto_triggered": false,
+                  "hard_veto_code": "HOA_SPECIAL_ASSESSMENT_STAMPEDE_VETO",
+                  "hidden_cost_breakdown": {
+                    "modeled_purchase_price_usd": 49.99,
+                    "seller_prior_annual_tax_usd": 49.99,
+                    "post_close_annual_tax_reset_usd": 49.99,
+                    "annual_tax_jump_usd": 49.99,
+                    "state_effective_tax_rate_pct": 24.5,
+                    "property_tax_table_vintage": "sample_property_tax_table_vinta",
+                    "monthly_hoa_usd": 49.99,
+                    "stressed_monthly_insurance_usd": 49.99,
+                    "stressed_monthly_total_carry_usd": 49.99,
+                    "worst_case_monthly_carry_usd": 49.99,
+                    "rss_monthly_carry_usd": 49.99,
+                    "carry_to_gross_rent_pct": 24.5
+                  },
+                  "fema_flood_hazard": {
+                    "verification_status": "VERIFIED_LIVE",
+                    "matched_address": "sample_matched_address",
+                    "flood_zone": "sample_flood_zone",
+                    "sfha_high_risk": false,
+                    "firm_effective_date": "2026-12-20"
+                  },
+                  "building_stampede_audit": {
+                    "same_building_active_listings": 12,
+                    "same_building_price_cut_listings": 12,
+                    "total_building_units": 12,
+                    "building_active_listing_rate_pct": 24.5,
+                    "stampede_threshold_breached": false,
+                    "year_built": 12,
+                    "coastal_milestone_sirs_exposure": false
+                  },
+                  "special_assessment_news_hits": [
+                    {
+                      "title": "sample_title",
+                      "url": "https://example.com/public-evidence",
+                      "signal_excerpt": "sample_signal_excerpt"
+                    }
+                  ],
+                  "verdict_rationale": "sample_verdict_rationale",
+                  "due_diligence_demands": [
+                    "sample_due_diligence_demands_0"
+                  ],
+                  "sources": [
+                    {
+                      "source": "Homes.com Property Tax & HOA Records",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Realtor.com Active MLS Listings",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "FEMA National Flood Hazard Layer (NFHL) & US Census Geocoder Live API",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R83",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R83-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — Broken High-Authority Backlink Equity Reclamation & Competitor-404 Hijack",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-broken-backlink-404-equity-reclamation-harvester",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/broken-backlink-404-equity-reclamation-harvester",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"broken-backlink-404-equity-reclamation-harvester-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"target_domain\": \"linear.app\",\n  \"competitor_domain\": \"atlassian.com\",\n  \"known_live_paths\": [\n    \"/docs/webhooks\",\n    \"/pricing\",\n    \"/changelog\"\n  ],\n  \"max_redirect_rules\": 12\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-broken-backlink-404-equity-reclamation-harvester",
+      "name": "Broken Backlink 404 Reclaim",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Broken High-Authority Backlink Equity Reclamation & Competitor-404 Hijack\n\nUse when reclaiming high-DR 404 broken backlinks after a redesign with precision 301 rules or harvesting competitor dead resource pages. Requires target_domain (optional competitor_domain and known_live_paths). Returns submodular-ranked 404 URLs, referring DR, Cloudflare/Next.js 301 rules, and Soft-404 homepage-dump veto. $0.25/call ($0 on errors). Technical backlink reclamation & 301 mapping only; does not edit DNS or send outreach.\n\n- **Pricing**: $0.25 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/broken-backlink-404-equity-reclamation-harvester",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-broken-backlink-404-equity-reclamation-harvester",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Broken Backlink 404 Reclaim",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "broken-backlink-404-equity-reclamation-harvester",
+    "unitcostlab_mcp_tool": "reclaim_high_authority_broken_backlink_equity",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/broken-backlink-404-equity-reclamation-harvester"
+  }
+}

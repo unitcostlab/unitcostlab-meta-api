@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — Fintech & Financial Institution CFPB Complaint Stability & Enforcement Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-fintech-consumer-complaint-stability-audit",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/fintech-consumer-complaint-stability-audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"fintech-consumer-complaint-stability-audit-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"company_name\": \"Chime\",\n  \"domain\": \"chime.com\",\n  \"include_federal_enforcement\": true\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-fintech-consumer-complaint-stability-audit",
+      "name": "Fintech Complaint Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Fintech & Financial Institution CFPB Complaint Stability & Enforcement Audit\n\nUse when vetting a US fintech, neobank, or lender for CFPB complaint surges, account-freeze defects, and federal enforcement exposure. Requires company_name (optional domain, app_store_id, google_play_id). Returns CFPB CUSUM surge, Hill defect concentration, enforcement hits, and Holm-Bonferroni risk verdict. $0.55/call ($0 on errors). Consumer finance complaint-stability diagnostics only; not legal counsel.\n\n- **Pricing**: $0.55 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/fintech-consumer-complaint-stability-audit",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-fintech-consumer-complaint-stability-audit",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fintech Complaint Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "fintech-consumer-complaint-stability-audit",
+    "unitcostlab_mcp_tool": "audit_fintech_complaint_stability",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/fintech-consumer-complaint-stability-audit"
+  }
+}

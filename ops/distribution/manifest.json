@@ -1,21 +1,21 @@
 {
   "version": "2.0.0",
-  "total_tools": 66,
+  "total_tools": 106,
   "public_base_url": "https://api.unitcostlab.com",
-  "recipes": 50,
+  "recipes": 90,
   "official_bases": 16,
   "recommended_mcp": "https://api.unitcostlab.com/mcp/recipes",
   "official_mcp": "https://api.unitcostlab.com/mcp/pack/data",
   "artifacts": {
-    "openapi_specs": 66,
-    "postman_collections": 66,
-    "agent_skills": 66,
-    "mcp_server_readmes": 66,
-    "n8n_templates": 66,
-    "dify_plugins": 66,
-    "chatgpt_app_zips": 66,
-    "docker_mcp_entries": 66,
-    "mcp_directory_listings": 66
+    "openapi_specs": 106,
+    "postman_collections": 106,
+    "agent_skills": 106,
+    "mcp_server_readmes": 106,
+    "n8n_templates": 106,
+    "dify_plugins": 106,
+    "chatgpt_app_zips": 106,
+    "docker_mcp_entries": 106,
+    "mcp_directory_listings": 106
   },
   "tools": [
     {
@@ -3768,6 +3768,3079 @@
         "us_state_code": "GA",
         "hs_code": "8504.40",
         "commodity_keyword": "Savannah port freight delay"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R51",
+      "tier": "recipe",
+      "index": "R51",
+      "slug": "supplier-payee-exporter-match",
+      "name": "UnitCostLab — Supplier, Payee, Customs Exporter & Manufacturer 4-Role Match Pack",
+      "registryTitle": "Supplier, Payee, Exporter & Manufacturer 4-Role Match | UnitCostLab",
+      "registryDescription": "4-role pre-wire supplier, payee, customs exporter & factory reconciliation — $0.95/call.",
+      "shortLabel": "Supplier 4-Role Payee Match",
+      "mcpName": "verify_supplier_payee_exporter_match",
+      "matrixGroup": "trade-sourcing",
+      "matrixGroupTitle": "Trade, Tariffs & Sourcing",
+      "domain": "Global Procurement & Pre-Wire KYB Verification",
+      "audience": "Importers, AP/treasury controllers, and sourcing teams verifying wire beneficiary and factory links before paying deposits",
+      "creditsPerCall": 95,
+      "priceUsd": 0.95,
+      "latencyTarget": "8–35s live customs × GLEIF LEI × 1688 × DNS/RDAP × sanctions reconciliation",
+      "description": "Use before wiring a deposit or paying an overseas supplier invoice to verify contracting entity, wire payee, customs exporter, and factory match. Requires supplier_name and declared_payee_name (optional aliases, USCC, domain). Returns 4-role pairwise links, customs export proof, GLEIF LEI, USCC/UFLPA/OFAC holds, and bank verification checklist. $0.95/call ($0 on errors). OSINT and registry match only; never replaces bank-to-bank callback payment authorization.",
+      "studioDescription": "Use before wiring a deposit or paying an overseas supplier invoice to verify contracting entity, wire payee, customs exporter, and factory match. Requires supplier_name and declared_payee_name (optional aliases, USCC, domain). Returns 4-role pairwise links, customs export proof, GLEIF LEI, USCC/UFLPA/OFAC holds, and bank verification checklist. $0.95/call ($0 on errors). OSINT and registry match only; never replaces bank-to-bank callback payment authorization. For China 1688/customs factory checks use audit_china_factory_export_truth_deep.",
+      "tags": [
+        "recipes",
+        "executive",
+        "supplier-kyb",
+        "payee-verification",
+        "wire-fraud",
+        "customs",
+        "gleif",
+        "uflpa"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/supplier-payee-exporter-match",
+        "toolPage": "https://api.unitcostlab.com/recipes/supplier-payee-exporter-match",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/supplier-payee-exporter-match.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/supplier-payee-exporter-match",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/supplier-payee-exporter-match",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-supplier-payee-exporter-match": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/supplier-payee-exporter-match",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-supplier-payee-exporter-match": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "supplier-payee-exporter-match"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "supplier_name": "Shenzhen Anker Innovations Co., Ltd.",
+        "declared_payee_name": "Shenzhen Anker Innovations Co., Ltd.",
+        "supplier_name_cn": "安克创新科技股份有限公司",
+        "product_keyword_cn": "氮化镓充电器",
+        "uscc": "914403005879045692",
+        "website_domain": "anker.com"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R52",
+      "tier": "recipe",
+      "index": "R52",
+      "slug": "cross-border-sku-bid-ceiling",
+      "name": "UnitCostLab — Cross-Border Matched SKU Max-FOB Bid Ceiling & Freight Breakeven Pack",
+      "registryTitle": "Cross-Border SKU Max-FOB Bid Ceiling & Freight Cliff | UnitCostLab",
+      "registryDescription": "Pack-normalized retail benchmark × US tariffs × exact max FOB bid & freight cliff — $0.60/call.",
+      "shortLabel": "Cross-Border SKU Bid Ceiling",
+      "mcpName": "calculate_cross_border_sku_bid_ceiling",
+      "matrixGroup": "trade-sourcing",
+      "matrixGroupTitle": "Trade, Tariffs & Sourcing",
+      "domain": "Cross-Border E-Commerce Sourcing & Procurement Negotiation",
+      "audience": "Cross-border buyers, Amazon/Walmart sellers, and sourcing agents negotiating supplier FOB bids and freight caps",
+      "creditsPerCall": 60,
+      "priceUsd": 0.6,
+      "latencyTarget": "6–36s live multi-channel retail × 1688 × FBA × USITC tariff reverse-solver",
+      "description": "Use before quoting a factory PO or negotiating unit FOB to solve pack-normalized retail ceilings, US tariffs, max FOB bid, and freight cliffs. Requires asin_or_url (optional verified freight, FOB quote, HTS code, quantity). Returns pack-normalized in-stock Amazon/Walmart/Shopping medians, exact max FOB per unit/order, and freight breakeven. $0.60/call ($0 on errors). Separates verified quotes from previews; unconfirmed freight never yields order_ready=true.",
+      "studioDescription": "Use before quoting a factory PO or negotiating unit FOB to solve pack-normalized retail ceilings, US tariffs, max FOB bid, and freight cliffs. Requires asin_or_url (optional verified freight, FOB quote, HTS code, quantity). Returns pack-normalized in-stock Amazon/Walmart/Shopping medians, exact max FOB per unit/order, and freight breakeven. $0.60/call ($0 on errors). Separates verified quotes from previews; unconfirmed freight never yields order_ready=true. For single-ASIN Amazon FBA audit use analyze_amazon_asin_profit_compliance.",
+      "tags": [
+        "recipes",
+        "pro",
+        "fob-ceiling",
+        "bid-ceiling",
+        "cross-border",
+        "amazon",
+        "walmart",
+        "1688",
+        "freight-cliff"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/cross-border-sku-bid-ceiling",
+        "toolPage": "https://api.unitcostlab.com/recipes/cross-border-sku-bid-ceiling",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/cross-border-sku-bid-ceiling.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/cross-border-sku-bid-ceiling",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/cross-border-sku-bid-ceiling",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-cross-border-sku-bid-ceiling": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/cross-border-sku-bid-ceiling",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-cross-border-sku-bid-ceiling": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "cross-border-sku-bid-ceiling"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "asin_or_url": "B0F3PQHWTZ",
+        "amazon_domain": "amazon.com",
+        "origin_country": "CN",
+        "quantity": 500,
+        "target_margin_pct": 25
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R53",
+      "tier": "recipe",
+      "index": "R53",
+      "slug": "equity-disclosure-expectation-divergence",
+      "name": "UnitCostLab — Point-in-Time Equity Disclosure vs Wall Street Expectation Divergence Pack",
+      "registryTitle": "Point-in-Time Equity Disclosure vs Expectations Audit | UnitCostLab",
+      "registryDescription": "Strict PIT Form 4, 13D & Congress disclosures vs Street expectations — $0.99/call.",
+      "shortLabel": "PIT Disclosure vs Expectations",
+      "mcpName": "audit_equity_disclosure_expectation_divergence",
+      "matrixGroup": "compliance-legal",
+      "matrixGroupTitle": "Compliance, Identity & Public Alerts",
+      "domain": "US Public Equities Disclosure & Quantitative Research",
+      "audience": "Equity analysts, quant researchers, and investment committees auditing Form 4/13D/Congress flows vs Street expectations without look-ahead bias",
+      "creditsPerCall": 99,
+      "priceUsd": 0.99,
+      "latencyTarget": "4–18s live SEC EDGAR × Form 4 × 13D × Congress × analyst expectations",
+      "description": "Use when auditing US stock SEC Form 4, Schedule 13D activist, and Congress disclosures vs Street consensus under strict point-in-time cutoffs. Requires ticker (optional as_of_date YYYY-MM-DD, issuer_cik, lookback_days). Returns PIT-filtered Form 4 flows, separate 13D holdings, Congress trades, excluded post-cutoff samples, and divergence verdict. $0.99/call ($0 on errors). Never counts 13D holdings as Form 4 buys or backfills current ratings onto historical dates.",
+      "studioDescription": "Use when auditing US stock SEC Form 4, Schedule 13D activist, and Congress disclosures vs Street consensus under strict point-in-time cutoffs. Requires ticker (optional as_of_date YYYY-MM-DD, issuer_cik, lookback_days). Returns PIT-filtered Form 4 flows, separate 13D holdings, Congress trades, excluded post-cutoff samples, and divergence verdict. $0.99/call ($0 on errors). Never counts 13D holdings as Form 4 buys or backfills current ratings onto historical dates. For fast Form 4 + Reddit audit use sec_insider_filings_audit.",
+      "tags": [
+        "recipes",
+        "executive",
+        "point-in-time",
+        "sec-edgar",
+        "form-4",
+        "13d",
+        "congress-trades",
+        "analyst-ratings"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/equity-disclosure-expectation-divergence",
+        "toolPage": "https://api.unitcostlab.com/recipes/equity-disclosure-expectation-divergence",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/equity-disclosure-expectation-divergence.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/equity-disclosure-expectation-divergence",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/equity-disclosure-expectation-divergence",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-equity-disclosure-expectation-divergence": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/equity-disclosure-expectation-divergence",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-equity-disclosure-expectation-divergence": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "equity-disclosure-expectation-divergence"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "ticker": "NVDA",
+        "lookback_days": 90,
+        "include_congress": true,
+        "include_financials": true
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R54",
+      "tier": "recipe",
+      "index": "R54",
+      "slug": "biotech-fda-clinical-catalyst-audit",
+      "name": "UnitCostLab — Biotech Clinical Trial, FDA Safety, SEC Cash Runway & Options Catalyst Audit",
+      "registryTitle": "Biotech FDA Clinical Trial, Cash Runway & Catalyst Audit | UnitCostLab",
+      "registryDescription": "ClinicalTrials × openFDA × SEC XBRL cash runway vs readout & options — $0.99/call.",
+      "shortLabel": "Biotech FDA Catalyst Audit",
+      "mcpName": "audit_biotech_fda_clinical_catalyst",
+      "matrixGroup": "compliance-legal",
+      "matrixGroupTitle": "Compliance, Identity & Public Alerts",
+      "domain": "Biotech Equities & Clinical Catalyst Risk Intelligence",
+      "audience": "Healthcare investors, biotech hedge funds, and pharma BD teams auditing PDUFA/Phase 3 catalysts for cash-runway dilution and safety traps",
+      "creditsPerCall": 99,
+      "priceUsd": 0.99,
+      "latencyTarget": "5–24s live ClinicalTrials.gov × openFDA × SEC XBRL × Nasdaq options/short",
+      "description": "Use before a biotech FDA PDUFA or clinical trial readout to audit ClinicalTrials.gov status, openFDA recalls, SEC cash runway, and options/short risk. Requires ticker (optional drug_name, nct_id, sponsor_name, issuer_cik). Returns trial phase/readout date, openFDA FAERS/recall flags, SEC XBRL cash runway dilution veto, and options/short positioning. $0.99/call ($0 on errors). Clinical catalyst and dilution risk intelligence only; not medical or investment advice.",
+      "studioDescription": "Use before a biotech FDA PDUFA or clinical trial readout to audit ClinicalTrials.gov status, openFDA recalls, SEC cash runway, and options/short risk. Requires ticker (optional drug_name, nct_id, sponsor_name, issuer_cik). Returns trial phase/readout date, openFDA FAERS/recall flags, SEC XBRL cash runway dilution veto, and options/short positioning. $0.99/call ($0 on errors). Clinical catalyst and dilution risk intelligence only; not medical or investment advice. For general US earnings options & squeeze use audit_us_earnings_options_squeeze.",
+      "tags": [
+        "recipes",
+        "executive",
+        "biotech",
+        "fda",
+        "clinical-trials",
+        "pdufa",
+        "cash-runway",
+        "options",
+        "short-interest"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/biotech-fda-clinical-catalyst-audit",
+        "toolPage": "https://api.unitcostlab.com/recipes/biotech-fda-clinical-catalyst-audit",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/biotech-fda-clinical-catalyst-audit.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/biotech-fda-clinical-catalyst-audit",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/biotech-fda-clinical-catalyst-audit",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-biotech-fda-clinical-catalyst-audit": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/biotech-fda-clinical-catalyst-audit",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-biotech-fda-clinical-catalyst-audit": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "biotech-fda-clinical-catalyst-audit"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "ticker": "VRTX",
+        "drug_name": "suzetrigine",
+        "sponsor_name": "Vertex Pharmaceuticals"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R55",
+      "tier": "recipe",
+      "index": "R55",
+      "slug": "us-earnings-options-squeeze-radar",
+      "name": "UnitCostLab — US Earnings Options Implied vs Realized Move & Short Squeeze Radar",
+      "registryTitle": "US Earnings Options Implied Move & Short Squeeze Radar | UnitCostLab",
+      "registryDescription": "ATM straddle implied vs historical earnings move, short float & 13F radar — $0.79/call.",
+      "shortLabel": "Earnings Options & Squeeze Radar",
+      "mcpName": "audit_us_earnings_options_squeeze",
+      "matrixGroup": "compliance-legal",
+      "matrixGroupTitle": "Compliance, Identity & Public Alerts",
+      "domain": "US Equities Derivatives & Event-Driven Research",
+      "audience": "Options traders, event-driven hedge funds, and equity analysts pricing earnings straddles and short-squeeze risk",
+      "creditsPerCall": 79,
+      "priceUsd": 0.79,
+      "latencyTarget": "4–15s live options chain × 2y OHLCV × earnings history × short interest × 13F ownership",
+      "description": "Use before US stock earnings to compare ATM options implied move against historical post-earnings swings and measure short-squeeze pressure. Requires ticker (optional include_reddit_sentiment). Returns ATM implied move, split-safe realized earnings moves, IV/realized ratio, EPS beat rate, short float %, and squeeze tier. $0.79/call ($0 on errors). Market positioning analytics only; rejects >25% illiquid ATM spreads and excludes split artifacts.",
+      "studioDescription": "Use before US stock earnings to compare ATM options implied move against historical post-earnings swings and measure short-squeeze pressure. Requires ticker (optional include_reddit_sentiment). Returns ATM implied move, split-safe realized earnings moves, IV/realized ratio, EPS beat rate, short float %, and squeeze tier. $0.79/call ($0 on errors). Market positioning analytics only; rejects >25% illiquid ATM spreads and excludes split artifacts. For biotech FDA trial & cash runway catalysts use audit_biotech_fda_clinical_catalyst.",
+      "tags": [
+        "recipes",
+        "executive",
+        "options",
+        "earnings",
+        "implied-move",
+        "short-squeeze",
+        "volatility",
+        "13f"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/us-earnings-options-squeeze-radar",
+        "toolPage": "https://api.unitcostlab.com/recipes/us-earnings-options-squeeze-radar",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/us-earnings-options-squeeze-radar.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/us-earnings-options-squeeze-radar",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/us-earnings-options-squeeze-radar",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-us-earnings-options-squeeze-radar": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/us-earnings-options-squeeze-radar",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-us-earnings-options-squeeze-radar": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "us-earnings-options-squeeze-radar"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "ticker": "NVDA",
+        "include_reddit_sentiment": true
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R56",
+      "tier": "recipe",
+      "index": "R56",
+      "slug": "us-domestic-factory-nearshore-audit",
+      "name": "UnitCostLab — US Domestic Manufacturer & Nearshoring Anti-Reseller Verification Pack",
+      "registryTitle": "US Domestic Manufacturer & Nearshoring Verification | UnitCostLab",
+      "registryDescription": "Thomasnet × USPS CMRA × US import bills × USASpending Made-in-USA audit — $0.85/call.",
+      "shortLabel": "US Domestic Factory Audit",
+      "mcpName": "audit_us_domestic_factory_nearshore",
+      "matrixGroup": "trade-sourcing",
+      "matrixGroupTitle": "Trade, Tariffs & Sourcing",
+      "domain": "US Reshoring, Industrial Sourcing & Buy-American Verification",
+      "audience": "US industrial buyers, defense/federal contractors, and supply-chain teams verifying Made-in-USA manufacturers against hidden import resellers",
+      "creditsPerCall": 85,
+      "priceUsd": 0.85,
+      "latencyTarget": "5–18s live Thomasnet × USPS CASS/CMRA × US customs imports × USASpending × GLEIF",
+      "description": "Use when vetting a claimed Made-in-USA factory or US nearshoring supplier to separate real domestic plants from virtual mailboxes and import resellers. Requires company_name, product_or_capability, and single-line us_address. Returns Thomasnet match, USPS CMRA/vacancy check, 12m US import bills, USASpending federal awards, GLEIF LEI, and reseller veto. $0.85/call ($0 on errors). OSINT factory truth audit; pass imports_are_raw_materials=true when imports are raw inputs.",
+      "studioDescription": "Use when vetting a claimed Made-in-USA factory or US nearshoring supplier to separate real domestic plants from virtual mailboxes and import resellers. Requires company_name, product_or_capability, and single-line us_address. Returns Thomasnet match, USPS CMRA/vacancy check, 12m US import bills, USASpending federal awards, GLEIF LEI, and reseller veto. $0.85/call ($0 on errors). OSINT factory truth audit; pass imports_are_raw_materials=true when imports are raw inputs. For China factory 1688/customs checks use audit_china_factory_export_truth_deep.",
+      "tags": [
+        "recipes",
+        "executive",
+        "us-manufacturing",
+        "nearshoring",
+        "made-in-usa",
+        "thomasnet",
+        "usaspending",
+        "cmra"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/us-domestic-factory-nearshore-audit",
+        "toolPage": "https://api.unitcostlab.com/recipes/us-domestic-factory-nearshore-audit",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/us-domestic-factory-nearshore-audit.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/us-domestic-factory-nearshore-audit",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/us-domestic-factory-nearshore-audit",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-us-domestic-factory-nearshore-audit": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/us-domestic-factory-nearshore-audit",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-us-domestic-factory-nearshore-audit": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "us-domestic-factory-nearshore-audit"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "company_name": "Proto Labs",
+        "product_or_capability": "CNC machining",
+        "us_address": "5540 Pioneer Creek Dr, Maple Plain, MN 55359",
+        "website_domain": "protolabs.com"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R57",
+      "tier": "recipe",
+      "index": "R57",
+      "slug": "defi-yield-stablecoin-safety-audit",
+      "name": "UnitCostLab — DeFi Yield Decomposition, Stablecoin Depeg, Exploit & Exit-Liquidity Audit",
+      "registryTitle": "DeFi Yield, Stablecoin Depeg & Exploit Safety Audit | UnitCostLab",
+      "registryDescription": "Base vs reward APY, stablecoin depeg veto, exploit ledger & exit liquidity — $0.50/call.",
+      "shortLabel": "DeFi Yield & Stablecoin Safety",
+      "mcpName": "audit_defi_yield_stablecoin_safety",
+      "matrixGroup": "devops-software",
+      "matrixGroupTitle": "Software, Mobile & Research",
+      "domain": "DeFi Treasury Risk & On-Chain Yield Underwriting",
+      "audience": "Crypto treasuries, DAO stewards, and yield funds auditing pool APY quality, peg stability, hack history, and exit liquidity",
+      "creditsPerCall": 50,
+      "priceUsd": 0.5,
+      "latencyTarget": "4–20s live DeFi pools × borrow markets × stablecoin peg × hack ledger × RWA backing",
+      "description": "Use before depositing into a DeFi stablecoin or lending pool to split base vs reward APY and enforce depeg, exploit, and exit-liquidity vetoes. Requires protocol_slug (optional stablecoin_symbol, chain, target_allocation_usd). Returns base vs reward APY split, stablecoin peg drift veto, exploit history, RWA backing, and TVL exit-liquidity test. $0.50/call ($0 on errors). On-chain pool underwriting only; vetoes >0.5% depeg, uncompensated hacks, or >5% pool TVL size.",
+      "studioDescription": "Use before depositing into a DeFi stablecoin or lending pool to split base vs reward APY and enforce depeg, exploit, and exit-liquidity vetoes. Requires protocol_slug (optional stablecoin_symbol, chain, target_allocation_usd). Returns base vs reward APY split, stablecoin peg drift veto, exploit history, RWA backing, and TVL exit-liquidity test. $0.50/call ($0 on errors). On-chain pool underwriting only; vetoes >0.5% depeg, uncompensated hacks, or >5% pool TVL size. For protocol tokenholder real yield use audit_defi_protocol_real_yield.",
+      "tags": [
+        "recipes",
+        "pro",
+        "defi",
+        "yield",
+        "stablecoin",
+        "depeg",
+        "hacks",
+        "rwa",
+        "exit-liquidity"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/defi-yield-stablecoin-safety-audit",
+        "toolPage": "https://api.unitcostlab.com/recipes/defi-yield-stablecoin-safety-audit",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/defi-yield-stablecoin-safety-audit.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/defi-yield-stablecoin-safety-audit",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/defi-yield-stablecoin-safety-audit",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-defi-yield-stablecoin-safety-audit": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/defi-yield-stablecoin-safety-audit",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-defi-yield-stablecoin-safety-audit": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "defi-yield-stablecoin-safety-audit"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "protocol_slug": "aave-v3",
+        "stablecoin_symbol": "USDC",
+        "chain": "Ethereum",
+        "target_allocation_usd": 250000
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R58",
+      "tier": "recipe",
+      "index": "R58",
+      "slug": "steam-game-launch-retention-audit",
+      "name": "UnitCostLab — Steam Game Live CCU, Boxleiter Gross Revenue & Twitch Hype-to-Retention Audit",
+      "registryTitle": "Steam Game Launch Revenue & Twitch Retention Audit | UnitCostLab",
+      "registryDescription": "Live Steam CCU × Boxleiter paid revenue band × Twitch hype-to-CCU conversion — $0.45/call.",
+      "shortLabel": "Steam Launch & Retention Audit",
+      "mcpName": "audit_steam_game_launch_retention",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "PC Gaming Intelligence, Publishing & Gaming Equity Research",
+      "audience": "Game publishers, indie studios, gaming VCs, and equity analysts tracking Steam launch sales, live CCU, and sponsored Twitch hype conversion",
+      "creditsPerCall": 45,
+      "priceUsd": 0.45,
+      "latencyTarget": "4–22s live Steam Web API × Steam Store × Twitch live streams × YouTube × Reddit",
+      "description": "Use when auditing a PC Steam game launch, live concurrent players, Boxleiter paid revenue band, or Twitch streamer hype retention. Requires steam_app_id or game_name (optional country). Returns live Steam CCU, review ratio, paid Boxleiter gross revenue band (null for F2P), Twitch viewer/CCU ratio, and hype alert. $0.45/call ($0 on errors). Boxleiter revenue applies strictly to paid titles (price > $0); F2P games score CCU and buzz only.",
+      "studioDescription": "Use when auditing a PC Steam game launch, live concurrent players, Boxleiter paid revenue band, or Twitch streamer hype retention. Requires steam_app_id or game_name (optional country). Returns live Steam CCU, review ratio, paid Boxleiter gross revenue band (null for F2P), Twitch viewer/CCU ratio, and hype alert. $0.45/call ($0 on errors). Boxleiter revenue applies strictly to paid titles (price > $0); F2P games score CCU and buzz only. For creator campaign ROI use audit_creator_sponsorship_roi.",
+      "tags": [
+        "recipes",
+        "pro",
+        "steam",
+        "gaming",
+        "ccu",
+        "boxleiter",
+        "twitch",
+        "retention",
+        "indie-games"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/steam-game-launch-retention-audit",
+        "toolPage": "https://api.unitcostlab.com/recipes/steam-game-launch-retention-audit",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/steam-game-launch-retention-audit.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/steam-game-launch-retention-audit",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/steam-game-launch-retention-audit",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-steam-game-launch-retention-audit": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/steam-game-launch-retention-audit",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-steam-game-launch-retention-audit": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "steam-game-launch-retention-audit"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "steam_app_id": 1245620,
+        "game_name": "ELDEN RING",
+        "country": "us"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R59",
+      "tier": "recipe",
+      "index": "R59",
+      "slug": "oss-ai-launch-hype-vs-adoption-audit",
+      "name": "UnitCostLab — Open-Source & AI DevTool Launch Hype vs Real Adoption & Bus-Factor Audit",
+      "registryTitle": "Open-Source & AI DevTool Hype vs Adoption Audit | UnitCostLab",
+      "registryDescription": "GitHub releases & bus factor × npm/PyPI downloads × OSV CVEs × HN/SO — $0.45/call.",
+      "shortLabel": "OSS / AI Hype vs Adoption",
+      "mcpName": "audit_oss_ai_launch_hype_vs_adoption",
+      "matrixGroup": "devops-software",
+      "matrixGroupTitle": "Software, Mobile & Research",
+      "domain": "Developer Tools Due Diligence & Open-Source VC Research",
+      "audience": "DevTools VCs, CTOs, and engineering leads vetting open-source AI/infra launches for star-farming, bus-factor risk, and CVE exposure",
+      "creditsPerCall": 45,
+      "priceUsd": 0.45,
+      "latencyTarget": "3–10s live GitHub releases/contributors × npm/PyPI downloads × OSV CVEs × HN × SO",
+      "description": "Use when vetting an open-source AI or devtool launch to compare GitHub stars and HN buzz against real npm/PyPI downloads, bus factor, and OSV CVEs. Requires github_owner and github_repo (optional npm_package, pypi_package). Returns GitHub releases, top-contributor bus-factor %, monthly npm/PyPI downloads, OSV CVEs, HN/SO hits, and star-farm veto. $0.45/call ($0 on errors). Open-source adoption and engineering risk audit only; does not replace code penetration testing.",
+      "studioDescription": "Use when vetting an open-source AI or devtool launch to compare GitHub stars and HN buzz against real npm/PyPI downloads, bus factor, and OSV CVEs. Requires github_owner and github_repo (optional npm_package, pypi_package). Returns GitHub releases, top-contributor bus-factor %, monthly npm/PyPI downloads, OSV CVEs, HN/SO hits, and star-farm veto. $0.45/call ($0 on errors). Open-source adoption and engineering risk audit only; does not replace code penetration testing. For corporate domain CVEs use audit_enterprise_techstack_cve_exposure.",
+      "tags": [
+        "recipes",
+        "pro",
+        "open-source",
+        "github",
+        "npm",
+        "pypi",
+        "osv",
+        "hackernews",
+        "devtools",
+        "bus-factor"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/oss-ai-launch-hype-vs-adoption-audit",
+        "toolPage": "https://api.unitcostlab.com/recipes/oss-ai-launch-hype-vs-adoption-audit",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/oss-ai-launch-hype-vs-adoption-audit.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/oss-ai-launch-hype-vs-adoption-audit",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/oss-ai-launch-hype-vs-adoption-audit",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-oss-ai-launch-hype-vs-adoption-audit": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/oss-ai-launch-hype-vs-adoption-audit",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-oss-ai-launch-hype-vs-adoption-audit": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "oss-ai-launch-hype-vs-adoption-audit"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "github_owner": "colinhacks",
+        "github_repo": "zod",
+        "npm_package": "zod"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R60",
+      "tier": "recipe",
+      "index": "R60",
+      "slug": "flight-fare-true-cost-disruption-audit",
+      "name": "UnitCostLab — Flight True All-In Fare (Bag-Safe), Calendar Price Advice & FAA Disruption Audit",
+      "registryTitle": "Flight True All-In Fare, Price Advice & FAA Disruption | UnitCostLab",
+      "registryDescription": "Dual-source airfare, bag-safe total, calendar savings, buy/wait & FAA delays — $0.35/call.",
+      "shortLabel": "Flight True Cost & FAA Risk",
+      "mcpName": "audit_flight_fare_true_cost_disruption",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "Travel Booking Intelligence & Corporate Airfare Auditing",
+      "audience": "Travel agents, corporate travel desks, and AI travel assistants auditing true bag-inclusive airfares, buy/wait timing, and FAA ground-stop risks",
+      "creditsPerCall": 35,
+      "priceUsd": 0.35,
+      "latencyTarget": "4–20s live dual-source flight search × fare calendar × buy/wait advice × FAA NAS × weather",
+      "description": "Use before booking a flight to verify bag-inclusive true fares, nearby cheaper calendar dates, buy-vs-wait advice, and live FAA airport delays. Requires 3-letter IATA origin, destination, and departure_date (YYYY-MM-DD). Returns dual-source lowest fare, bag-safe all-in total, calendar savings, buy/wait advice, FAA delay alerts, and destination weather. $0.35/call ($0 on errors). Live fare and disruption audit only; does not book tickets or lock airline inventory.",
+      "studioDescription": "Use before booking a flight to verify bag-inclusive true fares, nearby cheaper calendar dates, buy-vs-wait advice, and live FAA airport delays. Requires 3-letter IATA origin, destination, and departure_date (YYYY-MM-DD). Returns dual-source lowest fare, bag-safe all-in total, calendar savings, buy/wait advice, FAA delay alerts, and destination weather. $0.35/call ($0 on errors). Live fare and disruption audit only; does not book tickets or lock airline inventory. For hotel OTA pricing parity use audit_hotel_ota_pricing_and_risks.",
+      "tags": [
+        "recipes",
+        "pro",
+        "flights",
+        "airfare",
+        "baggage-fee",
+        "faa-delays",
+        "travel",
+        "price-advice"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/flight-fare-true-cost-disruption-audit",
+        "toolPage": "https://api.unitcostlab.com/recipes/flight-fare-true-cost-disruption-audit",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/flight-fare-true-cost-disruption-audit.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/flight-fare-true-cost-disruption-audit",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/flight-fare-true-cost-disruption-audit",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-flight-fare-true-cost-disruption-audit": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/flight-fare-true-cost-disruption-audit",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-flight-fare-true-cost-disruption-audit": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "flight-fare-true-cost-disruption-audit"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "origin": "JFK",
+        "destination": "LAX",
+        "departure_date": "2027-01-15",
+        "trip_type": "oneway",
+        "cabin_class": "economy",
+        "checked_bags": 1
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R61",
+      "tier": "recipe",
+      "index": "R61",
+      "slug": "winning-video-ad-hook-teardown",
+      "name": "UnitCostLab — Winning Competitor Video Ad Library & Spoken 3-Second Hook Teardown",
+      "registryTitle": "Winning Video Ad Library & 3-Second Hook Teardown | UnitCostLab",
+      "registryDescription": "Longest-running Meta/TikTok ads × real spoken video hook teardown (capped <=3) — $0.50/call.",
+      "shortLabel": "Winning Video Ad Hook Teardown",
+      "mcpName": "teardown_winning_video_ad_hooks",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "Performance Marketing & Paid Social Creative Intelligence",
+      "audience": "DTC media buyers, creative strategists, and growth agencies decoding longest-running competitor video ads across Meta, TikTok, Reels, and YouTube",
+      "creditsPerCall": 50,
+      "priceUsd": 0.5,
+      "latencyTarget": "6–28s live Meta/TikTok ad libraries × capped spoken video transcript teardown",
+      "description": "Use when tearing down competitor winning video ads across Meta Ad Library, TikTok, Reels, and YouTube to inspect 30d+ longevity and real spoken hooks. Requires brand_or_keyword (optional country and up to 3 video URLs/ad IDs). Returns active Meta/TikTok ad counts, 30d+ winner longevity, capped real spoken transcripts, 3-second hook patterns, and CTAs. $0.50/call ($0 on errors). Caps transcript extraction at <=3 per call and never fabricates scripts when captions are empty.",
+      "studioDescription": "Use when tearing down competitor winning video ads across Meta Ad Library, TikTok, Reels, and YouTube to inspect 30d+ longevity and real spoken hooks. Requires brand_or_keyword (optional country and up to 3 video URLs/ad IDs). Returns active Meta/TikTok ad counts, 30d+ winner longevity, capped real spoken transcripts, 3-second hook patterns, and CTAs. $0.50/call ($0 on errors). Caps transcript extraction at <=3 per call and never fabricates scripts when captions are empty. For full Shopify DTC store X-ray use xray_shopify_dtc_brand.",
+      "tags": [
+        "recipes",
+        "pro",
+        "video-ads",
+        "ad-hooks",
+        "facebook-ads",
+        "tiktok-ads",
+        "transcript",
+        "dtc-creative"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/winning-video-ad-hook-teardown",
+        "toolPage": "https://api.unitcostlab.com/recipes/winning-video-ad-hook-teardown",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/winning-video-ad-hook-teardown.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/winning-video-ad-hook-teardown",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/winning-video-ad-hook-teardown",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-winning-video-ad-hook-teardown": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/winning-video-ad-hook-teardown",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-winning-video-ad-hook-teardown": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "winning-video-ad-hook-teardown"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "brand_or_keyword": "Ridge Wallet",
+        "country": "US"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R62",
+      "tier": "recipe",
+      "index": "R62",
+      "slug": "etsy-handmade-vs-dropship-margin-audit",
+      "name": "UnitCostLab — Etsy Handmade Authenticity vs AliExpress/Temu/1688 Dropship Clone & Margin Audit",
+      "registryTitle": "Etsy Handmade vs AliExpress/Temu Dropship Audit | UnitCostLab",
+      "registryDescription": "Unit-aligned Etsy vs AliExpress, Temu, 1688 & Amazon dropship clone audit — $0.40/call.",
+      "shortLabel": "Etsy Handmade vs Dropship",
+      "mcpName": "audit_etsy_handmade_vs_dropship_margin",
+      "matrixGroup": "trade-sourcing",
+      "matrixGroupTitle": "Trade, Tariffs & Sourcing",
+      "domain": "E-Commerce Authenticity, Marketplace Research & Sourcing Arbitrage",
+      "audience": "Etsy sellers, boutique buyers, brand protection teams, and e-commerce researchers separating real handmade moats from 4x+ dropshipped clones",
+      "creditsPerCall": 40,
+      "priceUsd": 0.4,
+      "latencyTarget": "5–30s live Etsy × AliExpress × Temu × Amazon × optional 1688 unit-aligned scan",
+      "description": "Use when auditing whether an Etsy handmade product is genuinely artisan or a 4x+ AliExpress, Temu, or 1688 dropship clone. Requires product_query (optional etsy_url, product_keyword_cn). Returns pack-normalized Etsy unit price, matched AliExpress/Temu/1688/Amazon medians, markup ratio, noise excluded, and dropship verdict. $0.40/call ($0 on errors). Excludes mismatched categories and cheap accessory noise to prevent false dropship flags.",
+      "studioDescription": "Use when auditing whether an Etsy handmade product is genuinely artisan or a 4x+ AliExpress, Temu, or 1688 dropship clone. Requires product_query (optional etsy_url, product_keyword_cn). Returns pack-normalized Etsy unit price, matched AliExpress/Temu/1688/Amazon medians, markup ratio, noise excluded, and dropship verdict. $0.40/call ($0 on errors). Excludes mismatched categories and cheap accessory noise to prevent false dropship flags. For Amazon FBA max-FOB bid ceilings use calculate_cross_border_sku_bid_ceiling.",
+      "tags": [
+        "recipes",
+        "pro",
+        "etsy",
+        "dropshipping",
+        "aliexpress",
+        "temu",
+        "1688",
+        "handmade",
+        "arbitrage"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/etsy-handmade-vs-dropship-margin-audit",
+        "toolPage": "https://api.unitcostlab.com/recipes/etsy-handmade-vs-dropship-margin-audit",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/etsy-handmade-vs-dropship-margin-audit.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/etsy-handmade-vs-dropship-margin-audit",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/etsy-handmade-vs-dropship-margin-audit",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-etsy-handmade-vs-dropship-margin-audit": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/etsy-handmade-vs-dropship-margin-audit",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-etsy-handmade-vs-dropship-margin-audit": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "etsy-handmade-vs-dropship-margin-audit"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "product_query": "ceramic coffee mug",
+        "product_keyword_cn": "陶瓷马克杯"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R63",
+      "tier": "recipe",
+      "index": "R63",
+      "slug": "restaurant-foot-traffic-acquisition-audit",
+      "name": "UnitCostLab — Restaurant & SMB Foot-Traffic, Menu Pricing & Claimed Revenue Acquisition Audit",
+      "registryTitle": "Restaurant Foot-Traffic & Claimed Revenue Audit | UnitCostLab",
+      "registryDescription": "Google Maps Popular Times × menu pricing × Yelp alerts × revenue audit — $0.55/call.",
+      "shortLabel": "Restaurant Foot-Traffic Audit",
+      "mcpName": "audit_restaurant_foot_traffic_acquisition",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "Local SMB Acquisition Due Diligence & Hospitality Real Estate",
+      "audience": "SMB buyers, search funds, franchise investors, and retail landlords auditing restaurant foot traffic and broker-claimed revenue",
+      "creditsPerCall": 55,
+      "priceUsd": 0.55,
+      "latencyTarget": "5–26s live Google Maps Popular Times × Menu × Yelp alerts × Reviews × Census income",
+      "description": "Use when vetting a restaurant for acquisition or lease underwriting via Google Maps popular times, Yelp menu prices, and OpenTable demand. Requires restaurant_name and city_state (optional seats, claimed_annual_revenue_usd). Returns hourly traffic occupancy, observed menu price, implied revenue band, inflation veto, Yelp alerts, and area income. $0.55/call ($0 on errors). OSINT sanity check only; returns null revenue if traffic/menu missing.",
+      "studioDescription": "Use when vetting a restaurant for acquisition or lease underwriting via Google Maps popular times, Yelp menu prices, and OpenTable demand. Requires restaurant_name and city_state (optional seats, claimed_annual_revenue_usd). Returns hourly traffic occupancy, observed menu price, implied revenue band, inflation veto, Yelp alerts, and area income. $0.55/call ($0 on errors). OSINT sanity check only; returns null revenue if traffic/menu missing. For CRE retail site scoring use score_cre_retail_site_selection.",
+      "tags": [
+        "recipes",
+        "pro",
+        "restaurant",
+        "smb-acquisition",
+        "foot-traffic",
+        "popular-times",
+        "menu-pricing",
+        "yelp",
+        "census"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/restaurant-foot-traffic-acquisition-audit",
+        "toolPage": "https://api.unitcostlab.com/recipes/restaurant-foot-traffic-acquisition-audit",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/restaurant-foot-traffic-acquisition-audit.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/restaurant-foot-traffic-acquisition-audit",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/restaurant-foot-traffic-acquisition-audit",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-restaurant-foot-traffic-acquisition-audit": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/restaurant-foot-traffic-acquisition-audit",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-restaurant-foot-traffic-acquisition-audit": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "restaurant-foot-traffic-acquisition-audit"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "restaurant_name": "Balthazar",
+        "city_state": "New York, NY",
+        "estimated_seats": 120
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R64",
+      "tier": "recipe",
+      "index": "R64",
+      "slug": "perp-liquidation-cascade-fragility-radar",
+      "name": "UnitCostLab — Perpetual Futures Liquidation Cascade & Market Fragility Radar",
+      "registryTitle": "Perpetual Liquidation Cascade & Market Fragility Radar | UnitCostLab",
+      "registryDescription": "Perp orderbook depth × funding CUSUM × liquidation slowing-down & venue HHI — $0.85/call.",
+      "shortLabel": "Perp Cascade Fragility",
+      "mcpName": "audit_perp_liquidation_cascade_fragility",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "Crypto Derivatives Market Microstructure & Structural Risk",
+      "audience": "Crypto risk desks, perp traders, and DeFi treasury managers auditing liquidation cascade fragility before adding leverage",
+      "creditsPerCall": 85,
+      "priceUsd": 0.85,
+      "latencyTarget": "4–18s live exchange orderbook × funding history × liquidation venues × DeFi derivatives",
+      "description": "Use before sizing perpetual futures leverage to detect funding CUSUM drift, critical slowing down, thin orderbooks, and venue fragility. Requires symbol (optional quote_asset, primary_exchange, time_range). Returns fragility state, orderbook depth vs liquidations, funding CUSUM/AR(1) drift, and venue Hill diversity. $0.85/call ($0 on errors). Structural leverage fragility only; never issues directional calls or trade advice.",
+      "studioDescription": "Use before sizing perpetual futures leverage to detect funding CUSUM drift, critical slowing down, thin orderbooks, and venue fragility. Requires symbol (optional quote_asset, primary_exchange, time_range). Returns fragility state, orderbook depth vs liquidations, funding CUSUM/AR(1) drift, and venue Hill diversity. $0.85/call ($0 on errors). Structural leverage fragility only; never issues directional calls or trade advice. For DeFi real yield and stablecoin pegs use audit_defi_yield_stablecoin_safety.",
+      "tags": [
+        "recipes",
+        "executive",
+        "crypto",
+        "perpetuals",
+        "liquidation",
+        "funding-rate",
+        "orderbook",
+        "fragility",
+        "cusum"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/perp-liquidation-cascade-fragility-radar",
+        "toolPage": "https://api.unitcostlab.com/recipes/perp-liquidation-cascade-fragility-radar",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/perp-liquidation-cascade-fragility-radar.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/perp-liquidation-cascade-fragility-radar",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/perp-liquidation-cascade-fragility-radar",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-perp-liquidation-cascade-fragility-radar": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/perp-liquidation-cascade-fragility-radar",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-perp-liquidation-cascade-fragility-radar": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "perp-liquidation-cascade-fragility-radar"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "symbol": "BTC",
+        "quote_asset": "USDT",
+        "primary_exchange": "binance",
+        "time_range": "24h"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R65",
+      "tier": "recipe",
+      "index": "R65",
+      "slug": "consumer-hype-resale-falsifier",
+      "name": "UnitCostLab — Consumer Product Viral Hype vs Completed Resale Reality Falsifier",
+      "registryTitle": "Consumer Product Hype vs Completed Resale Falsifier | UnitCostLab",
+      "registryDescription": "Completed resale vs retail & social hype with Simpson & Manski bounds — $0.50/call.",
+      "shortLabel": "Hype vs Resale Falsifier",
+      "mcpName": "falsify_consumer_hype_vs_resale",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "Consumer Hardware Demand Verification & Resale Value Intelligence",
+      "audience": "Consumer investors, DTC product scouts, and resellers falsifying viral product hype against real completed secondary-market prices",
+      "creditsPerCall": 50,
+      "priceUsd": 0.5,
+      "latencyTarget": "5–24s live retail anchor × completed resale × social buzz & trends",
+      "description": "Use when testing whether viral consumer hardware buzz is durable demand or a resale-collapse bubble across US or CN markets. Requires product_keyword (optional market US/CN, retail_msrp_usd). Returns noise-filtered resale retention, condition-stratified Simpson check, hype d-prime/bias, and Manski bounds. $0.50/call ($0 on errors). Consumer resale and hype-falsification only; not grading or authentication.",
+      "studioDescription": "Use when testing whether viral consumer hardware buzz is durable demand or a resale-collapse bubble across US or CN markets. Requires product_keyword (optional market US/CN, retail_msrp_usd). Returns noise-filtered resale retention, condition-stratified Simpson check, hype d-prime/bias, and Manski bounds. $0.50/call ($0 on errors). Consumer resale and hype-falsification only; not grading or authentication. For graded trading cards and sneaker comps use price_collectible_live_market_bid.",
+      "tags": [
+        "recipes",
+        "pro",
+        "consumer",
+        "resale",
+        "ebay",
+        "hype",
+        "simpson-paradox",
+        "signal-detection",
+        "manski"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/consumer-hype-resale-falsifier",
+        "toolPage": "https://api.unitcostlab.com/recipes/consumer-hype-resale-falsifier",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/consumer-hype-resale-falsifier.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/consumer-hype-resale-falsifier",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/consumer-hype-resale-falsifier",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-consumer-hype-resale-falsifier": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/consumer-hype-resale-falsifier",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-consumer-hype-resale-falsifier": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "consumer-hype-resale-falsifier"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "product_keyword": "Sony WH-1000XM5",
+        "market": "US",
+        "retail_msrp_usd": 399
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R66",
+      "tier": "recipe",
+      "index": "R66",
+      "slug": "prediction-market-convex-arb-depth",
+      "name": "UnitCostLab — Prediction Market Cross-Venue No-Arbitrage Convex Hull & CLOB Depth Audit",
+      "registryTitle": "Prediction Market Convex Arbitrage & CLOB Depth Audit | UnitCostLab",
+      "registryDescription": "Polymarket CLOB × Kalshi markets × UMA disputes & net Dutch-book audit — $0.75/call.",
+      "shortLabel": "Prediction Convex Arb",
+      "mcpName": "audit_prediction_market_convex_arb",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "Prediction Markets Microstructure & Cross-Venue Arbitrage Verification",
+      "audience": "Event-driven quant traders and prediction-market desks auditing Polymarket–Kalshi spreads for real net depth and resolution traps",
+      "creditsPerCall": 75,
+      "priceUsd": 0.75,
+      "latencyTarget": "4–18s live Polymarket CLOB × Kalshi markets × cross-venue pairs × UMA disputes",
+      "description": "Use before executing Polymarket–Kalshi arbitrage to walk live CLOB depth, check UMA disputes, and hard-veto resolution traps. Requires query (optional target_stake_usd, kalshi_market_ticker, category). Returns executable net edge in bps, max fill depth, resolution equivalence veto, and tolerance-stack drag. $0.75/call ($0 on errors). Cross-venue arbitrage execution audit only; not forecasting or investment advice.",
+      "studioDescription": "Use before executing Polymarket–Kalshi arbitrage to walk live CLOB depth, check UMA disputes, and hard-veto resolution traps. Requires query (optional target_stake_usd, kalshi_market_ticker, category). Returns executable net edge in bps, max fill depth, resolution equivalence veto, and tolerance-stack drag. $0.75/call ($0 on errors). Cross-venue arbitrage execution audit only; not forecasting or investment advice. For directional smart-money flow on one market use audit_prediction_market_alpha.",
+      "tags": [
+        "recipes",
+        "executive",
+        "prediction-market",
+        "polymarket",
+        "kalshi",
+        "arbitrage",
+        "clob",
+        "uma",
+        "no-arb"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/prediction-market-convex-arb-depth",
+        "toolPage": "https://api.unitcostlab.com/recipes/prediction-market-convex-arb-depth",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/prediction-market-convex-arb-depth.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/prediction-market-convex-arb-depth",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/prediction-market-convex-arb-depth",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-prediction-market-convex-arb-depth": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/prediction-market-convex-arb-depth",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-prediction-market-convex-arb-depth": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "prediction-market-convex-arb-depth"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "query": "Fed rate cut",
+        "target_stake_usd": 2500,
+        "category": "macro"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R67",
+      "tier": "recipe",
+      "index": "R67",
+      "slug": "company-distress-layoff-early-warning",
+      "name": "UnitCostLab — Company Operational Distress, Restructuring & Layoff Early-Warning Radar",
+      "registryTitle": "Company Operational Distress & Layoff Early-Warning Radar | UnitCostLab",
+      "registryDescription": "ATS × LinkedIn × Indeed × traffic × SEC 8-K 2.05 with Holm-Bonferroni FWER — $0.79/call.",
+      "shortLabel": "Distress & Layoff Radar",
+      "mcpName": "audit_company_distress_layoff_risk",
+      "matrixGroup": "compliance-legal",
+      "matrixGroupTitle": "Compliance, Identity & Public Alerts",
+      "domain": "Enterprise Counterparty Credit, Hiring Freeze & Restructuring Risk",
+      "audience": "Enterprise buyers, job candidates, and credit/equity analysts vetting companies for silent layoffs or operational distress",
+      "creditsPerCall": 79,
+      "priceUsd": 0.79,
+      "latencyTarget": "5–22s live ATS × LinkedIn × Apollo × Indeed × traffic × SEC 8-K Item 2.05",
+      "description": "Use before signing an enterprise vendor contract or executive offer to test multi-channel layoff and distress signals under Holm-Bonferroni FWER. Requires company_name and domain (optional ticker, issuer_cik). Returns confirmed vs noise-rejected distress verdict, ATS/hiring/traffic/SEC 8-K 2.05 telemetry, and Holm p-values. $0.79/call ($0 on errors). Operational distress and layoff signals only; not credit rating or legal advice.",
+      "studioDescription": "Use before signing an enterprise vendor contract or executive offer to test multi-channel layoff and distress signals under Holm-Bonferroni FWER. Requires company_name and domain (optional ticker, issuer_cik). Returns confirmed vs noise-rejected distress verdict, ATS/hiring/traffic/SEC 8-K 2.05 telemetry, and Holm p-values. $0.79/call ($0 on errors). Operational distress and layoff signals only; not credit rating or legal advice. For salary band and career offer checks use audit_employer_offer_truth.",
+      "tags": [
+        "recipes",
+        "executive",
+        "layoffs",
+        "distress",
+        "sec-8k",
+        "ats",
+        "hiring",
+        "holm-bonferroni",
+        "cusum"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/company-distress-layoff-early-warning",
+        "toolPage": "https://api.unitcostlab.com/recipes/company-distress-layoff-early-warning",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/company-distress-layoff-early-warning.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/company-distress-layoff-early-warning",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/company-distress-layoff-early-warning",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-company-distress-layoff-early-warning": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/company-distress-layoff-early-warning",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-company-distress-layoff-early-warning": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "company-distress-layoff-early-warning"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "company_name": "Intel",
+        "domain": "intel.com",
+        "ticker": "INTC"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R68",
+      "tier": "recipe",
+      "index": "R68",
+      "slug": "us-home-buyer-nash-offer-underwriter",
+      "name": "UnitCostLab — US Home Buyer Closed-Comps Nash Bargaining Offer & Tolerance-Stack Underwriter",
+      "registryTitle": "US Home Buyer Closed-Comps Nash Offer Underwriter | UnitCostLab",
+      "registryDescription": "Closed sales comps × active inventory × FRED 30Y rate & Nash offer ladder — $0.75/call.",
+      "shortLabel": "Home Nash Offer Underwrite",
+      "mcpName": "underwrite_us_home_nash_offer",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "Residential Real Estate Negotiation & Carrying-Cost Solvency",
+      "audience": "US home buyers, buyer agents, and residential investors structuring disciplined offer ladders anchored on closed sales",
+      "creditsPerCall": 75,
+      "priceUsd": 0.75,
+      "latencyTarget": "6–26s live closed sales × active MLS inventory × FRED 30Y mortgage × state tax",
+      "description": "Use before submitting a US home offer to anchor fair value on closed sales, solve a Nash offer ladder, and stress-test PITI solvency. Requires location and asking_price_usd (optional sqft, beds, days_on_market). Returns closed-comps fair value, opening/Nash/walk-away ladder (or NO_ZOPA walk-away), and stressed monthly PITI. $0.75/call ($0 on errors). US buyer offer underwriting only; not an appraisal, mortgage quote, or legal advice.",
+      "studioDescription": "Use before submitting a US home offer to anchor fair value on closed sales, solve a Nash offer ladder, and stress-test PITI solvency. Requires location and asking_price_usd (optional sqft, beds, days_on_market). Returns closed-comps fair value, opening/Nash/walk-away ladder (or NO_ZOPA walk-away), and stressed monthly PITI. $0.75/call ($0 on errors). US buyer offer underwriting only; not an appraisal, mortgage quote, or legal advice. For STR vs LTR rental cash flow use underwrite_us_str_vs_ltr_property.",
+      "tags": [
+        "recipes",
+        "executive",
+        "real-estate",
+        "zillow",
+        "redfin",
+        "realtor",
+        "nash-bargaining",
+        "mortgage",
+        "comps"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/us-home-buyer-nash-offer-underwriter",
+        "toolPage": "https://api.unitcostlab.com/recipes/us-home-buyer-nash-offer-underwriter",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/us-home-buyer-nash-offer-underwriter.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/us-home-buyer-nash-offer-underwriter",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/us-home-buyer-nash-offer-underwriter",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-us-home-buyer-nash-offer-underwriter": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/us-home-buyer-nash-offer-underwriter",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-us-home-buyer-nash-offer-underwriter": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "us-home-buyer-nash-offer-underwriter"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "location": "Denver, CO 80202",
+        "asking_price_usd": 585000,
+        "sqft": 2100,
+        "beds": 3,
+        "days_on_market": 48,
+        "price_cuts_count": 1,
+        "down_payment_pct": 20
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R69",
+      "tier": "recipe",
+      "index": "R69",
+      "slug": "supply-chain-common-cause-failure-graph",
+      "name": "UnitCostLab — Supply Chain Multi-Supplier Common-Cause Failure, Ownership & Leontief Graph Audit",
+      "registryTitle": "Supply Chain Common-Cause Failure & Ownership Graph Audit | UnitCostLab",
+      "registryDescription": "GLEIF parent graph × customs × sanctions × Tarjan min-cut & Leontief — $0.95/call.",
+      "shortLabel": "Supply Chain SPOF Graph",
+      "mcpName": "audit_supply_chain_common_cause_graph",
+      "matrixGroup": "trade-sourcing",
+      "matrixGroupTitle": "Trade, Tariffs & Sourcing",
+      "domain": "Global Supply Chain Resilience, Beneficial Ownership & Sanctions Contagion",
+      "audience": "Procurement VPs, supply-chain risk teams, and compliance officers exposing hidden single points of failure across \"diversified\" vendors",
+      "creditsPerCall": 95,
+      "priceUsd": 0.95,
+      "latencyTarget": "5–24s live GLEIF ownership × customs trade × corporate graph × sanctions screening",
+      "description": "Use when auditing 2+ suppliers for hidden single points of failure, shared ultimate parents, sanctioned parents, or port concentration. Requires suppliers array (1–6 items with name; optional domain, country, lei). Returns min-cut SPOFs, nominal vs ultimate-parent Hill diversity collapse, sanctions contagion veto, and Leontief score. $0.95/call ($0 on errors). Multi-supplier common-cause graph diagnostics only; not legal compliance counsel.",
+      "studioDescription": "Use when auditing 2+ suppliers for hidden single points of failure, shared ultimate parents, sanctioned parents, or port concentration. Requires suppliers array (1–6 items with name; optional domain, country, lei). Returns min-cut SPOFs, nominal vs ultimate-parent Hill diversity collapse, sanctions contagion veto, and Leontief score. $0.95/call ($0 on errors). Multi-supplier common-cause graph diagnostics only; not legal compliance counsel. For single Chinese factory BOL checks use audit_china_factory_export_truth_deep.",
+      "tags": [
+        "recipes",
+        "executive",
+        "supply-chain",
+        "gleif",
+        "lei",
+        "spof",
+        "sanctions",
+        "leontief",
+        "min-cut"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/supply-chain-common-cause-failure-graph",
+        "toolPage": "https://api.unitcostlab.com/recipes/supply-chain-common-cause-failure-graph",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/supply-chain-common-cause-failure-graph.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/supply-chain-common-cause-failure-graph",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/supply-chain-common-cause-failure-graph",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-supply-chain-common-cause-failure-graph": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/supply-chain-common-cause-failure-graph",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-supply-chain-common-cause-failure-graph": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "supply-chain-common-cause-failure-graph"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "suppliers": [
+          {
+            "name": "Foxconn Technology Group",
+            "domain": "foxconn.com",
+            "country": "CN",
+            "spend_share_pct": 55,
+            "port_or_hub": "Shenzhen"
+          },
+          {
+            "name": "Luxshare Precision",
+            "domain": "luxshare-ict.com",
+            "country": "CN",
+            "spend_share_pct": 45,
+            "port_or_hub": "Shenzhen"
+          }
+        ]
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R70",
+      "tier": "recipe",
+      "index": "R70",
+      "slug": "dividend-trap-cashflow-conservation-audit",
+      "name": "UnitCostLab — High-Yield Equity Dividend Trap, Cash-Flow Conservation & Yield-Illusion Audit",
+      "registryTitle": "Dividend Trap & Cash-Flow Conservation Equity Audit | UnitCostLab",
+      "registryDescription": "SEC XBRL FCF conservation × dividend history × Price decomposition & short — $0.75/call.",
+      "shortLabel": "Dividend Trap Audit",
+      "mcpName": "audit_dividend_trap_cashflow_conservation",
+      "matrixGroup": "compliance-legal",
+      "matrixGroupTitle": "Compliance, Identity & Public Alerts",
+      "domain": "Income Equities Fundamental Solvency & Dividend Cut Risk",
+      "audience": "Income investors, dividend ETF screens, and equity analysts catching debt-funded dividends and price-collapse yield traps",
+      "creditsPerCall": 75,
+      "priceUsd": 0.75,
+      "latencyTarget": "5–22s live SEC XBRL cash flows × dividend history × income statement × institutional/short",
+      "description": "Use before buying a high-yield dividend stock to check whether cash dividends are covered by SEC XBRL FCF or funded by debt and price collapse. Requires ticker (optional issuer_cik, sector_type). Returns FCF conservation coverage, debt-funded dividend trap veto, Price yield decomposition, and short/institutional data. $0.75/call ($0 on errors). Dividend cash-flow conservation diagnostics only; not personalized investment advice.",
+      "studioDescription": "Use before buying a high-yield dividend stock to check whether cash dividends are covered by SEC XBRL FCF or funded by debt and price collapse. Requires ticker (optional issuer_cik, sector_type). Returns FCF conservation coverage, debt-funded dividend trap veto, Price yield decomposition, and short/institutional data. $0.75/call ($0 on errors). Dividend cash-flow conservation diagnostics only; not personalized investment advice. For Form 4 insider buying/selling checks use sec_insider_filings_audit.",
+      "tags": [
+        "recipes",
+        "executive",
+        "dividends",
+        "sec-xbrl",
+        "free-cash-flow",
+        "conservation",
+        "yield-trap",
+        "short-interest"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/dividend-trap-cashflow-conservation-audit",
+        "toolPage": "https://api.unitcostlab.com/recipes/dividend-trap-cashflow-conservation-audit",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/dividend-trap-cashflow-conservation-audit.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/dividend-trap-cashflow-conservation-audit",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/dividend-trap-cashflow-conservation-audit",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-dividend-trap-cashflow-conservation-audit": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/dividend-trap-cashflow-conservation-audit",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-dividend-trap-cashflow-conservation-audit": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "dividend-trap-cashflow-conservation-audit"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "ticker": "VZ",
+        "sector_type": "corporate"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R71",
+      "tier": "recipe",
+      "index": "R71",
+      "slug": "fintech-consumer-complaint-stability-audit",
+      "name": "UnitCostLab — Fintech & Financial Institution CFPB Complaint Stability & Enforcement Audit",
+      "registryTitle": "Fintech CFPB Complaint Stability & Enforcement Audit | UnitCostLab",
+      "registryDescription": "Official CFPB complaints CUSUM × federal enforcement × Trustpilot & app reviews — $0.55/call.",
+      "shortLabel": "Fintech Complaint Audit",
+      "mcpName": "audit_fintech_complaint_stability",
+      "matrixGroup": "compliance-legal",
+      "matrixGroupTitle": "Compliance, Identity & Public Alerts",
+      "domain": "Consumer Finance Regulatory Risk, Product Reliability & BaaS Due Diligence",
+      "audience": "BaaS bank partners, fintech investors, and enterprise compliance teams monitoring CFPB complaint surges and enforcement risk",
+      "creditsPerCall": 55,
+      "priceUsd": 0.55,
+      "latencyTarget": "5–24s live CFPB Complaints API × federal enforcement index × Trustpilot × Reddit/App reviews",
+      "description": "Use when vetting a US fintech, neobank, or lender for CFPB complaint surges, account-freeze defects, and federal enforcement exposure. Requires company_name (optional domain, app_store_id, google_play_id). Returns CFPB CUSUM surge, Hill defect concentration, enforcement hits, and Holm-Bonferroni risk verdict. $0.55/call ($0 on errors). Consumer finance complaint-stability diagnostics only; not legal counsel.",
+      "studioDescription": "Use when vetting a US fintech, neobank, or lender for CFPB complaint surges, account-freeze defects, and federal enforcement exposure. Requires company_name (optional domain, app_store_id, google_play_id). Returns CFPB CUSUM surge, Hill defect concentration, enforcement hits, and Holm-Bonferroni risk verdict. $0.55/call ($0 on errors). Consumer finance complaint-stability diagnostics only; not legal counsel. For broad US statutory research use audit_us_statute_compliance_brief.",
+      "tags": [
+        "recipes",
+        "pro",
+        "fintech",
+        "cfpb",
+        "enforcement",
+        "compliance",
+        "cusum",
+        "holm-bonferroni",
+        "hill-diversity"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/fintech-consumer-complaint-stability-audit",
+        "toolPage": "https://api.unitcostlab.com/recipes/fintech-consumer-complaint-stability-audit",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/fintech-consumer-complaint-stability-audit.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/fintech-consumer-complaint-stability-audit",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/fintech-consumer-complaint-stability-audit",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-fintech-consumer-complaint-stability-audit": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/fintech-consumer-complaint-stability-audit",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-fintech-consumer-complaint-stability-audit": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "fintech-consumer-complaint-stability-audit"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "company_name": "Chime",
+        "domain": "chime.com",
+        "include_federal_enforcement": true
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R72",
+      "tier": "recipe",
+      "index": "R72",
+      "slug": "ecommerce-submodular-keyword-newsvendor-optimizer",
+      "name": "UnitCostLab — Amazon Submodular PPC Keyword Portfolio & Newsvendor Replenishment Optimizer",
+      "registryTitle": "Amazon Submodular Keyword & Newsvendor Replenishment Optimizer | UnitCostLab",
+      "registryDescription": "Amazon ASIN × competitor keywords × volume with Submodular PPC & Newsvendor Q* — $0.55/call.",
+      "shortLabel": "Keyword & Newsvendor Opt",
+      "mcpName": "optimize_amazon_keywords_and_inventory",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "E-Commerce Unit Economics, PPC Deduplication & Replenishment Math",
+      "audience": "Amazon FBA operators, marketplace brands, and e-commerce inventory planners eliminating PPC overlap and stockout/overstock losses",
+      "creditsPerCall": 55,
+      "priceUsd": 0.55,
+      "latencyTarget": "6–26s live Amazon product/offers × competitor ASINs × keyword intersections × bulk search volume",
+      "description": "Use when deduplicating overlapping Amazon PPC keywords under an ad budget and solving Newsvendor critical-fractile Q* restock quantity. Requires asin and unit_landed_cost_usd (optional ppc_budget_usd, demand_cv_pct). Returns live BuyBox net margin, Newsvendor optimal order Q* (0 if unprofitable), and submodular deduplicated PPC keywords. $0.55/call ($0 on errors). PPC keyword deduplication and Newsvendor Q* math only; not live ad bidding.",
+      "studioDescription": "Use when deduplicating overlapping Amazon PPC keywords under an ad budget and solving Newsvendor critical-fractile Q* restock quantity. Requires asin and unit_landed_cost_usd (optional ppc_budget_usd, demand_cv_pct). Returns live BuyBox net margin, Newsvendor optimal order Q* (0 if unprofitable), and submodular deduplicated PPC keywords. $0.55/call ($0 on errors). PPC keyword deduplication and Newsvendor Q* math only; not live ad bidding. For full ASIN profit and compliance audits use analyze_amazon_asin_profit_compliance.",
+      "tags": [
+        "recipes",
+        "pro",
+        "amazon",
+        "fba",
+        "ppc",
+        "keywords",
+        "newsvendor",
+        "submodular",
+        "inventory"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/ecommerce-submodular-keyword-newsvendor-optimizer",
+        "toolPage": "https://api.unitcostlab.com/recipes/ecommerce-submodular-keyword-newsvendor-optimizer",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/ecommerce-submodular-keyword-newsvendor-optimizer.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/ecommerce-submodular-keyword-newsvendor-optimizer",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/ecommerce-submodular-keyword-newsvendor-optimizer",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-ecommerce-submodular-keyword-newsvendor-optimizer": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/ecommerce-submodular-keyword-newsvendor-optimizer",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-ecommerce-submodular-keyword-newsvendor-optimizer": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "ecommerce-submodular-keyword-newsvendor-optimizer"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "asin": "B00006JSUA",
+        "unit_landed_cost_usd": 7.5,
+        "ppc_budget_usd": 2500,
+        "forecast_monthly_demand_units": 500,
+        "demand_cv_pct": 35
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R73",
+      "tier": "recipe",
+      "index": "R73",
+      "slug": "creator-ip-funnel-conservation-audit",
+      "name": "UnitCostLab — Creator Economy IP Monetization Funnel Conservation & Multi-Platform Moat Audit",
+      "registryTitle": "Creator IP Funnel Conservation & Platform Moat Audit | UnitCostLab",
+      "registryDescription": "Social profiles × Patreon × Substack × web with Hill moat & Manski bounds — $0.50/call.",
+      "shortLabel": "Creator IP Funnel Audit",
+      "mcpName": "audit_creator_ip_funnel_conservation",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "Creator M&A, Sponsorship Diligence & Platform Deplatforming Risk",
+      "audience": "Media investors, creator M&A buyers, and brand partners auditing cross-platform IP durability and paid-funnel conversion",
+      "creditsPerCall": 50,
+      "priceUsd": 0.5,
+      "latencyTarget": "5–20s live cross-platform profiles × Patreon × Substack × YouTube × Spotify/web",
+      "description": "Use when valuing a creator media IP to measure single-platform deplatforming risk, owned-IP moats, and Patreon/Substack conversion. Requires creator_name and handle (optional patreon_username, substack_publication, domain). Returns Hill effective platform count (1D), single-platform risk, funnel conservation, and Manski bounds for hidden paid counts. $0.50/call ($0 on errors). Creator IP durability and funnel audit only; not legal valuation or ad placement.",
+      "studioDescription": "Use when valuing a creator media IP to measure single-platform deplatforming risk, owned-IP moats, and Patreon/Substack conversion. Requires creator_name and handle (optional patreon_username, substack_publication, domain). Returns Hill effective platform count (1D), single-platform risk, funnel conservation, and Manski bounds for hidden paid counts. $0.50/call ($0 on errors). Creator IP durability and funnel audit only; not legal valuation or ad placement. For single-campaign sponsorship CPM checks use audit_creator_sponsorship_roi.",
+      "tags": [
+        "recipes",
+        "pro",
+        "creator",
+        "patreon",
+        "substack",
+        "spotify",
+        "youtube",
+        "hill-diversity",
+        "conservation",
+        "manski"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/creator-ip-funnel-conservation-audit",
+        "toolPage": "https://api.unitcostlab.com/recipes/creator-ip-funnel-conservation-audit",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/creator-ip-funnel-conservation-audit.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/creator-ip-funnel-conservation-audit",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/creator-ip-funnel-conservation-audit",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-creator-ip-funnel-conservation-audit": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/creator-ip-funnel-conservation-audit",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-creator-ip-funnel-conservation-audit": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "creator-ip-funnel-conservation-audit"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "creator_name": "Kurzgesagt",
+        "handle": "kurzgesagt",
+        "primary_platform": "youtube",
+        "patreon_username": "kurzgesagt"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R74",
+      "tier": "recipe",
+      "index": "R74",
+      "slug": "transshipment-origin-circumvention-radar",
+      "name": "UnitCostLab — Third-Country Transshipment & US AD/CVD Anti-Circumvention Radar",
+      "registryTitle": "Third-Country Transshipment & AD/CVD Radar | UnitCostLab",
+      "registryDescription": "Dual-side customs HS6 tariff-shift × China origin share × US AD/CVD audit — $0.85/call.",
+      "shortLabel": "Transshipment AD/CVD Radar",
+      "mcpName": "audit_transshipment_adcvd_circumvention",
+      "matrixGroup": "trade-sourcing",
+      "matrixGroupTitle": "Trade, Tariffs & Sourcing",
+      "domain": "Cross-Border Customs Compliance, Tariff Shift & AD/CVD Anti-Circumvention",
+      "audience": "US importers, customs brokers, and procurement teams auditing Vietnam/ASEAN/Mexico suppliers for illegal China transshipment and 200%+ AD/CVD clawback liability",
+      "creditsPerCall": 85,
+      "priceUsd": 0.85,
+      "latencyTarget": "4–18s live dual-side customs HS6 × origin-country flows × LinkedIn workforce × AD/CVD scope",
+      "description": "Use before clearing a Vietnam, ASEAN, or Mexico supplier shipment to detect China transshipment and US AD/CVD anti-circumvention risk. Requires exporter_name, claimed_origin_country (ISO-2), and hs_code_6 (6 digits). Compares inbound China HS6 customs flows vs outbound US exports, local workforce size, and US AD/CVD circumvention orders. $0.85/call ($0 on errors). Customs transshipment and AD/CVD screening only; not formal CBP binding ruling counsel.",
+      "studioDescription": "Use before clearing a Vietnam, ASEAN, or Mexico supplier shipment to detect China transshipment and US AD/CVD anti-circumvention risk. Requires exporter_name, claimed_origin_country (ISO-2), and hs_code_6 (6 digits). Compares inbound China HS6 customs flows vs outbound US exports, local workforce size, and US AD/CVD circumvention orders. $0.85/call ($0 on errors). Customs transshipment and AD/CVD screening only; not formal CBP binding ruling counsel. For Chinese factory identity and payee checks use verify_supplier_payee_exporter_match.",
+      "tags": [
+        "recipes",
+        "executive",
+        "transshipment",
+        "adcvd",
+        "customs",
+        "tariff-shift",
+        "vietnam",
+        "mexico",
+        "hs-code",
+        "compliance"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/transshipment-origin-circumvention-radar",
+        "toolPage": "https://api.unitcostlab.com/recipes/transshipment-origin-circumvention-radar",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/transshipment-origin-circumvention-radar.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/transshipment-origin-circumvention-radar",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/transshipment-origin-circumvention-radar",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-transshipment-origin-circumvention-radar": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/transshipment-origin-circumvention-radar",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-transshipment-origin-circumvention-radar": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "transshipment-origin-circumvention-radar"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "exporter_name": "Viet Star Solar Aluminum Co Ltd",
+        "claimed_origin_country": "VN",
+        "hs_code_6": "760421"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R75",
+      "tier": "recipe",
+      "index": "R75",
+      "slug": "container-vessel-milestone-vs-paper-bl-fraud",
+      "name": "UnitCostLab — Pre-Wire Ocean Container Live Milestone vs Fake/Unloaded B/L Shield",
+      "registryTitle": "Ocean Container Milestone vs Fake B/L Shield | UnitCostLab",
+      "registryDescription": "ISO 6346 check-digit × live carrier milestones × port disruption pre-wire gate — $0.50/call.",
+      "shortLabel": "Container B/L Fraud Shield",
+      "mcpName": "verify_container_live_milestone_vs_bl",
+      "matrixGroup": "compliance-legal",
+      "matrixGroupTitle": "Compliance, Identity & Public Alerts",
+      "domain": "Trade Finance Pre-Wire Verification & Ocean Freight Fraud Prevention",
+      "audience": "Importers, freight forwarders, and trade-finance teams verifying live carrier milestones before releasing 60% balance payments against a scanned Bill of Lading",
+      "creditsPerCall": 50,
+      "priceUsd": 0.5,
+      "latencyTarget": "3–18s ISO 6346 check-digit × live carrier milestone tracking × destination port weather/disruption",
+      "description": "Use before wiring a balance payment on a Bill of Lading to verify the container actually loaded on the vessel and departed. Requires container_number, origin_port, and destination_port. Runs ISO 6346 check-digit math, live carrier container milestones, origin-port match, and port disruption risk. $0.50/call ($0 on errors). Container milestone and B/L fraud verification only; not customs clearance.",
+      "studioDescription": "Use before wiring a balance payment on a Bill of Lading to verify the container actually loaded on the vessel and departed. Requires container_number, origin_port, and destination_port. Runs ISO 6346 check-digit math, live carrier container milestones, origin-port match, and port disruption risk. $0.50/call ($0 on errors). Container milestone and B/L fraud verification only; not customs clearance. For supplier bank-payee and exporter checks use verify_supplier_payee_exporter_match.",
+      "tags": [
+        "recipes",
+        "pro",
+        "container",
+        "bill-of-lading",
+        "shipping",
+        "freight",
+        "iso6346",
+        "wire-fraud",
+        "maritime"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/container-vessel-milestone-vs-paper-bl-fraud",
+        "toolPage": "https://api.unitcostlab.com/recipes/container-vessel-milestone-vs-paper-bl-fraud",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/container-vessel-milestone-vs-paper-bl-fraud.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/container-vessel-milestone-vs-paper-bl-fraud",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/container-vessel-milestone-vs-paper-bl-fraud",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-container-vessel-milestone-vs-paper-bl-fraud": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/container-vessel-milestone-vs-paper-bl-fraud",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-container-vessel-milestone-vs-paper-bl-fraud": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "container-vessel-milestone-vs-paper-bl-fraud"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "container_number": "MSCU1234566",
+        "origin_port": "CNYTN",
+        "destination_port": "USLAX"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R76",
+      "tier": "recipe",
+      "index": "R76",
+      "slug": "xbrl-accrual-cashflow-revenue-quality-forensics",
+      "name": "UnitCostLab — SEC XBRL Earnings Accrual Bloat vs Operating Cash-Flow Forensics",
+      "registryTitle": "SEC XBRL Accrual & Cash-Flow Forensics | UnitCostLab",
+      "registryDescription": "SEC XBRL × financials Sloan accrual ratio, OCF divergence & DSO channel-stuffing audit — $0.55/call.",
+      "shortLabel": "XBRL Accrual Forensics",
+      "mcpName": "audit_sec_xbrl_cashflow_accrual_divergence",
+      "matrixGroup": "compliance-legal",
+      "matrixGroupTitle": "Compliance, Identity & Public Alerts",
+      "domain": "Public Equity Forensic Accounting & Earnings Quality",
+      "audience": "Equity analysts, long/short funds, and investors catching channel-stuffing, receivable bloat, and paper EPS beating consensus while operating cash flow turns negative",
+      "creditsPerCall": 55,
+      "priceUsd": 0.55,
+      "latencyTarget": "4–18s SEC XBRL × Nasdaq financials × multi-period statements × short interest",
+      "description": "Use when auditing a US stock whose EPS beats estimates to check whether operating cash flow and receivables DSO diverge from paper net income. Requires ticker_or_cik (US ticker or SEC CIK). Returns GAAP net income vs operating cash flow gap, Sloan accrual ratio, DSO spike, SBC revenue share, and earnings-quality verdict. $0.55/call ($0 on errors). Forensic accounting accrual and cash-flow quality audit only; not buy/sell investment advice.",
+      "studioDescription": "Use when auditing a US stock whose EPS beats estimates to check whether operating cash flow and receivables DSO diverge from paper net income. Requires ticker_or_cik (US ticker or SEC CIK). Returns GAAP net income vs operating cash flow gap, Sloan accrual ratio, DSO spike, SBC revenue share, and earnings-quality verdict. $0.55/call ($0 on errors). Forensic accounting accrual and cash-flow quality audit only; not buy/sell investment advice. For late-filing NT 10-K/Q and restatement checks use audit_sec_late_filing_and_restatement_pit.",
+      "tags": [
+        "recipes",
+        "pro",
+        "equities",
+        "sec-xbrl",
+        "accruals",
+        "sloan",
+        "dso",
+        "cash-flow",
+        "forensic-accounting"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/xbrl-accrual-cashflow-revenue-quality-forensics",
+        "toolPage": "https://api.unitcostlab.com/recipes/xbrl-accrual-cashflow-revenue-quality-forensics",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/xbrl-accrual-cashflow-revenue-quality-forensics.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/xbrl-accrual-cashflow-revenue-quality-forensics",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/xbrl-accrual-cashflow-revenue-quality-forensics",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-xbrl-accrual-cashflow-revenue-quality-forensics": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/xbrl-accrual-cashflow-revenue-quality-forensics",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-xbrl-accrual-cashflow-revenue-quality-forensics": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "xbrl-accrual-cashflow-revenue-quality-forensics"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "ticker_or_cik": "SMCI"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R77",
+      "tier": "recipe",
+      "index": "R77",
+      "slug": "right-censored-filing-amendment-pit-audit",
+      "name": "UnitCostLab — SEC Late-Filing (NT 10-K/Q), Restatement & Right-Censoring Risk Audit",
+      "registryTitle": "SEC Late-Filing & Restatement PIT Audit | UnitCostLab",
+      "registryDescription": "SEC NT 10-K/Q × 10-K/A restatements × Item 4.01/4.02 auditor & non-reliance veto — $0.50/call.",
+      "shortLabel": "Late Filing & Restatement",
+      "mcpName": "audit_sec_late_filing_and_restatement_pit",
+      "matrixGroup": "compliance-legal",
+      "matrixGroupTitle": "Compliance, Identity & Public Alerts",
+      "domain": "Point-in-Time Financial Integrity & Accounting Governance Risk",
+      "audience": "Quant screens, fundamental equity investors, and credit teams preventing right-censored stale valuation traps on companies delaying 10-K/Q filings or restating prior accounts",
+      "creditsPerCall": 50,
+      "priceUsd": 0.5,
+      "latencyTarget": "3–16s SEC EDGAR filing stream × Nasdaq filings × accounting headlines × sentiment/short",
+      "description": "Use before trusting low multiples on a US stock to verify delayed NT 10-K/Q filings, 10-K/A restatements, or auditor exits. Requires ticker_or_cik (US ticker or SEC CIK). Returns NT late filings, /A amendments, Item 4.02 non-reliance, auditor turnover, delisting alerts, and accounting veto. $0.50/call ($0 on errors). SEC filing timeliness and restatement audit only; not legal or trading advice.",
+      "studioDescription": "Use before trusting low multiples on a US stock to verify delayed NT 10-K/Q filings, 10-K/A restatements, or auditor exits. Requires ticker_or_cik (US ticker or SEC CIK). Returns NT late filings, /A amendments, Item 4.02 non-reliance, auditor turnover, delisting alerts, and accounting veto. $0.50/call ($0 on errors). SEC filing timeliness and restatement audit only; not legal or trading advice. For GAAP earnings vs cash-flow accrual forensics use audit_sec_xbrl_cashflow_accrual_divergence.",
+      "tags": [
+        "recipes",
+        "pro",
+        "sec",
+        "nt-10k",
+        "restatement",
+        "item-402",
+        "auditor",
+        "right-censoring",
+        "accounting"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/right-censored-filing-amendment-pit-audit",
+        "toolPage": "https://api.unitcostlab.com/recipes/right-censored-filing-amendment-pit-audit",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/right-censored-filing-amendment-pit-audit.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/right-censored-filing-amendment-pit-audit",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/right-censored-filing-amendment-pit-audit",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-right-censored-filing-amendment-pit-audit": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/right-censored-filing-amendment-pit-audit",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-right-censored-filing-amendment-pit-audit": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "right-censored-filing-amendment-pit-audit"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "ticker_or_cik": "CELH"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R78",
+      "tier": "recipe",
+      "index": "R78",
+      "slug": "debt-maturity-refinancing-rate-cliff-audit",
+      "name": "UnitCostLab — Corporate Low-Coupon Debt Maturity Wall & Refinancing Cliff Stress Test",
+      "registryTitle": "Corporate Debt Refinancing Rate-Cliff Audit | UnitCostLab",
+      "registryDescription": "Balance-sheet debt wall × FRED corporate yield repricing × coverage cliff stress test — $0.50/call.",
+      "shortLabel": "Debt Refi Rate-Cliff Audit",
+      "mcpName": "audit_corporate_debt_maturity_rate_cliff",
+      "matrixGroup": "compliance-legal",
+      "matrixGroupTitle": "Compliance, Identity & Public Alerts",
+      "domain": "Corporate Credit Solvency, Refinancing Wall & Equity Dilution Risk",
+      "audience": "Credit analysts, distressed-debt investors, and equity buyers stress-testing legacy low-coupon debt repricing into current corporate bond yields",
+      "creditsPerCall": 50,
+      "priceUsd": 0.5,
+      "latencyTarget": "4–18s balance sheet debt × FRED corporate yield × SEC filings × short interest",
+      "description": "Use when evaluating a leveraged US company to stress-test whether upcoming low-coupon debt maturities trigger an interest-coverage cliff below 1.0x. Requires ticker (US public stock symbol). Returns unrestricted cash vs 12m maturing debt, legacy coupon vs FRED repriced yield, pro-forma coverage cliff, and insolvency veto. $0.50/call ($0 on errors). Corporate debt maturity wall and interest-rate cliff stress test only; not credit rating agency advice.",
+      "studioDescription": "Use when evaluating a leveraged US company to stress-test whether upcoming low-coupon debt maturities trigger an interest-coverage cliff below 1.0x. Requires ticker (US public stock symbol). Returns unrestricted cash vs 12m maturing debt, legacy coupon vs FRED repriced yield, pro-forma coverage cliff, and insolvency veto. $0.50/call ($0 on errors). Corporate debt maturity wall and interest-rate cliff stress test only; not credit rating agency advice. For high-yield dividend sustainability checks use audit_dividend_trap_cashflow_conservation.",
+      "tags": [
+        "recipes",
+        "pro",
+        "debt",
+        "refinancing",
+        "credit",
+        "interest-coverage",
+        "fred",
+        "insolvency",
+        "dilution"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/debt-maturity-refinancing-rate-cliff-audit",
+        "toolPage": "https://api.unitcostlab.com/recipes/debt-maturity-refinancing-rate-cliff-audit",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/debt-maturity-refinancing-rate-cliff-audit.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/debt-maturity-refinancing-rate-cliff-audit",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/debt-maturity-refinancing-rate-cliff-audit",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-debt-maturity-refinancing-rate-cliff-audit": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/debt-maturity-refinancing-rate-cliff-audit",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-debt-maturity-refinancing-rate-cliff-audit": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "debt-maturity-refinancing-rate-cliff-audit"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "ticker": "AMC"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R79",
+      "tier": "recipe",
+      "index": "R79",
+      "slug": "clinical-trial-endpoint-amendment-drift-forensics",
+      "name": "UnitCostLab — Biotech Clinical-Trial Silent Primary-Endpoint Switching Forensics",
+      "registryTitle": "Biotech Clinical Endpoint-Switching Forensics | UnitCostLab",
+      "registryDescription": "ClinicalTrials v2 endpoint-drift × Holm-Bonferroni multiplicity × Form 4 insider sales — $0.85/call.",
+      "shortLabel": "Clinical Endpoint Forensics",
+      "mcpName": "audit_clinical_trial_endpoint_switching_forensics",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "Biotech Clinical Catalyst Forensics & Statistical Multiplicity Audit",
+      "audience": "Healthcare hedge funds, biotech investors, and pharma BD teams catching late-stage primary-endpoint downgrades and pre-readout insider selling before Phase 3 readouts",
+      "creditsPerCall": 85,
+      "priceUsd": 0.85,
+      "latencyTarget": "4–18s ClinicalTrials v2 protocol × Scholar literature × Form 4 insiders × options/short",
+      "description": "Use before a Phase 2/3 biotech readout to detect primary-endpoint switching, surrogate scale downgrades, or insider sales. Requires nct_id_or_drug (NCT ID or drug name) and sponsor ticker. Compares ClinicalTrials.gov primary vs secondary outcomes, Holm-Bonferroni alpha inflation, literature, and Form 4 sales. $0.85/call ($0 on errors). Clinical trial endpoint drift and insider forensics only; not medical or trading advice.",
+      "studioDescription": "Use before a Phase 2/3 biotech readout to detect primary-endpoint switching, surrogate scale downgrades, or insider sales. Requires nct_id_or_drug (NCT ID or drug name) and sponsor ticker. Compares ClinicalTrials.gov primary vs secondary outcomes, Holm-Bonferroni alpha inflation, literature, and Form 4 sales. $0.85/call ($0 on errors). Clinical trial endpoint drift and insider forensics only; not medical or trading advice. For biotech cash runway and PDUFA sizing use audit_biotech_fda_clinical_catalyst.",
+      "tags": [
+        "recipes",
+        "executive",
+        "biotech",
+        "clinical-trials",
+        "endpoint-switching",
+        "fda",
+        "holm-bonferroni",
+        "form4"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/clinical-trial-endpoint-amendment-drift-forensics",
+        "toolPage": "https://api.unitcostlab.com/recipes/clinical-trial-endpoint-amendment-drift-forensics",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/clinical-trial-endpoint-amendment-drift-forensics.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/clinical-trial-endpoint-amendment-drift-forensics",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/clinical-trial-endpoint-amendment-drift-forensics",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-clinical-trial-endpoint-amendment-drift-forensics": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/clinical-trial-endpoint-amendment-drift-forensics",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-clinical-trial-endpoint-amendment-drift-forensics": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "clinical-trial-endpoint-amendment-drift-forensics"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "nct_id_or_drug": "NCT05432109",
+        "ticker": "SAVA"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R80",
+      "tier": "recipe",
+      "index": "R80",
+      "slug": "broken-backlink-404-equity-reclamation-harvester",
+      "name": "UnitCostLab — Broken High-Authority Backlink Equity Reclamation & Competitor-404 Hijack",
+      "registryTitle": "Broken Backlink 404 Equity Reclamation & 301 Harvester | UnitCostLab",
+      "registryDescription": "High-DR broken backlinks × live 404 status probe × Soft-404 veto & 301 rules — $0.25/call.",
+      "shortLabel": "Broken Backlink 404 Reclaim",
+      "mcpName": "reclaim_high_authority_broken_backlink_equity",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "Technical SEO, Backlink Equity Reclamation & Precision 301 Routing",
+      "audience": "SEO leads, growth engineers, and webmasters recovering lost referring-domain authority after site migrations or harvesting competitor 404 resource links",
+      "creditsPerCall": 25,
+      "priceUsd": 0.25,
+      "latencyTarget": "3–12s live broken backlinks × domain rating × live HTTP 404 probe × submodular 301 mapping",
+      "description": "Use when reclaiming high-DR 404 broken backlinks after a redesign with precision 301 rules or harvesting competitor dead resource pages. Requires target_domain (optional competitor_domain and known_live_paths). Returns submodular-ranked 404 URLs, referring DR, Cloudflare/Next.js 301 rules, and Soft-404 homepage-dump veto. $0.25/call ($0 on errors). Technical backlink reclamation & 301 mapping only; does not edit DNS or send outreach.",
+      "studioDescription": "Use when reclaiming high-DR 404 broken backlinks after a redesign with precision 301 rules or harvesting competitor dead resource pages. Requires target_domain (optional competitor_domain and known_live_paths). Returns submodular-ranked 404 URLs, referring DR, Cloudflare/Next.js 301 rules, and Soft-404 homepage-dump veto. $0.25/call ($0 on errors). Technical backlink reclamation & 301 mapping only; does not edit DNS or send outreach. For LLM-fabricated dead URLs use capture_llm_hallucinated_dead_urls_and_competitor_slugs.",
+      "tags": [
+        "recipes",
+        "standard",
+        "seo",
+        "backlinks",
+        "404",
+        "301-redirect",
+        "soft-404",
+        "link-building"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/broken-backlink-404-equity-reclamation-harvester",
+        "toolPage": "https://api.unitcostlab.com/recipes/broken-backlink-404-equity-reclamation-harvester",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/broken-backlink-404-equity-reclamation-harvester.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/broken-backlink-404-equity-reclamation-harvester",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/broken-backlink-404-equity-reclamation-harvester",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-broken-backlink-404-equity-reclamation-harvester": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/broken-backlink-404-equity-reclamation-harvester",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-broken-backlink-404-equity-reclamation-harvester": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "broken-backlink-404-equity-reclamation-harvester"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "target_domain": "linear.app",
+        "competitor_domain": "atlassian.com",
+        "known_live_paths": [
+          "/docs/webhooks",
+          "/pricing",
+          "/changelog"
+        ],
+        "max_redirect_rules": 12
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R81",
+      "tier": "recipe",
+      "index": "R81",
+      "slug": "ai-hallucinated-url-404-traffic-catcher",
+      "name": "UnitCostLab — LLM Hallucinated-URL 404 Catcher & Semantic Route-Recovery Engine",
+      "registryTitle": "LLM Hallucinated-URL 404 Traffic Catcher & Route Recovery | UnitCostLab",
+      "registryDescription": "ChatGPT & Gemini URL extraction × live 404 probe × honest disclosure gate — $0.25/call.",
+      "shortLabel": "AI Hallucinated 404 Catcher",
+      "mcpName": "capture_llm_hallucinated_dead_urls_and_competitor_slugs",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "GEO / AI-Search Referral Traffic Recovery & Honest Capability Disclosure Routing",
+      "audience": "Growth engineers, SaaS founders, and SEO teams catching ChatGPT/Gemini fabricated 404 URLs and routing AI referrals safely without false compliance claims",
+      "creditsPerCall": 25,
+      "priceUsd": 0.25,
+      "latencyTarget": "6–22s live ChatGPT + Gemini URL extraction × live HTTP 404 probe × semantic 301 mapping",
+      "description": "Use when finding brand URLs hallucinated by ChatGPT or Gemini that hit 404 to recover AI-referral traffic via safe 301 rules. Requires brand_domain and brand_name (optional known_live_routes). Returns cited URL survival rate, dead 404 slugs, Next.js/Cloudflare 301 rules, and fabricated-claim disclosure gate. $0.25/call ($0 on errors). AI-cited URL 404 recovery & disclosure routing only; not full brand SOV tracking.",
+      "studioDescription": "Use when finding brand URLs hallucinated by ChatGPT or Gemini that hit 404 to recover AI-referral traffic via safe 301 rules. Requires brand_domain and brand_name (optional known_live_routes). Returns cited URL survival rate, dead 404 slugs, Next.js/Cloudflare 301 rules, and fabricated-claim disclosure gate. $0.25/call ($0 on errors). AI-cited URL 404 recovery & disclosure routing only; not full brand SOV tracking. For full multi-LLM brand share of voice use measure_multi_model_ai_brand_sov.",
+      "tags": [
+        "recipes",
+        "standard",
+        "geo",
+        "ai-search",
+        "hallucinated-urls",
+        "404",
+        "301-redirect",
+        "chatgpt",
+        "gemini"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/ai-hallucinated-url-404-traffic-catcher",
+        "toolPage": "https://api.unitcostlab.com/recipes/ai-hallucinated-url-404-traffic-catcher",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/ai-hallucinated-url-404-traffic-catcher.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/ai-hallucinated-url-404-traffic-catcher",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/ai-hallucinated-url-404-traffic-catcher",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-ai-hallucinated-url-404-traffic-catcher": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/ai-hallucinated-url-404-traffic-catcher",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-ai-hallucinated-url-404-traffic-catcher": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "ai-hallucinated-url-404-traffic-catcher"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "brand_domain": "unitcostlab.com",
+        "brand_name": "UnitCostLab",
+        "known_live_routes": [
+          "/pricing#calculator",
+          "/docs",
+          "/security"
+        ],
+        "country": "US"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R82",
+      "tier": "recipe",
+      "index": "R82",
+      "slug": "affiliate-coupon-parasite-last-click-hijack-audit",
+      "name": "UnitCostLab — DTC Affiliate Coupon-Site & Browser-Extension Last-Click Hijack Audit",
+      "registryTitle": "Affiliate Coupon-Extension Last-Click Hijack Audit | UnitCostLab",
+      "registryDescription": "Brand promo-code SERP audit × anchor profile × leaked creator code veto — $0.35/call.",
+      "shortLabel": "Affiliate Coupon Hijack Audit",
+      "mcpName": "audit_affiliate_coupon_extension_last_click_hijack",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "DTC Affiliate Margin Protection, Attribution Integrity & Creator Code Leak Detection",
+      "audience": "DTC ecommerce founders, performance marketers, and affiliate managers stopping coupon browser extensions from stealing last-click commissions",
+      "creditsPerCall": 35,
+      "priceUsd": 0.35,
+      "latencyTarget": "4–16s live promo-code SERP audit × anchor profile × creator code leak detection",
+      "description": "Use when DTC affiliate payouts spike without incremental revenue to detect coupon-extension last-click hijacking and leaked codes. Requires brand_name and brand_domain (optional tracked_creator_codes). Returns coupon-parasite SERP share, leaked creator codes, margin bleed USD, and checkout hardening steps. $0.35/call ($0 on errors). Coupon-parasite attribution leak audit only; no private Shopify admin access.",
+      "studioDescription": "Use when DTC affiliate payouts spike without incremental revenue to detect coupon-extension last-click hijacking and leaked codes. Requires brand_name and brand_domain (optional tracked_creator_codes). Returns coupon-parasite SERP share, leaked creator codes, margin bleed USD, and checkout hardening steps. $0.35/call ($0 on errors). Coupon-parasite attribution leak audit only; no private Shopify admin access. For full DTC store traffic and trust X-ray use xray_shopify_dtc_brand.",
+      "tags": [
+        "recipes",
+        "standard",
+        "dtc",
+        "affiliate",
+        "coupon-hijack",
+        "attribution",
+        "margin-protection",
+        "ecommerce"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/affiliate-coupon-parasite-last-click-hijack-audit",
+        "toolPage": "https://api.unitcostlab.com/recipes/affiliate-coupon-parasite-last-click-hijack-audit",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/affiliate-coupon-parasite-last-click-hijack-audit.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/affiliate-coupon-parasite-last-click-hijack-audit",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/affiliate-coupon-parasite-last-click-hijack-audit",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-affiliate-coupon-parasite-last-click-hijack-audit": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/affiliate-coupon-parasite-last-click-hijack-audit",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-affiliate-coupon-parasite-last-click-hijack-audit": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "affiliate-coupon-parasite-last-click-hijack-audit"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "brand_name": "FableHush",
+        "brand_domain": "fablehush.com",
+        "tracked_creator_codes": [
+          "SARAH20",
+          "VIP15"
+        ],
+        "affiliate_commission_rate_pct": 12,
+        "monthly_affiliate_gmv_usd": 150000
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R83",
+      "tier": "recipe",
+      "index": "R83",
+      "slug": "residential-flip-hidden-hoa-special-assessment-insurance-trap",
+      "name": "UnitCostLab — Residential Property Hidden Insurance-Surge, Property-Tax Reset & HOA Cliff Audit",
+      "registryTitle": "Residential Hidden HOA Special Assessment & Insurance Audit | UnitCostLab",
+      "registryDescription": "MLS building inventory × property tax reset × special-assessment stampede veto — $0.45/call.",
+      "shortLabel": "HOA & Insurance Cliff Audit",
+      "mcpName": "audit_residential_acquisition_insurance_and_hoa_cliff",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "US Residential & Condo Acquisition Hidden Carrying-Cost & Special Assessment Risk",
+      "audience": "US residential home buyers, condo investors, and flippers avoiding surprise post-close tax resets, coastal insurance surges, and HOA special-assessment stampedes",
+      "creditsPerCall": 45,
+      "priceUsd": 0.45,
+      "latencyTarget": "4–18s live property details × MLS building inventory × special-assessment web search × tax reset model",
+      "description": "Use before buying a US condo or flip to catch post-close property tax resets, insurance spikes, and HOA special-assessment sell-offs. Requires property_address (optional purchase_price_usd and total_building_units). Returns post-close tax reset, stressed monthly carrying stack, building sell-off ratio, and HOA cliff veto. $0.45/call ($0 on errors). Hidden carrying-cost, HOA assessment & insurance shock audit; not title search.",
+      "studioDescription": "Use before buying a US condo or flip to catch post-close property tax resets, insurance spikes, and HOA special-assessment sell-offs. Requires property_address (optional purchase_price_usd and total_building_units). Returns post-close tax reset, stressed monthly carrying stack, building sell-off ratio, and HOA cliff veto. $0.45/call ($0 on errors). Hidden carrying-cost, HOA assessment & insurance shock audit; not title search. For closed-comps Nash offer pricing use underwrite_us_home_nash_offer.",
+      "tags": [
+        "recipes",
+        "pro",
+        "real-estate",
+        "hoa",
+        "special-assessment",
+        "property-tax",
+        "insurance",
+        "condo"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/residential-flip-hidden-hoa-special-assessment-insurance-trap",
+        "toolPage": "https://api.unitcostlab.com/recipes/residential-flip-hidden-hoa-special-assessment-insurance-trap",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/residential-flip-hidden-hoa-special-assessment-insurance-trap.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/residential-flip-hidden-hoa-special-assessment-insurance-trap",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/residential-flip-hidden-hoa-special-assessment-insurance-trap",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-residential-flip-hidden-hoa-special-assessment-insurance-trap": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/residential-flip-hidden-hoa-special-assessment-insurance-trap",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-residential-flip-hidden-hoa-special-assessment-insurance-trap": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "residential-flip-hidden-hoa-special-assessment-insurance-trap"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "property_address": "888 Brickell Key Dr, Miami, FL 33131",
+        "purchase_price_usd": 540000,
+        "estimated_monthly_rent_usd": 3400,
+        "total_building_units": 180,
+        "year_built": 1982,
+        "current_monthly_hoa_usd": 1150
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R84",
+      "tier": "recipe",
+      "index": "R84",
+      "slug": "dental-medspa-clinic-rollup-patient-retention-diligence",
+      "name": "UnitCostLab — Clinic & MedSpa Roll-Up Key-Practitioner Dependency & Patient-Churn Audit",
+      "registryTitle": "Clinic & MedSpa Roll-Up Key-Doctor Churn Risk Audit | UnitCostLab",
+      "registryDescription": "Patient review doctor concentration × organic keyword mix × PE earn-out veto — $0.45/call.",
+      "shortLabel": "Clinic Roll-Up Doctor Risk",
+      "mcpName": "audit_medical_dental_clinic_acquisition_keyperson_churn_risk",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "Healthcare Roll-Up M&A Diligence, Key-Practitioner Concentration & Earn-Out Sizing",
+      "audience": "Healthcare PE roll-up funds, DSO acquirers, and M&A brokers quantifying founder-doctor personal goodwill dependency before signing all-cash clinic buyouts",
+      "creditsPerCall": 45,
+      "priceUsd": 0.45,
+      "latencyTarget": "4–18s live Google Maps/Yelp patient reviews × organic keyword mix × staff reviews × Hill concentration",
+      "description": "Use when underwriting a dental, medspa, or vet clinic roll-up to measure key-doctor review dependency and PE earn-out lockup risk. Requires clinic_name_and_city and clinic_domain (optional founder_or_lead_doctor_name). Returns practitioner Hill diversity, top-doctor share %, institutional traffic mix, staff churn flags, and earn-out veto. $0.45/call ($0 on errors). Clinic roll-up key-person & retention diligence only; no HIPAA EHR access.",
+      "studioDescription": "Use when underwriting a dental, medspa, or vet clinic roll-up to measure key-doctor review dependency and PE earn-out lockup risk. Requires clinic_name_and_city and clinic_domain (optional founder_or_lead_doctor_name). Returns practitioner Hill diversity, top-doctor share %, institutional traffic mix, staff churn flags, and earn-out veto. $0.45/call ($0 on errors). Clinic roll-up key-person & retention diligence only; no HIPAA EHR access. For general storefront review sentiment use local_storefront_reputation.",
+      "tags": [
+        "recipes",
+        "pro",
+        "private-equity",
+        "clinic-rollup",
+        "dental",
+        "medspa",
+        "key-person-risk",
+        "due-diligence"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/dental-medspa-clinic-rollup-patient-retention-diligence",
+        "toolPage": "https://api.unitcostlab.com/recipes/dental-medspa-clinic-rollup-patient-retention-diligence",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/dental-medspa-clinic-rollup-patient-retention-diligence.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/dental-medspa-clinic-rollup-patient-retention-diligence",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/dental-medspa-clinic-rollup-patient-retention-diligence",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-dental-medspa-clinic-rollup-patient-retention-diligence": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/dental-medspa-clinic-rollup-patient-retention-diligence",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-dental-medspa-clinic-rollup-patient-retention-diligence": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "dental-medspa-clinic-rollup-patient-retention-diligence"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "clinic_name_and_city": "Tend Dental New York",
+        "clinic_domain": "hellotend.com",
+        "asking_ebitda_multiple": 7
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R85",
+      "tier": "recipe",
+      "index": "R85",
+      "slug": "commercial-font-icon-music-copyright-troll-preflight-shield",
+      "name": "UnitCostLab — Commercial Web-Font & Static-Asset Copyright-Troll Exposure Preflight",
+      "registryTitle": "Commercial Web-Font Copyright-Troll Exposure Preflight | UnitCostLab",
+      "registryDescription": "Live webfont & styleguide audit × @font-face probe × SIL OFL replacement veto — $0.25/call.",
+      "shortLabel": "WebFont Copyright Preflight",
+      "mcpName": "audit_commercial_site_font_and_media_license_troll_exposure",
+      "matrixGroup": "devops-software",
+      "matrixGroupTitle": "Software, Mobile & Research",
+      "domain": "Commercial Frontend Typography Copyright Compliance & SIL OFL Replacement",
+      "audience": "Frontend teams, SaaS startups, agencies, and game studios preventing foundry copyright demand letters over self-hosted commercial webfonts",
+      "creditsPerCall": 25,
+      "priceUsd": 0.25,
+      "latencyTarget": "3–12s live webfont & styleguide extraction × @font-face probe × tech stack check",
+      "description": "Use before launching a commercial site to catch unlicensed self-hosted proprietary webfonts (.woff2/.ttf) and swap to SIL OFL. Requires website_url (optional licensed_font_families). Returns detected fonts, hosting channel, proprietary foundry match, SIL OFL substitutes, and troll-exposure veto. $0.25/call ($0 on errors). Webfont CSS/@font-face preflight only; does NOT audit icons, stock media, or music rights, and is not legal counsel.",
+      "studioDescription": "Use before launching a commercial site to catch unlicensed self-hosted proprietary webfonts (.woff2/.ttf) and swap to SIL OFL. Requires website_url (optional licensed_font_families). Returns detected fonts, hosting channel, proprietary foundry match, SIL OFL substitutes, and troll-exposure veto. $0.25/call ($0 on errors). Webfont CSS/@font-face preflight only; does NOT audit icons, stock media, or music rights, and is not legal counsel. For trademark & package collisions use preflight_new_product_name_trademark_domain_package_collision.",
+      "tags": [
+        "recipes",
+        "standard",
+        "ip",
+        "copyright",
+        "webfonts",
+        "ofl",
+        "compliance",
+        "frontend"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/commercial-font-icon-music-copyright-troll-preflight-shield",
+        "toolPage": "https://api.unitcostlab.com/recipes/commercial-font-icon-music-copyright-troll-preflight-shield",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/commercial-font-icon-music-copyright-troll-preflight-shield.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/commercial-font-icon-music-copyright-troll-preflight-shield",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/commercial-font-icon-music-copyright-troll-preflight-shield",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-commercial-font-icon-music-copyright-troll-preflight-shield": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/commercial-font-icon-music-copyright-troll-preflight-shield",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-commercial-font-icon-music-copyright-troll-preflight-shield": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "commercial-font-icon-music-copyright-troll-preflight-shield"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "website_url": "https://fablehush.com"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R86",
+      "tier": "recipe",
+      "index": "R86",
+      "slug": "trademark-domain-social-handle-namespace-collision-preflight",
+      "name": "UnitCostLab — New Brand/Product Name Trademark, Domain, Package-Registry & GEO Collision Gate",
+      "registryTitle": "Brand Name Trademark, Domain & Package Collision Gate | UnitCostLab",
+      "registryDescription": "RDAP × App Store × npm/PyPI × SERP hygiene & LLM prior collision veto — $0.50/call.",
+      "shortLabel": "Brand Namespace Collision",
+      "mcpName": "preflight_new_product_name_trademark_domain_package_collision",
+      "matrixGroup": "devops-software",
+      "matrixGroupTitle": "Software, Mobile & Research",
+      "domain": "Brand Naming Clearance, RDAP Domain, App Store, npm/PyPI & SERP Hygiene",
+      "audience": "Founders, product managers, and IP teams validating a new brand or developer-tool name across 6 namespaces before launch or trademark filing",
+      "creditsPerCall": 50,
+      "priceUsd": 0.5,
+      "latencyTarget": "5–22s live RDAP × npm/PyPI × Apple App Store × brand search × Google SERP × LLM prior",
+      "description": "Use before naming a startup or SaaS product to check RDAP domains, App Store, npm/PyPI squatting, SERP hygiene, and brand collisions. Requires proposed_brand_name and software_or_goods_class. Returns 6-dimension namespace collision matrix, npm/PyPI hijack risk, SERP/LLM check, and rebrand veto. $0.50/call ($0 on errors). Multi-namespace naming preflight only; not a formal USPTO attorney opinion.",
+      "studioDescription": "Use before naming a startup or SaaS product to check RDAP domains, App Store, npm/PyPI squatting, SERP hygiene, and brand collisions. Requires proposed_brand_name and software_or_goods_class. Returns 6-dimension namespace collision matrix, npm/PyPI hijack risk, SERP/LLM check, and rebrand veto. $0.50/call ($0 on errors). Multi-namespace naming preflight only; not a formal USPTO attorney opinion. For site font license preflight use audit_commercial_site_font_and_media_license_troll_exposure.",
+      "tags": [
+        "recipes",
+        "pro",
+        "branding",
+        "trademark",
+        "rdap",
+        "npm",
+        "pypi",
+        "app-store",
+        "namespace-collision"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/trademark-domain-social-handle-namespace-collision-preflight",
+        "toolPage": "https://api.unitcostlab.com/recipes/trademark-domain-social-handle-namespace-collision-preflight",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/trademark-domain-social-handle-namespace-collision-preflight.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/trademark-domain-social-handle-namespace-collision-preflight",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/trademark-domain-social-handle-namespace-collision-preflight",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-trademark-domain-social-handle-namespace-collision-preflight": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/trademark-domain-social-handle-namespace-collision-preflight",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-trademark-domain-social-handle-namespace-collision-preflight": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "trademark-domain-social-handle-namespace-collision-preflight"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "proposed_brand_name": "Cursor",
+        "software_or_goods_class": "AI developer software Class 9 / 42",
+        "preferred_tlds": [
+          "com",
+          "ai"
+        ],
+        "check_package_registries": true
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R87",
+      "tier": "recipe",
+      "index": "R87",
+      "slug": "visual-image-reverse-factory-vs-reseller-cluster",
+      "name": "UnitCostLab — Visual Reverse-Search Same-Photo Reseller Collapse & True Mold-Owner Finder",
+      "registryTitle": "Visual Reverse-Search 1688 True Origin Factory Finder | UnitCostLab",
+      "registryDescription": "Reverse visual search × 1688 factory/broker separation × customs cross-check — $0.45/call.",
+      "shortLabel": "Visual 1688 Origin Factory",
+      "mcpName": "trace_visual_1688_true_origin_factory",
+      "matrixGroup": "ecommerce-intel",
+      "matrixGroupTitle": "Market, Pricing & Business Identity",
+      "domain": "Visual Product Sourcing, 1688 Clone-Reseller Stripping & Origin Factory Isolation",
+      "audience": "Cross-border sellers, sourcing agents, and product buyers stripping cloned dropshipping traders from product photos to find true Chinese industrial-belt mold factories",
+      "creditsPerCall": 45,
+      "priceUsd": 0.45,
+      "latencyTarget": "6–25s live reverse visual search × 1688 wholesale cluster × customs exporter cross-check",
+      "description": "Use when sourcing a product from a photo to strip cloned 1688 trading resellers and isolate true industrial-belt origin factories. Requires product_image_url and product_keyword_cn. Returns cloned-reseller collapse stats, ranked factories vs stripped brokers, markup spread, and private-mold veto. $0.45/call ($0 on errors). Visual sourcing & factory separation only; no factory visits or purchase orders.",
+      "studioDescription": "Use when sourcing a product from a photo to strip cloned 1688 trading resellers and isolate true industrial-belt origin factories. Requires product_image_url and product_keyword_cn. Returns cloned-reseller collapse stats, ranked factories vs stripped brokers, markup spread, and private-mold veto. $0.45/call ($0 on errors). Visual sourcing & factory separation only; no factory visits or purchase orders. For deep customs export-truth audit of a factory use audit_china_factory_export_truth_deep.",
+      "tags": [
+        "recipes",
+        "pro",
+        "sourcing",
+        "1688",
+        "visual-search",
+        "factory-audit",
+        "reseller-stripping",
+        "china-supply-chain"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/visual-image-reverse-factory-vs-reseller-cluster",
+        "toolPage": "https://api.unitcostlab.com/recipes/visual-image-reverse-factory-vs-reseller-cluster",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/visual-image-reverse-factory-vs-reseller-cluster.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/visual-image-reverse-factory-vs-reseller-cluster",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/visual-image-reverse-factory-vs-reseller-cluster",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-visual-image-reverse-factory-vs-reseller-cluster": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/visual-image-reverse-factory-vs-reseller-cluster",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-visual-image-reverse-factory-vs-reseller-cluster": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "visual-image-reverse-factory-vs-reseller-cluster"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "product_image_url": "https://m.media-amazon.com/images/I/71example.jpg",
+        "product_keyword_cn": "双层旋转亚克力谷美展示架",
+        "target_retail_price_usd": 29.99,
+        "max_candidate_offers": 15
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R88",
+      "tier": "recipe",
+      "index": "R88",
+      "slug": "smart-contract-honeypot-bytecode-arms-race-shield",
+      "name": "UnitCostLab — Token Bytecode Proxy-Trap, Dynamic Tax & Honeypot Arms-Race Shield",
+      "registryTitle": "Smart-Contract Honeypot & Dynamic Tax Trap Shield | UnitCostLab",
+      "registryDescription": "DEX non-insider sell ratio × bytecode security × live sell simulation veto — $0.45/call.",
+      "shortLabel": "Token Honeypot Trap Shield",
+      "mcpName": "audit_token_honeypot_tax_upgrade_trap",
+      "matrixGroup": "devops-software",
+      "matrixGroupTitle": "Software, Mobile & Research",
+      "domain": "On-Chain Token Security, Honeypot Detection & Fake Renouncement Forensics",
+      "audience": "On-chain traders, DeFi trading bots, and security teams screening new tokens for honeypots, external tax controllers, proxy backdoors, and zero retail sell rates",
+      "creditsPerCall": 45,
+      "priceUsd": 0.45,
+      "latencyTarget": "3–14s live DEX retail sell ratio × GoPlus bytecode security × Sourcify × Honeypot sell sim",
+      "description": "Use before swapping into an EVM token to catch honeypots, fake renounced-owner tax controllers, proxy traps, and blocked sells. Requires chain and token_contract_address. Returns bytecode privilege audit, buy/sell tax simulation, non-insider DEX sell ratio, and honeypot veto. $0.45/call ($0 on errors). Smart-contract sell-trap preflight only; not a formal manual code audit.",
+      "studioDescription": "Use before swapping into an EVM token to catch honeypots, fake renounced-owner tax controllers, proxy traps, and blocked sells. Requires chain and token_contract_address. Returns bytecode privilege audit, buy/sell tax simulation, non-insider DEX sell ratio, and honeypot veto. $0.45/call ($0 on errors). Smart-contract sell-trap preflight only; not a formal manual code audit. For wallet approval exposure use audit_wallet_dormant_unlimited_approval_blast_radius.",
+      "tags": [
+        "recipes",
+        "pro",
+        "crypto",
+        "defi",
+        "honeypot",
+        "smart-contract",
+        "security",
+        "evm"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/smart-contract-honeypot-bytecode-arms-race-shield",
+        "toolPage": "https://api.unitcostlab.com/recipes/smart-contract-honeypot-bytecode-arms-race-shield",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/smart-contract-honeypot-bytecode-arms-race-shield.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/smart-contract-honeypot-bytecode-arms-race-shield",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/smart-contract-honeypot-bytecode-arms-race-shield",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-smart-contract-honeypot-bytecode-arms-race-shield": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/smart-contract-honeypot-bytecode-arms-race-shield",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-smart-contract-honeypot-bytecode-arms-race-shield": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "smart-contract-honeypot-bytecode-arms-race-shield"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "chain": "base",
+        "token_contract_address": "0xabcdef1234567890abcdef1234567890abcdef12"
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R89",
+      "tier": "recipe",
+      "index": "R89",
+      "slug": "wallet-unlimited-approval-dormant-proxy-exposure",
+      "name": "UnitCostLab — Treasury Wallet Dormant Unlimited-Approval & Abandoned-Proxy Blast-Radius Audit",
+      "registryTitle": "Wallet Dormant Unlimited-Approval Blast-Radius Audit | UnitCostLab",
+      "registryDescription": "Wallet balances × ERC-20 approvals × proxy & hack cross-check + Revoke queue — $0.45/call.",
+      "shortLabel": "Wallet Approval Drain Audit",
+      "mcpName": "audit_wallet_dormant_unlimited_approval_blast_radius",
+      "matrixGroup": "devops-software",
+      "matrixGroupTitle": "Software, Mobile & Research",
+      "domain": "DeFi Treasury Wallet Security, ERC-20 Unlimited Approval Hygiene & Revoke Prioritization",
+      "audience": "Crypto treasuries, DAO multisig signers, and DeFi funds auditing dormant unlimited approvals to upgradeable proxies, unverified contracts, and hacked protocols",
+      "creditsPerCall": 45,
+      "priceUsd": 0.45,
+      "latencyTarget": "3–15s live wallet balances × protocol positions × GoPlus ERC-20 approvals × DeFi hacks",
+      "description": "Use when sweeping a DeFi wallet for dormant unlimited ERC-20 approvals to upgradeable proxies, unverified routers, or hacked spenders. Requires wallet_address (optional chain and dormancy_days_threshold). Returns USD blast radius, proxy/unverified/hacked spender flags, prioritized Revoke queue, and drain veto. $0.45/call ($0 on errors). Read-only approval blast-radius audit; never signs or broadcasts transactions.",
+      "studioDescription": "Use when sweeping a DeFi wallet for dormant unlimited ERC-20 approvals to upgradeable proxies, unverified routers, or hacked spenders. Requires wallet_address (optional chain and dormancy_days_threshold). Returns USD blast radius, proxy/unverified/hacked spender flags, prioritized Revoke queue, and drain veto. $0.45/call ($0 on errors). Read-only approval blast-radius audit; never signs or broadcasts transactions. For token honeypot or sell-tax traps use audit_token_honeypot_tax_upgrade_trap.",
+      "tags": [
+        "recipes",
+        "pro",
+        "crypto",
+        "defi",
+        "wallet-security",
+        "erc20-approval",
+        "revoke",
+        "treasury"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/wallet-unlimited-approval-dormant-proxy-exposure",
+        "toolPage": "https://api.unitcostlab.com/recipes/wallet-unlimited-approval-dormant-proxy-exposure",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/wallet-unlimited-approval-dormant-proxy-exposure.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/wallet-unlimited-approval-dormant-proxy-exposure",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/wallet-unlimited-approval-dormant-proxy-exposure",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-wallet-unlimited-approval-dormant-proxy-exposure": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/wallet-unlimited-approval-dormant-proxy-exposure",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-wallet-unlimited-approval-dormant-proxy-exposure": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "wallet-unlimited-approval-dormant-proxy-exposure"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "wallet_address": "0x47ac0fb4f2d84898e4d9e7b4dab3c24507a6d503",
+        "chain": "ethereum",
+        "dormancy_days_threshold": 180
+      },
+      "scenarioCount": 0
+    },
+    {
+      "id": "R90",
+      "tier": "recipe",
+      "index": "R90",
+      "slug": "flight-cancel-rebooking-eu261-dot-compensation-entitlement",
+      "name": "UnitCostLab — Flight Delay/Cancellation Root-Cause Verification & EU261/DOT Entitlement Checker",
+      "registryTitle": "Flight Delay/Cancel Weather Proof & EU261/DOT Claim Audit | UnitCostLab",
+      "registryDescription": "Airport METAR weather proof × EU261/UK261/DOT statutory solver × reroute options — $0.45/call.",
+      "shortLabel": "Flight EU261/DOT Claim Audit",
+      "mcpName": "audit_flight_disruption_eu261_dot_compensation_reroute",
+      "matrixGroup": "trade-sourcing",
+      "matrixGroupTitle": "Trade, Tariffs & Sourcing",
+      "domain": "Air Passenger Rights Verification, Airport METAR Weather Proof & Statutory Claim Sizing",
+      "audience": "Travelers, corporate travel ops, and travel agents verifying airline weather excuses against airport METAR telemetry to claim EU261/UK261/US DOT rights and reroutes",
+      "creditsPerCall": 45,
+      "priceUsd": 0.45,
+      "latencyTarget": "3–14s live airline route schedule × NOAA Aviation METAR × Open-Meteo × EU261/DOT solver",
+      "description": "Use when a flight is delayed or canceled to verify METAR weather excuses, calculate EU261/UK261/US DOT cash rights, and find reroutes. Requires flight_number, flight_date, origin_airport_iata, and destination_airport_iata. Returns METAR weather verification, excuse-falsification flag, statutory cash/care entitlement, and reroute flights. $0.45/call ($0 on errors). Compensation & reroute rights verification only; does not file claims or book.",
+      "studioDescription": "Use when a flight is delayed or canceled to verify METAR weather excuses, calculate EU261/UK261/US DOT cash rights, and find reroutes. Requires flight_number, flight_date, origin_airport_iata, and destination_airport_iata. Returns METAR weather verification, excuse-falsification flag, statutory cash/care entitlement, and reroute flights. $0.45/call ($0 on errors). Compensation & reroute rights verification only; does not file claims or book. For pre-booking true fare & baggage cost use audit_flight_fare_true_cost_disruption.",
+      "tags": [
+        "recipes",
+        "pro",
+        "travel",
+        "flights",
+        "eu261",
+        "uk261",
+        "us-dot",
+        "compensation",
+        "aviation-weather"
+      ],
+      "urls": {
+        "rest": "https://api.unitcostlab.com/v1/recipes/flight-cancel-rebooking-eu261-dot-compensation-entitlement",
+        "toolPage": "https://api.unitcostlab.com/recipes/flight-cancel-rebooking-eu261-dot-compensation-entitlement",
+        "openapi": "https://api.unitcostlab.com/openapi/recipes/flight-cancel-rebooking-eu261-dot-compensation-entitlement.json",
+        "mcp": "https://api.unitcostlab.com/mcp/recipes/flight-cancel-rebooking-eu261-dot-compensation-entitlement",
+        "oauthProtectedResource": "https://api.unitcostlab.com/.well-known/oauth-protected-resource/mcp/recipes/flight-cancel-rebooking-eu261-dot-compensation-entitlement",
+        "oauthAuthServer": "https://api.unitcostlab.com/.well-known/oauth-authorization-server",
+        "pricing": "https://api.unitcostlab.com/pricing",
+        "docs": "https://api.unitcostlab.com/docs",
+        "privacy": "https://unitcostlab.com/privacy",
+        "githubRepo": "https://github.com/unitcostlab/unitcostlab-meta-api"
+      },
+      "mcpClientConfig": {
+        "mcpServers": {
+          "unitcostlab-flight-cancel-rebooking-eu261-dot-compensation-entitlement": {
+            "url": "https://api.unitcostlab.com/mcp/recipes/flight-cancel-rebooking-eu261-dot-compensation-entitlement",
+            "headers": {
+              "Authorization": "Bearer ama_live_REPLACE_ME",
+              "X-UnitCostLab-Source": "skills"
+            }
+          }
+        }
+      },
+      "npxConfig": {
+        "mcpServers": {
+          "unitcostlab-flight-cancel-rebooking-eu261-dot-compensation-entitlement": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@unitcostlab/mcp",
+              "--tool",
+              "flight-cancel-rebooking-eu261-dot-compensation-entitlement"
+            ],
+            "env": {
+              "UNITCOSTLAB_API_KEY": "ama_live_REPLACE_ME"
+            }
+          }
+        }
+      },
+      "inputExample": {
+        "flight_number": "BA283",
+        "flight_date": "2026-12-20",
+        "origin_airport_iata": "LHR",
+        "destination_airport_iata": "LAX",
+        "route_jurisdiction": "UK261",
+        "actual_arrival_delay_hours": 4.25,
+        "flight_cancelled": false,
+        "airline_stated_reason": "Extraordinary weather conditions"
       },
       "scenarioCount": 0
     },

@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — Cross-Border Matched SKU Max-FOB Bid Ceiling & Freight Breakeven Pack",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-cross-border-sku-bid-ceiling",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/cross-border-sku-bid-ceiling",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"cross-border-sku-bid-ceiling-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"asin_or_url\": \"B0F3PQHWTZ\",\n  \"amazon_domain\": \"amazon.com\",\n  \"origin_country\": \"CN\",\n  \"quantity\": 500,\n  \"target_margin_pct\": 25\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-cross-border-sku-bid-ceiling",
+      "name": "Cross-Border SKU Bid Ceiling",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Cross-Border Matched SKU Max-FOB Bid Ceiling & Freight Breakeven Pack\n\nUse before quoting a factory PO or negotiating unit FOB to solve pack-normalized retail ceilings, US tariffs, max FOB bid, and freight cliffs. Requires asin_or_url (optional verified freight, FOB quote, HTS code, quantity). Returns pack-normalized in-stock Amazon/Walmart/Shopping medians, exact max FOB per unit/order, and freight breakeven. $0.60/call ($0 on errors). Separates verified quotes from previews; unconfirmed freight never yields order_ready=true.\n\n- **Pricing**: $0.60 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/cross-border-sku-bid-ceiling",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-cross-border-sku-bid-ceiling",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Cross-Border SKU Bid Ceiling",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "cross-border-sku-bid-ceiling",
+    "unitcostlab_mcp_tool": "calculate_cross_border_sku_bid_ceiling",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/cross-border-sku-bid-ceiling"
+  }
+}

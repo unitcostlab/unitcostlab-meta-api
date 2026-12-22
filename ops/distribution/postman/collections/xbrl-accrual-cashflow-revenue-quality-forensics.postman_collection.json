@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-xbrl-accrual-cashflow-revenue-quality-forensics-v1",
+    "name": "UnitCostLab — SEC XBRL Earnings Accrual Bloat vs Operating Cash-Flow Forensics",
+    "description": "Use when auditing a US stock whose EPS beats estimates to check whether operating cash flow and receivables DSO diverge from paper net income. Requires ticker_or_cik (US ticker or SEC CIK). Returns GAAP net income vs operating cash flow gap, Sloan accrual ratio, DSO spike, SBC revenue share, and earnings-quality verdict. $0.55/call ($0 on errors). Forensic accounting accrual and cash-flow quality audit only; not buy/sell investment advice.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/xbrl-accrual-cashflow-revenue-quality-forensics`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/xbrl-accrual-cashflow-revenue-quality-forensics`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/xbrl-accrual-cashflow-revenue-quality-forensics\n- **Pricing**: 55 credits ($0.55 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "XBRL Accrual Forensics (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "xbrl-accrual-cashflow-revenue-quality-forensics-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ticker_or_cik\": \"SMCI\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/xbrl-accrual-cashflow-revenue-quality-forensics",
+        "description": "Primary example payload for SEC XBRL Earnings Accrual Bloat vs Operating Cash-Flow Forensics."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/xbrl-accrual-cashflow-revenue-quality-forensics",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — Clinic & MedSpa Roll-Up Key-Practitioner Dependency & Patient-Churn Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-dental-medspa-clinic-rollup-patient-retention-diligence",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/dental-medspa-clinic-rollup-patient-retention-diligence",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"dental-medspa-clinic-rollup-patient-retention-diligence-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"clinic_name_and_city\": \"Tend Dental New York\",\n  \"clinic_domain\": \"hellotend.com\",\n  \"asking_ebitda_multiple\": 7\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-dental-medspa-clinic-rollup-patient-retention-diligence",
+      "name": "Clinic Roll-Up Doctor Risk",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Clinic & MedSpa Roll-Up Key-Practitioner Dependency & Patient-Churn Audit\n\nUse when underwriting a dental, medspa, or vet clinic roll-up to measure key-doctor review dependency and PE earn-out lockup risk. Requires clinic_name_and_city and clinic_domain (optional founder_or_lead_doctor_name). Returns practitioner Hill diversity, top-doctor share %, institutional traffic mix, staff churn flags, and earn-out veto. $0.45/call ($0 on errors). Clinic roll-up key-person & retention diligence only; no HIPAA EHR access.\n\n- **Pricing**: $0.45 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/dental-medspa-clinic-rollup-patient-retention-diligence",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-dental-medspa-clinic-rollup-patient-retention-diligence",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Clinic Roll-Up Doctor Risk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "dental-medspa-clinic-rollup-patient-retention-diligence",
+    "unitcostlab_mcp_tool": "audit_medical_dental_clinic_acquisition_keyperson_churn_risk",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/dental-medspa-clinic-rollup-patient-retention-diligence"
+  }
+}

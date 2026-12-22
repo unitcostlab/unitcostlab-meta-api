@@ -85,6 +85,7 @@ curl -sS -X POST https://api.unitcostlab.com/v1/recipes/brand-counterfeit-channe
   "leak_metrics": {
     "channels_with_data": 12,
     "total_map_violations": 12,
+    "non_new_below_map": 12,
     "worst_undercut_channel": "sample_worst_undercut_channel",
     "worst_undercut_price_usd": 49.99,
     "worst_undercut_pct": 24.5,

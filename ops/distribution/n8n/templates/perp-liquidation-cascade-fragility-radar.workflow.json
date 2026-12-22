@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — Perpetual Futures Liquidation Cascade & Market Fragility Radar",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-perp-liquidation-cascade-fragility-radar",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/perp-liquidation-cascade-fragility-radar",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"perp-liquidation-cascade-fragility-radar-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"symbol\": \"BTC\",\n  \"quote_asset\": \"USDT\",\n  \"primary_exchange\": \"binance\",\n  \"time_range\": \"24h\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-perp-liquidation-cascade-fragility-radar",
+      "name": "Perp Cascade Fragility",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Perpetual Futures Liquidation Cascade & Market Fragility Radar\n\nUse before sizing perpetual futures leverage to detect funding CUSUM drift, critical slowing down, thin orderbooks, and venue fragility. Requires symbol (optional quote_asset, primary_exchange, time_range). Returns fragility state, orderbook depth vs liquidations, funding CUSUM/AR(1) drift, and venue Hill diversity. $0.85/call ($0 on errors). Structural leverage fragility only; never issues directional calls or trade advice.\n\n- **Pricing**: $0.85 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/perp-liquidation-cascade-fragility-radar",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-perp-liquidation-cascade-fragility-radar",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Perp Cascade Fragility",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "perp-liquidation-cascade-fragility-radar",
+    "unitcostlab_mcp_tool": "audit_perp_liquidation_cascade_fragility",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/perp-liquidation-cascade-fragility-radar"
+  }
+}

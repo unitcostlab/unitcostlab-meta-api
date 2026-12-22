@@ -1,0 +1,592 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "US Home Buyer Closed-Comps Nash Bargaining Offer & Tolerance-Stack Underwriter | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before submitting a US home offer to anchor fair value on closed sales, solve a Nash offer ladder, and stress-test PITI solvency. Requires location and asking_price_usd (optional sqft, beds, days_on_market). Returns closed-comps fair value, opening/Nash/walk-away ladder (or NO_ZOPA walk-away), and stressed monthly PITI. $0.75/call ($0 on errors). US buyer offer underwriting only; not an appraisal, mortgage quote, or legal advice.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/us-home-buyer-nash-offer-underwriter": {
+      "post": {
+        "operationId": "underwrite_us_home_nash_offer",
+        "summary": "US Home Buyer Closed-Comps Nash Bargaining Offer & Tolerance-Stack Underwriter",
+        "description": "Use before submitting a US home offer to anchor fair value on closed sales, solve a Nash offer ladder, and stress-test PITI solvency. Requires location and asking_price_usd (optional sqft, beds, days_on_market). Returns closed-comps fair value, opening/Nash/walk-away ladder (or NO_ZOPA walk-away), and stressed monthly PITI. $0.75/call ($0 on errors). US buyer offer underwriting only; not an appraisal, mortgage quote, or legal advice.",
+        "tags": [
+          "recipes",
+          "executive",
+          "real-estate",
+          "zillow",
+          "redfin",
+          "realtor",
+          "nash-bargaining",
+          "mortgage",
+          "comps"
+        ],
+        "x-unitcostlab-recipe-id": "R68",
+        "x-unitcostlab-credits": 75,
+        "x-unitcostlab-price-usd": 0.75,
+        "x-unitcostlab-data-sources": [
+          "Zillow Recently Closed Home Sales",
+          "Zillow Active For-Sale Home Inventory",
+          "Redfin Residential Sales & Inventory",
+          "Realtor.com Active MLS Listings",
+          "US Mortgage Rate Benchmark",
+          "Zillow Property Records",
+          "FRED Freddie Mac 30Y Fixed Mortgage Rate (MORTGAGE30US)",
+          "US State Effective Property Tax Table (Census ACS)",
+          "Deterministic Asymmetric Nash Bargaining (E11) & Worst-Case Tolerance Stack (A08) kernels"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "location": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 120,
+                    "description": "US city, state or ZIP code of the target home (e.g. \"Austin, TX\", \"Denver, CO 80202\")."
+                  },
+                  "asking_price_usd": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 50000000,
+                    "description": "Current listing asking price in USD (e.g. 585000)."
+                  },
+                  "sqft": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 50000,
+                    "description": "Optional subject home living area in square feet for price-per-sqft comparable anchoring."
+                  },
+                  "beds": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 20,
+                    "description": "Optional subject bedroom count to filter comparable closed sales."
+                  },
+                  "baths": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 20,
+                    "description": "Optional subject bathroom count."
+                  },
+                  "days_on_market": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3650,
+                    "description": "Optional current listing days on market (DOM) to calibrate seller reservation pressure."
+                  },
+                  "price_cuts_count": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 50,
+                    "description": "Optional number of historical asking-price reductions on the subject listing."
+                  },
+                  "hoa_monthly_usd": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 25000,
+                    "default": 0,
+                    "description": "Monthly HOA dues in USD (default 0)."
+                  },
+                  "down_payment_pct": {
+                    "type": "number",
+                    "minimum": 3,
+                    "maximum": 100,
+                    "default": 20,
+                    "description": "Buyer down-payment percentage of purchase price (default 20)."
+                  },
+                  "buyer_max_monthly_piti_usd": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 250000,
+                    "description": "Optional buyer hard monthly PITI+HOA budget ceiling in USD to enforce affordability walk-away cap."
+                  },
+                  "zpid": {
+                    "type": "string",
+                    "pattern": "^\\d{5,15}$",
+                    "description": "Optional exact Zillow ZPID for subject-property assessment and tax lookup."
+                  }
+                },
+                "required": [
+                  "location",
+                  "asking_price_usd"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "location": "Denver, CO 80202",
+                "asking_price_usd": 585000,
+                "sqft": 2100,
+                "beds": 3,
+                "days_on_market": 48,
+                "price_cuts_count": 1,
+                "down_payment_pct": 20
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "STRONG_BUYER_LEVERAGE_BID",
+                        "BALANCED_ZOPA_NEGOTIATE",
+                        "TIGHT_ZOPA_DISCIPLINED_CAP",
+                        "NO_ZOPA_WALK_AWAY",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "location": {
+                      "type": "string"
+                    },
+                    "asking_price_usd": {
+                      "type": "number"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "closed_comps_anchor": {
+                      "type": "object",
+                      "properties": {
+                        "closed_sales_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "active_listings_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "closed_median_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "closed_median_ppsf_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "active_median_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "closed_fair_value_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "ask_vs_closed_fair_value_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "sale_to_list_ratio": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "closed_sales_count",
+                        "active_listings_count",
+                        "closed_median_price_usd",
+                        "closed_median_ppsf_usd",
+                        "active_median_price_usd",
+                        "closed_fair_value_usd",
+                        "ask_vs_closed_fair_value_pct",
+                        "sale_to_list_ratio"
+                      ]
+                    },
+                    "nash_offer_ladder": {
+                      "type": "object",
+                      "properties": {
+                        "zopa_exists": {
+                          "type": "boolean"
+                        },
+                        "zopa_width_usd": {
+                          "type": "number"
+                        },
+                        "buyer_bargaining_power": {
+                          "type": "number"
+                        },
+                        "opening_anchor_offer_usd": {
+                          "type": "number"
+                        },
+                        "nash_target_offer_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "walk_away_ceiling_usd": {
+                          "type": "number"
+                        },
+                        "estimated_seller_floor_usd": {
+                          "type": "number"
+                        },
+                        "expected_buyer_surplus_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "zopa_exists",
+                        "zopa_width_usd",
+                        "buyer_bargaining_power",
+                        "opening_anchor_offer_usd",
+                        "nash_target_offer_usd",
+                        "walk_away_ceiling_usd",
+                        "estimated_seller_floor_usd",
+                        "expected_buyer_surplus_usd"
+                      ]
+                    },
+                    "carrying_cost_tolerance_stack": {
+                      "type": "object",
+                      "properties": {
+                        "mortgage_rate_30y_pct": {
+                          "type": "number"
+                        },
+                        "state_effective_tax_rate_pct": {
+                          "type": "number"
+                        },
+                        "nominal_monthly_piti_hoa_usd": {
+                          "type": "number"
+                        },
+                        "worst_case_monthly_cost_usd": {
+                          "type": "number"
+                        },
+                        "rss_monthly_cost_usd": {
+                          "type": "number"
+                        },
+                        "dominant_cost_shock": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "passes_buyer_budget_worst_case": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "mortgage_rate_30y_pct",
+                        "state_effective_tax_rate_pct",
+                        "nominal_monthly_piti_hoa_usd",
+                        "worst_case_monthly_cost_usd",
+                        "rss_monthly_cost_usd",
+                        "dominant_cost_shock",
+                        "passes_buyer_budget_worst_case"
+                      ]
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "location",
+                    "asking_price_usd",
+                    "summary",
+                    "closed_comps_anchor",
+                    "nash_offer_ladder",
+                    "carrying_cost_tolerance_stack",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "STRONG_BUYER_LEVERAGE_BID",
+                  "location": "Denver, CO 80202",
+                  "asking_price_usd": 49.99,
+                  "summary": "Illustrative sanitized R68 (Home Nash Offer Underwrite) sample report. Call /v1/recipes/us-home-buyer-nash-offer-underwriter for live data.",
+                  "closed_comps_anchor": {
+                    "closed_sales_count": 12,
+                    "active_listings_count": 12,
+                    "closed_median_price_usd": 49.99,
+                    "closed_median_ppsf_usd": 49.99,
+                    "active_median_price_usd": 49.99,
+                    "closed_fair_value_usd": 49.99,
+                    "ask_vs_closed_fair_value_pct": 24.5,
+                    "sale_to_list_ratio": 15
+                  },
+                  "nash_offer_ladder": {
+                    "zopa_exists": false,
+                    "zopa_width_usd": 49.99,
+                    "buyer_bargaining_power": 15,
+                    "opening_anchor_offer_usd": 49.99,
+                    "nash_target_offer_usd": 49.99,
+                    "walk_away_ceiling_usd": 49.99,
+                    "estimated_seller_floor_usd": 49.99,
+                    "expected_buyer_surplus_usd": 49.99
+                  },
+                  "carrying_cost_tolerance_stack": {
+                    "mortgage_rate_30y_pct": 24.5,
+                    "state_effective_tax_rate_pct": 24.5,
+                    "nominal_monthly_piti_hoa_usd": 49.99,
+                    "worst_case_monthly_cost_usd": 49.99,
+                    "rss_monthly_cost_usd": 49.99,
+                    "dominant_cost_shock": "sample_dominant_cost_shock",
+                    "passes_buyer_budget_worst_case": false
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Zillow Recently Closed Home Sales",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Zillow Active For-Sale Home Inventory",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "FRED Freddie Mac 30Y Fixed Mortgage Rate (MORTGAGE30US)",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R68",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R68-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

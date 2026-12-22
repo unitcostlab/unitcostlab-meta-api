@@ -1,0 +1,699 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Cross-Border Matched SKU Max-FOB Bid Ceiling & Freight Breakeven Pack | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before quoting a factory PO or negotiating unit FOB to solve pack-normalized retail ceilings, US tariffs, max FOB bid, and freight cliffs. Requires asin_or_url (optional verified freight, FOB quote, HTS code, quantity). Returns pack-normalized in-stock Amazon/Walmart/Shopping medians, exact max FOB per unit/order, and freight breakeven. $0.60/call ($0 on errors). Separates verified quotes from previews; unconfirmed freight never yields order_ready=true.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/cross-border-sku-bid-ceiling": {
+      "post": {
+        "operationId": "calculate_cross_border_sku_bid_ceiling",
+        "summary": "Cross-Border Matched SKU Max-FOB Bid Ceiling & Freight Breakeven Pack",
+        "description": "Use before quoting a factory PO or negotiating unit FOB to solve pack-normalized retail ceilings, US tariffs, max FOB bid, and freight cliffs. Requires asin_or_url (optional verified freight, FOB quote, HTS code, quantity). Returns pack-normalized in-stock Amazon/Walmart/Shopping medians, exact max FOB per unit/order, and freight breakeven. $0.60/call ($0 on errors). Separates verified quotes from previews; unconfirmed freight never yields order_ready=true.",
+        "tags": [
+          "recipes",
+          "pro",
+          "fob-ceiling",
+          "bid-ceiling",
+          "cross-border",
+          "amazon",
+          "walmart",
+          "1688",
+          "freight-cliff"
+        ],
+        "x-unitcostlab-recipe-id": "R52",
+        "x-unitcostlab-credits": 60,
+        "x-unitcostlab-price-usd": 0.6,
+        "x-unitcostlab-data-sources": [
+          "Amazon Product Catalog",
+          "Amazon Marketplace Offers",
+          "Walmart Marketplace Catalog",
+          "Google Shopping Listings",
+          "1688 Wholesale Search",
+          "1688 Wholesale Product Catalog",
+          "USITC HTSUS 2026 + Ch.99",
+          "2026 FBA Fee-Cliff Engine",
+          "CPSC SaferProducts Live Recall Feed",
+          "ECB Frankfurter Live USD/CNY FX"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "asin_or_url": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 500,
+                    "description": "10-character Amazon ASIN (e.g. \"B0F3PQHWTZ\") or official Amazon product URL."
+                  },
+                  "amazon_domain": {
+                    "type": "string",
+                    "enum": [
+                      "amazon.com",
+                      "amazon.ca",
+                      "amazon.co.uk",
+                      "amazon.de",
+                      "amazon.co.jp"
+                    ],
+                    "default": "amazon.com",
+                    "description": "Amazon marketplace domain (default \"amazon.com\")."
+                  },
+                  "origin_country": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$",
+                    "default": "CN",
+                    "description": "2-letter ISO country of origin for tariff calculation (default \"CN\")."
+                  },
+                  "hts_code": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 16,
+                    "description": "Optional 10-digit US HTS code to lock exact USITC tariff stack."
+                  },
+                  "product_keyword_cn": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "Optional Chinese keyword to pull live 1688 wholesale factory price benchmarks."
+                  },
+                  "alibaba_1688_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Optional specific 1688 listing URL for exact supplier quote comparison."
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 10,
+                    "maximum": 100000,
+                    "default": 500,
+                    "description": "Order quantity in comparable sellable units (default 500)."
+                  },
+                  "target_margin_pct": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 70,
+                    "default": 25,
+                    "description": "Target net profit margin percentage on retail price (default 25)."
+                  },
+                  "referral_fee_pct": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 30,
+                    "default": 15,
+                    "description": "Marketplace referral fee percentage (default 15; set 0 for direct/custom fee basis)."
+                  },
+                  "acos_pct": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 40,
+                    "default": 10,
+                    "description": "Target advertising cost of sales (ACoS) percentage (default 10)."
+                  },
+                  "returns_allowance_pct": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 20,
+                    "default": 3,
+                    "description": "Returns and defect allowance percentage (default 3)."
+                  },
+                  "verified_freight_per_unit_usd": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 500,
+                    "description": "Confirmed freight-forwarder cost per comparable unit in USD; omit for assumption-based scenario preview."
+                  },
+                  "verified_fulfillment_per_unit_usd": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 500,
+                    "description": "Optional confirmed fulfillment/FBA fee override per comparable unit in USD."
+                  },
+                  "verified_supplier_fob_usd": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 5000,
+                    "description": "Optional confirmed supplier FOB quote per comparable unit in USD."
+                  },
+                  "verified_duty_rate_pct": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 150,
+                    "description": "Optional verified ad-valorem duty rate override (%) for deterministic bid calculation."
+                  },
+                  "other_variable_per_unit_usd": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 0,
+                    "description": "Optional other fixed per-unit variable costs (packaging, inspection, prep) in USD (default 0)."
+                  },
+                  "pack_units": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500,
+                    "description": "Optional explicit pack size override when normalizing multi-pack listings to comparable unit prices."
+                  },
+                  "usd_cny_rate": {
+                    "type": "number",
+                    "minimum": 4,
+                    "maximum": 12,
+                    "description": "Optional explicit USD/CNY FX rate override."
+                  }
+                },
+                "required": [
+                  "asin_or_url"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "asin_or_url": "B0F3PQHWTZ",
+                "amazon_domain": "amazon.com",
+                "origin_country": "CN",
+                "quantity": 500,
+                "target_margin_pct": 25
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "VIABLE_BID_CEILING",
+                        "MARGIN_SQUEEZED_RENEGOTIATE",
+                        "UNVIABLE_NEGATIVE_HEADROOM",
+                        "SCENARIO_PREVIEW_MISSING_QUOTES",
+                        "COMPLIANCE_RECALL_HOLD"
+                      ]
+                    },
+                    "asin": {
+                      "type": "string"
+                    },
+                    "product_title": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "quote_basis": {
+                      "type": "string",
+                      "enum": [
+                        "VERIFIED_QUOTES",
+                        "SCENARIO_PREVIEW_WITH_ASSUMPTIONS"
+                      ]
+                    },
+                    "order_ready": {
+                      "type": "boolean"
+                    },
+                    "comparable_unit_benchmark": {
+                      "type": "object",
+                      "properties": {
+                        "detected_pack_units": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "amazon_retail_pack_usd": {
+                          "type": "number"
+                        },
+                        "amazon_unit_price_usd": {
+                          "type": "number"
+                        },
+                        "in_stock_benchmark_unit_usd": {
+                          "type": "number"
+                        },
+                        "channels_matched": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "walmart_matched_unit_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "google_shopping_matched_unit_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "excluded_out_of_stock_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "excluded_mismatch_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "detected_pack_units",
+                        "amazon_retail_pack_usd",
+                        "amazon_unit_price_usd",
+                        "in_stock_benchmark_unit_usd",
+                        "channels_matched",
+                        "walmart_matched_unit_usd",
+                        "google_shopping_matched_unit_usd",
+                        "excluded_out_of_stock_count",
+                        "excluded_mismatch_noise_count"
+                      ]
+                    },
+                    "bid_ceiling_math": {
+                      "type": "object",
+                      "properties": {
+                        "effective_duty_pct": {
+                          "type": "number"
+                        },
+                        "hts_code_used": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "fulfillment_per_unit_usd": {
+                          "type": "number"
+                        },
+                        "freight_per_unit_usd": {
+                          "type": "number"
+                        },
+                        "non_fob_unit_cost_usd": {
+                          "type": "number"
+                        },
+                        "max_unit_fob_usd": {
+                          "type": "number"
+                        },
+                        "max_order_fob_usd": {
+                          "type": "number"
+                        },
+                        "reference_supplier_fob_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "fob_headroom_per_unit_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "projected_net_margin_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "effective_duty_pct",
+                        "hts_code_used",
+                        "fulfillment_per_unit_usd",
+                        "freight_per_unit_usd",
+                        "non_fob_unit_cost_usd",
+                        "max_unit_fob_usd",
+                        "max_order_fob_usd",
+                        "reference_supplier_fob_usd",
+                        "fob_headroom_per_unit_usd",
+                        "projected_net_margin_pct"
+                      ]
+                    },
+                    "freight_cliff_and_scenarios": {
+                      "type": "object",
+                      "properties": {
+                        "freight_breakeven_per_unit_usd": {
+                          "type": "number"
+                        },
+                        "freight_target_margin_cliff_usd": {
+                          "type": "number"
+                        },
+                        "scenarios": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "scenario": {
+                                "type": "string"
+                              },
+                              "freight_per_unit_usd": {
+                                "type": "number"
+                              },
+                              "max_unit_fob_usd": {
+                                "type": "number"
+                              },
+                              "max_order_fob_usd": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "scenario",
+                              "freight_per_unit_usd",
+                              "max_unit_fob_usd",
+                              "max_order_fob_usd"
+                            ]
+                          },
+                          "maxItems": 4
+                        }
+                      },
+                      "required": [
+                        "freight_breakeven_per_unit_usd",
+                        "freight_target_margin_cliff_usd",
+                        "scenarios"
+                      ]
+                    },
+                    "compliance_snapshot": {
+                      "type": "object",
+                      "properties": {
+                        "cpsc_recall_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "listing_violations": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 6
+                        }
+                      },
+                      "required": [
+                        "cpsc_recall_hits",
+                        "listing_violations"
+                      ]
+                    },
+                    "assumptions_used": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "asin",
+                    "product_title",
+                    "summary",
+                    "quote_basis",
+                    "order_ready",
+                    "comparable_unit_benchmark",
+                    "bid_ceiling_math",
+                    "freight_cliff_and_scenarios",
+                    "compliance_snapshot",
+                    "assumptions_used",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "VIABLE_BID_CEILING",
+                  "asin": "sample_asin",
+                  "product_title": "sample_product_title",
+                  "summary": "Illustrative sanitized R52 (Cross-Border SKU Bid Ceiling) sample report. Call /v1/recipes/cross-border-sku-bid-ceiling for live data.",
+                  "quote_basis": "VERIFIED_QUOTES",
+                  "order_ready": false,
+                  "comparable_unit_benchmark": {
+                    "detected_pack_units": 12,
+                    "amazon_retail_pack_usd": 49.99,
+                    "amazon_unit_price_usd": 49.99,
+                    "in_stock_benchmark_unit_usd": 49.99,
+                    "channels_matched": 12,
+                    "walmart_matched_unit_usd": 49.99,
+                    "google_shopping_matched_unit_usd": 49.99,
+                    "excluded_out_of_stock_count": 12,
+                    "excluded_mismatch_noise_count": 12
+                  },
+                  "bid_ceiling_math": {
+                    "effective_duty_pct": 24.5,
+                    "hts_code_used": "sample_hts_code_used",
+                    "fulfillment_per_unit_usd": 49.99,
+                    "freight_per_unit_usd": 49.99,
+                    "non_fob_unit_cost_usd": 49.99,
+                    "max_unit_fob_usd": 49.99,
+                    "max_order_fob_usd": 49.99,
+                    "reference_supplier_fob_usd": 49.99,
+                    "fob_headroom_per_unit_usd": 49.99,
+                    "projected_net_margin_pct": 24.5
+                  },
+                  "freight_cliff_and_scenarios": {
+                    "freight_breakeven_per_unit_usd": 49.99,
+                    "freight_target_margin_cliff_usd": 49.99,
+                    "scenarios": [
+                      {
+                        "scenario": "sample_scenario",
+                        "freight_per_unit_usd": 49.99,
+                        "max_unit_fob_usd": 49.99,
+                        "max_order_fob_usd": 49.99
+                      }
+                    ]
+                  },
+                  "compliance_snapshot": {
+                    "cpsc_recall_hits": 12,
+                    "listing_violations": [
+                      "sample_listing_violations_0"
+                    ]
+                  },
+                  "assumptions_used": [
+                    "sample_assumptions_used_0"
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Amazon Product Catalog",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Amazon Marketplace Offers",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "USITC HTSUS 2026 + Ch.99",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R52",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R52-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

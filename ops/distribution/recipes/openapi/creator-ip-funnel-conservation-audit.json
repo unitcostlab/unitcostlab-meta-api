@@ -1,0 +1,568 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Creator Economy IP Monetization Funnel Conservation & Multi-Platform Moat Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when valuing a creator media IP to measure single-platform deplatforming risk, owned-IP moats, and Patreon/Substack conversion. Requires creator_name and handle (optional patreon_username, substack_publication, domain). Returns Hill effective platform count (1D), single-platform risk, funnel conservation, and Manski bounds for hidden paid counts. $0.50/call ($0 on errors). Creator IP durability and funnel audit only; not legal valuation or ad placement.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/creator-ip-funnel-conservation-audit": {
+      "post": {
+        "operationId": "audit_creator_ip_funnel_conservation",
+        "summary": "Creator Economy IP Monetization Funnel Conservation & Multi-Platform Moat Audit",
+        "description": "Use when valuing a creator media IP to measure single-platform deplatforming risk, owned-IP moats, and Patreon/Substack conversion. Requires creator_name and handle (optional patreon_username, substack_publication, domain). Returns Hill effective platform count (1D), single-platform risk, funnel conservation, and Manski bounds for hidden paid counts. $0.50/call ($0 on errors). Creator IP durability and funnel audit only; not legal valuation or ad placement.",
+        "tags": [
+          "recipes",
+          "pro",
+          "creator",
+          "patreon",
+          "substack",
+          "spotify",
+          "youtube",
+          "hill-diversity",
+          "conservation",
+          "manski"
+        ],
+        "x-unitcostlab-recipe-id": "R73",
+        "x-unitcostlab-credits": 50,
+        "x-unitcostlab-price-usd": 0.5,
+        "x-unitcostlab-data-sources": [
+          "Cross-Platform Creator Profiles",
+          "YouTube Channel & Video Search",
+          "Patreon Public Creator Membership Tiers",
+          "Substack Publication Post & Paywall Feed",
+          "Similarweb Web Traffic",
+          "Spotify Creator Audio Catalog Search",
+          "Spotify Artist Listeners & Popularity",
+          "Deterministic Hill Effective Platform Diversity (B11), Funnel Conservation (M04), and Manski Partial-ID Bounds (F18) kernels"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "creator_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "Creator, podcaster, writer, or media brand name (e.g. \"MKBHD\", \"Stratechery\", \"Lex Fridman\")."
+                  },
+                  "handle": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "description": "Primary social handle without URL (e.g. \"mkbhd\", \"lexfridman\")."
+                  },
+                  "primary_platform": {
+                    "type": "string",
+                    "enum": [
+                      "youtube",
+                      "tiktok",
+                      "instagram",
+                      "twitter",
+                      "facebook"
+                    ],
+                    "default": "youtube",
+                    "description": "Primary social platform for cross-platform profile resolution (default \"youtube\")."
+                  },
+                  "patreon_username": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "description": "Optional Patreon creator slug to inspect public paid patron count and membership funnel."
+                  },
+                  "substack_publication": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100,
+                    "description": "Optional Substack publication subdomain or URL to inspect newsletter cadence and owned-IP publishing."
+                  },
+                  "domain": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 120,
+                    "description": "Optional owned web domain (e.g. \"stratechery.com\") for monthly web-traffic verification."
+                  },
+                  "include_spotify_audio": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Optional flag to query live Spotify audio/artist audience presence."
+                  },
+                  "expected_paid_conversion_pct": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 25,
+                    "default": 2,
+                    "description": "Benchmark free-to-paid conversion percentage used in funnel conservation audit (default 2.0%)."
+                  }
+                },
+                "required": [
+                  "creator_name",
+                  "handle"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "creator_name": "Kurzgesagt",
+                "handle": "kurzgesagt",
+                "primary_platform": "youtube",
+                "patreon_username": "kurzgesagt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "DIVERSIFIED_OWNED_IP_MOAT",
+                        "SINGLE_PLATFORM_DEPLATFORM_RISK",
+                        "FUNNEL_MONETIZATION_LEAK",
+                        "UNVERIFIED_MONETIZATION_BOUNDS_ONLY",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "creator_name": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "platform_diversity_and_moat": {
+                      "type": "object",
+                      "properties": {
+                        "total_observed_audience": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "active_platforms_d0": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "effective_platforms_d1": {
+                          "type": "number"
+                        },
+                        "hhi_0_to_1": {
+                          "type": "number"
+                        },
+                        "top_platform_name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "top_platform_share_pct": {
+                          "type": "number"
+                        },
+                        "concentration_band": {
+                          "type": "string",
+                          "enum": [
+                            "CRITICAL_SINGLE_POINT",
+                            "HIGH_CONCENTRATION",
+                            "MODERATE",
+                            "DIVERSIFIED"
+                          ]
+                        },
+                        "owned_ip_channels_detected": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        }
+                      },
+                      "required": [
+                        "total_observed_audience",
+                        "active_platforms_d0",
+                        "effective_platforms_d1",
+                        "hhi_0_to_1",
+                        "top_platform_name",
+                        "top_platform_share_pct",
+                        "concentration_band",
+                        "owned_ip_channels_detected"
+                      ]
+                    },
+                    "funnel_conservation_and_bounds": {
+                      "type": "object",
+                      "properties": {
+                        "observed_paid_members": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "paid_members_hidden_or_unavailable": {
+                          "type": "boolean"
+                        },
+                        "benchmark_expected_paid_members": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "realized_conversion_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "funnel_conservation_violated": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "manski_conversion_lower_pct": {
+                          "type": "number"
+                        },
+                        "manski_conversion_upper_pct": {
+                          "type": "number"
+                        },
+                        "highest_voi_missing_variable": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "observed_paid_members",
+                        "paid_members_hidden_or_unavailable",
+                        "benchmark_expected_paid_members",
+                        "realized_conversion_pct",
+                        "funnel_conservation_violated",
+                        "manski_conversion_lower_pct",
+                        "manski_conversion_upper_pct",
+                        "highest_voi_missing_variable"
+                      ]
+                    },
+                    "publishing_cadence": {
+                      "type": "object",
+                      "properties": {
+                        "youtube_videos_found": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "substack_posts_found": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "spotify_monthly_listeners": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "owned_web_monthly_visits": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "youtube_videos_found",
+                        "substack_posts_found",
+                        "spotify_monthly_listeners",
+                        "owned_web_monthly_visits"
+                      ]
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "creator_name",
+                    "summary",
+                    "platform_diversity_and_moat",
+                    "funnel_conservation_and_bounds",
+                    "publishing_cadence",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "DIVERSIFIED_OWNED_IP_MOAT",
+                  "creator_name": "Kurzgesagt",
+                  "summary": "Illustrative sanitized R73 (Creator IP Funnel Audit) sample report. Call /v1/recipes/creator-ip-funnel-conservation-audit for live data.",
+                  "platform_diversity_and_moat": {
+                    "total_observed_audience": 12,
+                    "active_platforms_d0": 12,
+                    "effective_platforms_d1": 15,
+                    "hhi_0_to_1": 15,
+                    "top_platform_name": "sample_top_platform_name",
+                    "top_platform_share_pct": 24.5,
+                    "concentration_band": "CRITICAL_SINGLE_POINT",
+                    "owned_ip_channels_detected": [
+                      "sample_owned_ip_channels_detect"
+                    ]
+                  },
+                  "funnel_conservation_and_bounds": {
+                    "observed_paid_members": 12,
+                    "paid_members_hidden_or_unavailable": false,
+                    "benchmark_expected_paid_members": 12,
+                    "realized_conversion_pct": 24.5,
+                    "funnel_conservation_violated": false,
+                    "manski_conversion_lower_pct": 24.5,
+                    "manski_conversion_upper_pct": 24.5,
+                    "highest_voi_missing_variable": "sample_highest_voi_missing_vari"
+                  },
+                  "publishing_cadence": {
+                    "youtube_videos_found": 12,
+                    "substack_posts_found": 12,
+                    "spotify_monthly_listeners": 12,
+                    "owned_web_monthly_visits": 12
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Cross-Platform Creator Profiles",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "YouTube Channel & Video Search",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Deterministic Hill Effective Platform Diversity (B11), Funnel Conservation (M04), and Manski Partial-ID Bounds (F18) kernels",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R73",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R73-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

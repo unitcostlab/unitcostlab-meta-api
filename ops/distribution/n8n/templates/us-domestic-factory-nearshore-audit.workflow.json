@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — US Domestic Manufacturer & Nearshoring Anti-Reseller Verification Pack",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-us-domestic-factory-nearshore-audit",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/us-domestic-factory-nearshore-audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"us-domestic-factory-nearshore-audit-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"company_name\": \"Proto Labs\",\n  \"product_or_capability\": \"CNC machining\",\n  \"us_address\": \"5540 Pioneer Creek Dr, Maple Plain, MN 55359\",\n  \"website_domain\": \"protolabs.com\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-us-domestic-factory-nearshore-audit",
+      "name": "US Domestic Factory Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## US Domestic Manufacturer & Nearshoring Anti-Reseller Verification Pack\n\nUse when vetting a claimed Made-in-USA factory or US nearshoring supplier to separate real domestic plants from virtual mailboxes and import resellers. Requires company_name, product_or_capability, and single-line us_address. Returns Thomasnet match, USPS CMRA/vacancy check, 12m US import bills, USASpending federal awards, GLEIF LEI, and reseller veto. $0.85/call ($0 on errors). OSINT factory truth audit; pass imports_are_raw_materials=true when imports are raw inputs.\n\n- **Pricing**: $0.85 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/us-domestic-factory-nearshore-audit",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-us-domestic-factory-nearshore-audit",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "US Domestic Factory Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "us-domestic-factory-nearshore-audit",
+    "unitcostlab_mcp_tool": "audit_us_domestic_factory_nearshore",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/us-domestic-factory-nearshore-audit"
+  }
+}

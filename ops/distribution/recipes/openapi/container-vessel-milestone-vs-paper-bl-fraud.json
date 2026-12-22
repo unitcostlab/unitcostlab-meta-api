@@ -1,0 +1,548 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Pre-Wire Ocean Container Live Milestone vs Fake/Unloaded B/L Shield | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before wiring a balance payment on a Bill of Lading to verify the container actually loaded on the vessel and departed. Requires container_number, origin_port, and destination_port. Runs ISO 6346 check-digit math, live carrier container milestones, origin-port match, and port disruption risk. $0.50/call ($0 on errors). Container milestone and B/L fraud verification only; not customs clearance.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/container-vessel-milestone-vs-paper-bl-fraud": {
+      "post": {
+        "operationId": "verify_container_live_milestone_vs_bl",
+        "summary": "Pre-Wire Ocean Container Live Milestone vs Fake/Unloaded B/L Shield",
+        "description": "Use before wiring a balance payment on a Bill of Lading to verify the container actually loaded on the vessel and departed. Requires container_number, origin_port, and destination_port. Runs ISO 6346 check-digit math, live carrier container milestones, origin-port match, and port disruption risk. $0.50/call ($0 on errors). Container milestone and B/L fraud verification only; not customs clearance.",
+        "tags": [
+          "recipes",
+          "pro",
+          "container",
+          "bill-of-lading",
+          "shipping",
+          "freight",
+          "iso6346",
+          "wire-fraud",
+          "maritime"
+        ],
+        "x-unitcostlab-recipe-id": "R75",
+        "x-unitcostlab-credits": 50,
+        "x-unitcostlab-price-usd": 0.5,
+        "x-unitcostlab-data-sources": [
+          "Ocean Carrier Container Milestone Tracking",
+          "Open-Meteo Weather Forecast",
+          "Semantic Web Research Index",
+          "Deterministic ISO 6346 Check-Digit Mathematical Validator",
+          "Open-Meteo Direct Destination Port Severe Weather API"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "container_number": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 20,
+                    "description": "11-character ISO 6346 ocean container number printed on the B/L (e.g. \"MSCU1234566\")."
+                  },
+                  "origin_port": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 40,
+                    "description": "Claimed UN/LOCODE or port of loading on the B/L (e.g. \"CNYTN\", \"CNSHA\", \"Yantian\")."
+                  },
+                  "destination_port": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 40,
+                    "description": "Destination port UN/LOCODE or city (e.g. \"USLAX\", \"USNYC\", \"NLRTM\")."
+                  },
+                  "carrier": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 40,
+                    "description": "Optional ocean carrier name or SCAC code (e.g. \"MSC\", \"Maersk\", \"COSCO\")."
+                  },
+                  "claimed_on_board_status": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Whether the counterparty claims the container is already Loaded on Vessel / Shipped on Board to trigger balance wire (default true)."
+                  }
+                },
+                "required": [
+                  "container_number",
+                  "origin_port",
+                  "destination_port"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "container_number": "MSCU1234566",
+                "origin_port": "CNYTN",
+                "destination_port": "USLAX"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "WIRE_RELEASE_HOLD_UNLOADED_BL",
+                        "WIRE_RELEASE_HOLD_INVALID_CONTAINER_ID",
+                        "ON_BOARD_MILESTONE_VERIFIED_WITH_PORT_ALERT",
+                        "ON_BOARD_MILESTONE_VERIFIED",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "container_number": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "iso6346_math_validation": {
+                      "type": "object",
+                      "properties": {
+                        "normalized_number": {
+                          "type": "string"
+                        },
+                        "format_valid": {
+                          "type": "boolean"
+                        },
+                        "owner_code": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "expected_check_digit": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "actual_check_digit": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "check_digit_valid": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "normalized_number",
+                        "format_valid",
+                        "owner_code",
+                        "expected_check_digit",
+                        "actual_check_digit",
+                        "check_digit_valid"
+                      ]
+                    },
+                    "physical_milestone_verification": {
+                      "type": "object",
+                      "properties": {
+                        "detected_carrier": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "returned_container_matched": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "latest_milestone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "latest_location": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "vessel_name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "milestones_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "gate_in_observed": {
+                          "type": "boolean"
+                        },
+                        "loaded_on_vessel_observed": {
+                          "type": "boolean"
+                        },
+                        "vessel_departed_observed": {
+                          "type": "boolean"
+                        },
+                        "origin_port_consistent": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "safe_to_release_onboard_wire": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "detected_carrier",
+                        "returned_container_matched",
+                        "latest_milestone",
+                        "latest_location",
+                        "vessel_name",
+                        "milestones_count",
+                        "gate_in_observed",
+                        "loaded_on_vessel_observed",
+                        "vessel_departed_observed",
+                        "origin_port_consistent",
+                        "safe_to_release_onboard_wire"
+                      ]
+                    },
+                    "destination_port_risk": {
+                      "type": "object",
+                      "properties": {
+                        "destination_city": {
+                          "type": "string"
+                        },
+                        "max_wind_kmh": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "precip_mm": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "weather_condition": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "disruption_headlines_found": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "severe_port_congestion_or_weather_risk": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "destination_city",
+                        "max_wind_kmh",
+                        "precip_mm",
+                        "weather_condition",
+                        "disruption_headlines_found",
+                        "severe_port_congestion_or_weather_risk"
+                      ]
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "container_number",
+                    "summary",
+                    "iso6346_math_validation",
+                    "physical_milestone_verification",
+                    "destination_port_risk",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "WIRE_RELEASE_HOLD_UNLOADED_BL",
+                  "container_number": "MSCU1234566",
+                  "summary": "Illustrative sanitized R75 (Container B/L Fraud Shield) sample report. Call /v1/recipes/container-vessel-milestone-vs-paper-bl-fraud for live data.",
+                  "iso6346_math_validation": {
+                    "normalized_number": "sample_normalized_number",
+                    "format_valid": false,
+                    "owner_code": "sample_owner_code",
+                    "expected_check_digit": 12,
+                    "actual_check_digit": 12,
+                    "check_digit_valid": false
+                  },
+                  "physical_milestone_verification": {
+                    "detected_carrier": "sample_detected_carrier",
+                    "returned_container_matched": false,
+                    "latest_milestone": "sample_latest_milestone",
+                    "latest_location": "sample_latest_location",
+                    "vessel_name": "sample_vessel_name",
+                    "milestones_count": 12,
+                    "gate_in_observed": false,
+                    "loaded_on_vessel_observed": false,
+                    "vessel_departed_observed": false,
+                    "origin_port_consistent": false,
+                    "safe_to_release_onboard_wire": false
+                  },
+                  "destination_port_risk": {
+                    "destination_city": "sample_destination_city",
+                    "max_wind_kmh": 15,
+                    "precip_mm": 15,
+                    "weather_condition": "sample_weather_condition",
+                    "disruption_headlines_found": 12,
+                    "severe_port_congestion_or_weather_risk": false
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Ocean Carrier Container Milestone Tracking",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Open-Meteo Weather Forecast",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Deterministic ISO 6346 Check-Digit Mathematical Validator",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R75",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R75-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

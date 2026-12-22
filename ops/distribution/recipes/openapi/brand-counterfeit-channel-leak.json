@@ -188,6 +188,9 @@
                         "total_map_violations": {
                           "type": "integer"
                         },
+                        "non_new_below_map": {
+                          "type": "integer"
+                        },
                         "worst_undercut_channel": {
                           "type": [
                             "string",
@@ -359,6 +362,10 @@
                           "type": "integer",
                           "minimum": 0
                         },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
                         "evidence_grade": {
                           "type": "string",
                           "enum": [
@@ -444,6 +451,7 @@
                   "leak_metrics": {
                     "channels_with_data": 12,
                     "total_map_violations": 12,
+                    "non_new_below_map": 12,
                     "worst_undercut_channel": "sample_worst_undercut_channel",
                     "worst_undercut_price_usd": 49.99,
                     "worst_undercut_pct": 24.5,

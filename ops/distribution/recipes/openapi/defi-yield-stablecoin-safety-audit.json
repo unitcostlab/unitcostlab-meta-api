@@ -1,0 +1,557 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DeFi Yield Decomposition, Stablecoin Depeg, Exploit & Exit-Liquidity Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before depositing into a DeFi stablecoin or lending pool to split base vs reward APY and enforce depeg, exploit, and exit-liquidity vetoes. Requires protocol_slug (optional stablecoin_symbol, chain, target_allocation_usd). Returns base vs reward APY split, stablecoin peg drift veto, exploit history, RWA backing, and TVL exit-liquidity test. $0.50/call ($0 on errors). On-chain pool underwriting only; vetoes >0.5% depeg, uncompensated hacks, or >5% pool TVL size.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/defi-yield-stablecoin-safety-audit": {
+      "post": {
+        "operationId": "audit_defi_yield_stablecoin_safety",
+        "summary": "DeFi Yield Decomposition, Stablecoin Depeg, Exploit & Exit-Liquidity Audit",
+        "description": "Use before depositing into a DeFi stablecoin or lending pool to split base vs reward APY and enforce depeg, exploit, and exit-liquidity vetoes. Requires protocol_slug (optional stablecoin_symbol, chain, target_allocation_usd). Returns base vs reward APY split, stablecoin peg drift veto, exploit history, RWA backing, and TVL exit-liquidity test. $0.50/call ($0 on errors). On-chain pool underwriting only; vetoes >0.5% depeg, uncompensated hacks, or >5% pool TVL size.",
+        "tags": [
+          "recipes",
+          "pro",
+          "defi",
+          "yield",
+          "stablecoin",
+          "depeg",
+          "hacks",
+          "rwa",
+          "exit-liquidity"
+        ],
+        "x-unitcostlab-recipe-id": "R57",
+        "x-unitcostlab-credits": 50,
+        "x-unitcostlab-price-usd": 0.5,
+        "x-unitcostlab-data-sources": [
+          "DefiLlama DeFi Yield Pools",
+          "DefiLlama Protocol Exploit Registry",
+          "DefiLlama Stablecoin Peg Prices",
+          "DefiLlama DeFi Borrow & Lending Markets",
+          "DefiLlama Tokenized RWA Benchmarks",
+          "Web3 Protocol Overview",
+          "X (Twitter) Account Sentiment",
+          "DefiLlama Public Protocol & Stablecoins API",
+          "Coinbase Public Spot Price API"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "protocol_slug": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80,
+                    "description": "DeFi protocol slug or name (e.g. \"aave-v3\", \"morpho\", \"ethena\", \"spark\", \"pendle\")."
+                  },
+                  "stablecoin_symbol": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9.-]{2,16}$",
+                    "default": "USDC",
+                    "description": "Target deposit or collateral stablecoin symbol to check peg health (default \"USDC\")."
+                  },
+                  "chain": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 40,
+                    "description": "Optional blockchain filter for pool matching (e.g. \"Ethereum\", \"Arbitrum\", \"Base\")."
+                  },
+                  "target_allocation_usd": {
+                    "type": "number",
+                    "minimum": 1000,
+                    "maximum": 10000000000,
+                    "default": 100000,
+                    "description": "Planned deposit allocation in USD to test exit-liquidity concentration against pool TVL (default 100000)."
+                  },
+                  "twitter_handle": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60,
+                    "description": "Optional official protocol X/Twitter handle (without @) to check recent exploit/depeg sentiment."
+                  }
+                },
+                "required": [
+                  "protocol_slug"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "protocol_slug": "aave-v3",
+                "stablecoin_symbol": "USDC",
+                "chain": "Ethereum",
+                "target_allocation_usd": 250000
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "INSTITUTIONAL_GRADE_YIELD",
+                        "ACCEPTABLE_MONITOR_INCENTIVES",
+                        "INCENTIVE_DEPENDENT_YIELD_WARNING",
+                        "EXIT_LIQUIDITY_TRAP",
+                        "STABLECOIN_DEPEG_VETO",
+                        "UNCOMPENSATED_EXPLOIT_VETO",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "protocol_slug": {
+                      "type": "string"
+                    },
+                    "stablecoin_symbol": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "yield_decomposition": {
+                      "type": "object",
+                      "properties": {
+                        "matched_pools_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "best_pool_symbol": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "best_pool_chain": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "pool_tvl_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "total_apy_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "base_apy_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "reward_apy_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "reward_share_of_apy_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "borrow_apy_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "matched_pools_count",
+                        "best_pool_symbol",
+                        "best_pool_chain",
+                        "pool_tvl_usd",
+                        "total_apy_pct",
+                        "base_apy_pct",
+                        "reward_apy_pct",
+                        "reward_share_of_apy_pct",
+                        "borrow_apy_pct"
+                      ]
+                    },
+                    "liquidity_and_peg_safety": {
+                      "type": "object",
+                      "properties": {
+                        "target_allocation_usd": {
+                          "type": "number"
+                        },
+                        "allocation_pct_of_pool_tvl": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "exit_liquidity_trap": {
+                          "type": "boolean"
+                        },
+                        "stablecoin_price_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "stablecoin_depeg_bps": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "stablecoin_depeg_veto": {
+                          "type": "boolean"
+                        },
+                        "rwa_backing_tvl_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "target_allocation_usd",
+                        "allocation_pct_of_pool_tvl",
+                        "exit_liquidity_trap",
+                        "stablecoin_price_usd",
+                        "stablecoin_depeg_bps",
+                        "stablecoin_depeg_veto",
+                        "rwa_backing_tvl_usd"
+                      ]
+                    },
+                    "exploit_history_and_sentiment": {
+                      "type": "object",
+                      "properties": {
+                        "matched_hacks_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "total_hacked_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "uncompensated_exploit_detected": {
+                          "type": "boolean"
+                        },
+                        "latest_hack_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "twitter_sentiment_label": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "matched_hacks_count",
+                        "total_hacked_usd",
+                        "uncompensated_exploit_detected",
+                        "latest_hack_date",
+                        "twitter_sentiment_label"
+                      ]
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "protocol_slug",
+                    "stablecoin_symbol",
+                    "summary",
+                    "yield_decomposition",
+                    "liquidity_and_peg_safety",
+                    "exploit_history_and_sentiment",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "INSTITUTIONAL_GRADE_YIELD",
+                  "protocol_slug": "aave-v3",
+                  "stablecoin_symbol": "USDC",
+                  "summary": "Illustrative sanitized R57 (DeFi Yield & Stablecoin Safety) sample report. Call /v1/recipes/defi-yield-stablecoin-safety-audit for live data.",
+                  "yield_decomposition": {
+                    "matched_pools_count": 12,
+                    "best_pool_symbol": "sample_best_pool_symbol",
+                    "best_pool_chain": "sample_best_pool_chain",
+                    "pool_tvl_usd": 49.99,
+                    "total_apy_pct": 24.5,
+                    "base_apy_pct": 24.5,
+                    "reward_apy_pct": 24.5,
+                    "reward_share_of_apy_pct": 24.5,
+                    "borrow_apy_pct": 24.5
+                  },
+                  "liquidity_and_peg_safety": {
+                    "target_allocation_usd": 49.99,
+                    "allocation_pct_of_pool_tvl": 24.5,
+                    "exit_liquidity_trap": false,
+                    "stablecoin_price_usd": 49.99,
+                    "stablecoin_depeg_bps": 15,
+                    "stablecoin_depeg_veto": false,
+                    "rwa_backing_tvl_usd": 49.99
+                  },
+                  "exploit_history_and_sentiment": {
+                    "matched_hacks_count": 12,
+                    "total_hacked_usd": 49.99,
+                    "uncompensated_exploit_detected": false,
+                    "latest_hack_date": "2026-12-20",
+                    "twitter_sentiment_label": "sample_twitter_sentiment_label"
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "DefiLlama DeFi Yield Pools",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "DefiLlama Protocol Exploit Registry",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "DefiLlama Public Protocol & Stablecoins API",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R57",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R57-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

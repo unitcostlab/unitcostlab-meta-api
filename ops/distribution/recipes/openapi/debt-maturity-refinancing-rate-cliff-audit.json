@@ -1,0 +1,496 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Corporate Low-Coupon Debt Maturity Wall & Refinancing Cliff Stress Test | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when evaluating a leveraged US company to stress-test whether upcoming low-coupon debt maturities trigger an interest-coverage cliff below 1.0x. Requires ticker (US public stock symbol). Returns unrestricted cash vs 12m maturing debt, legacy coupon vs FRED repriced yield, pro-forma coverage cliff, and insolvency veto. $0.50/call ($0 on errors). Corporate debt maturity wall and interest-rate cliff stress test only; not credit rating agency advice.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/debt-maturity-refinancing-rate-cliff-audit": {
+      "post": {
+        "operationId": "audit_corporate_debt_maturity_rate_cliff",
+        "summary": "Corporate Low-Coupon Debt Maturity Wall & Refinancing Cliff Stress Test",
+        "description": "Use when evaluating a leveraged US company to stress-test whether upcoming low-coupon debt maturities trigger an interest-coverage cliff below 1.0x. Requires ticker (US public stock symbol). Returns unrestricted cash vs 12m maturing debt, legacy coupon vs FRED repriced yield, pro-forma coverage cliff, and insolvency veto. $0.50/call ($0 on errors). Corporate debt maturity wall and interest-rate cliff stress test only; not credit rating agency advice.",
+        "tags": [
+          "recipes",
+          "pro",
+          "debt",
+          "refinancing",
+          "credit",
+          "interest-coverage",
+          "fred",
+          "insolvency",
+          "dilution"
+        ],
+        "x-unitcostlab-recipe-id": "R78",
+        "x-unitcostlab-credits": 50,
+        "x-unitcostlab-price-usd": 0.5,
+        "x-unitcostlab-data-sources": [
+          "Nasdaq Financial Statements",
+          "StockAnalysis Equity Fundamentals",
+          "Nasdaq SEC Filings Stream",
+          "Nasdaq Bi-Monthly Short Interest",
+          "MarketBeat Multi-Period Financial Statements",
+          "Federal Reserve FRED Moody Seasoned BAA Corporate Bond Yield",
+          "Deterministic Worst-Case Interest Coverage Cliff & Liquidity Gap Solver"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ticker": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 16,
+                    "description": "US public equity ticker symbol (e.g. \"AMC\", \"PARA\", \"WBA\")."
+                  },
+                  "maturing_12m_debt_share_pct": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "Optional override for % of total debt maturing within 12–24 months when footnote schedule is known (e.g. 80)."
+                  },
+                  "credit_spread_bps": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1500,
+                    "default": 250,
+                    "description": "Assumed distressed/high-yield spread above FRED Moody BAA benchmark in basis points (default 250 bps)."
+                  }
+                },
+                "required": [
+                  "ticker"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "ticker": "AMC"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "REFINANCING_WALL_INSOLVENCY_VETO",
+                        "HIGH_INTEREST_CLIFF_DILUTION_RISK",
+                        "MANAGEABLE_DEBT_MATURITY_PROFILE",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "ticker": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "balance_sheet_and_liquidity": {
+                      "type": "object",
+                      "properties": {
+                        "total_debt_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "short_term_maturing_debt_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "unrestricted_cash_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "annual_fcf_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "cash_only_minus_12m_maturity_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "liquidity_minus_12m_maturity_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "liquidity_model_basis": {
+                          "type": "string",
+                          "enum": [
+                            "CASH_PLUS_FCF_SCENARIO",
+                            "CASH_ONLY_FCF_MISSING",
+                            "INSUFFICIENT_DATA"
+                          ]
+                        },
+                        "ebit_or_ebitda_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "total_debt_usd",
+                        "short_term_maturing_debt_usd",
+                        "unrestricted_cash_usd",
+                        "annual_fcf_usd",
+                        "cash_only_minus_12m_maturity_usd",
+                        "liquidity_minus_12m_maturity_usd",
+                        "liquidity_model_basis",
+                        "ebit_or_ebitda_usd"
+                      ]
+                    },
+                    "refinancing_rate_cliff": {
+                      "type": "object",
+                      "properties": {
+                        "trailing_interest_expense_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "implied_legacy_coupon_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "fred_baa_benchmark_yield_pct": {
+                          "type": "number"
+                        },
+                        "pro_forma_refi_rate_pct": {
+                          "type": "number"
+                        },
+                        "trailing_interest_coverage_x": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "pro_forma_repriced_interest_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "pro_forma_interest_coverage_x": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "worst_case_coverage_after_tolerance_x": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "trailing_interest_expense_usd",
+                        "implied_legacy_coupon_pct",
+                        "fred_baa_benchmark_yield_pct",
+                        "pro_forma_refi_rate_pct",
+                        "trailing_interest_coverage_x",
+                        "pro_forma_repriced_interest_usd",
+                        "pro_forma_interest_coverage_x",
+                        "worst_case_coverage_after_tolerance_x"
+                      ]
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "ticker",
+                    "summary",
+                    "balance_sheet_and_liquidity",
+                    "refinancing_rate_cliff",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "REFINANCING_WALL_INSOLVENCY_VETO",
+                  "ticker": "AMC",
+                  "summary": "Illustrative sanitized R78 (Debt Refi Rate-Cliff Audit) sample report. Call /v1/recipes/debt-maturity-refinancing-rate-cliff-audit for live data.",
+                  "balance_sheet_and_liquidity": {
+                    "total_debt_usd": 49.99,
+                    "short_term_maturing_debt_usd": 49.99,
+                    "unrestricted_cash_usd": 49.99,
+                    "annual_fcf_usd": 49.99,
+                    "cash_only_minus_12m_maturity_usd": 49.99,
+                    "liquidity_minus_12m_maturity_usd": 49.99,
+                    "liquidity_model_basis": "CASH_PLUS_FCF_SCENARIO",
+                    "ebit_or_ebitda_usd": 49.99
+                  },
+                  "refinancing_rate_cliff": {
+                    "trailing_interest_expense_usd": 49.99,
+                    "implied_legacy_coupon_pct": 24.5,
+                    "fred_baa_benchmark_yield_pct": 24.5,
+                    "pro_forma_refi_rate_pct": 24.5,
+                    "trailing_interest_coverage_x": 15,
+                    "pro_forma_repriced_interest_usd": 49.99,
+                    "pro_forma_interest_coverage_x": 15,
+                    "worst_case_coverage_after_tolerance_x": 15
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Nasdaq Financial Statements",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "StockAnalysis Equity Fundamentals",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Federal Reserve FRED Moody Seasoned BAA Corporate Bond Yield",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R78",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R78-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

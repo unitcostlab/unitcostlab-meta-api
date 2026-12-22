@@ -1,0 +1,571 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Flight True All-In Fare (Bag-Safe), Calendar Price Advice & FAA Disruption Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before booking a flight to verify bag-inclusive true fares, nearby cheaper calendar dates, buy-vs-wait advice, and live FAA airport delays. Requires 3-letter IATA origin, destination, and departure_date (YYYY-MM-DD). Returns dual-source lowest fare, bag-safe all-in total, calendar savings, buy/wait advice, FAA delay alerts, and destination weather. $0.35/call ($0 on errors). Live fare and disruption audit only; does not book tickets or lock airline inventory.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/flight-fare-true-cost-disruption-audit": {
+      "post": {
+        "operationId": "audit_flight_fare_true_cost_disruption",
+        "summary": "Flight True All-In Fare (Bag-Safe), Calendar Price Advice & FAA Disruption Audit",
+        "description": "Use before booking a flight to verify bag-inclusive true fares, nearby cheaper calendar dates, buy-vs-wait advice, and live FAA airport delays. Requires 3-letter IATA origin, destination, and departure_date (YYYY-MM-DD). Returns dual-source lowest fare, bag-safe all-in total, calendar savings, buy/wait advice, FAA delay alerts, and destination weather. $0.35/call ($0 on errors). Live fare and disruption audit only; does not book tickets or lock airline inventory.",
+        "tags": [
+          "recipes",
+          "pro",
+          "flights",
+          "airfare",
+          "baggage-fee",
+          "faa-delays",
+          "travel",
+          "price-advice"
+        ],
+        "x-unitcostlab-recipe-id": "R60",
+        "x-unitcostlab-credits": 35,
+        "x-unitcostlab-price-usd": 0.35,
+        "x-unitcostlab-data-sources": [
+          "Live Airline Itinerary & Fare Search",
+          "Google Flights Live Fares",
+          "Multi-Date Airfare Calendar",
+          "Historical Airfare Price Advice",
+          "Open-Meteo Weather Forecast",
+          "FAA NAS Live Airport Status XML",
+          "Open-Meteo Direct Weather API"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "origin": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$",
+                    "description": "3-letter IATA departure airport code (e.g. \"JFK\", \"SFO\", \"LAX\")."
+                  },
+                  "destination": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$",
+                    "description": "3-letter IATA arrival airport code (e.g. \"LAX\", \"ORD\", \"LHR\")."
+                  },
+                  "departure_date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Outbound departure date in YYYY-MM-DD format."
+                  },
+                  "return_date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Optional return date in YYYY-MM-DD format (required when trip_type=\"roundtrip\")."
+                  },
+                  "trip_type": {
+                    "type": "string",
+                    "enum": [
+                      "oneway",
+                      "roundtrip"
+                    ],
+                    "default": "oneway",
+                    "description": "Flight trip type: \"oneway\" or \"roundtrip\" (default \"oneway\")."
+                  },
+                  "cabin_class": {
+                    "type": "string",
+                    "enum": [
+                      "economy",
+                      "premium_economy",
+                      "business",
+                      "first"
+                    ],
+                    "default": "economy",
+                    "description": "Cabin class (default \"economy\")."
+                  },
+                  "checked_bags": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4,
+                    "default": 1,
+                    "description": "Number of checked bags the traveler needs per leg (default 1)."
+                  },
+                  "checked_bag_fee_usd": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 200,
+                    "default": 35,
+                    "description": "Assumed airline per-bag fee per direction in USD when bags are NOT included in the fare (default 35)."
+                  }
+                },
+                "required": [
+                  "origin",
+                  "destination",
+                  "departure_date"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "origin": "JFK",
+                "destination": "LAX",
+                "departure_date": "2027-01-15",
+                "trip_type": "oneway",
+                "cabin_class": "economy",
+                "checked_bags": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "BOOK_NOW_FAIR_ALL_IN_PRICE",
+                        "SHIFT_DATES_FOR_CHEAPER_FARE",
+                        "WAIT_PRICE_EXPECTED_TO_DROP",
+                        "DISRUPTION_OR_GROUND_STOP_ALERT",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "route": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "true_all_in_fare": {
+                      "type": "object",
+                      "properties": {
+                        "lowest_base_fare_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "google_flights_lowest_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "checked_bags_requested": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "included_checked_bags": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bag_fee_double_count_prevented": {
+                          "type": "boolean"
+                        },
+                        "incremental_bag_fees_usd": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "true_all_in_fare_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "lowest_stops": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "itineraries_sampled": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "lowest_base_fare_usd",
+                        "google_flights_lowest_usd",
+                        "checked_bags_requested",
+                        "included_checked_bags",
+                        "bag_fee_double_count_prevented",
+                        "incremental_bag_fees_usd",
+                        "true_all_in_fare_usd",
+                        "lowest_stops",
+                        "itineraries_sampled"
+                      ]
+                    },
+                    "calendar_and_price_advice": {
+                      "type": "object",
+                      "properties": {
+                        "cheapest_nearby_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cheapest_nearby_fare_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "potential_date_shift_savings_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "price_advice_action": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "price_advice_confidence": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "cheapest_nearby_date",
+                        "cheapest_nearby_fare_usd",
+                        "potential_date_shift_savings_usd",
+                        "price_advice_action",
+                        "price_advice_confidence"
+                      ]
+                    },
+                    "disruption_and_weather": {
+                      "type": "object",
+                      "properties": {
+                        "faa_origin_delay": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "faa_destination_delay": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "faa_disruption_detected": {
+                          "type": "boolean"
+                        },
+                        "destination_max_wind_kmh": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "destination_precip_mm": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "destination_condition": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "faa_origin_delay",
+                        "faa_destination_delay",
+                        "faa_disruption_detected",
+                        "destination_max_wind_kmh",
+                        "destination_precip_mm",
+                        "destination_condition"
+                      ]
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "route",
+                    "summary",
+                    "true_all_in_fare",
+                    "calendar_and_price_advice",
+                    "disruption_and_weather",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "BOOK_NOW_FAIR_ALL_IN_PRICE",
+                  "route": "sample_route",
+                  "summary": "Illustrative sanitized R60 (Flight True Cost & FAA Risk) sample report. Call /v1/recipes/flight-fare-true-cost-disruption-audit for live data.",
+                  "true_all_in_fare": {
+                    "lowest_base_fare_usd": 49.99,
+                    "google_flights_lowest_usd": 49.99,
+                    "checked_bags_requested": 12,
+                    "included_checked_bags": 12,
+                    "bag_fee_double_count_prevented": false,
+                    "incremental_bag_fees_usd": 49.99,
+                    "true_all_in_fare_usd": 49.99,
+                    "lowest_stops": 12,
+                    "itineraries_sampled": 12
+                  },
+                  "calendar_and_price_advice": {
+                    "cheapest_nearby_date": "2026-12-20",
+                    "cheapest_nearby_fare_usd": 49.99,
+                    "potential_date_shift_savings_usd": 49.99,
+                    "price_advice_action": "sample_price_advice_action",
+                    "price_advice_confidence": "sample_price_advice_confidence"
+                  },
+                  "disruption_and_weather": {
+                    "faa_origin_delay": "sample_faa_origin_delay",
+                    "faa_destination_delay": "sample_faa_destination_delay",
+                    "faa_disruption_detected": false,
+                    "destination_max_wind_kmh": 15,
+                    "destination_precip_mm": 15,
+                    "destination_condition": "sample_destination_condition"
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Live Airline Itinerary & Fare Search",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Google Flights Live Fares",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "FAA NAS Live Airport Status XML",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R60",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R60-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

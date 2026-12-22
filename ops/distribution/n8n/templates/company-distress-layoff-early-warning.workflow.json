@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — Company Operational Distress, Restructuring & Layoff Early-Warning Radar",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-company-distress-layoff-early-warning",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/company-distress-layoff-early-warning",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"company-distress-layoff-early-warning-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"company_name\": \"Intel\",\n  \"domain\": \"intel.com\",\n  \"ticker\": \"INTC\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-company-distress-layoff-early-warning",
+      "name": "Distress & Layoff Radar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Company Operational Distress, Restructuring & Layoff Early-Warning Radar\n\nUse before signing an enterprise vendor contract or executive offer to test multi-channel layoff and distress signals under Holm-Bonferroni FWER. Requires company_name and domain (optional ticker, issuer_cik). Returns confirmed vs noise-rejected distress verdict, ATS/hiring/traffic/SEC 8-K 2.05 telemetry, and Holm p-values. $0.79/call ($0 on errors). Operational distress and layoff signals only; not credit rating or legal advice.\n\n- **Pricing**: $0.79 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/company-distress-layoff-early-warning",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-company-distress-layoff-early-warning",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Distress & Layoff Radar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "company-distress-layoff-early-warning",
+    "unitcostlab_mcp_tool": "audit_company_distress_layoff_risk",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/company-distress-layoff-early-warning"
+  }
+}

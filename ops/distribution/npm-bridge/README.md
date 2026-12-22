@@ -1,6 +1,6 @@
 # @unitcostlab/mcp
 
-Use **50 live-data recipes** with the UnitCostLab stdio bridge. The full catalog also includes 16 supporting data APIs.
+Use **90 live-data recipes** with the UnitCostLab stdio bridge. The full catalog also includes 16 supporting data APIs.
 
 ## Quick Start (Single Tool or Full Studio)
 
@@ -11,11 +11,11 @@ UNITCOSTLAB_API_KEY=ama_live_... npx -y @unitcostlab/mcp --tool recipes
 # Connect to a dedicated single-tool MCP server
 UNITCOSTLAB_API_KEY=ama_live_... npx -y @unitcostlab/mcp --tool amazon-asin-profit-compliance
 
-# Or connect to all 66 tools
+# Or connect to all 106 tools
 UNITCOSTLAB_API_KEY=ama_live_... npx -y @unitcostlab/mcp
 ```
 
-## Available Slugs (66)
+## Available Slugs (106)
 
 - `amazon-asin-profit-compliance` — Amazon ASIN Live Profit, FBA Cliff, Tariff & Compliance Audit (`$0.20`)
 - `company-live-due-diligence` — Company & Supplier Live Multi-Source Due Diligence Dossier (`$0.25`)
@@ -67,6 +67,46 @@ UNITCOSTLAB_API_KEY=ama_live_... npx -y @unitcostlab/mcp
 - `enterprise-cyber-supplychain-exposure` — Enterprise External Tech-Stack CVE & Supply-Chain Exposure Audit (`$0.55`)
 - `podcast-newsletter-sponsor-fit` — Podcast, Long-Form Video & Newsletter Sponsor Fit Audit (`$0.40`)
 - `global-commodity-freight-weather-risk` — Global Freight Hub Weather, Fuel & Tariff Disruption Radar (`$0.50`)
+- `supplier-payee-exporter-match` — Supplier, Payee, Customs Exporter & Manufacturer 4-Role Match Pack (`$0.95`)
+- `cross-border-sku-bid-ceiling` — Cross-Border Matched SKU Max-FOB Bid Ceiling & Freight Breakeven Pack (`$0.60`)
+- `equity-disclosure-expectation-divergence` — Point-in-Time Equity Disclosure vs Wall Street Expectation Divergence Pack (`$0.99`)
+- `biotech-fda-clinical-catalyst-audit` — Biotech Clinical Trial, FDA Safety, SEC Cash Runway & Options Catalyst Audit (`$0.99`)
+- `us-earnings-options-squeeze-radar` — US Earnings Options Implied vs Realized Move & Short Squeeze Radar (`$0.79`)
+- `us-domestic-factory-nearshore-audit` — US Domestic Manufacturer & Nearshoring Anti-Reseller Verification Pack (`$0.85`)
+- `defi-yield-stablecoin-safety-audit` — DeFi Yield Decomposition, Stablecoin Depeg, Exploit & Exit-Liquidity Audit (`$0.50`)
+- `steam-game-launch-retention-audit` — Steam Game Live CCU, Boxleiter Gross Revenue & Twitch Hype-to-Retention Audit (`$0.45`)
+- `oss-ai-launch-hype-vs-adoption-audit` — Open-Source & AI DevTool Launch Hype vs Real Adoption & Bus-Factor Audit (`$0.45`)
+- `flight-fare-true-cost-disruption-audit` — Flight True All-In Fare (Bag-Safe), Calendar Price Advice & FAA Disruption Audit (`$0.35`)
+- `winning-video-ad-hook-teardown` — Winning Competitor Video Ad Library & Spoken 3-Second Hook Teardown (`$0.50`)
+- `etsy-handmade-vs-dropship-margin-audit` — Etsy Handmade Authenticity vs AliExpress/Temu/1688 Dropship Clone & Margin Audit (`$0.40`)
+- `restaurant-foot-traffic-acquisition-audit` — Restaurant & SMB Foot-Traffic, Menu Pricing & Claimed Revenue Acquisition Audit (`$0.55`)
+- `perp-liquidation-cascade-fragility-radar` — Perpetual Futures Liquidation Cascade & Market Fragility Radar (`$0.85`)
+- `consumer-hype-resale-falsifier` — Consumer Product Viral Hype vs Completed Resale Reality Falsifier (`$0.50`)
+- `prediction-market-convex-arb-depth` — Prediction Market Cross-Venue No-Arbitrage Convex Hull & CLOB Depth Audit (`$0.75`)
+- `company-distress-layoff-early-warning` — Company Operational Distress, Restructuring & Layoff Early-Warning Radar (`$0.79`)
+- `us-home-buyer-nash-offer-underwriter` — US Home Buyer Closed-Comps Nash Bargaining Offer & Tolerance-Stack Underwriter (`$0.75`)
+- `supply-chain-common-cause-failure-graph` — Supply Chain Multi-Supplier Common-Cause Failure, Ownership & Leontief Graph Audit (`$0.95`)
+- `dividend-trap-cashflow-conservation-audit` — High-Yield Equity Dividend Trap, Cash-Flow Conservation & Yield-Illusion Audit (`$0.75`)
+- `fintech-consumer-complaint-stability-audit` — Fintech & Financial Institution CFPB Complaint Stability & Enforcement Audit (`$0.55`)
+- `ecommerce-submodular-keyword-newsvendor-optimizer` — Amazon Submodular PPC Keyword Portfolio & Newsvendor Replenishment Optimizer (`$0.55`)
+- `creator-ip-funnel-conservation-audit` — Creator Economy IP Monetization Funnel Conservation & Multi-Platform Moat Audit (`$0.50`)
+- `transshipment-origin-circumvention-radar` — Third-Country Transshipment & US AD/CVD Anti-Circumvention Radar (`$0.85`)
+- `container-vessel-milestone-vs-paper-bl-fraud` — Pre-Wire Ocean Container Live Milestone vs Fake/Unloaded B/L Shield (`$0.50`)
+- `xbrl-accrual-cashflow-revenue-quality-forensics` — SEC XBRL Earnings Accrual Bloat vs Operating Cash-Flow Forensics (`$0.55`)
+- `right-censored-filing-amendment-pit-audit` — SEC Late-Filing (NT 10-K/Q), Restatement & Right-Censoring Risk Audit (`$0.50`)
+- `debt-maturity-refinancing-rate-cliff-audit` — Corporate Low-Coupon Debt Maturity Wall & Refinancing Cliff Stress Test (`$0.50`)
+- `clinical-trial-endpoint-amendment-drift-forensics` — Biotech Clinical-Trial Silent Primary-Endpoint Switching Forensics (`$0.85`)
+- `broken-backlink-404-equity-reclamation-harvester` — Broken High-Authority Backlink Equity Reclamation & Competitor-404 Hijack (`$0.25`)
+- `ai-hallucinated-url-404-traffic-catcher` — LLM Hallucinated-URL 404 Catcher & Semantic Route-Recovery Engine (`$0.25`)
+- `affiliate-coupon-parasite-last-click-hijack-audit` — DTC Affiliate Coupon-Site & Browser-Extension Last-Click Hijack Audit (`$0.35`)
+- `residential-flip-hidden-hoa-special-assessment-insurance-trap` — Residential Property Hidden Insurance-Surge, Property-Tax Reset & HOA Cliff Audit (`$0.45`)
+- `dental-medspa-clinic-rollup-patient-retention-diligence` — Clinic & MedSpa Roll-Up Key-Practitioner Dependency & Patient-Churn Audit (`$0.45`)
+- `commercial-font-icon-music-copyright-troll-preflight-shield` — Commercial Web-Font & Static-Asset Copyright-Troll Exposure Preflight (`$0.25`)
+- `trademark-domain-social-handle-namespace-collision-preflight` — New Brand/Product Name Trademark, Domain, Package-Registry & GEO Collision Gate (`$0.50`)
+- `visual-image-reverse-factory-vs-reseller-cluster` — Visual Reverse-Search Same-Photo Reseller Collapse & True Mold-Owner Finder (`$0.45`)
+- `smart-contract-honeypot-bytecode-arms-race-shield` — Token Bytecode Proxy-Trap, Dynamic Tax & Honeypot Arms-Race Shield (`$0.45`)
+- `wallet-unlimited-approval-dormant-proxy-exposure` — Treasury Wallet Dormant Unlimited-Approval & Abandoned-Proxy Blast-Radius Audit (`$0.45`)
+- `flight-cancel-rebooking-eu261-dot-compensation-entitlement` — Flight Delay/Cancellation Root-Cause Verification & EU261/DOT Entitlement Checker (`$0.45`)
 - `cn-us-landed-cost` — China to US Landed Cost, Tariff, Freight & Margin Calculator (`$0.12`)
 - `us-compliance-guard` — US Product Compliance, CPSC eFiling & Listing Copy Linter (`$0.12`)
 - `china-supplier-audit` — China & HK Supplier Due Diligence, USCC, UFLPA & OFAC Screener (`$0.24`)

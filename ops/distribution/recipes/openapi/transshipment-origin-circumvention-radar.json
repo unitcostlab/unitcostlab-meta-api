@@ -1,0 +1,551 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Third-Country Transshipment & US AD/CVD Anti-Circumvention Radar | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before clearing a Vietnam, ASEAN, or Mexico supplier shipment to detect China transshipment and US AD/CVD anti-circumvention risk. Requires exporter_name, claimed_origin_country (ISO-2), and hs_code_6 (6 digits). Compares inbound China HS6 customs flows vs outbound US exports, local workforce size, and US AD/CVD circumvention orders. $0.85/call ($0 on errors). Customs transshipment and AD/CVD screening only; not formal CBP binding ruling counsel.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/transshipment-origin-circumvention-radar": {
+      "post": {
+        "operationId": "audit_transshipment_adcvd_circumvention",
+        "summary": "Third-Country Transshipment & US AD/CVD Anti-Circumvention Radar",
+        "description": "Use before clearing a Vietnam, ASEAN, or Mexico supplier shipment to detect China transshipment and US AD/CVD anti-circumvention risk. Requires exporter_name, claimed_origin_country (ISO-2), and hs_code_6 (6 digits). Compares inbound China HS6 customs flows vs outbound US exports, local workforce size, and US AD/CVD circumvention orders. $0.85/call ($0 on errors). Customs transshipment and AD/CVD screening only; not formal CBP binding ruling counsel.",
+        "tags": [
+          "recipes",
+          "executive",
+          "transshipment",
+          "adcvd",
+          "customs",
+          "tariff-shift",
+          "vietnam",
+          "mexico",
+          "hs-code",
+          "compliance"
+        ],
+        "x-unitcostlab-recipe-id": "R74",
+        "x-unitcostlab-credits": 85,
+        "x-unitcostlab-price-usd": 0.85,
+        "x-unitcostlab-data-sources": [
+          "Tendata Customs Origin-Country Breakdown",
+          "Tendata Customs HS6 Commodity Breakdown",
+          "Tendata Global Trade Directory",
+          "Tendata Customs Shipment Records",
+          "LinkedIn Company Profiles",
+          "USITC Harmonized Tariff Schedule (HTS) Live REST API",
+          "US Commerce ITA AD/CVD Scope & Anti-Circumvention Watchlist (Rule Table)",
+          "Local BIS CSL / OFAC SDN / DHS UFLPA Sanctions Screening"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "exporter_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 160,
+                    "description": "Legal or trading name of the third-country exporter/supplier (e.g. \"Viet Star Solar Aluminum Co Ltd\")."
+                  },
+                  "claimed_origin_country": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$",
+                    "description": "ISO-2 country code claimed as country of origin on the invoice/CO (e.g. \"VN\", \"MX\", \"MY\", \"TH\")."
+                  },
+                  "hs_code_6": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$",
+                    "description": "6-digit Harmonized System (HS6) commodity code exported to the US (e.g. \"760421\", \"854143\")."
+                  },
+                  "destination_country": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2}$",
+                    "default": "US",
+                    "description": "ISO-2 destination market country code (default \"US\")."
+                  },
+                  "lookback_months": {
+                    "type": "integer",
+                    "minimum": 3,
+                    "maximum": 24,
+                    "default": 12,
+                    "description": "Customs shipment lookback window in months for inbound vs outbound comparison (default 12)."
+                  }
+                },
+                "required": [
+                  "exporter_name",
+                  "claimed_origin_country",
+                  "hs_code_6"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "exporter_name": "Viet Star Solar Aluminum Co Ltd",
+                "claimed_origin_country": "VN",
+                "hs_code_6": "760421"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "ADCVD_CIRCUMVENTION_VETO",
+                        "HIGH_TRANSSHIPMENT_AUDIT_REQUIRED",
+                        "SUBSTANTIAL_TRANSFORMATION_PLAUSIBLE",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "exporter_name": {
+                      "type": "string"
+                    },
+                    "claimed_origin_country": {
+                      "type": "string"
+                    },
+                    "hs_code_6": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "tariff_shift_forensics": {
+                      "type": "object",
+                      "properties": {
+                        "inbound_cn_hs6_codes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 6
+                        },
+                        "outbound_hs6_codes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 6
+                        },
+                        "dual_side_hs_verified": {
+                          "type": "boolean"
+                        },
+                        "outbound_matches_declared_hs6": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "same_hs6_passthrough_detected": {
+                          "type": "boolean"
+                        },
+                        "same_hs4_passthrough_detected": {
+                          "type": "boolean"
+                        },
+                        "china_inbound_value_share_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "inbound_customs_shipments": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "outbound_us_shipments": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "inbound_to_outbound_coupling_ratio": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "inbound_cn_hs6_codes",
+                        "outbound_hs6_codes",
+                        "dual_side_hs_verified",
+                        "outbound_matches_declared_hs6",
+                        "same_hs6_passthrough_detected",
+                        "same_hs4_passthrough_detected",
+                        "china_inbound_value_share_pct",
+                        "inbound_customs_shipments",
+                        "outbound_us_shipments",
+                        "inbound_to_outbound_coupling_ratio"
+                      ]
+                    },
+                    "adcvd_and_workforce_checks": {
+                      "type": "object",
+                      "properties": {
+                        "adcvd_circumvention_order_hit": {
+                          "type": "boolean"
+                        },
+                        "adcvd_order_verification_status": {
+                          "type": "string",
+                          "enum": [
+                            "WATCHLIST_MATCH_PENDING_LIVE_COMMERCE_ITA_VERIFICATION",
+                            "NO_WATCHLIST_MATCH_VERIFY_CBP_SCOPE"
+                          ]
+                        },
+                        "usitc_hts_verified": {
+                          "type": "boolean"
+                        },
+                        "usitc_hts_description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "matched_order_title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "statutory_duty_exposure_range": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "linkedin_employee_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "workforce_below_manufacturing_floor": {
+                          "type": "boolean"
+                        },
+                        "sanctions_hits_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "adcvd_circumvention_order_hit",
+                        "adcvd_order_verification_status",
+                        "usitc_hts_verified",
+                        "usitc_hts_description",
+                        "matched_order_title",
+                        "statutory_duty_exposure_range",
+                        "linkedin_employee_count",
+                        "workforce_below_manufacturing_floor",
+                        "sanctions_hits_count"
+                      ]
+                    },
+                    "required_factory_proof_checklist": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "exporter_name",
+                    "claimed_origin_country",
+                    "hs_code_6",
+                    "summary",
+                    "tariff_shift_forensics",
+                    "adcvd_and_workforce_checks",
+                    "required_factory_proof_checklist",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "ADCVD_CIRCUMVENTION_VETO",
+                  "exporter_name": "Viet Star Solar Aluminum Co Ltd",
+                  "claimed_origin_country": "VN",
+                  "hs_code_6": "760421",
+                  "summary": "Illustrative sanitized R74 (Transshipment AD/CVD Radar) sample report. Call /v1/recipes/transshipment-origin-circumvention-radar for live data.",
+                  "tariff_shift_forensics": {
+                    "inbound_cn_hs6_codes": [
+                      "sample_inbound_cn_hs6_codes_0"
+                    ],
+                    "outbound_hs6_codes": [
+                      "sample_outbound_hs6_codes_0"
+                    ],
+                    "dual_side_hs_verified": false,
+                    "outbound_matches_declared_hs6": false,
+                    "same_hs6_passthrough_detected": false,
+                    "same_hs4_passthrough_detected": false,
+                    "china_inbound_value_share_pct": 24.5,
+                    "inbound_customs_shipments": 12,
+                    "outbound_us_shipments": 12,
+                    "inbound_to_outbound_coupling_ratio": 15
+                  },
+                  "adcvd_and_workforce_checks": {
+                    "adcvd_circumvention_order_hit": false,
+                    "adcvd_order_verification_status": "WATCHLIST_MATCH_PENDING_LIVE_COMMERCE_ITA_VERIFICATION",
+                    "usitc_hts_verified": false,
+                    "usitc_hts_description": "sample_usitc_hts_description",
+                    "matched_order_title": "sample_matched_order_title",
+                    "statutory_duty_exposure_range": "sample_statutory_duty_exposure_",
+                    "linkedin_employee_count": 12,
+                    "workforce_below_manufacturing_floor": false,
+                    "sanctions_hits_count": 12
+                  },
+                  "required_factory_proof_checklist": [
+                    "sample_required_factory_proof_c"
+                  ],
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Tendata Customs Origin-Country Breakdown",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Tendata Customs HS6 Commodity Breakdown",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "USITC Harmonized Tariff Schedule (HTS) Live REST API",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R74",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R74-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

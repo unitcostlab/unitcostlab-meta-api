@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "api_version": "2.0.0",
   "provider": "unitcostlab-recipes",
-  "name": "UnitCostLab Flagship Live-Data Recipes (R01–R50)",
+  "name": "UnitCostLab Flagship Live-Data Recipes (R01–R90)",
   "description": "Multi-source live-data decision recipes combining live marketplace, ad-library, search/GEO, and corporate feeds with official government data and deterministic math. $0.00 on errors.",
   "base_url": "https://api.unitcostlab.com",
   "openapi_url": "https://api.unitcostlab.com/openapi/recipes.json",
@@ -4190,6 +4190,3580 @@
         "us_state_code": "GA",
         "hs_code": "8504.40",
         "commodity_keyword": "Savannah port freight delay"
+      }
+    },
+    {
+      "recipe_id": "R51",
+      "slug": "supplier-payee-exporter-match",
+      "method": "POST",
+      "path": "/v1/recipes/supplier-payee-exporter-match",
+      "mcp_name": "verify_supplier_payee_exporter_match",
+      "title": "Supplier, Payee, Exporter & Manufacturer 4-Role Match | UnitCostLab",
+      "description": "Use before wiring a deposit or paying an overseas supplier invoice to verify contracting entity, wire payee, customs exporter, and factory match. Requires supplier_name and declared_payee_name (optional aliases, USCC, domain). Returns 4-role pairwise links, customs export proof, GLEIF LEI, USCC/UFLPA/OFAC holds, and bank verification checklist. $0.95/call ($0 on errors). OSINT and registry match only; never replaces bank-to-bank callback payment authorization.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.95,
+      "credits_per_call": 95,
+      "data_sources": [
+        "Tendata Global Trade Directory",
+        "Tendata Customs Shipment Records",
+        "LinkedIn Company Profiles",
+        "1688 Wholesale Search",
+        "1688 Wholesale Product Catalog",
+        "OFAC / BIS / UFLPA Sanctions Store",
+        "GB 32100-2015 USCC Checksum Verifier",
+        "GLEIF Global LEI Registry",
+        "DNS / RDAP Entity-Domain Consistency"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Tendata Global Trade Directory",
+          "Tendata Customs Shipment Records",
+          "LinkedIn Company Profiles",
+          "1688 Wholesale Search",
+          "1688 Wholesale Product Catalog"
+        ],
+        "official_and_public": [
+          "OFAC / BIS / UFLPA Sanctions Store",
+          "GB 32100-2015 USCC Checksum Verifier",
+          "GLEIF Global LEI Registry",
+          "DNS / RDAP Entity-Domain Consistency"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "supplier_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "description": "Contracting supplier legal name on the PO or contract (e.g. \"Shenzhen Anker Innovations Co., Ltd.\")."
+          },
+          "declared_payee_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "description": "Bank beneficiary / wire payee name on the proforma invoice to reconcile against the contracting entity."
+          },
+          "supplier_name_cn": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "description": "Optional Chinese legal name or 1688 storefront name for bilingual legal-alias and factory matching."
+          },
+          "supplier_aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 160
+            },
+            "maxItems": 6,
+            "description": "Optional known legal aliases or verified transliterations belonging to the same contracting legal entity."
+          },
+          "declared_manufacturer_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "description": "Optional claimed physical manufacturer name when different from the contracting or exporting supplier."
+          },
+          "product_keyword_cn": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Optional Chinese product keyword to cross-check 1688 factory manufacturing capability (e.g. \"氮化镓充电器\")."
+          },
+          "uscc": {
+            "type": "string",
+            "pattern": "^[0-9A-Z]{18}$",
+            "description": "Optional 18-character China Unified Social Credit Code (USCC) for checksum and province industrial-belt validation."
+          },
+          "website_domain": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 160,
+            "description": "Optional supplier corporate domain (e.g. \"anker.com\") for DNS/RDAP entity-domain consistency verification."
+          },
+          "alibaba_1688_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional specific 1688 listing URL to verify storefront factory credentials and MOQ."
+          },
+          "linkedin_slug": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100,
+            "description": "Optional LinkedIn company slug override when different from supplier_name."
+          },
+          "country_codes": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}(?:,[A-Z]{3}){0,5}$",
+            "default": "CHN,HKG",
+            "description": "Comma-separated ISO-3 country codes for customs directory matching (default \"CHN,HKG\")."
+          }
+        },
+        "required": [
+          "supplier_name",
+          "declared_payee_name"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "supplier_name": "Shenzhen Anker Innovations Co., Ltd.",
+        "declared_payee_name": "Shenzhen Anker Innovations Co., Ltd.",
+        "supplier_name_cn": "安克创新科技股份有限公司",
+        "product_keyword_cn": "氮化镓充电器",
+        "uscc": "914403005879045692",
+        "website_domain": "anker.com"
+      }
+    },
+    {
+      "recipe_id": "R52",
+      "slug": "cross-border-sku-bid-ceiling",
+      "method": "POST",
+      "path": "/v1/recipes/cross-border-sku-bid-ceiling",
+      "mcp_name": "calculate_cross_border_sku_bid_ceiling",
+      "title": "Cross-Border SKU Max-FOB Bid Ceiling & Freight Cliff | UnitCostLab",
+      "description": "Use before quoting a factory PO or negotiating unit FOB to solve pack-normalized retail ceilings, US tariffs, max FOB bid, and freight cliffs. Requires asin_or_url (optional verified freight, FOB quote, HTS code, quantity). Returns pack-normalized in-stock Amazon/Walmart/Shopping medians, exact max FOB per unit/order, and freight breakeven. $0.60/call ($0 on errors). Separates verified quotes from previews; unconfirmed freight never yields order_ready=true.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.6,
+      "credits_per_call": 60,
+      "data_sources": [
+        "Amazon Product Catalog",
+        "Amazon Marketplace Offers",
+        "Walmart Marketplace Catalog",
+        "Google Shopping Listings",
+        "1688 Wholesale Search",
+        "1688 Wholesale Product Catalog",
+        "USITC HTSUS 2026 + Ch.99",
+        "2026 FBA Fee-Cliff Engine",
+        "CPSC SaferProducts Live Recall Feed",
+        "ECB Frankfurter Live USD/CNY FX"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Amazon Product Catalog",
+          "Amazon Marketplace Offers",
+          "Walmart Marketplace Catalog",
+          "Google Shopping Listings",
+          "1688 Wholesale Search",
+          "1688 Wholesale Product Catalog"
+        ],
+        "official_and_public": [
+          "USITC HTSUS 2026 + Ch.99",
+          "2026 FBA Fee-Cliff Engine",
+          "CPSC SaferProducts Live Recall Feed",
+          "ECB Frankfurter Live USD/CNY FX"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "asin_or_url": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 500,
+            "description": "10-character Amazon ASIN (e.g. \"B0F3PQHWTZ\") or official Amazon product URL."
+          },
+          "amazon_domain": {
+            "type": "string",
+            "enum": [
+              "amazon.com",
+              "amazon.ca",
+              "amazon.co.uk",
+              "amazon.de",
+              "amazon.co.jp"
+            ],
+            "default": "amazon.com",
+            "description": "Amazon marketplace domain (default \"amazon.com\")."
+          },
+          "origin_country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "default": "CN",
+            "description": "2-letter ISO country of origin for tariff calculation (default \"CN\")."
+          },
+          "hts_code": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 16,
+            "description": "Optional 10-digit US HTS code to lock exact USITC tariff stack."
+          },
+          "product_keyword_cn": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Optional Chinese keyword to pull live 1688 wholesale factory price benchmarks."
+          },
+          "alibaba_1688_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional specific 1688 listing URL for exact supplier quote comparison."
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 100000,
+            "default": 500,
+            "description": "Order quantity in comparable sellable units (default 500)."
+          },
+          "target_margin_pct": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 70,
+            "default": 25,
+            "description": "Target net profit margin percentage on retail price (default 25)."
+          },
+          "referral_fee_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 30,
+            "default": 15,
+            "description": "Marketplace referral fee percentage (default 15; set 0 for direct/custom fee basis)."
+          },
+          "acos_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 40,
+            "default": 10,
+            "description": "Target advertising cost of sales (ACoS) percentage (default 10)."
+          },
+          "returns_allowance_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20,
+            "default": 3,
+            "description": "Returns and defect allowance percentage (default 3)."
+          },
+          "verified_freight_per_unit_usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500,
+            "description": "Confirmed freight-forwarder cost per comparable unit in USD; omit for assumption-based scenario preview."
+          },
+          "verified_fulfillment_per_unit_usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500,
+            "description": "Optional confirmed fulfillment/FBA fee override per comparable unit in USD."
+          },
+          "verified_supplier_fob_usd": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 5000,
+            "description": "Optional confirmed supplier FOB quote per comparable unit in USD."
+          },
+          "verified_duty_rate_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 150,
+            "description": "Optional verified ad-valorem duty rate override (%) for deterministic bid calculation."
+          },
+          "other_variable_per_unit_usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 0,
+            "description": "Optional other fixed per-unit variable costs (packaging, inspection, prep) in USD (default 0)."
+          },
+          "pack_units": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "description": "Optional explicit pack size override when normalizing multi-pack listings to comparable unit prices."
+          },
+          "usd_cny_rate": {
+            "type": "number",
+            "minimum": 4,
+            "maximum": 12,
+            "description": "Optional explicit USD/CNY FX rate override."
+          }
+        },
+        "required": [
+          "asin_or_url"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "asin_or_url": "B0F3PQHWTZ",
+        "amazon_domain": "amazon.com",
+        "origin_country": "CN",
+        "quantity": 500,
+        "target_margin_pct": 25
+      }
+    },
+    {
+      "recipe_id": "R53",
+      "slug": "equity-disclosure-expectation-divergence",
+      "method": "POST",
+      "path": "/v1/recipes/equity-disclosure-expectation-divergence",
+      "mcp_name": "audit_equity_disclosure_expectation_divergence",
+      "title": "Point-in-Time Equity Disclosure vs Expectations Audit | UnitCostLab",
+      "description": "Use when auditing US stock SEC Form 4, Schedule 13D activist, and Congress disclosures vs Street consensus under strict point-in-time cutoffs. Requires ticker (optional as_of_date YYYY-MM-DD, issuer_cik, lookback_days). Returns PIT-filtered Form 4 flows, separate 13D holdings, Congress trades, excluded post-cutoff samples, and divergence verdict. $0.99/call ($0 on errors). Never counts 13D holdings as Form 4 buys or backfills current ratings onto historical dates.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.99,
+      "credits_per_call": 99,
+      "data_sources": [
+        "SEC Form 4 Insider Filings",
+        "MarketBeat Analyst Consensus",
+        "SEC Schedule 13D/13G Activist Filings",
+        "U.S. Congressional Stock Trade Disclosures",
+        "Nasdaq Financial Statements",
+        "SEC EDGAR Submissions & Company Tickers"
+      ],
+      "source_groups": {
+        "market_data": [
+          "SEC Form 4 Insider Filings",
+          "MarketBeat Analyst Consensus",
+          "SEC Schedule 13D/13G Activist Filings",
+          "U.S. Congressional Stock Trade Disclosures",
+          "Nasdaq Financial Statements"
+        ],
+        "official_and_public": [
+          "SEC EDGAR Submissions & Company Tickers"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ticker": {
+            "type": "string",
+            "pattern": "^[A-Z]{1,6}(?:[.-][A-Z])?$",
+            "description": "US listed equity ticker symbol (e.g. \"AAPL\", \"NVDA\", \"MSFT\")."
+          },
+          "issuer_cik": {
+            "type": "string",
+            "pattern": "^\\d{1,10}$",
+            "description": "Optional numeric SEC EDGAR CIK override if ticker resolution is ambiguous."
+          },
+          "as_of_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Optional strict point-in-time cutoff date (YYYY-MM-DD). Filings first disclosed after as_of_date are excluded even if event_date is earlier."
+          },
+          "lookback_days": {
+            "type": "integer",
+            "minimum": 7,
+            "maximum": 365,
+            "default": 90,
+            "description": "Disclosure lookback window in calendar days ending on as_of_date (default 90)."
+          },
+          "include_congress": {
+            "type": "boolean",
+            "default": true,
+            "description": "Include US Congressional STOCK Act disclosures in the point-in-time audit (default true)."
+          },
+          "include_financials": {
+            "type": "boolean",
+            "default": true,
+            "description": "Include recent Nasdaq financial snapshot alongside analyst consensus (default true)."
+          }
+        },
+        "required": [
+          "ticker"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "ticker": "NVDA",
+        "lookback_days": 90,
+        "include_congress": true,
+        "include_financials": true
+      }
+    },
+    {
+      "recipe_id": "R54",
+      "slug": "biotech-fda-clinical-catalyst-audit",
+      "method": "POST",
+      "path": "/v1/recipes/biotech-fda-clinical-catalyst-audit",
+      "mcp_name": "audit_biotech_fda_clinical_catalyst",
+      "title": "Biotech FDA Clinical Trial, Cash Runway & Catalyst Audit | UnitCostLab",
+      "description": "Use before a biotech FDA PDUFA or clinical trial readout to audit ClinicalTrials.gov status, openFDA recalls, SEC cash runway, and options/short risk. Requires ticker (optional drug_name, nct_id, sponsor_name, issuer_cik). Returns trial phase/readout date, openFDA FAERS/recall flags, SEC XBRL cash runway dilution veto, and options/short positioning. $0.99/call ($0 on errors). Clinical catalyst and dilution risk intelligence only; not medical or investment advice.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.99,
+      "credits_per_call": 99,
+      "data_sources": [
+        "Nasdaq Live Option Chain",
+        "Nasdaq Bi-Monthly Short Interest",
+        "MarketBeat Analyst Consensus",
+        "Google Scholar Scientific Literature",
+        "ClinicalTrials.gov API v2",
+        "openFDA Drugs@FDA / FAERS / Enforcement",
+        "SEC EDGAR XBRL CompanyFacts"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Nasdaq Live Option Chain",
+          "Nasdaq Bi-Monthly Short Interest",
+          "MarketBeat Analyst Consensus",
+          "Google Scholar Scientific Literature"
+        ],
+        "official_and_public": [
+          "ClinicalTrials.gov API v2",
+          "openFDA Drugs@FDA / FAERS / Enforcement",
+          "SEC EDGAR XBRL CompanyFacts"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ticker": {
+            "type": "string",
+            "pattern": "^[A-Z]{1,6}(?:[.-][A-Z])?$",
+            "description": "US listed biotech or pharma ticker symbol (e.g. \"MRNA\", \"VRTX\", \"VKTX\")."
+          },
+          "drug_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "Optional brand, generic, or investigational drug name (e.g. \"semaglutide\", \"VK2735\") for ClinicalTrials & openFDA lookup."
+          },
+          "nct_id": {
+            "type": "string",
+            "pattern": "^NCT\\d{8}$",
+            "description": "Optional exact ClinicalTrials.gov NCT identifier (e.g. \"NCT05254314\") to pin the specific pivotal trial."
+          },
+          "sponsor_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 140,
+            "description": "Optional expected sponsor company name to verify ClinicalTrials.gov lead-sponsor alignment."
+          },
+          "issuer_cik": {
+            "type": "string",
+            "pattern": "^\\d{1,10}$",
+            "description": "Optional numeric SEC EDGAR CIK override for XBRL cash-runway extraction."
+          },
+          "cash_and_equivalents_usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500000000000,
+            "description": "Optional caller-supplied cash & marketable securities (USD) override when SEC XBRL cash is missing."
+          },
+          "quarterly_cash_burn_usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 50000000000,
+            "description": "Optional caller-supplied quarterly operating cash burn (positive USD number) override."
+          }
+        },
+        "required": [
+          "ticker"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "ticker": "VRTX",
+        "drug_name": "suzetrigine",
+        "sponsor_name": "Vertex Pharmaceuticals"
+      }
+    },
+    {
+      "recipe_id": "R55",
+      "slug": "us-earnings-options-squeeze-radar",
+      "method": "POST",
+      "path": "/v1/recipes/us-earnings-options-squeeze-radar",
+      "mcp_name": "audit_us_earnings_options_squeeze",
+      "title": "US Earnings Options Implied Move & Short Squeeze Radar | UnitCostLab",
+      "description": "Use before US stock earnings to compare ATM options implied move against historical post-earnings swings and measure short-squeeze pressure. Requires ticker (optional include_reddit_sentiment). Returns ATM implied move, split-safe realized earnings moves, IV/realized ratio, EPS beat rate, short float %, and squeeze tier. $0.79/call ($0 on errors). Market positioning analytics only; rejects >25% illiquid ATM spreads and excludes split artifacts.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.79,
+      "credits_per_call": 79,
+      "data_sources": [
+        "Nasdaq Live Option Chain",
+        "MarketBeat Earnings & Consensus",
+        "Yahoo Finance Historical Prices",
+        "Yahoo Finance Options Chain",
+        "Nasdaq Bi-Monthly Short Interest",
+        "MarketBeat Short Interest Metrics",
+        "Nasdaq Institutional Holdings",
+        "Reddit Discussions",
+        "SEC EDGAR Submissions"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Nasdaq Live Option Chain",
+          "MarketBeat Earnings & Consensus",
+          "Yahoo Finance Historical Prices",
+          "Yahoo Finance Options Chain",
+          "Nasdaq Bi-Monthly Short Interest",
+          "MarketBeat Short Interest Metrics",
+          "Nasdaq Institutional Holdings",
+          "Reddit Discussions"
+        ],
+        "official_and_public": [
+          "SEC EDGAR Submissions"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ticker": {
+            "type": "string",
+            "pattern": "^[A-Z]{1,6}(?:[.-][A-Z])?$",
+            "description": "US listed equity ticker symbol (e.g. \"NVDA\", \"TSLA\", \"GME\", \"AMD\")."
+          },
+          "include_reddit_sentiment": {
+            "type": "boolean",
+            "default": true,
+            "description": "Include recent Reddit retail-options chatter alongside institutional/short data (default true)."
+          }
+        },
+        "required": [
+          "ticker"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "ticker": "NVDA",
+        "include_reddit_sentiment": true
+      }
+    },
+    {
+      "recipe_id": "R56",
+      "slug": "us-domestic-factory-nearshore-audit",
+      "method": "POST",
+      "path": "/v1/recipes/us-domestic-factory-nearshore-audit",
+      "mcp_name": "audit_us_domestic_factory_nearshore",
+      "title": "US Domestic Manufacturer & Nearshoring Verification | UnitCostLab",
+      "description": "Use when vetting a claimed Made-in-USA factory or US nearshoring supplier to separate real domestic plants from virtual mailboxes and import resellers. Requires company_name, product_or_capability, and single-line us_address. Returns Thomasnet match, USPS CMRA/vacancy check, 12m US import bills, USASpending federal awards, GLEIF LEI, and reseller veto. $0.85/call ($0 on errors). OSINT factory truth audit; pass imports_are_raw_materials=true when imports are raw inputs.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.85,
+      "credits_per_call": 85,
+      "data_sources": [
+        "Thomasnet US Industrial Supplier Directory",
+        "USPS Address Deliverability Verification",
+        "Tendata Global Trade Directory",
+        "Tendata Customs Shipment Records",
+        "LinkedIn Company Profiles",
+        "Google Maps Business Reviews",
+        "USASpending.gov Federal Awards API",
+        "GLEIF Global LEI Registry",
+        "OFAC / BIS / UFLPA Sanctions Store",
+        "Native DNS Security Posture"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Thomasnet US Industrial Supplier Directory",
+          "USPS Address Deliverability Verification",
+          "Tendata Global Trade Directory",
+          "Tendata Customs Shipment Records",
+          "LinkedIn Company Profiles",
+          "Google Maps Business Reviews"
+        ],
+        "official_and_public": [
+          "USASpending.gov Federal Awards API",
+          "GLEIF Global LEI Registry",
+          "OFAC / BIS / UFLPA Sanctions Store",
+          "Native DNS Security Posture"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "company_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "description": "Claimed US domestic manufacturer legal or DBA name (e.g. \"Fastenal Company\", \"Protolabs\")."
+          },
+          "product_or_capability": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "Manufacturing capability or product category to verify on Thomasnet (e.g. \"CNC machining\", \"injection molding\")."
+          },
+          "us_address": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 260,
+            "description": "Single-line US plant street address (e.g. \"5540 Pioneer Creek Dr, Maple Plain, MN 55359\")."
+          },
+          "website_domain": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 160,
+            "description": "Optional supplier website domain for DNS/RDAP maturity verification."
+          },
+          "linkedin_slug": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100,
+            "description": "Optional LinkedIn company slug override."
+          },
+          "imports_are_raw_materials": {
+            "type": "boolean",
+            "default": false,
+            "description": "Set true if caller confirmed inbound US customs imports are raw materials/sub-components rather than finished resale goods (default false)."
+          }
+        },
+        "required": [
+          "company_name",
+          "product_or_capability",
+          "us_address"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "company_name": "Proto Labs",
+        "product_or_capability": "CNC machining",
+        "us_address": "5540 Pioneer Creek Dr, Maple Plain, MN 55359",
+        "website_domain": "protolabs.com"
+      }
+    },
+    {
+      "recipe_id": "R57",
+      "slug": "defi-yield-stablecoin-safety-audit",
+      "method": "POST",
+      "path": "/v1/recipes/defi-yield-stablecoin-safety-audit",
+      "mcp_name": "audit_defi_yield_stablecoin_safety",
+      "title": "DeFi Yield, Stablecoin Depeg & Exploit Safety Audit | UnitCostLab",
+      "description": "Use before depositing into a DeFi stablecoin or lending pool to split base vs reward APY and enforce depeg, exploit, and exit-liquidity vetoes. Requires protocol_slug (optional stablecoin_symbol, chain, target_allocation_usd). Returns base vs reward APY split, stablecoin peg drift veto, exploit history, RWA backing, and TVL exit-liquidity test. $0.50/call ($0 on errors). On-chain pool underwriting only; vetoes >0.5% depeg, uncompensated hacks, or >5% pool TVL size.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.5,
+      "credits_per_call": 50,
+      "data_sources": [
+        "DefiLlama DeFi Yield Pools",
+        "DefiLlama Protocol Exploit Registry",
+        "DefiLlama Stablecoin Peg Prices",
+        "DefiLlama DeFi Borrow & Lending Markets",
+        "DefiLlama Tokenized RWA Benchmarks",
+        "Web3 Protocol Overview",
+        "X (Twitter) Account Sentiment",
+        "DefiLlama Public Protocol & Stablecoins API",
+        "Coinbase Public Spot Price API"
+      ],
+      "source_groups": {
+        "market_data": [
+          "DefiLlama DeFi Yield Pools",
+          "DefiLlama Protocol Exploit Registry",
+          "DefiLlama Stablecoin Peg Prices",
+          "DefiLlama DeFi Borrow & Lending Markets",
+          "DefiLlama Tokenized RWA Benchmarks",
+          "Web3 Protocol Overview",
+          "X (Twitter) Account Sentiment"
+        ],
+        "official_and_public": [
+          "DefiLlama Public Protocol & Stablecoins API",
+          "Coinbase Public Spot Price API"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "protocol_slug": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "description": "DeFi protocol slug or name (e.g. \"aave-v3\", \"morpho\", \"ethena\", \"spark\", \"pendle\")."
+          },
+          "stablecoin_symbol": {
+            "type": "string",
+            "pattern": "^[A-Z0-9.-]{2,16}$",
+            "default": "USDC",
+            "description": "Target deposit or collateral stablecoin symbol to check peg health (default \"USDC\")."
+          },
+          "chain": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40,
+            "description": "Optional blockchain filter for pool matching (e.g. \"Ethereum\", \"Arbitrum\", \"Base\")."
+          },
+          "target_allocation_usd": {
+            "type": "number",
+            "minimum": 1000,
+            "maximum": 10000000000,
+            "default": 100000,
+            "description": "Planned deposit allocation in USD to test exit-liquidity concentration against pool TVL (default 100000)."
+          },
+          "twitter_handle": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60,
+            "description": "Optional official protocol X/Twitter handle (without @) to check recent exploit/depeg sentiment."
+          }
+        },
+        "required": [
+          "protocol_slug"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "protocol_slug": "aave-v3",
+        "stablecoin_symbol": "USDC",
+        "chain": "Ethereum",
+        "target_allocation_usd": 250000
+      }
+    },
+    {
+      "recipe_id": "R58",
+      "slug": "steam-game-launch-retention-audit",
+      "method": "POST",
+      "path": "/v1/recipes/steam-game-launch-retention-audit",
+      "mcp_name": "audit_steam_game_launch_retention",
+      "title": "Steam Game Launch Revenue & Twitch Retention Audit | UnitCostLab",
+      "description": "Use when auditing a PC Steam game launch, live concurrent players, Boxleiter paid revenue band, or Twitch streamer hype retention. Requires steam_app_id or game_name (optional country). Returns live Steam CCU, review ratio, paid Boxleiter gross revenue band (null for F2P), Twitch viewer/CCU ratio, and hype alert. $0.45/call ($0 on errors). Boxleiter revenue applies strictly to paid titles (price > $0); F2P games score CCU and buzz only.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.45,
+      "credits_per_call": 45,
+      "data_sources": [
+        "Steam Store App Details & Pricing",
+        "Twitch Live Stream Viewership",
+        "Steam Store Catalog Search",
+        "YouTube Channel & Video Search",
+        "Reddit Discussions",
+        "Steam Web API GetNumberOfCurrentPlayers",
+        "Steam Store AppDetails API"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Steam Store App Details & Pricing",
+          "Twitch Live Stream Viewership",
+          "Steam Store Catalog Search",
+          "YouTube Channel & Video Search",
+          "Reddit Discussions"
+        ],
+        "official_and_public": [
+          "Steam Web API GetNumberOfCurrentPlayers",
+          "Steam Store AppDetails API"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "steam_app_id": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 99999999,
+            "description": "Exact Steam numeric App ID (e.g. 1245620 for Elden Ring, 2358720 for Black Myth: Wukong)."
+          },
+          "game_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "Game title for Twitch/YouTube/Reddit lookup (and Steam App ID resolution when steam_app_id is omitted)."
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[a-z]{2}$",
+            "default": "us",
+            "description": "2-letter Steam storefront country code for pricing (default \"us\")."
+          }
+        },
+        "additionalProperties": false
+      },
+      "input_example": {
+        "steam_app_id": 1245620,
+        "game_name": "ELDEN RING",
+        "country": "us"
+      }
+    },
+    {
+      "recipe_id": "R59",
+      "slug": "oss-ai-launch-hype-vs-adoption-audit",
+      "method": "POST",
+      "path": "/v1/recipes/oss-ai-launch-hype-vs-adoption-audit",
+      "mcp_name": "audit_oss_ai_launch_hype_vs_adoption",
+      "title": "Open-Source & AI DevTool Hype vs Adoption Audit | UnitCostLab",
+      "description": "Use when vetting an open-source AI or devtool launch to compare GitHub stars and HN buzz against real npm/PyPI downloads, bus factor, and OSV CVEs. Requires github_owner and github_repo (optional npm_package, pypi_package). Returns GitHub releases, top-contributor bus-factor %, monthly npm/PyPI downloads, OSV CVEs, HN/SO hits, and star-farm veto. $0.45/call ($0 on errors). Open-source adoption and engineering risk audit only; does not replace code penetration testing.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.45,
+      "credits_per_call": 45,
+      "data_sources": [
+        "GitHub Repository Releases",
+        "Hacker News Community Discussions",
+        "GitHub Contributor Distribution",
+        "Stack Overflow Developer Q&A",
+        "Reddit Discussions",
+        "Product Hunt Launch Profile",
+        "GitHub REST API",
+        "npm Registry Downloads API",
+        "PyPIStats Downloads API",
+        "OSV.dev Vulnerability Database"
+      ],
+      "source_groups": {
+        "market_data": [
+          "GitHub Repository Releases",
+          "Hacker News Community Discussions",
+          "GitHub Contributor Distribution",
+          "Stack Overflow Developer Q&A",
+          "Reddit Discussions",
+          "Product Hunt Launch Profile"
+        ],
+        "official_and_public": [
+          "GitHub REST API",
+          "npm Registry Downloads API",
+          "PyPIStats Downloads API",
+          "OSV.dev Vulnerability Database"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "github_owner": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "description": "GitHub repository owner or organization (e.g. \"vercel\", \"langchain-ai\", \"ollama\")."
+          },
+          "github_repo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "description": "GitHub repository name (e.g. \"ai\", \"langchain\", \"ollama\")."
+          },
+          "npm_package": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Optional npm package name (e.g. \"ai\", \"zod\") to measure real monthly downloads and OSV vulnerabilities."
+          },
+          "pypi_package": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Optional PyPI package name (e.g. \"langchain\", \"fastapi\") to measure real monthly downloads and OSV vulnerabilities."
+          },
+          "producthunt_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional Product Hunt launch/profile URL to compare launch hype against package adoption."
+          }
+        },
+        "required": [
+          "github_owner",
+          "github_repo"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "github_owner": "colinhacks",
+        "github_repo": "zod",
+        "npm_package": "zod"
+      }
+    },
+    {
+      "recipe_id": "R60",
+      "slug": "flight-fare-true-cost-disruption-audit",
+      "method": "POST",
+      "path": "/v1/recipes/flight-fare-true-cost-disruption-audit",
+      "mcp_name": "audit_flight_fare_true_cost_disruption",
+      "title": "Flight True All-In Fare, Price Advice & FAA Disruption | UnitCostLab",
+      "description": "Use before booking a flight to verify bag-inclusive true fares, nearby cheaper calendar dates, buy-vs-wait advice, and live FAA airport delays. Requires 3-letter IATA origin, destination, and departure_date (YYYY-MM-DD). Returns dual-source lowest fare, bag-safe all-in total, calendar savings, buy/wait advice, FAA delay alerts, and destination weather. $0.35/call ($0 on errors). Live fare and disruption audit only; does not book tickets or lock airline inventory.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.35,
+      "credits_per_call": 35,
+      "data_sources": [
+        "Live Airline Itinerary & Fare Search",
+        "Google Flights Live Fares",
+        "Multi-Date Airfare Calendar",
+        "Historical Airfare Price Advice",
+        "Open-Meteo Weather Forecast",
+        "FAA NAS Live Airport Status XML",
+        "Open-Meteo Direct Weather API"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Live Airline Itinerary & Fare Search",
+          "Google Flights Live Fares",
+          "Multi-Date Airfare Calendar",
+          "Historical Airfare Price Advice",
+          "Open-Meteo Weather Forecast"
+        ],
+        "official_and_public": [
+          "FAA NAS Live Airport Status XML",
+          "Open-Meteo Direct Weather API"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "3-letter IATA departure airport code (e.g. \"JFK\", \"SFO\", \"LAX\")."
+          },
+          "destination": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "3-letter IATA arrival airport code (e.g. \"LAX\", \"ORD\", \"LHR\")."
+          },
+          "departure_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Outbound departure date in YYYY-MM-DD format."
+          },
+          "return_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Optional return date in YYYY-MM-DD format (required when trip_type=\"roundtrip\")."
+          },
+          "trip_type": {
+            "type": "string",
+            "enum": [
+              "oneway",
+              "roundtrip"
+            ],
+            "default": "oneway",
+            "description": "Flight trip type: \"oneway\" or \"roundtrip\" (default \"oneway\")."
+          },
+          "cabin_class": {
+            "type": "string",
+            "enum": [
+              "economy",
+              "premium_economy",
+              "business",
+              "first"
+            ],
+            "default": "economy",
+            "description": "Cabin class (default \"economy\")."
+          },
+          "checked_bags": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4,
+            "default": 1,
+            "description": "Number of checked bags the traveler needs per leg (default 1)."
+          },
+          "checked_bag_fee_usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200,
+            "default": 35,
+            "description": "Assumed airline per-bag fee per direction in USD when bags are NOT included in the fare (default 35)."
+          }
+        },
+        "required": [
+          "origin",
+          "destination",
+          "departure_date"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "origin": "JFK",
+        "destination": "LAX",
+        "departure_date": "2027-01-15",
+        "trip_type": "oneway",
+        "cabin_class": "economy",
+        "checked_bags": 1
+      }
+    },
+    {
+      "recipe_id": "R61",
+      "slug": "winning-video-ad-hook-teardown",
+      "method": "POST",
+      "path": "/v1/recipes/winning-video-ad-hook-teardown",
+      "mcp_name": "teardown_winning_video_ad_hooks",
+      "title": "Winning Video Ad Library & 3-Second Hook Teardown | UnitCostLab",
+      "description": "Use when tearing down competitor winning video ads across Meta Ad Library, TikTok, Reels, and YouTube to inspect 30d+ longevity and real spoken hooks. Requires brand_or_keyword (optional country and up to 3 video URLs/ad IDs). Returns active Meta/TikTok ad counts, 30d+ winner longevity, capped real spoken transcripts, 3-second hook patterns, and CTAs. $0.50/call ($0 on errors). Caps transcript extraction at <=3 per call and never fabricates scripts when captions are empty.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.5,
+      "credits_per_call": 50,
+      "data_sources": [
+        "Meta Ad Library",
+        "TikTok Ad Library",
+        "YouTube Channel & Video Search",
+        "Semantic Web Research Index",
+        "Meta Ad Library Creative Details",
+        "Meta Video Ad Transcripts",
+        "TikTok Video Transcripts",
+        "Instagram Reels Transcripts",
+        "YouTube Video Transcripts",
+        "Rule-Based 3-Second Hook Pattern & CTA Classifier"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Meta Ad Library",
+          "TikTok Ad Library",
+          "YouTube Channel & Video Search",
+          "Semantic Web Research Index",
+          "Meta Ad Library Creative Details",
+          "Meta Video Ad Transcripts",
+          "TikTok Video Transcripts",
+          "Instagram Reels Transcripts",
+          "YouTube Video Transcripts"
+        ],
+        "official_and_public": [
+          "Rule-Based 3-Second Hook Pattern & CTA Classifier"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "brand_or_keyword": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "Competitor brand name or product keyword to pull active Meta & TikTok ads (e.g. \"AG1\", \"Ridge Wallet\", \"Oura Ring\")."
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "default": "US",
+            "description": "2-letter target ad market country code (default \"US\")."
+          },
+          "facebook_ad_id": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 60,
+            "description": "Optional specific Meta Ad Library ID to inspect details and extract spoken video transcript."
+          },
+          "tiktok_video_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional TikTok ad/video URL for spoken transcript hook teardown."
+          },
+          "instagram_reel_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional Instagram Reel URL for spoken transcript hook teardown."
+          },
+          "youtube_video_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional YouTube Shorts/video ad URL for spoken selling-points transcript extraction."
+          }
+        },
+        "required": [
+          "brand_or_keyword"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "brand_or_keyword": "Ridge Wallet",
+        "country": "US"
+      }
+    },
+    {
+      "recipe_id": "R62",
+      "slug": "etsy-handmade-vs-dropship-margin-audit",
+      "method": "POST",
+      "path": "/v1/recipes/etsy-handmade-vs-dropship-margin-audit",
+      "mcp_name": "audit_etsy_handmade_vs_dropship_margin",
+      "title": "Etsy Handmade vs AliExpress/Temu Dropship Audit | UnitCostLab",
+      "description": "Use when auditing whether an Etsy handmade product is genuinely artisan or a 4x+ AliExpress, Temu, or 1688 dropship clone. Requires product_query (optional etsy_url, product_keyword_cn). Returns pack-normalized Etsy unit price, matched AliExpress/Temu/1688/Amazon medians, markup ratio, noise excluded, and dropship verdict. $0.40/call ($0 on errors). Excludes mismatched categories and cheap accessory noise to prevent false dropship flags.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.4,
+      "credits_per_call": 40,
+      "data_sources": [
+        "Etsy Marketplace Search",
+        "AliExpress Wholesale Search",
+        "Etsy Product Listing Details",
+        "Temu Factory-Direct Search",
+        "1688 Wholesale Search",
+        "Amazon Search Results",
+        "ECB Frankfurter Live USD/CNY FX",
+        "SKU Pack & Product-Type Alignment Kernel"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Etsy Marketplace Search",
+          "AliExpress Wholesale Search",
+          "Etsy Product Listing Details",
+          "Temu Factory-Direct Search",
+          "1688 Wholesale Search",
+          "Amazon Search Results"
+        ],
+        "official_and_public": [
+          "ECB Frankfurter Live USD/CNY FX",
+          "SKU Pack & Product-Type Alignment Kernel"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "product_query": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "English Etsy product title or niche search query (e.g. \"ceramic coffee mug\", \"leather minimalist wallet\")."
+          },
+          "etsy_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Optional specific Etsy listing URL to audit its exact price and title against mass-market clones."
+          },
+          "product_keyword_cn": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Optional Chinese factory keyword to cross-check 1688 wholesale pricing."
+          },
+          "usd_cny_rate": {
+            "type": "number",
+            "minimum": 4,
+            "maximum": 12,
+            "description": "Optional explicit USD/CNY FX rate override."
+          }
+        },
+        "required": [
+          "product_query"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "product_query": "ceramic coffee mug",
+        "product_keyword_cn": "陶瓷马克杯"
+      }
+    },
+    {
+      "recipe_id": "R63",
+      "slug": "restaurant-foot-traffic-acquisition-audit",
+      "method": "POST",
+      "path": "/v1/recipes/restaurant-foot-traffic-acquisition-audit",
+      "mcp_name": "audit_restaurant_foot_traffic_acquisition",
+      "title": "Restaurant Foot-Traffic & Claimed Revenue Audit | UnitCostLab",
+      "description": "Use when vetting a restaurant for acquisition or lease underwriting via Google Maps popular times, Yelp menu prices, and OpenTable demand. Requires restaurant_name and city_state (optional seats, claimed_annual_revenue_usd). Returns hourly traffic occupancy, observed menu price, implied revenue band, inflation veto, Yelp alerts, and area income. $0.55/call ($0 on errors). OSINT sanity check only; returns null revenue if traffic/menu missing.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.55,
+      "credits_per_call": 55,
+      "data_sources": [
+        "Google Maps Local Business Directory",
+        "Google Maps Hourly Foot Traffic",
+        "Google Maps Restaurant Menu Prices",
+        "Yelp Restaurant Profile & Alerts",
+        "Google Maps Business Reviews",
+        "OpenTable Verified Diner Reviews",
+        "U.S. Census Bureau ACS Demographics",
+        "Seat-Turnover & Occupancy Revenue Triangulation Model"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Google Maps Local Business Directory",
+          "Google Maps Hourly Foot Traffic",
+          "Google Maps Restaurant Menu Prices",
+          "Yelp Restaurant Profile & Alerts",
+          "Google Maps Business Reviews",
+          "OpenTable Verified Diner Reviews",
+          "U.S. Census Bureau ACS Demographics"
+        ],
+        "official_and_public": [
+          "Seat-Turnover & Occupancy Revenue Triangulation Model"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "restaurant_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 140,
+            "description": "Target restaurant or hospitality venue name (e.g. \"Balthazar\", \"Joe's Pizza\")."
+          },
+          "city_state": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 100,
+            "description": "US city and state (e.g. \"New York, NY\", \"Austin, TX\")."
+          },
+          "google_maps_place_id": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 160,
+            "description": "Optional Google Maps place_id (e.g. \"ChIJ...\") to directly pull hourly popular times and menu prices."
+          },
+          "yelp_place_id": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120,
+            "description": "Optional Yelp business alias/place_id to cross-check full menu and business/health alerts."
+          },
+          "opentable_rid": {
+            "type": "string",
+            "pattern": "^\\d{2,10}$",
+            "description": "Optional OpenTable numeric restaurant ID (rid) to sample diner sentiment."
+          },
+          "estimated_seats": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 1000,
+            "default": 60,
+            "description": "Estimated dining room seat capacity for revenue triangulation (default 60)."
+          },
+          "claimed_annual_revenue_usd": {
+            "type": "number",
+            "minimum": 10000,
+            "maximum": 500000000,
+            "description": "Optional broker/seller-claimed annual gross revenue in USD to audit for inflation."
+          },
+          "observed_avg_check_usd": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 500,
+            "description": "Optional verified average diner check in USD override when menu prices are missing."
+          }
+        },
+        "required": [
+          "restaurant_name",
+          "city_state"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "restaurant_name": "Balthazar",
+        "city_state": "New York, NY",
+        "estimated_seats": 120
+      }
+    },
+    {
+      "recipe_id": "R64",
+      "slug": "perp-liquidation-cascade-fragility-radar",
+      "method": "POST",
+      "path": "/v1/recipes/perp-liquidation-cascade-fragility-radar",
+      "mcp_name": "audit_perp_liquidation_cascade_fragility",
+      "title": "Perpetual Liquidation Cascade & Market Fragility Radar | UnitCostLab",
+      "description": "Use before sizing perpetual futures leverage to detect funding CUSUM drift, critical slowing down, thin orderbooks, and venue fragility. Requires symbol (optional quote_asset, primary_exchange, time_range). Returns fragility state, orderbook depth vs liquidations, funding CUSUM/AR(1) drift, and venue Hill diversity. $0.85/call ($0 on errors). Structural leverage fragility only; never issues directional calls or trade advice.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.85,
+      "credits_per_call": 85,
+      "data_sources": [
+        "Perpetual & Spot Exchange Orderbook Depth",
+        "Perpetual Exchange Funding Rate History",
+        "Cross-Exchange Futures Liquidation Feed",
+        "Time-Series Futures Liquidation Feed",
+        "DefiLlama Perpetual Funding Rates",
+        "DefiLlama Derivatives Volume Overview",
+        "On-Chain Token Holder Concentration",
+        "X (Twitter) Topic Mindshare",
+        "Deterministic CUSUM drift, Critical Slowing Down AR(1)/variance, and Hill venue diversity kernels"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Perpetual & Spot Exchange Orderbook Depth",
+          "Perpetual Exchange Funding Rate History",
+          "Cross-Exchange Futures Liquidation Feed",
+          "Time-Series Futures Liquidation Feed",
+          "DefiLlama Perpetual Funding Rates",
+          "DefiLlama Derivatives Volume Overview",
+          "On-Chain Token Holder Concentration",
+          "X (Twitter) Topic Mindshare"
+        ],
+        "official_and_public": [
+          "Deterministic CUSUM drift, Critical Slowing Down AR(1)/variance, and Hill venue diversity kernels"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{2,12}$",
+            "description": "Base crypto asset symbol for perpetual futures audit (e.g. \"BTC\", \"ETH\", \"SOL\", \"HYPE\")."
+          },
+          "quote_asset": {
+            "type": "string",
+            "enum": [
+              "USDT",
+              "USDC",
+              "USD"
+            ],
+            "default": "USDT",
+            "description": "Quote asset for the perpetual pair (default \"USDT\")."
+          },
+          "primary_exchange": {
+            "type": "string",
+            "enum": [
+              "binance",
+              "okx",
+              "bybit"
+            ],
+            "default": "binance",
+            "description": "Primary derivatives exchange to query for orderbook depth, funding history, and liquidation series."
+          },
+          "time_range": {
+            "type": "string",
+            "enum": [
+              "1h",
+              "4h",
+              "12h",
+              "24h"
+            ],
+            "default": "24h",
+            "description": "Lookback window for cross-exchange liquidation breakdown (default \"24h\")."
+          },
+          "token_contract_address": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 64,
+            "description": "Optional EVM 0x or Solana base58 token contract address to inspect top-holder concentration."
+          },
+          "token_chain": {
+            "type": "string",
+            "enum": [
+              "ethereum",
+              "solana",
+              "arbitrum",
+              "base",
+              "bsc",
+              "polygon"
+            ],
+            "description": "Optional blockchain network paired with token_contract_address for holder concentration."
+          },
+          "x_handle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Optional project X/Twitter handle to cross-check social mindshare crowding."
+          }
+        },
+        "required": [
+          "symbol"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "symbol": "BTC",
+        "quote_asset": "USDT",
+        "primary_exchange": "binance",
+        "time_range": "24h"
+      }
+    },
+    {
+      "recipe_id": "R65",
+      "slug": "consumer-hype-resale-falsifier",
+      "method": "POST",
+      "path": "/v1/recipes/consumer-hype-resale-falsifier",
+      "mcp_name": "falsify_consumer_hype_vs_resale",
+      "title": "Consumer Product Hype vs Completed Resale Falsifier | UnitCostLab",
+      "description": "Use when testing whether viral consumer hardware buzz is durable demand or a resale-collapse bubble across US or CN markets. Requires product_keyword (optional market US/CN, retail_msrp_usd). Returns noise-filtered resale retention, condition-stratified Simpson check, hype d-prime/bias, and Manski bounds. $0.50/call ($0 on errors). Consumer resale and hype-falsification only; not grading or authentication.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.5,
+      "credits_per_call": 50,
+      "data_sources": [
+        "eBay US Completed Sold Listings",
+        "Amazon Search Results",
+        "eBay Secondary Resale Comps Feed",
+        "Reddit Discussions",
+        "YouTube Channel & Video Search",
+        "Google Trends Search Interest",
+        "Xianyu Secondhand Marketplace Listings",
+        "JD.com Retail Catalog & Reviews",
+        "Bilibili Video Review Metrics",
+        "Zhihu Long-Form Owner Discussions",
+        "Xiaohongshu (RED) Content Search",
+        "Deterministic Simpson stratification, Signal Detection (d-prime/c), and Manski bounds kernels"
+      ],
+      "source_groups": {
+        "market_data": [
+          "eBay US Completed Sold Listings",
+          "Amazon Search Results",
+          "eBay Secondary Resale Comps Feed",
+          "Reddit Discussions",
+          "YouTube Channel & Video Search",
+          "Google Trends Search Interest",
+          "Xianyu Secondhand Marketplace Listings",
+          "JD.com Retail Catalog & Reviews",
+          "Bilibili Video Review Metrics",
+          "Zhihu Long-Form Owner Discussions",
+          "Xiaohongshu (RED) Content Search"
+        ],
+        "official_and_public": [
+          "Deterministic Simpson stratification, Signal Detection (d-prime/c), and Manski bounds kernels"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "product_keyword": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "Consumer hardware or branded product name to audit (e.g. \"Sony WH-1000XM5\", \"Apple Vision Pro\", \"Dyson Airwrap\")."
+          },
+          "market": {
+            "type": "string",
+            "enum": [
+              "US",
+              "CN"
+            ],
+            "default": "US",
+            "description": "Target consumer resale and social market: \"US\" (eBay/Amazon/Reddit/YouTube) or \"CN\" (JD/Bilibili/Zhihu/Xiaohongshu/Xianyu)."
+          },
+          "product_keyword_cn": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "Optional Chinese product keyword used when market is \"CN\" (defaults to product_keyword)."
+          },
+          "retail_msrp_usd": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "description": "Optional known retail MSRP in USD (or local currency equivalent in CN mode) to anchor resale retention."
+          },
+          "include_xianyu_deep_scan": {
+            "type": "boolean",
+            "default": false,
+            "description": "Optional flag in CN mode to also query live second-hand Xianyu resale listings (slower live fetch)."
+          }
+        },
+        "required": [
+          "product_keyword"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "product_keyword": "Sony WH-1000XM5",
+        "market": "US",
+        "retail_msrp_usd": 399
+      }
+    },
+    {
+      "recipe_id": "R66",
+      "slug": "prediction-market-convex-arb-depth",
+      "method": "POST",
+      "path": "/v1/recipes/prediction-market-convex-arb-depth",
+      "mcp_name": "audit_prediction_market_convex_arb",
+      "title": "Prediction Market Convex Arbitrage & CLOB Depth Audit | UnitCostLab",
+      "description": "Use before executing Polymarket–Kalshi arbitrage to walk live CLOB depth, check UMA disputes, and hard-veto resolution traps. Requires query (optional target_stake_usd, kalshi_market_ticker, category). Returns executable net edge in bps, max fill depth, resolution equivalence veto, and tolerance-stack drag. $0.75/call ($0 on errors). Cross-venue arbitrage execution audit only; not forecasting or investment advice.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.75,
+      "credits_per_call": 75,
+      "data_sources": [
+        "Polymarket–Kalshi Market Pairs",
+        "Polymarket Live CLOB Orderbooks",
+        "Kalshi Regulated Event Markets",
+        "UMA Oracle Resolution Markets",
+        "Polymarket Orderbook & Markets",
+        "X (Twitter) Public Posts",
+        "Deterministic No-Arbitrage Convex Hull (Dutch-Book), CLOB book-walk, and Tolerance Stack kernels"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Polymarket–Kalshi Market Pairs",
+          "Polymarket Live CLOB Orderbooks",
+          "Kalshi Regulated Event Markets",
+          "UMA Oracle Resolution Markets",
+          "Polymarket Orderbook & Markets",
+          "X (Twitter) Public Posts"
+        ],
+        "official_and_public": [
+          "Deterministic No-Arbitrage Convex Hull (Dutch-Book), CLOB book-walk, and Tolerance Stack kernels"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "description": "Prediction-market event topic or title keywords to match across Polymarket and Kalshi (e.g. \"Fed rate cut\", \"Bitcoin 100k\")."
+          },
+          "target_stake_usd": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000,
+            "default": 2500,
+            "description": "Intended capital stake per arbitrage package in USD used to walk live orderbook depth and estimate slippage (default 2500)."
+          },
+          "polymarket_condition_id": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 128,
+            "description": "Optional exact Polymarket condition_id to pin a specific binary contract."
+          },
+          "kalshi_market_ticker": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "description": "Optional exact Kalshi market ticker (e.g. \"KXFED-26JUN\") to pin the cross-venue leg."
+          },
+          "category": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40,
+            "description": "Optional category filter (e.g. \"macro\", \"crypto\", \"politics\", \"sports\")."
+          },
+          "polymarket_fee_bps": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500,
+            "default": 200,
+            "description": "Polymarket all-in taker/settlement fee assumption in bps (default 200)."
+          },
+          "kalshi_fee_bps": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500,
+            "default": 150,
+            "description": "Kalshi all-in taker/settlement fee assumption in bps (default 150)."
+          },
+          "include_x_catalyst": {
+            "type": "boolean",
+            "default": false,
+            "description": "Optional flag to query live X/Twitter chatter around the event for late-breaking settlement risk."
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "query": "Fed rate cut",
+        "target_stake_usd": 2500,
+        "category": "macro"
+      }
+    },
+    {
+      "recipe_id": "R67",
+      "slug": "company-distress-layoff-early-warning",
+      "method": "POST",
+      "path": "/v1/recipes/company-distress-layoff-early-warning",
+      "mcp_name": "audit_company_distress_layoff_risk",
+      "title": "Company Operational Distress & Layoff Early-Warning Radar | UnitCostLab",
+      "description": "Use before signing an enterprise vendor contract or executive offer to test multi-channel layoff and distress signals under Holm-Bonferroni FWER. Requires company_name and domain (optional ticker, issuer_cik). Returns confirmed vs noise-rejected distress verdict, ATS/hiring/traffic/SEC 8-K 2.05 telemetry, and Holm p-values. $0.79/call ($0 on errors). Operational distress and layoff signals only; not credit rating or legal advice.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.79,
+      "credits_per_call": 79,
+      "data_sources": [
+        "LinkedIn Job Postings",
+        "B2B Organization Firmographics",
+        "Similarweb Web Traffic",
+        "Greenhouse Corporate ATS Job Board",
+        "Lever Corporate ATS Job Board",
+        "LinkedIn Company Profiles",
+        "Indeed Employee Reviews",
+        "SEC Form 4 Insider Filings",
+        "Finviz News & Sentiment",
+        "SEC EDGAR Submissions API (Form 8-K Item 2.05 restructuring & Item 5.02 exec departures)",
+        "Deterministic Holm-Bonferroni FWER, CUSUM drift, and Manski bounds kernels"
+      ],
+      "source_groups": {
+        "market_data": [
+          "LinkedIn Job Postings",
+          "B2B Organization Firmographics",
+          "Similarweb Web Traffic",
+          "Greenhouse Corporate ATS Job Board",
+          "Lever Corporate ATS Job Board",
+          "LinkedIn Company Profiles",
+          "Indeed Employee Reviews",
+          "SEC Form 4 Insider Filings",
+          "Finviz News & Sentiment"
+        ],
+        "official_and_public": [
+          "SEC EDGAR Submissions API (Form 8-K Item 2.05 restructuring & Item 5.02 exec departures)",
+          "Deterministic Holm-Bonferroni FWER, CUSUM drift, and Manski bounds kernels"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "company_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "Company legal or brand name to audit for operational distress and layoff risk (e.g. \"Intel\", \"Snowflake\", \"Block\")."
+          },
+          "domain": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120,
+            "description": "Primary company web domain (e.g. \"intel.com\", \"snowflake.com\")."
+          },
+          "ticker": {
+            "type": "string",
+            "pattern": "^[A-Z]{1,6}(?:[.-][A-Z])?$",
+            "description": "Optional US stock ticker to unlock official SEC EDGAR 8-K Item 2.05 restructuring filings, Form 4, and news."
+          },
+          "issuer_cik": {
+            "type": "string",
+            "pattern": "^\\d{1,10}$",
+            "description": "Optional numeric SEC EDGAR CIK override."
+          },
+          "ats_board_slug": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "description": "Optional Greenhouse or Lever job board slug override (defaults to company domain stem)."
+          },
+          "ats_platform": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "greenhouse",
+              "lever"
+            ],
+            "default": "auto",
+            "description": "ATS job board probe mode: \"auto\" (both Greenhouse and Lever), \"greenhouse\", or \"lever\"."
+          },
+          "linkedin_slug": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100,
+            "description": "Optional LinkedIn company slug override."
+          },
+          "historical_headcount_series": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 5000000
+            },
+            "minItems": 4,
+            "maxItems": 48,
+            "description": "Optional historical quarterly/monthly headcount or open-req series to run CUSUM contraction drift testing."
+          }
+        },
+        "required": [
+          "company_name",
+          "domain"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "company_name": "Intel",
+        "domain": "intel.com",
+        "ticker": "INTC"
+      }
+    },
+    {
+      "recipe_id": "R68",
+      "slug": "us-home-buyer-nash-offer-underwriter",
+      "method": "POST",
+      "path": "/v1/recipes/us-home-buyer-nash-offer-underwriter",
+      "mcp_name": "underwrite_us_home_nash_offer",
+      "title": "US Home Buyer Closed-Comps Nash Offer Underwriter | UnitCostLab",
+      "description": "Use before submitting a US home offer to anchor fair value on closed sales, solve a Nash offer ladder, and stress-test PITI solvency. Requires location and asking_price_usd (optional sqft, beds, days_on_market). Returns closed-comps fair value, opening/Nash/walk-away ladder (or NO_ZOPA walk-away), and stressed monthly PITI. $0.75/call ($0 on errors). US buyer offer underwriting only; not an appraisal, mortgage quote, or legal advice.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.75,
+      "credits_per_call": 75,
+      "data_sources": [
+        "Zillow Recently Closed Home Sales",
+        "Zillow Active For-Sale Home Inventory",
+        "Redfin Residential Sales & Inventory",
+        "Realtor.com Active MLS Listings",
+        "US Mortgage Rate Benchmark",
+        "Zillow Property Records",
+        "FRED Freddie Mac 30Y Fixed Mortgage Rate (MORTGAGE30US)",
+        "US State Effective Property Tax Table (Census ACS)",
+        "Deterministic Asymmetric Nash Bargaining (E11) & Worst-Case Tolerance Stack (A08) kernels"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Zillow Recently Closed Home Sales",
+          "Zillow Active For-Sale Home Inventory",
+          "Redfin Residential Sales & Inventory",
+          "Realtor.com Active MLS Listings",
+          "US Mortgage Rate Benchmark",
+          "Zillow Property Records"
+        ],
+        "official_and_public": [
+          "FRED Freddie Mac 30Y Fixed Mortgage Rate (MORTGAGE30US)",
+          "US State Effective Property Tax Table (Census ACS)",
+          "Deterministic Asymmetric Nash Bargaining (E11) & Worst-Case Tolerance Stack (A08) kernels"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120,
+            "description": "US city, state or ZIP code of the target home (e.g. \"Austin, TX\", \"Denver, CO 80202\")."
+          },
+          "asking_price_usd": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 50000000,
+            "description": "Current listing asking price in USD (e.g. 585000)."
+          },
+          "sqft": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 50000,
+            "description": "Optional subject home living area in square feet for price-per-sqft comparable anchoring."
+          },
+          "beds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20,
+            "description": "Optional subject bedroom count to filter comparable closed sales."
+          },
+          "baths": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 20,
+            "description": "Optional subject bathroom count."
+          },
+          "days_on_market": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3650,
+            "description": "Optional current listing days on market (DOM) to calibrate seller reservation pressure."
+          },
+          "price_cuts_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50,
+            "description": "Optional number of historical asking-price reductions on the subject listing."
+          },
+          "hoa_monthly_usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 25000,
+            "default": 0,
+            "description": "Monthly HOA dues in USD (default 0)."
+          },
+          "down_payment_pct": {
+            "type": "number",
+            "minimum": 3,
+            "maximum": 100,
+            "default": 20,
+            "description": "Buyer down-payment percentage of purchase price (default 20)."
+          },
+          "buyer_max_monthly_piti_usd": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 250000,
+            "description": "Optional buyer hard monthly PITI+HOA budget ceiling in USD to enforce affordability walk-away cap."
+          },
+          "zpid": {
+            "type": "string",
+            "pattern": "^\\d{5,15}$",
+            "description": "Optional exact Zillow ZPID for subject-property assessment and tax lookup."
+          }
+        },
+        "required": [
+          "location",
+          "asking_price_usd"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "location": "Denver, CO 80202",
+        "asking_price_usd": 585000,
+        "sqft": 2100,
+        "beds": 3,
+        "days_on_market": 48,
+        "price_cuts_count": 1,
+        "down_payment_pct": 20
+      }
+    },
+    {
+      "recipe_id": "R69",
+      "slug": "supply-chain-common-cause-failure-graph",
+      "method": "POST",
+      "path": "/v1/recipes/supply-chain-common-cause-failure-graph",
+      "mcp_name": "audit_supply_chain_common_cause_graph",
+      "title": "Supply Chain Common-Cause Failure & Ownership Graph Audit | UnitCostLab",
+      "description": "Use when auditing 2+ suppliers for hidden single points of failure, shared ultimate parents, sanctioned parents, or port concentration. Requires suppliers array (1–6 items with name; optional domain, country, lei). Returns min-cut SPOFs, nominal vs ultimate-parent Hill diversity collapse, sanctions contagion veto, and Leontief score. $0.95/call ($0 on errors). Multi-supplier common-cause graph diagnostics only; not legal compliance counsel.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.95,
+      "credits_per_call": 95,
+      "data_sources": [
+        "Corporate Firmographic & Subsidiary Registry",
+        "Tendata Global Trade Directory",
+        "Corporate Peer & Competitor Graph",
+        "Tendata Customs Shipment Records",
+        "1688 Wholesale Search",
+        "Web Technology Stack Detection",
+        "GLEIF Global LEI Ownership Graph API (direct & ultimate parent traversal)",
+        "Local BIS/OFAC/UFLPA Sanctions & Entity-List Screening Engine",
+        "Deterministic Tarjan SCC, Common-Cause Min-Cut, Leontief (I-A)^(-1), and Hill Diversity kernels"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Corporate Firmographic & Subsidiary Registry",
+          "Tendata Global Trade Directory",
+          "Corporate Peer & Competitor Graph",
+          "Tendata Customs Shipment Records",
+          "1688 Wholesale Search",
+          "Web Technology Stack Detection"
+        ],
+        "official_and_public": [
+          "GLEIF Global LEI Ownership Graph API (direct & ultimate parent traversal)",
+          "Local BIS/OFAC/UFLPA Sanctions & Entity-List Screening Engine",
+          "Deterministic Tarjan SCC, Common-Cause Min-Cut, Leontief (I-A)^(-1), and Hill Diversity kernels"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "suppliers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 120,
+                  "description": "Supplier legal or trade name (e.g. \"Foxconn Industrial Internet\", \"Luxshare Precision\")."
+                },
+                "domain": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 120,
+                  "description": "Optional supplier corporate domain (e.g. \"luxshare-ict.com\")."
+                },
+                "country": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 40,
+                  "description": "Optional manufacturing country or ISO code (e.g. \"CN\", \"VN\", \"MX\")."
+                },
+                "spend_share_pct": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 100,
+                  "description": "Optional share of total procurement spend allocated to this supplier (0-100)."
+                },
+                "lei": {
+                  "type": "string",
+                  "pattern": "^[A-Z0-9]{20}$",
+                  "description": "Optional 20-character GLEIF Legal Entity Identifier (LEI) to trace parent/ultimate ownership."
+                },
+                "port_or_hub": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 80,
+                  "description": "Optional primary export port or manufacturing hub (e.g. \"Shenzhen Yantian\", \"Haiphong\")."
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 6,
+            "description": "List of 1 to 6 candidate or active suppliers to audit for hidden shared parents, ports, regions, and sanctions."
+          },
+          "product_keyword_cn": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "description": "Optional Chinese wholesale product keyword to audit factory industrial-belt concentration."
+          },
+          "primary_domain": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120,
+            "description": "Optional primary supplier domain for corporate enrichment and infrastructure technology-stack lookup."
+          },
+          "include_peers_expansion": {
+            "type": "boolean",
+            "default": false,
+            "description": "Optional flag to query corporate peer-competitor expansion for indirect ecosystem contagion mapping."
+          }
+        },
+        "required": [
+          "suppliers"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "suppliers": [
+          {
+            "name": "Foxconn Technology Group",
+            "domain": "foxconn.com",
+            "country": "CN",
+            "spend_share_pct": 55,
+            "port_or_hub": "Shenzhen"
+          },
+          {
+            "name": "Luxshare Precision",
+            "domain": "luxshare-ict.com",
+            "country": "CN",
+            "spend_share_pct": 45,
+            "port_or_hub": "Shenzhen"
+          }
+        ]
+      }
+    },
+    {
+      "recipe_id": "R70",
+      "slug": "dividend-trap-cashflow-conservation-audit",
+      "method": "POST",
+      "path": "/v1/recipes/dividend-trap-cashflow-conservation-audit",
+      "mcp_name": "audit_dividend_trap_cashflow_conservation",
+      "title": "Dividend Trap & Cash-Flow Conservation Equity Audit | UnitCostLab",
+      "description": "Use before buying a high-yield dividend stock to check whether cash dividends are covered by SEC XBRL FCF or funded by debt and price collapse. Requires ticker (optional issuer_cik, sector_type). Returns FCF conservation coverage, debt-funded dividend trap veto, Price yield decomposition, and short/institutional data. $0.75/call ($0 on errors). Dividend cash-flow conservation diagnostics only; not personalized investment advice.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.75,
+      "credits_per_call": 75,
+      "data_sources": [
+        "Nasdaq Historical Dividend Schedule",
+        "Corporate Multi-Period Income Statements",
+        "StockAnalysis Equity Fundamentals",
+        "Nasdaq Financial Statements",
+        "SEC 13F Institutional Ownership Registry",
+        "Nasdaq Retail Trading Activity Feed",
+        "MarketBeat Short Interest Metrics",
+        "SEC EDGAR XBRL CompanyFacts (Operating Cash Flow, CapEx, Cash Dividends Paid, Debt Issuance)",
+        "Deterministic Cash-Flow Conservation (M04) & Price Equation Yield Decomposition (B14) kernels"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Nasdaq Historical Dividend Schedule",
+          "Corporate Multi-Period Income Statements",
+          "StockAnalysis Equity Fundamentals",
+          "Nasdaq Financial Statements",
+          "SEC 13F Institutional Ownership Registry",
+          "Nasdaq Retail Trading Activity Feed",
+          "MarketBeat Short Interest Metrics"
+        ],
+        "official_and_public": [
+          "SEC EDGAR XBRL CompanyFacts (Operating Cash Flow, CapEx, Cash Dividends Paid, Debt Issuance)",
+          "Deterministic Cash-Flow Conservation (M04) & Price Equation Yield Decomposition (B14) kernels"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ticker": {
+            "type": "string",
+            "pattern": "^[A-Z]{1,6}(?:[.-][A-Z])?$",
+            "description": "US listed dividend-paying stock ticker symbol (e.g. \"T\", \"VZ\", \"WBA\", \"JNJ\", \"MO\")."
+          },
+          "issuer_cik": {
+            "type": "string",
+            "pattern": "^\\d{1,10}$",
+            "description": "Optional numeric SEC EDGAR CIK override for XBRL cash-flow extraction."
+          },
+          "sector_type": {
+            "type": "string",
+            "enum": [
+              "corporate",
+              "reit_or_bdc",
+              "utility_or_energy"
+            ],
+            "default": "corporate",
+            "description": "Issuer accounting profile to calibrate free-cash-flow vs operating-cash-flow payout thresholds (default \"corporate\")."
+          },
+          "include_retail_flow": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether to include market-wide retail equity activity alongside institutional holdings (default true)."
+          }
+        },
+        "required": [
+          "ticker"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "ticker": "VZ",
+        "sector_type": "corporate"
+      }
+    },
+    {
+      "recipe_id": "R71",
+      "slug": "fintech-consumer-complaint-stability-audit",
+      "method": "POST",
+      "path": "/v1/recipes/fintech-consumer-complaint-stability-audit",
+      "mcp_name": "audit_fintech_complaint_stability",
+      "title": "Fintech CFPB Complaint Stability & Enforcement Audit | UnitCostLab",
+      "description": "Use when vetting a US fintech, neobank, or lender for CFPB complaint surges, account-freeze defects, and federal enforcement exposure. Requires company_name (optional domain, app_store_id, google_play_id). Returns CFPB CUSUM surge, Hill defect concentration, enforcement hits, and Holm-Bonferroni risk verdict. $0.55/call ($0 on errors). Consumer finance complaint-stability diagnostics only; not legal counsel.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.55,
+      "credits_per_call": 55,
+      "data_sources": [
+        "Semantic Web Research Index",
+        "Reddit Discussions",
+        "US Regulatory Statutes & Enforcement Actions",
+        "Trustpilot Business Review Summary",
+        "Apple App Store Reviews",
+        "Google Play Store Reviews",
+        "CFPB Consumer Complaint Database Official API v1",
+        "Deterministic CUSUM surge drift, Hill defect-diversity, and Holm-Bonferroni FWER kernels"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Semantic Web Research Index",
+          "Reddit Discussions",
+          "US Regulatory Statutes & Enforcement Actions",
+          "Trustpilot Business Review Summary",
+          "Apple App Store Reviews",
+          "Google Play Store Reviews"
+        ],
+        "official_and_public": [
+          "CFPB Consumer Complaint Database Official API v1",
+          "Deterministic CUSUM surge drift, Hill defect-diversity, and Holm-Bonferroni FWER kernels"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "company_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "US fintech, bank, lender, or consumer financial institution name (e.g. \"Chime\", \"Robinhood\", \"SoFi\", \"PayPal\")."
+          },
+          "domain": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120,
+            "description": "Optional primary consumer domain for Trustpilot review sentiment cross-check (e.g. \"chime.com\")."
+          },
+          "app_store_id": {
+            "type": "string",
+            "pattern": "^\\d{5,15}$",
+            "description": "Optional Apple App Store numeric product ID for iOS 1-star outage/freeze monitoring."
+          },
+          "google_play_id": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 120,
+            "description": "Optional Google Play package ID (e.g. \"com.onedebit.chime\") for Android review cross-check."
+          },
+          "include_federal_enforcement": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether to query federal CFPB/FTC/FDIC/OCC enforcement & supervisory action records (default true)."
+          }
+        },
+        "required": [
+          "company_name"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "company_name": "Chime",
+        "domain": "chime.com",
+        "include_federal_enforcement": true
+      }
+    },
+    {
+      "recipe_id": "R72",
+      "slug": "ecommerce-submodular-keyword-newsvendor-optimizer",
+      "method": "POST",
+      "path": "/v1/recipes/ecommerce-submodular-keyword-newsvendor-optimizer",
+      "mcp_name": "optimize_amazon_keywords_and_inventory",
+      "title": "Amazon Submodular Keyword & Newsvendor Replenishment Optimizer | UnitCostLab",
+      "description": "Use when deduplicating overlapping Amazon PPC keywords under an ad budget and solving Newsvendor critical-fractile Q* restock quantity. Requires asin and unit_landed_cost_usd (optional ppc_budget_usd, demand_cv_pct). Returns live BuyBox net margin, Newsvendor optimal order Q* (0 if unprofitable), and submodular deduplicated PPC keywords. $0.55/call ($0 on errors). PPC keyword deduplication and Newsvendor Q* math only; not live ad bidding.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.55,
+      "credits_per_call": 55,
+      "data_sources": [
+        "Amazon Product Catalog",
+        "Amazon Competing ASIN Overlap Matrix",
+        "Amazon Marketplace Offers",
+        "Amazon Cross-ASIN Keyword Intersections",
+        "Amazon Keyword Monthly Search Volume",
+        "Amazon Search Results",
+        "Deterministic Submodular Budgeted Coverage Greedy (S18) & Newsvendor Critical Fractile (E08) kernels",
+        "2026 Amazon US FBA Weight-Tier Fee Estimator"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Amazon Product Catalog",
+          "Amazon Competing ASIN Overlap Matrix",
+          "Amazon Marketplace Offers",
+          "Amazon Cross-ASIN Keyword Intersections",
+          "Amazon Keyword Monthly Search Volume",
+          "Amazon Search Results"
+        ],
+        "official_and_public": [
+          "Deterministic Submodular Budgeted Coverage Greedy (S18) & Newsvendor Critical Fractile (E08) kernels",
+          "2026 Amazon US FBA Weight-Tier Fee Estimator"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "asin": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{10}$",
+            "description": "10-character Amazon ASIN to optimize PPC keywords and Newsvendor Q* replenishment (e.g. \"B08N5WRWNW\")."
+          },
+          "unit_landed_cost_usd": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 10000,
+            "description": "Caller-supplied all-in landed cost per unit in USD."
+          },
+          "ppc_budget_usd": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 500000,
+            "default": 3000,
+            "description": "Monthly Amazon PPC keyword budget in USD for submodular non-overlapping keyword selection (default 3000)."
+          },
+          "forecast_monthly_demand_units": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000,
+            "default": 400,
+            "description": "Expected mean unit demand over one replenishment cycle (default 400)."
+          },
+          "demand_cv_pct": {
+            "type": "number",
+            "minimum": 5,
+            "maximum": 150,
+            "default": 35,
+            "description": "Demand volatility coefficient of variation (sigma / mean in percent, default 35%)."
+          },
+          "referral_fee_pct": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 45,
+            "default": 15,
+            "description": "Amazon category referral fee percentage (default 15%)."
+          },
+          "fba_fee_override_usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500,
+            "description": "Optional exact FBA fulfillment fee per unit in USD (defaults to weight-calibrated 2026 standard-tier estimate)."
+          },
+          "salvage_recovery_pct": {
+            "type": "number",
+            "minimum": -50,
+            "maximum": 100,
+            "default": 25,
+            "description": "Expected liquidation salvage recovery as % of landed cost for unsold units (negative means disposal cost; default 25%)."
+          },
+          "competitor_asins": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{10}$"
+            },
+            "maxItems": 3,
+            "description": "Optional 1-3 competitor ASINs to intersect keywords against (auto-discovered if omitted)."
+          }
+        },
+        "required": [
+          "asin",
+          "unit_landed_cost_usd"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "asin": "B00006JSUA",
+        "unit_landed_cost_usd": 7.5,
+        "ppc_budget_usd": 2500,
+        "forecast_monthly_demand_units": 500,
+        "demand_cv_pct": 35
+      }
+    },
+    {
+      "recipe_id": "R73",
+      "slug": "creator-ip-funnel-conservation-audit",
+      "method": "POST",
+      "path": "/v1/recipes/creator-ip-funnel-conservation-audit",
+      "mcp_name": "audit_creator_ip_funnel_conservation",
+      "title": "Creator IP Funnel Conservation & Platform Moat Audit | UnitCostLab",
+      "description": "Use when valuing a creator media IP to measure single-platform deplatforming risk, owned-IP moats, and Patreon/Substack conversion. Requires creator_name and handle (optional patreon_username, substack_publication, domain). Returns Hill effective platform count (1D), single-platform risk, funnel conservation, and Manski bounds for hidden paid counts. $0.50/call ($0 on errors). Creator IP durability and funnel audit only; not legal valuation or ad placement.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.5,
+      "credits_per_call": 50,
+      "data_sources": [
+        "Cross-Platform Creator Profiles",
+        "YouTube Channel & Video Search",
+        "Patreon Public Creator Membership Tiers",
+        "Substack Publication Post & Paywall Feed",
+        "Similarweb Web Traffic",
+        "Spotify Creator Audio Catalog Search",
+        "Spotify Artist Listeners & Popularity",
+        "Deterministic Hill Effective Platform Diversity (B11), Funnel Conservation (M04), and Manski Partial-ID Bounds (F18) kernels"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Cross-Platform Creator Profiles",
+          "YouTube Channel & Video Search",
+          "Patreon Public Creator Membership Tiers",
+          "Substack Publication Post & Paywall Feed",
+          "Similarweb Web Traffic",
+          "Spotify Creator Audio Catalog Search",
+          "Spotify Artist Listeners & Popularity"
+        ],
+        "official_and_public": [
+          "Deterministic Hill Effective Platform Diversity (B11), Funnel Conservation (M04), and Manski Partial-ID Bounds (F18) kernels"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "creator_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "Creator, podcaster, writer, or media brand name (e.g. \"MKBHD\", \"Stratechery\", \"Lex Fridman\")."
+          },
+          "handle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Primary social handle without URL (e.g. \"mkbhd\", \"lexfridman\")."
+          },
+          "primary_platform": {
+            "type": "string",
+            "enum": [
+              "youtube",
+              "tiktok",
+              "instagram",
+              "twitter",
+              "facebook"
+            ],
+            "default": "youtube",
+            "description": "Primary social platform for cross-platform profile resolution (default \"youtube\")."
+          },
+          "patreon_username": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Optional Patreon creator slug to inspect public paid patron count and membership funnel."
+          },
+          "substack_publication": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100,
+            "description": "Optional Substack publication subdomain or URL to inspect newsletter cadence and owned-IP publishing."
+          },
+          "domain": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120,
+            "description": "Optional owned web domain (e.g. \"stratechery.com\") for monthly web-traffic verification."
+          },
+          "include_spotify_audio": {
+            "type": "boolean",
+            "default": false,
+            "description": "Optional flag to query live Spotify audio/artist audience presence."
+          },
+          "expected_paid_conversion_pct": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 25,
+            "default": 2,
+            "description": "Benchmark free-to-paid conversion percentage used in funnel conservation audit (default 2.0%)."
+          }
+        },
+        "required": [
+          "creator_name",
+          "handle"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "creator_name": "Kurzgesagt",
+        "handle": "kurzgesagt",
+        "primary_platform": "youtube",
+        "patreon_username": "kurzgesagt"
+      }
+    },
+    {
+      "recipe_id": "R74",
+      "slug": "transshipment-origin-circumvention-radar",
+      "method": "POST",
+      "path": "/v1/recipes/transshipment-origin-circumvention-radar",
+      "mcp_name": "audit_transshipment_adcvd_circumvention",
+      "title": "Third-Country Transshipment & AD/CVD Radar | UnitCostLab",
+      "description": "Use before clearing a Vietnam, ASEAN, or Mexico supplier shipment to detect China transshipment and US AD/CVD anti-circumvention risk. Requires exporter_name, claimed_origin_country (ISO-2), and hs_code_6 (6 digits). Compares inbound China HS6 customs flows vs outbound US exports, local workforce size, and US AD/CVD circumvention orders. $0.85/call ($0 on errors). Customs transshipment and AD/CVD screening only; not formal CBP binding ruling counsel.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.85,
+      "credits_per_call": 85,
+      "data_sources": [
+        "Tendata Customs Origin-Country Breakdown",
+        "Tendata Customs HS6 Commodity Breakdown",
+        "Tendata Global Trade Directory",
+        "Tendata Customs Shipment Records",
+        "LinkedIn Company Profiles",
+        "USITC Harmonized Tariff Schedule (HTS) Live REST API",
+        "US Commerce ITA AD/CVD Scope & Anti-Circumvention Watchlist (Rule Table)",
+        "Local BIS CSL / OFAC SDN / DHS UFLPA Sanctions Screening"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Tendata Customs Origin-Country Breakdown",
+          "Tendata Customs HS6 Commodity Breakdown",
+          "Tendata Global Trade Directory",
+          "Tendata Customs Shipment Records",
+          "LinkedIn Company Profiles"
+        ],
+        "official_and_public": [
+          "USITC Harmonized Tariff Schedule (HTS) Live REST API",
+          "US Commerce ITA AD/CVD Scope & Anti-Circumvention Watchlist (Rule Table)",
+          "Local BIS CSL / OFAC SDN / DHS UFLPA Sanctions Screening"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "exporter_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160,
+            "description": "Legal or trading name of the third-country exporter/supplier (e.g. \"Viet Star Solar Aluminum Co Ltd\")."
+          },
+          "claimed_origin_country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "description": "ISO-2 country code claimed as country of origin on the invoice/CO (e.g. \"VN\", \"MX\", \"MY\", \"TH\")."
+          },
+          "hs_code_6": {
+            "type": "string",
+            "pattern": "^\\d{6}$",
+            "description": "6-digit Harmonized System (HS6) commodity code exported to the US (e.g. \"760421\", \"854143\")."
+          },
+          "destination_country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$",
+            "default": "US",
+            "description": "ISO-2 destination market country code (default \"US\")."
+          },
+          "lookback_months": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 24,
+            "default": 12,
+            "description": "Customs shipment lookback window in months for inbound vs outbound comparison (default 12)."
+          }
+        },
+        "required": [
+          "exporter_name",
+          "claimed_origin_country",
+          "hs_code_6"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "exporter_name": "Viet Star Solar Aluminum Co Ltd",
+        "claimed_origin_country": "VN",
+        "hs_code_6": "760421"
+      }
+    },
+    {
+      "recipe_id": "R75",
+      "slug": "container-vessel-milestone-vs-paper-bl-fraud",
+      "method": "POST",
+      "path": "/v1/recipes/container-vessel-milestone-vs-paper-bl-fraud",
+      "mcp_name": "verify_container_live_milestone_vs_bl",
+      "title": "Ocean Container Milestone vs Fake B/L Shield | UnitCostLab",
+      "description": "Use before wiring a balance payment on a Bill of Lading to verify the container actually loaded on the vessel and departed. Requires container_number, origin_port, and destination_port. Runs ISO 6346 check-digit math, live carrier container milestones, origin-port match, and port disruption risk. $0.50/call ($0 on errors). Container milestone and B/L fraud verification only; not customs clearance.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.5,
+      "credits_per_call": 50,
+      "data_sources": [
+        "Ocean Carrier Container Milestone Tracking",
+        "Open-Meteo Weather Forecast",
+        "Semantic Web Research Index",
+        "Deterministic ISO 6346 Check-Digit Mathematical Validator",
+        "Open-Meteo Direct Destination Port Severe Weather API"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Ocean Carrier Container Milestone Tracking",
+          "Open-Meteo Weather Forecast",
+          "Semantic Web Research Index"
+        ],
+        "official_and_public": [
+          "Deterministic ISO 6346 Check-Digit Mathematical Validator",
+          "Open-Meteo Direct Destination Port Severe Weather API"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "container_number": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 20,
+            "description": "11-character ISO 6346 ocean container number printed on the B/L (e.g. \"MSCU1234566\")."
+          },
+          "origin_port": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 40,
+            "description": "Claimed UN/LOCODE or port of loading on the B/L (e.g. \"CNYTN\", \"CNSHA\", \"Yantian\")."
+          },
+          "destination_port": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 40,
+            "description": "Destination port UN/LOCODE or city (e.g. \"USLAX\", \"USNYC\", \"NLRTM\")."
+          },
+          "carrier": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40,
+            "description": "Optional ocean carrier name or SCAC code (e.g. \"MSC\", \"Maersk\", \"COSCO\")."
+          },
+          "claimed_on_board_status": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether the counterparty claims the container is already Loaded on Vessel / Shipped on Board to trigger balance wire (default true)."
+          }
+        },
+        "required": [
+          "container_number",
+          "origin_port",
+          "destination_port"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "container_number": "MSCU1234566",
+        "origin_port": "CNYTN",
+        "destination_port": "USLAX"
+      }
+    },
+    {
+      "recipe_id": "R76",
+      "slug": "xbrl-accrual-cashflow-revenue-quality-forensics",
+      "method": "POST",
+      "path": "/v1/recipes/xbrl-accrual-cashflow-revenue-quality-forensics",
+      "mcp_name": "audit_sec_xbrl_cashflow_accrual_divergence",
+      "title": "SEC XBRL Accrual & Cash-Flow Forensics | UnitCostLab",
+      "description": "Use when auditing a US stock whose EPS beats estimates to check whether operating cash flow and receivables DSO diverge from paper net income. Requires ticker_or_cik (US ticker or SEC CIK). Returns GAAP net income vs operating cash flow gap, Sloan accrual ratio, DSO spike, SBC revenue share, and earnings-quality verdict. $0.55/call ($0 on errors). Forensic accounting accrual and cash-flow quality audit only; not buy/sell investment advice.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.55,
+      "credits_per_call": 55,
+      "data_sources": [
+        "Nasdaq Financial Statements",
+        "MarketBeat Multi-Period Financial Statements",
+        "StockAnalysis Equity Fundamentals",
+        "Nasdaq Bi-Monthly Short Interest",
+        "SEC EDGAR XBRL CompanyFacts Official GAAP Taxonomy API",
+        "Deterministic Sloan Accrual Ratio & Cash-Flow Conservation Kernel"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Nasdaq Financial Statements",
+          "MarketBeat Multi-Period Financial Statements",
+          "StockAnalysis Equity Fundamentals",
+          "Nasdaq Bi-Monthly Short Interest"
+        ],
+        "official_and_public": [
+          "SEC EDGAR XBRL CompanyFacts Official GAAP Taxonomy API",
+          "Deterministic Sloan Accrual Ratio & Cash-Flow Conservation Kernel"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ticker_or_cik": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20,
+            "description": "US public company ticker symbol or 10-digit SEC CIK (e.g. \"SMCI\", \"NVDA\", \"0001375365\")."
+          },
+          "exchange": {
+            "type": "string",
+            "enum": [
+              "NASDAQ",
+              "NYSE",
+              "AMEX",
+              "AUTO"
+            ],
+            "default": "AUTO",
+            "description": "Optional exchange hint for multi-period statement lookup (default \"AUTO\")."
+          }
+        },
+        "required": [
+          "ticker_or_cik"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "ticker_or_cik": "SMCI"
+      }
+    },
+    {
+      "recipe_id": "R77",
+      "slug": "right-censored-filing-amendment-pit-audit",
+      "method": "POST",
+      "path": "/v1/recipes/right-censored-filing-amendment-pit-audit",
+      "mcp_name": "audit_sec_late_filing_and_restatement_pit",
+      "title": "SEC Late-Filing & Restatement PIT Audit | UnitCostLab",
+      "description": "Use before trusting low multiples on a US stock to verify delayed NT 10-K/Q filings, 10-K/A restatements, or auditor exits. Requires ticker_or_cik (US ticker or SEC CIK). Returns NT late filings, /A amendments, Item 4.02 non-reliance, auditor turnover, delisting alerts, and accounting veto. $0.50/call ($0 on errors). SEC filing timeliness and restatement audit only; not legal or trading advice.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.5,
+      "credits_per_call": 50,
+      "data_sources": [
+        "Nasdaq SEC Filings Stream",
+        "MarketBeat Corporate Filings & News Headlines",
+        "Finviz News & Sentiment",
+        "Nasdaq Bi-Monthly Short Interest",
+        "SEC EDGAR Submissions Full Filing-Timestamp & Form-Type Stream",
+        "Deterministic Right-Censoring & Item 4.01/4.02 Accounting Non-Reliance Rules"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Nasdaq SEC Filings Stream",
+          "MarketBeat Corporate Filings & News Headlines",
+          "Finviz News & Sentiment",
+          "Nasdaq Bi-Monthly Short Interest"
+        ],
+        "official_and_public": [
+          "SEC EDGAR Submissions Full Filing-Timestamp & Form-Type Stream",
+          "Deterministic Right-Censoring & Item 4.01/4.02 Accounting Non-Reliance Rules"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ticker_or_cik": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20,
+            "description": "US public company ticker symbol or 10-digit SEC CIK (e.g. \"CELH\", \"SMCI\", \"0001341766\")."
+          },
+          "lookback_years": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "default": 3,
+            "description": "Trailing window in years for scanning NT 10-K/Q, /A amendments, and Item 4.01/4.02 events (default 3)."
+          },
+          "as_of_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Optional point-in-time cutoff date (YYYY-MM-DD); defaults to current UTC date. Filings dated after as_of_date or undated are excluded."
+          }
+        },
+        "required": [
+          "ticker_or_cik"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "ticker_or_cik": "CELH"
+      }
+    },
+    {
+      "recipe_id": "R78",
+      "slug": "debt-maturity-refinancing-rate-cliff-audit",
+      "method": "POST",
+      "path": "/v1/recipes/debt-maturity-refinancing-rate-cliff-audit",
+      "mcp_name": "audit_corporate_debt_maturity_rate_cliff",
+      "title": "Corporate Debt Refinancing Rate-Cliff Audit | UnitCostLab",
+      "description": "Use when evaluating a leveraged US company to stress-test whether upcoming low-coupon debt maturities trigger an interest-coverage cliff below 1.0x. Requires ticker (US public stock symbol). Returns unrestricted cash vs 12m maturing debt, legacy coupon vs FRED repriced yield, pro-forma coverage cliff, and insolvency veto. $0.50/call ($0 on errors). Corporate debt maturity wall and interest-rate cliff stress test only; not credit rating agency advice.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.5,
+      "credits_per_call": 50,
+      "data_sources": [
+        "Nasdaq Financial Statements",
+        "StockAnalysis Equity Fundamentals",
+        "Nasdaq SEC Filings Stream",
+        "Nasdaq Bi-Monthly Short Interest",
+        "MarketBeat Multi-Period Financial Statements",
+        "Federal Reserve FRED Moody Seasoned BAA Corporate Bond Yield",
+        "Deterministic Worst-Case Interest Coverage Cliff & Liquidity Gap Solver"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Nasdaq Financial Statements",
+          "StockAnalysis Equity Fundamentals",
+          "Nasdaq SEC Filings Stream",
+          "Nasdaq Bi-Monthly Short Interest",
+          "MarketBeat Multi-Period Financial Statements"
+        ],
+        "official_and_public": [
+          "Federal Reserve FRED Moody Seasoned BAA Corporate Bond Yield",
+          "Deterministic Worst-Case Interest Coverage Cliff & Liquidity Gap Solver"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ticker": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16,
+            "description": "US public equity ticker symbol (e.g. \"AMC\", \"PARA\", \"WBA\")."
+          },
+          "maturing_12m_debt_share_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Optional override for % of total debt maturing within 12–24 months when footnote schedule is known (e.g. 80)."
+          },
+          "credit_spread_bps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1500,
+            "default": 250,
+            "description": "Assumed distressed/high-yield spread above FRED Moody BAA benchmark in basis points (default 250 bps)."
+          }
+        },
+        "required": [
+          "ticker"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "ticker": "AMC"
+      }
+    },
+    {
+      "recipe_id": "R79",
+      "slug": "clinical-trial-endpoint-amendment-drift-forensics",
+      "method": "POST",
+      "path": "/v1/recipes/clinical-trial-endpoint-amendment-drift-forensics",
+      "mcp_name": "audit_clinical_trial_endpoint_switching_forensics",
+      "title": "Biotech Clinical Endpoint-Switching Forensics | UnitCostLab",
+      "description": "Use before a Phase 2/3 biotech readout to detect primary-endpoint switching, surrogate scale downgrades, or insider sales. Requires nct_id_or_drug (NCT ID or drug name) and sponsor ticker. Compares ClinicalTrials.gov primary vs secondary outcomes, Holm-Bonferroni alpha inflation, literature, and Form 4 sales. $0.85/call ($0 on errors). Clinical trial endpoint drift and insider forensics only; not medical or trading advice.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.85,
+      "credits_per_call": 85,
+      "data_sources": [
+        "Google Scholar Scientific Literature",
+        "SEC Form 4 Insider Filings",
+        "Nasdaq Live Option Chain",
+        "Nasdaq Bi-Monthly Short Interest",
+        "MarketBeat Analyst Consensus",
+        "ClinicalTrials.gov v2 Protocol Registry & Outcome Modules",
+        "Deterministic Holm-Bonferroni Multiplicity Alpha-Inflation Kernel"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Google Scholar Scientific Literature",
+          "SEC Form 4 Insider Filings",
+          "Nasdaq Live Option Chain",
+          "Nasdaq Bi-Monthly Short Interest",
+          "MarketBeat Analyst Consensus"
+        ],
+        "official_and_public": [
+          "ClinicalTrials.gov v2 Protocol Registry & Outcome Modules",
+          "Deterministic Holm-Bonferroni Multiplicity Alpha-Inflation Kernel"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "nct_id_or_drug": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120,
+            "description": "ClinicalTrials.gov NCT identifier (e.g. \"NCT05432109\") or investigational drug name."
+          },
+          "ticker": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16,
+            "description": "Sponsor biotech public ticker symbol (e.g. \"SAVA\", \"BIIB\", \"MRNA\")."
+          },
+          "cik": {
+            "type": "string",
+            "pattern": "^\\d{1,10}$",
+            "description": "Optional SEC CIK for insider Form 4 lookup (auto-resolved from ticker when omitted)."
+          },
+          "original_primary_endpoint": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Optional baseline primary endpoint from earlier protocol/press release to compare against live registry primary outcomes."
+          },
+          "reported_p_values": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            "maxItems": 12,
+            "description": "Optional raw unadjusted p-values reported across co-primary/subgroup endpoints to compute exact Holm-Bonferroni adjusted minimum p-value."
+          }
+        },
+        "required": [
+          "nct_id_or_drug",
+          "ticker"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "nct_id_or_drug": "NCT05432109",
+        "ticker": "SAVA"
+      }
+    },
+    {
+      "recipe_id": "R80",
+      "slug": "broken-backlink-404-equity-reclamation-harvester",
+      "method": "POST",
+      "path": "/v1/recipes/broken-backlink-404-equity-reclamation-harvester",
+      "mcp_name": "reclaim_high_authority_broken_backlink_equity",
+      "title": "Broken Backlink 404 Equity Reclamation & 301 Harvester | UnitCostLab",
+      "description": "Use when reclaiming high-DR 404 broken backlinks after a redesign with precision 301 rules or harvesting competitor dead resource pages. Requires target_domain (optional competitor_domain and known_live_paths). Returns submodular-ranked 404 URLs, referring DR, Cloudflare/Next.js 301 rules, and Soft-404 homepage-dump veto. $0.25/call ($0 on errors). Technical backlink reclamation & 301 mapping only; does not edit DNS or send outreach.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.25,
+      "credits_per_call": 25,
+      "data_sources": [
+        "Ahrefs Broken Backlink Index",
+        "Ahrefs Domain Authority Metrics",
+        "Live HTTP Status & On-Page Probe",
+        "Direct HTTP Status & Canonical Redirect Probe"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Ahrefs Broken Backlink Index",
+          "Ahrefs Domain Authority Metrics",
+          "Live HTTP Status & On-Page Probe"
+        ],
+        "official_and_public": [
+          "Direct HTTP Status & Canonical Redirect Probe"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "target_domain": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 180,
+            "description": "Your domain whose 404/410 broken pages are leaking high-authority backlink equity (e.g. \"linear.app\")."
+          },
+          "competitor_domain": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 180,
+            "description": "Optional competitor domain to harvest broken high-authority resource pages for outreach replacement."
+          },
+          "known_live_paths": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "maxItems": 30,
+            "description": "Optional list of live destination paths on target_domain (e.g. [\"/docs/webhooks\", \"/pricing\"]) for exact semantic 301 pairing."
+          },
+          "max_redirect_rules": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30,
+            "default": 12,
+            "description": "Maximum prioritized 301 redirect rules to emit (default 12)."
+          }
+        },
+        "required": [
+          "target_domain"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "target_domain": "linear.app",
+        "competitor_domain": "atlassian.com",
+        "known_live_paths": [
+          "/docs/webhooks",
+          "/pricing",
+          "/changelog"
+        ],
+        "max_redirect_rules": 12
+      }
+    },
+    {
+      "recipe_id": "R81",
+      "slug": "ai-hallucinated-url-404-traffic-catcher",
+      "method": "POST",
+      "path": "/v1/recipes/ai-hallucinated-url-404-traffic-catcher",
+      "mcp_name": "capture_llm_hallucinated_dead_urls_and_competitor_slugs",
+      "title": "LLM Hallucinated-URL 404 Traffic Catcher & Route Recovery | UnitCostLab",
+      "description": "Use when finding brand URLs hallucinated by ChatGPT or Gemini that hit 404 to recover AI-referral traffic via safe 301 rules. Requires brand_domain and brand_name (optional known_live_routes). Returns cited URL survival rate, dead 404 slugs, Next.js/Cloudflare 301 rules, and fabricated-claim disclosure gate. $0.25/call ($0 on errors). AI-cited URL 404 recovery & disclosure routing only; not full brand SOV tracking.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.25,
+      "credits_per_call": 25,
+      "data_sources": [
+        "ChatGPT Live Answer",
+        "Google Gemini Live Answer",
+        "Live HTTP Status & On-Page Probe",
+        "Direct HTTP Status & Sitemap Route Probe"
+      ],
+      "source_groups": {
+        "market_data": [
+          "ChatGPT Live Answer",
+          "Google Gemini Live Answer",
+          "Live HTTP Status & On-Page Probe"
+        ],
+        "official_and_public": [
+          "Direct HTTP Status & Sitemap Route Probe"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "brand_domain": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 180,
+            "description": "Brand root domain to catch AI-hallucinated 404 URLs on (e.g. \"unitcostlab.com\")."
+          },
+          "brand_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Brand or product name queried in ChatGPT and Gemini (e.g. \"UnitCostLab\")."
+          },
+          "probe_prompts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 4,
+              "maxLength": 240
+            },
+            "minItems": 1,
+            "maxItems": 2,
+            "description": "Optional 1-2 commercial/documentation prompts to trigger AI URL citations."
+          },
+          "known_live_routes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "maxItems": 30,
+            "description": "Optional known valid live routes on brand_domain (e.g. [\"/pricing#calculator\", \"/docs\", \"/security\"])."
+          },
+          "unsupported_claims_or_certs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 80
+            },
+            "maxItems": 20,
+            "description": "Optional compliance certifications or features the product explicitly does NOT possess (e.g. [\"hipaa\", \"fedramp\"])."
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2}$",
+            "default": "US",
+            "description": "2-letter ISO country code for AI search geo context (default US)."
+          }
+        },
+        "required": [
+          "brand_domain",
+          "brand_name"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "brand_domain": "unitcostlab.com",
+        "brand_name": "UnitCostLab",
+        "known_live_routes": [
+          "/pricing#calculator",
+          "/docs",
+          "/security"
+        ],
+        "country": "US"
+      }
+    },
+    {
+      "recipe_id": "R82",
+      "slug": "affiliate-coupon-parasite-last-click-hijack-audit",
+      "method": "POST",
+      "path": "/v1/recipes/affiliate-coupon-parasite-last-click-hijack-audit",
+      "mcp_name": "audit_affiliate_coupon_extension_last_click_hijack",
+      "title": "Affiliate Coupon-Extension Last-Click Hijack Audit | UnitCostLab",
+      "description": "Use when DTC affiliate payouts spike without incremental revenue to detect coupon-extension last-click hijacking and leaked codes. Requires brand_name and brand_domain (optional tracked_creator_codes). Returns coupon-parasite SERP share, leaked creator codes, margin bleed USD, and checkout hardening steps. $0.35/call ($0 on errors). Coupon-parasite attribution leak audit only; no private Shopify admin access.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.35,
+      "credits_per_call": 35,
+      "data_sources": [
+        "Google Search Results",
+        "Ahrefs Anchor Text Profile",
+        "TikTok Hashtag Posts"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Google Search Results",
+          "Ahrefs Anchor Text Profile",
+          "TikTok Hashtag Posts"
+        ],
+        "official_and_public": []
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "brand_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "DTC or SaaS brand name being audited for coupon-site last-click commission theft (e.g. \"FableHush\")."
+          },
+          "brand_domain": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 180,
+            "description": "Official brand domain (e.g. \"fablehush.com\")."
+          },
+          "tracked_creator_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 40
+            },
+            "maxItems": 20,
+            "description": "Optional private creator/influencer promo codes to check for public leakage onto coupon scrapers (e.g. [\"SARAH20\"])."
+          },
+          "affiliate_commission_rate_pct": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 60,
+            "default": 12,
+            "description": "Current affiliate payout commission rate percentage (default 12%)."
+          },
+          "coupon_affiliate_order_share_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Optional observed share (%) of affiliate orders attributed to coupon sites/extensions from your affiliate dashboard."
+          },
+          "monthly_affiliate_gmv_usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 500000000,
+            "description": "Optional monthly affiliate-attributed GMV in USD to quantify commission leakage."
+          }
+        },
+        "required": [
+          "brand_name",
+          "brand_domain"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "brand_name": "FableHush",
+        "brand_domain": "fablehush.com",
+        "tracked_creator_codes": [
+          "SARAH20",
+          "VIP15"
+        ],
+        "affiliate_commission_rate_pct": 12,
+        "monthly_affiliate_gmv_usd": 150000
+      }
+    },
+    {
+      "recipe_id": "R83",
+      "slug": "residential-flip-hidden-hoa-special-assessment-insurance-trap",
+      "method": "POST",
+      "path": "/v1/recipes/residential-flip-hidden-hoa-special-assessment-insurance-trap",
+      "mcp_name": "audit_residential_acquisition_insurance_and_hoa_cliff",
+      "title": "Residential Hidden HOA Special Assessment & Insurance Audit | UnitCostLab",
+      "description": "Use before buying a US condo or flip to catch post-close property tax resets, insurance spikes, and HOA special-assessment sell-offs. Requires property_address (optional purchase_price_usd and total_building_units). Returns post-close tax reset, stressed monthly carrying stack, building sell-off ratio, and HOA cliff veto. $0.45/call ($0 on errors). Hidden carrying-cost, HOA assessment & insurance shock audit; not title search.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.45,
+      "credits_per_call": 45,
+      "data_sources": [
+        "Homes.com Property Tax & HOA Records",
+        "Realtor.com Active MLS Listings",
+        "Zillow Property Records",
+        "Live Public Web Research Index",
+        "FEMA National Flood Hazard Layer (NFHL) & US Census Geocoder Live API",
+        "US State Effective Property Tax Reset Table (ACS 2023 Static Rule Table)"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Homes.com Property Tax & HOA Records",
+          "Realtor.com Active MLS Listings",
+          "Zillow Property Records",
+          "Live Public Web Research Index"
+        ],
+        "official_and_public": [
+          "FEMA National Flood Hazard Layer (NFHL) & US Census Geocoder Live API",
+          "US State Effective Property Tax Reset Table (ACS 2023 Static Rule Table)"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "property_address": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 200,
+            "description": "Full US street address including city, state, and ZIP (e.g. \"888 Brickell Key Dr, Miami, FL 33131\")."
+          },
+          "purchase_price_usd": {
+            "type": "number",
+            "minimum": 25000,
+            "maximum": 50000000,
+            "description": "Optional target purchase price in USD for post-closing property tax reset modeling."
+          },
+          "estimated_monthly_rent_usd": {
+            "type": "number",
+            "minimum": 300,
+            "maximum": 100000,
+            "description": "Optional expected gross monthly rent in USD to compute carrying-cost burden."
+          },
+          "total_building_units": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5000,
+            "description": "Optional total units in the condo/HOA building to detect owner sell-off stampede (>12% listed)."
+          },
+          "year_built": {
+            "type": "integer",
+            "minimum": 1850,
+            "maximum": 2030,
+            "description": "Optional construction year (pre-1995 coastal condos face mandatory milestone/SIRS reserve assessments)."
+          },
+          "current_monthly_hoa_usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 25000,
+            "description": "Optional seller-disclosed monthly HOA fee in USD."
+          },
+          "current_annual_insurance_usd": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Optional seller-disclosed annual property insurance premium in USD."
+          },
+          "zpid": {
+            "type": "string",
+            "pattern": "^\\d{4,15}$",
+            "description": "Optional Zillow Property ID (zpid) for direct listing tax/HOA cross-check."
+          },
+          "homes_listing_url": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 260,
+            "description": "Optional Homes.com property listing URL for detailed HOA/tax/building metadata."
+          }
+        },
+        "required": [
+          "property_address"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "property_address": "888 Brickell Key Dr, Miami, FL 33131",
+        "purchase_price_usd": 540000,
+        "estimated_monthly_rent_usd": 3400,
+        "total_building_units": 180,
+        "year_built": 1982,
+        "current_monthly_hoa_usd": 1150
+      }
+    },
+    {
+      "recipe_id": "R84",
+      "slug": "dental-medspa-clinic-rollup-patient-retention-diligence",
+      "method": "POST",
+      "path": "/v1/recipes/dental-medspa-clinic-rollup-patient-retention-diligence",
+      "mcp_name": "audit_medical_dental_clinic_acquisition_keyperson_churn_risk",
+      "title": "Clinic & MedSpa Roll-Up Key-Doctor Churn Risk Audit | UnitCostLab",
+      "description": "Use when underwriting a dental, medspa, or vet clinic roll-up to measure key-doctor review dependency and PE earn-out lockup risk. Requires clinic_name_and_city and clinic_domain (optional founder_or_lead_doctor_name). Returns practitioner Hill diversity, top-doctor share %, institutional traffic mix, staff churn flags, and earn-out veto. $0.45/call ($0 on errors). Clinic roll-up key-person & retention diligence only; no HIPAA EHR access.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.45,
+      "credits_per_call": 45,
+      "data_sources": [
+        "Google Maps Business Reviews",
+        "Ahrefs Organic Search Keyword Portfolio",
+        "Yelp Business Reviews",
+        "Indeed Employee Reviews",
+        "CMS NPPES NPI Healthcare Provider Registry API"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Google Maps Business Reviews",
+          "Ahrefs Organic Search Keyword Portfolio",
+          "Yelp Business Reviews",
+          "Indeed Employee Reviews"
+        ],
+        "official_and_public": [
+          "CMS NPPES NPI Healthcare Provider Registry API"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "clinic_name_and_city": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 160,
+            "description": "Target dental, medspa, or vet clinic name plus city (e.g. \"Tend Dental New York\")."
+          },
+          "clinic_domain": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 180,
+            "description": "Clinic official website domain (e.g. \"hellotend.com\")."
+          },
+          "founder_or_lead_doctor_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "description": "Optional selling founder or star practitioner name to measure personal-goodwill dependency (e.g. \"Dr. Chen\")."
+          },
+          "yelp_place_id": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120,
+            "description": "Optional Yelp business alias/ID for cross-platform patient sentiment audit."
+          },
+          "asking_ebitda_multiple": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 25,
+            "description": "Optional seller asking EV/EBITDA multiple (e.g. 6.5) to compute risk-adjusted earn-out structure."
+          }
+        },
+        "required": [
+          "clinic_name_and_city",
+          "clinic_domain"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "clinic_name_and_city": "Tend Dental New York",
+        "clinic_domain": "hellotend.com",
+        "asking_ebitda_multiple": 7
+      }
+    },
+    {
+      "recipe_id": "R85",
+      "slug": "commercial-font-icon-music-copyright-troll-preflight-shield",
+      "method": "POST",
+      "path": "/v1/recipes/commercial-font-icon-music-copyright-troll-preflight-shield",
+      "mcp_name": "audit_commercial_site_font_and_media_license_troll_exposure",
+      "title": "Commercial Web-Font Copyright-Troll Exposure Preflight | UnitCostLab",
+      "description": "Use before launching a commercial site to catch unlicensed self-hosted proprietary webfonts (.woff2/.ttf) and swap to SIL OFL. Requires website_url (optional licensed_font_families). Returns detected fonts, hosting channel, proprietary foundry match, SIL OFL substitutes, and troll-exposure veto. $0.25/call ($0 on errors). Webfont CSS/@font-face preflight only; does NOT audit icons, stock media, or music rights, and is not legal counsel.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.25,
+      "credits_per_call": 25,
+      "data_sources": [
+        "Live Rendered Webfont Asset Telemetry",
+        "Live Website Typography & CSS Styleguide Probe",
+        "Web Technology Stack Detection",
+        "Direct HTML/CSS @font-face & Self-Hosted Asset Probe"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Live Rendered Webfont Asset Telemetry",
+          "Live Website Typography & CSS Styleguide Probe",
+          "Web Technology Stack Detection"
+        ],
+        "official_and_public": [
+          "Direct HTML/CSS @font-face & Self-Hosted Asset Probe"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "website_url": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 260,
+            "description": "Commercial website or landing-page URL to inspect for embedded webfont copyright exposure (e.g. \"https://fablehush.com\")."
+          },
+          "licensed_font_families": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 80
+            },
+            "maxItems": 20,
+            "description": "Optional font family names for which you hold an active commercial webfont embedding license."
+          }
+        },
+        "required": [
+          "website_url"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "website_url": "https://fablehush.com"
+      }
+    },
+    {
+      "recipe_id": "R86",
+      "slug": "trademark-domain-social-handle-namespace-collision-preflight",
+      "method": "POST",
+      "path": "/v1/recipes/trademark-domain-social-handle-namespace-collision-preflight",
+      "mcp_name": "preflight_new_product_name_trademark_domain_package_collision",
+      "title": "Brand Name Trademark, Domain & Package Collision Gate | UnitCostLab",
+      "description": "Use before naming a startup or SaaS product to check RDAP domains, App Store, npm/PyPI squatting, SERP hygiene, and brand collisions. Requires proposed_brand_name and software_or_goods_class. Returns 6-dimension namespace collision matrix, npm/PyPI hijack risk, SERP/LLM check, and rebrand veto. $0.50/call ($0 on errors). Multi-namespace naming preflight only; not a formal USPTO attorney opinion.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.5,
+      "credits_per_call": 50,
+      "data_sources": [
+        "Google Search Results",
+        "Global Brand Identity Directory",
+        "Apple App Store Catalog Search",
+        "ChatGPT Live Answer",
+        "Authoritative RDAP Domain Registration Lookup",
+        "npm Package Registry API",
+        "PyPI Package JSON API",
+        "GitHub Namespace Lookup API"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Google Search Results",
+          "Global Brand Identity Directory",
+          "Apple App Store Catalog Search",
+          "ChatGPT Live Answer"
+        ],
+        "official_and_public": [
+          "Authoritative RDAP Domain Registration Lookup",
+          "npm Package Registry API",
+          "PyPI Package JSON API",
+          "GitHub Namespace Lookup API"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "proposed_brand_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "description": "Candidate brand, startup, or software product name to preflight across 6 namespaces (e.g. \"Cursor\")."
+          },
+          "software_or_goods_class": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 160,
+            "description": "Product category or Nice trademark class (e.g. \"AI developer software Class 9 / 42\")."
+          },
+          "preferred_tlds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z]{2,12}$"
+            },
+            "minItems": 1,
+            "maxItems": 3,
+            "default": [
+              "com",
+              "ai"
+            ],
+            "description": "Up to 3 TLDs to inspect via authoritative RDAP (default [\"com\", \"ai\"])."
+          },
+          "check_package_registries": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether to check npm and PyPI root package availability for developer/software supply-chain collisions (default true)."
+          }
+        },
+        "required": [
+          "proposed_brand_name",
+          "software_or_goods_class"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "proposed_brand_name": "Cursor",
+        "software_or_goods_class": "AI developer software Class 9 / 42",
+        "preferred_tlds": [
+          "com",
+          "ai"
+        ],
+        "check_package_registries": true
+      }
+    },
+    {
+      "recipe_id": "R87",
+      "slug": "visual-image-reverse-factory-vs-reseller-cluster",
+      "method": "POST",
+      "path": "/v1/recipes/visual-image-reverse-factory-vs-reseller-cluster",
+      "mcp_name": "trace_visual_1688_true_origin_factory",
+      "title": "Visual Reverse-Search 1688 True Origin Factory Finder | UnitCostLab",
+      "description": "Use when sourcing a product from a photo to strip cloned 1688 trading resellers and isolate true industrial-belt origin factories. Requires product_image_url and product_keyword_cn. Returns cloned-reseller collapse stats, ranked factories vs stripped brokers, markup spread, and private-mold veto. $0.45/call ($0 on errors). Visual sourcing & factory separation only; no factory visits or purchase orders.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.45,
+      "credits_per_call": 45,
+      "data_sources": [
+        "1688 Wholesale Search",
+        "Google Lens Visual Reverse Search",
+        "Visual Retail Product Catalog Index",
+        "1688 Wholesale Product Catalog",
+        "Tendata Global Trade Directory"
+      ],
+      "source_groups": {
+        "market_data": [
+          "1688 Wholesale Search",
+          "Google Lens Visual Reverse Search",
+          "Visual Retail Product Catalog Index",
+          "1688 Wholesale Product Catalog",
+          "Tendata Global Trade Directory"
+        ],
+        "official_and_public": []
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "product_image_url": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 400,
+            "description": "Public HTTPS product image URL used for reverse visual matching across retail and wholesale sources."
+          },
+          "product_keyword_cn": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "Chinese wholesale search keyword for the product (e.g. \"双层旋转亚克力谷美展示架\")."
+          },
+          "target_retail_price_usd": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100000,
+            "description": "Optional retail benchmark price in USD to compute factory-vs-reseller margin spread."
+          },
+          "max_candidate_offers": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 25,
+            "default": 15,
+            "description": "Maximum 1688 supplier offers to classify and rank (default 15)."
+          }
+        },
+        "required": [
+          "product_image_url",
+          "product_keyword_cn"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "product_image_url": "https://m.media-amazon.com/images/I/71example.jpg",
+        "product_keyword_cn": "双层旋转亚克力谷美展示架",
+        "target_retail_price_usd": 29.99,
+        "max_candidate_offers": 15
+      }
+    },
+    {
+      "recipe_id": "R88",
+      "slug": "smart-contract-honeypot-bytecode-arms-race-shield",
+      "method": "POST",
+      "path": "/v1/recipes/smart-contract-honeypot-bytecode-arms-race-shield",
+      "mcp_name": "audit_token_honeypot_tax_upgrade_trap",
+      "title": "Smart-Contract Honeypot & Dynamic Tax Trap Shield | UnitCostLab",
+      "description": "Use before swapping into an EVM token to catch honeypots, fake renounced-owner tax controllers, proxy traps, and blocked sells. Requires chain and token_contract_address. Returns bytecode privilege audit, buy/sell tax simulation, non-insider DEX sell ratio, and honeypot veto. $0.45/call ($0 on errors). Smart-contract sell-trap preflight only; not a formal manual code audit.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.45,
+      "credits_per_call": 45,
+      "data_sources": [
+        "On-Chain DEX Swap Trade History",
+        "On-Chain Token Holder Concentration",
+        "GoPlus Token Security Public API",
+        "Sourcify Smart-Contract Verification API",
+        "Honeypot.is Live EVM Sell-Path Simulation"
+      ],
+      "source_groups": {
+        "market_data": [
+          "On-Chain DEX Swap Trade History",
+          "On-Chain Token Holder Concentration"
+        ],
+        "official_and_public": [
+          "GoPlus Token Security Public API",
+          "Sourcify Smart-Contract Verification API",
+          "Honeypot.is Live EVM Sell-Path Simulation"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "chain": {
+            "type": "string",
+            "enum": [
+              "ethereum",
+              "base",
+              "bsc",
+              "arbitrum",
+              "tron"
+            ],
+            "description": "Target blockchain network (ethereum, base, bsc, arbitrum, or tron)."
+          },
+          "token_contract_address": {
+            "type": "string",
+            "pattern": "^(0x[a-fA-F0-9]{40}|T[1-9A-HJ-NP-Za-km-z]{33})$",
+            "description": "Token smart-contract address (0x EVM address or TRON T-address)."
+          },
+          "deployer_or_insider_addresses": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 10,
+              "maxLength": 80
+            },
+            "maxItems": 20,
+            "description": "Optional known deployer/insider wallet addresses to exclude when measuring true retail sell success rate."
+          }
+        },
+        "required": [
+          "chain",
+          "token_contract_address"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "chain": "base",
+        "token_contract_address": "0xabcdef1234567890abcdef1234567890abcdef12"
+      }
+    },
+    {
+      "recipe_id": "R89",
+      "slug": "wallet-unlimited-approval-dormant-proxy-exposure",
+      "method": "POST",
+      "path": "/v1/recipes/wallet-unlimited-approval-dormant-proxy-exposure",
+      "mcp_name": "audit_wallet_dormant_unlimited_approval_blast_radius",
+      "title": "Wallet Dormant Unlimited-Approval Blast-Radius Audit | UnitCostLab",
+      "description": "Use when sweeping a DeFi wallet for dormant unlimited ERC-20 approvals to upgradeable proxies, unverified routers, or hacked spenders. Requires wallet_address (optional chain and dormancy_days_threshold). Returns USD blast radius, proxy/unverified/hacked spender flags, prioritized Revoke queue, and drain veto. $0.45/call ($0 on errors). Read-only approval blast-radius audit; never signs or broadcasts transactions.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.45,
+      "credits_per_call": 45,
+      "data_sources": [
+        "Multi-Chain Wallet Balance Snapshot",
+        "Wallet DeFi Protocol Position Registry",
+        "DefiLlama Protocol Exploit Registry",
+        "GoPlus ERC-20 Approval Security API",
+        "Sourcify Smart-Contract Verification API"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Multi-Chain Wallet Balance Snapshot",
+          "Wallet DeFi Protocol Position Registry",
+          "DefiLlama Protocol Exploit Registry"
+        ],
+        "official_and_public": [
+          "GoPlus ERC-20 Approval Security API",
+          "Sourcify Smart-Contract Verification API"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "wallet_address": {
+            "type": "string",
+            "pattern": "^0x[a-fA-F0-9]{40}$",
+            "description": "EVM institutional or treasury wallet address to sweep for dormant unlimited token approvals."
+          },
+          "chain": {
+            "type": "string",
+            "enum": [
+              "ethereum",
+              "base",
+              "bsc",
+              "arbitrum",
+              "polygon",
+              "optimism"
+            ],
+            "default": "ethereum",
+            "description": "Target EVM chain for ERC-20 approval security sweep (default ethereum)."
+          },
+          "dormancy_days_threshold": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 1095,
+            "default": 180,
+            "description": "Days since approval grant after which an unused unlimited spender is classified as dormant (default 180)."
+          }
+        },
+        "required": [
+          "wallet_address"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "wallet_address": "0x47ac0fb4f2d84898e4d9e7b4dab3c24507a6d503",
+        "chain": "ethereum",
+        "dormancy_days_threshold": 180
+      }
+    },
+    {
+      "recipe_id": "R90",
+      "slug": "flight-cancel-rebooking-eu261-dot-compensation-entitlement",
+      "method": "POST",
+      "path": "/v1/recipes/flight-cancel-rebooking-eu261-dot-compensation-entitlement",
+      "mcp_name": "audit_flight_disruption_eu261_dot_compensation_reroute",
+      "title": "Flight Delay/Cancel Weather Proof & EU261/DOT Claim Audit | UnitCostLab",
+      "description": "Use when a flight is delayed or canceled to verify METAR weather excuses, calculate EU261/UK261/US DOT cash rights, and find reroutes. Requires flight_number, flight_date, origin_airport_iata, and destination_airport_iata. Returns METAR weather verification, excuse-falsification flag, statutory cash/care entitlement, and reroute flights. $0.45/call ($0 on errors). Compensation & reroute rights verification only; does not file claims or book.",
+      "pricing_model": "PER_CALL",
+      "price_usd": 0.45,
+      "credits_per_call": 45,
+      "data_sources": [
+        "Live Airline Route Flight Schedule",
+        "Open-Meteo Weather Forecast",
+        "Live Airline Itinerary & Fare Search",
+        "NOAA Aviation Weather Center METAR API",
+        "Open-Meteo Direct Weather API"
+      ],
+      "source_groups": {
+        "market_data": [
+          "Live Airline Route Flight Schedule",
+          "Open-Meteo Weather Forecast",
+          "Live Airline Itinerary & Fare Search"
+        ],
+        "official_and_public": [
+          "NOAA Aviation Weather Center METAR API",
+          "Open-Meteo Direct Weather API"
+        ]
+      },
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "flight_number": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{2}\\d{1,4}$",
+            "description": "Airline IATA flight designator (e.g. \"BA283\", \"LH400\", \"UA901\")."
+          },
+          "flight_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Scheduled departure date in YYYY-MM-DD format (e.g. \"2026-12-20\")."
+          },
+          "origin_airport_iata": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{3}$",
+            "description": "3-letter IATA origin airport code (e.g. \"LHR\", \"FRA\", \"JFK\")."
+          },
+          "destination_airport_iata": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{3}$",
+            "description": "3-letter IATA destination airport code (e.g. \"LAX\", \"JFK\", \"CDG\")."
+          },
+          "route_jurisdiction": {
+            "type": "string",
+            "enum": [
+              "AUTO",
+              "EU261",
+              "UK261",
+              "US_DOT"
+            ],
+            "default": "AUTO",
+            "description": "Applicable passenger rights regime (default AUTO inferred from origin/destination & carrier)."
+          },
+          "actual_arrival_delay_hours": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 72,
+            "description": "Optional observed or projected final-destination arrival delay in hours. When omitted, inferred strictly from live schedule/status telemetry (never assumed delayed)."
+          },
+          "flight_cancelled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether the carrier cancelled the flight with <14 days notice (default false)."
+          },
+          "airline_stated_reason": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Optional reason stated by airline gate/email (e.g. \"Extraordinary weather conditions\")."
+          },
+          "route_distance_km": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 20000,
+            "description": "Optional great-circle route distance in km (auto-computed for major hubs when omitted)."
+          }
+        },
+        "required": [
+          "flight_number",
+          "flight_date",
+          "origin_airport_iata",
+          "destination_airport_iata"
+        ],
+        "additionalProperties": false
+      },
+      "input_example": {
+        "flight_number": "BA283",
+        "flight_date": "2026-12-20",
+        "origin_airport_iata": "LHR",
+        "destination_airport_iata": "LAX",
+        "route_jurisdiction": "UK261",
+        "actual_arrival_delay_hours": 4.25,
+        "flight_cancelled": false,
+        "airline_stated_reason": "Extraordinary weather conditions"
       }
     }
   ]

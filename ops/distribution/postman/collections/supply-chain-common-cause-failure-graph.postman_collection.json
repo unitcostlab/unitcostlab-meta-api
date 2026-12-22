@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-supply-chain-common-cause-failure-graph-v1",
+    "name": "UnitCostLab — Supply Chain Multi-Supplier Common-Cause Failure, Ownership & Leontief Graph Audit",
+    "description": "Use when auditing 2+ suppliers for hidden single points of failure, shared ultimate parents, sanctioned parents, or port concentration. Requires suppliers array (1–6 items with name; optional domain, country, lei). Returns min-cut SPOFs, nominal vs ultimate-parent Hill diversity collapse, sanctions contagion veto, and Leontief score. $0.95/call ($0 on errors). Multi-supplier common-cause graph diagnostics only; not legal compliance counsel.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/supply-chain-common-cause-failure-graph`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/supply-chain-common-cause-failure-graph`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/supply-chain-common-cause-failure-graph\n- **Pricing**: 95 credits ($0.95 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Supply Chain SPOF Graph (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "supply-chain-common-cause-failure-graph-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"suppliers\": [\n    {\n      \"name\": \"Foxconn Technology Group\",\n      \"domain\": \"foxconn.com\",\n      \"country\": \"CN\",\n      \"spend_share_pct\": 55,\n      \"port_or_hub\": \"Shenzhen\"\n    },\n    {\n      \"name\": \"Luxshare Precision\",\n      \"domain\": \"luxshare-ict.com\",\n      \"country\": \"CN\",\n      \"spend_share_pct\": 45,\n      \"port_or_hub\": \"Shenzhen\"\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/supply-chain-common-cause-failure-graph",
+        "description": "Primary example payload for Supply Chain Multi-Supplier Common-Cause Failure, Ownership & Leontief Graph Audit."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/supply-chain-common-cause-failure-graph",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

@@ -387,6 +387,10 @@
                           "type": "integer",
                           "minimum": 0
                         },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
                         "evidence_grade": {
                           "type": "string",
                           "enum": [

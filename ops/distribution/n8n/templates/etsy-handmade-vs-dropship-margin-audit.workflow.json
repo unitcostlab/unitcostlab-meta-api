@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — Etsy Handmade Authenticity vs AliExpress/Temu/1688 Dropship Clone & Margin Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-etsy-handmade-vs-dropship-margin-audit",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/etsy-handmade-vs-dropship-margin-audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"etsy-handmade-vs-dropship-margin-audit-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"product_query\": \"ceramic coffee mug\",\n  \"product_keyword_cn\": \"陶瓷马克杯\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-etsy-handmade-vs-dropship-margin-audit",
+      "name": "Etsy Handmade vs Dropship",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Etsy Handmade Authenticity vs AliExpress/Temu/1688 Dropship Clone & Margin Audit\n\nUse when auditing whether an Etsy handmade product is genuinely artisan or a 4x+ AliExpress, Temu, or 1688 dropship clone. Requires product_query (optional etsy_url, product_keyword_cn). Returns pack-normalized Etsy unit price, matched AliExpress/Temu/1688/Amazon medians, markup ratio, noise excluded, and dropship verdict. $0.40/call ($0 on errors). Excludes mismatched categories and cheap accessory noise to prevent false dropship flags.\n\n- **Pricing**: $0.40 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/etsy-handmade-vs-dropship-margin-audit",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-etsy-handmade-vs-dropship-margin-audit",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Etsy Handmade vs Dropship",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "etsy-handmade-vs-dropship-margin-audit",
+    "unitcostlab_mcp_tool": "audit_etsy_handmade_vs_dropship_margin",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/etsy-handmade-vs-dropship-margin-audit"
+  }
+}

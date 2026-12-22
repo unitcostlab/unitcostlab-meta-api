@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — High-Yield Equity Dividend Trap, Cash-Flow Conservation & Yield-Illusion Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-dividend-trap-cashflow-conservation-audit",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/dividend-trap-cashflow-conservation-audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"dividend-trap-cashflow-conservation-audit-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"ticker\": \"VZ\",\n  \"sector_type\": \"corporate\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-dividend-trap-cashflow-conservation-audit",
+      "name": "Dividend Trap Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## High-Yield Equity Dividend Trap, Cash-Flow Conservation & Yield-Illusion Audit\n\nUse before buying a high-yield dividend stock to check whether cash dividends are covered by SEC XBRL FCF or funded by debt and price collapse. Requires ticker (optional issuer_cik, sector_type). Returns FCF conservation coverage, debt-funded dividend trap veto, Price yield decomposition, and short/institutional data. $0.75/call ($0 on errors). Dividend cash-flow conservation diagnostics only; not personalized investment advice.\n\n- **Pricing**: $0.75 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/dividend-trap-cashflow-conservation-audit",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-dividend-trap-cashflow-conservation-audit",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Dividend Trap Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "dividend-trap-cashflow-conservation-audit",
+    "unitcostlab_mcp_tool": "audit_dividend_trap_cashflow_conservation",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/dividend-trap-cashflow-conservation-audit"
+  }
+}

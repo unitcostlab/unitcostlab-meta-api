@@ -1,6 +1,6 @@
 # n8n-nodes-unitcostlab
 
-Connect n8n to 50 [live-data recipes](https://api.unitcostlab.com/recipes) and 16 [official data APIs](https://api.unitcostlab.com/tools).
+Connect n8n to 90 [live-data recipes](https://api.unitcostlab.com/recipes) and 16 [official data APIs](https://api.unitcostlab.com/tools).
 Check [source availability](https://api.unitcostlab.com/v1/recipes) before sending a request.
 
 Select a tool, add a UnitCostLab API credential and use the matching [JSON request schema](https://api.unitcostlab.com/openapi/live-data.json).

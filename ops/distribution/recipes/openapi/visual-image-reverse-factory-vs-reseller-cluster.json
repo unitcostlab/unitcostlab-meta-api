@@ -1,0 +1,623 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Visual Reverse-Search Same-Photo Reseller Collapse & True Mold-Owner Finder | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when sourcing a product from a photo to strip cloned 1688 trading resellers and isolate true industrial-belt origin factories. Requires product_image_url and product_keyword_cn. Returns cloned-reseller collapse stats, ranked factories vs stripped brokers, markup spread, and private-mold veto. $0.45/call ($0 on errors). Visual sourcing & factory separation only; no factory visits or purchase orders.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/visual-image-reverse-factory-vs-reseller-cluster": {
+      "post": {
+        "operationId": "trace_visual_1688_true_origin_factory",
+        "summary": "Visual Reverse-Search Same-Photo Reseller Collapse & True Mold-Owner Finder",
+        "description": "Use when sourcing a product from a photo to strip cloned 1688 trading resellers and isolate true industrial-belt origin factories. Requires product_image_url and product_keyword_cn. Returns cloned-reseller collapse stats, ranked factories vs stripped brokers, markup spread, and private-mold veto. $0.45/call ($0 on errors). Visual sourcing & factory separation only; no factory visits or purchase orders.",
+        "tags": [
+          "recipes",
+          "pro",
+          "sourcing",
+          "1688",
+          "visual-search",
+          "factory-audit",
+          "reseller-stripping",
+          "china-supply-chain"
+        ],
+        "x-unitcostlab-recipe-id": "R87",
+        "x-unitcostlab-credits": 45,
+        "x-unitcostlab-price-usd": 0.45,
+        "x-unitcostlab-data-sources": [
+          "1688 Wholesale Search",
+          "Google Lens Visual Reverse Search",
+          "Visual Retail Product Catalog Index",
+          "1688 Wholesale Product Catalog",
+          "Tendata Global Trade Directory"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "product_image_url": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 400,
+                    "description": "Public HTTPS product image URL used for reverse visual matching across retail and wholesale sources."
+                  },
+                  "product_keyword_cn": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "Chinese wholesale search keyword for the product (e.g. \"双层旋转亚克力谷美展示架\")."
+                  },
+                  "target_retail_price_usd": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 100000,
+                    "description": "Optional retail benchmark price in USD to compute factory-vs-reseller margin spread."
+                  },
+                  "max_candidate_offers": {
+                    "type": "integer",
+                    "minimum": 3,
+                    "maximum": 25,
+                    "default": 15,
+                    "description": "Maximum 1688 supplier offers to classify and rank (default 15)."
+                  }
+                },
+                "required": [
+                  "product_image_url",
+                  "product_keyword_cn"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "product_image_url": "https://m.media-amazon.com/images/I/71example.jpg",
+                "product_keyword_cn": "双层旋转亚克力谷美展示架",
+                "target_retail_price_usd": 29.99,
+                "max_candidate_offers": 15
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "product_keyword_cn": {
+                      "type": "string"
+                    },
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "ORIGIN_FACTORY_CANDIDATES_IDENTIFIED",
+                        "MIXED_BELT_VERIFY_PRIVATE_MOLD",
+                        "PUBLIC_MOLD_BROKER_ONLY_HOLD",
+                        "VISUAL_PRODUCT_MISMATCH_VERIFY_INPUT"
+                      ]
+                    },
+                    "hard_veto_triggered": {
+                      "type": "boolean"
+                    },
+                    "hard_veto_code": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "PUBLIC_MOLD_BROKER_ONLY_HOLD",
+                            "VISUAL_PRODUCT_MISMATCH_HOLD"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cluster_collapse_summary": {
+                      "type": "object",
+                      "properties": {
+                        "visual_retail_matches_found": {
+                          "type": "integer"
+                        },
+                        "visual_product_alignment": {
+                          "type": "string",
+                          "enum": [
+                            "ALIGNED",
+                            "MISMATCH",
+                            "UNVERIFIED"
+                          ]
+                        },
+                        "visual_retail_median_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "wholesale_offers_scanned": {
+                          "type": "integer"
+                        },
+                        "reseller_clone_shops_stripped": {
+                          "type": "integer"
+                        },
+                        "origin_factory_candidates_count": {
+                          "type": "integer"
+                        },
+                        "customs_entity_verified": {
+                          "type": "boolean"
+                        },
+                        "supplier_location_hill_d1": {
+                          "type": "number"
+                        },
+                        "factory_floor_price_cny": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "reseller_median_price_cny": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "reseller_markup_over_factory_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "visual_retail_matches_found",
+                        "visual_product_alignment",
+                        "visual_retail_median_usd",
+                        "wholesale_offers_scanned",
+                        "reseller_clone_shops_stripped",
+                        "origin_factory_candidates_count",
+                        "customs_entity_verified",
+                        "supplier_location_hill_d1",
+                        "factory_floor_price_cny",
+                        "reseller_median_price_cny",
+                        "reseller_markup_over_factory_pct"
+                      ]
+                    },
+                    "top_factory_candidates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "supplier_name": {
+                            "type": "string"
+                          },
+                          "location": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "industrial_belt_matched": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "entity_classification": {
+                            "type": "string",
+                            "enum": [
+                              "LIKELY_ORIGIN_FACTORY",
+                              "HYBRID_OR_UNVERIFIED",
+                              "RESELLER_OR_DROPSHIPPER"
+                            ]
+                          },
+                          "factory_confidence_score": {
+                            "type": "number"
+                          },
+                          "unit_price_cny": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "moq": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "custom_tier_moq_signal": {
+                            "type": "boolean"
+                          },
+                          "export_customs_match_found": {
+                            "type": "boolean"
+                          },
+                          "offer_url": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reasoning": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "supplier_name",
+                          "location",
+                          "industrial_belt_matched",
+                          "entity_classification",
+                          "factory_confidence_score",
+                          "unit_price_cny",
+                          "moq",
+                          "custom_tier_moq_signal",
+                          "export_customs_match_found",
+                          "offer_url",
+                          "reasoning"
+                        ]
+                      }
+                    },
+                    "stripped_reseller_sample": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "supplier_name": {
+                            "type": "string"
+                          },
+                          "location": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "industrial_belt_matched": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "entity_classification": {
+                            "type": "string",
+                            "enum": [
+                              "LIKELY_ORIGIN_FACTORY",
+                              "HYBRID_OR_UNVERIFIED",
+                              "RESELLER_OR_DROPSHIPPER"
+                            ]
+                          },
+                          "factory_confidence_score": {
+                            "type": "number"
+                          },
+                          "unit_price_cny": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "moq": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "custom_tier_moq_signal": {
+                            "type": "boolean"
+                          },
+                          "export_customs_match_found": {
+                            "type": "boolean"
+                          },
+                          "offer_url": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reasoning": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "supplier_name",
+                          "location",
+                          "industrial_belt_matched",
+                          "entity_classification",
+                          "factory_confidence_score",
+                          "unit_price_cny",
+                          "moq",
+                          "custom_tier_moq_signal",
+                          "export_customs_match_found",
+                          "offer_url",
+                          "reasoning"
+                        ]
+                      }
+                    },
+                    "mandatory_private_mold_questions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "verdict_rationale": {
+                      "type": "string"
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "product_keyword_cn",
+                    "verdict",
+                    "hard_veto_triggered",
+                    "hard_veto_code",
+                    "cluster_collapse_summary",
+                    "top_factory_candidates",
+                    "stripped_reseller_sample",
+                    "mandatory_private_mold_questions",
+                    "verdict_rationale",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "product_keyword_cn": "双层旋转亚克力谷美展示架",
+                  "verdict": "ORIGIN_FACTORY_CANDIDATES_IDENTIFIED",
+                  "hard_veto_triggered": false,
+                  "hard_veto_code": "PUBLIC_MOLD_BROKER_ONLY_HOLD",
+                  "cluster_collapse_summary": {
+                    "visual_retail_matches_found": 12,
+                    "visual_product_alignment": "ALIGNED",
+                    "visual_retail_median_usd": 49.99,
+                    "wholesale_offers_scanned": 12,
+                    "reseller_clone_shops_stripped": 12,
+                    "origin_factory_candidates_count": 12,
+                    "customs_entity_verified": false,
+                    "supplier_location_hill_d1": 15,
+                    "factory_floor_price_cny": 49.99,
+                    "reseller_median_price_cny": 49.99,
+                    "reseller_markup_over_factory_pct": 24.5
+                  },
+                  "top_factory_candidates": [
+                    {
+                      "supplier_name": "sample_supplier_name",
+                      "location": "sample_location",
+                      "industrial_belt_matched": "sample_industrial_belt_matched",
+                      "entity_classification": "LIKELY_ORIGIN_FACTORY",
+                      "factory_confidence_score": 15,
+                      "unit_price_cny": 49.99,
+                      "moq": 12,
+                      "custom_tier_moq_signal": false,
+                      "export_customs_match_found": false,
+                      "offer_url": "https://example.com/public-evidence",
+                      "reasoning": "sample_reasoning"
+                    }
+                  ],
+                  "stripped_reseller_sample": [
+                    {
+                      "supplier_name": "sample_supplier_name",
+                      "location": "sample_location",
+                      "industrial_belt_matched": "sample_industrial_belt_matched",
+                      "entity_classification": "LIKELY_ORIGIN_FACTORY",
+                      "factory_confidence_score": 15,
+                      "unit_price_cny": 49.99,
+                      "moq": 12,
+                      "custom_tier_moq_signal": false,
+                      "export_customs_match_found": false,
+                      "offer_url": "https://example.com/public-evidence",
+                      "reasoning": "sample_reasoning"
+                    }
+                  ],
+                  "mandatory_private_mold_questions": [
+                    "sample_mandatory_private_mold_q"
+                  ],
+                  "verdict_rationale": "sample_verdict_rationale",
+                  "sources": [
+                    {
+                      "source": "1688 Wholesale Search",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Google Lens Visual Reverse Search",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R87",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R87-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

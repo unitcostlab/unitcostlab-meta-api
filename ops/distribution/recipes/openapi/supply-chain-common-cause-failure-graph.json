@@ -1,0 +1,680 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Supply Chain Multi-Supplier Common-Cause Failure, Ownership & Leontief Graph Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when auditing 2+ suppliers for hidden single points of failure, shared ultimate parents, sanctioned parents, or port concentration. Requires suppliers array (1–6 items with name; optional domain, country, lei). Returns min-cut SPOFs, nominal vs ultimate-parent Hill diversity collapse, sanctions contagion veto, and Leontief score. $0.95/call ($0 on errors). Multi-supplier common-cause graph diagnostics only; not legal compliance counsel.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/supply-chain-common-cause-failure-graph": {
+      "post": {
+        "operationId": "audit_supply_chain_common_cause_graph",
+        "summary": "Supply Chain Multi-Supplier Common-Cause Failure, Ownership & Leontief Graph Audit",
+        "description": "Use when auditing 2+ suppliers for hidden single points of failure, shared ultimate parents, sanctioned parents, or port concentration. Requires suppliers array (1–6 items with name; optional domain, country, lei). Returns min-cut SPOFs, nominal vs ultimate-parent Hill diversity collapse, sanctions contagion veto, and Leontief score. $0.95/call ($0 on errors). Multi-supplier common-cause graph diagnostics only; not legal compliance counsel.",
+        "tags": [
+          "recipes",
+          "executive",
+          "supply-chain",
+          "gleif",
+          "lei",
+          "spof",
+          "sanctions",
+          "leontief",
+          "min-cut"
+        ],
+        "x-unitcostlab-recipe-id": "R69",
+        "x-unitcostlab-credits": 95,
+        "x-unitcostlab-price-usd": 0.95,
+        "x-unitcostlab-data-sources": [
+          "Corporate Firmographic & Subsidiary Registry",
+          "Tendata Global Trade Directory",
+          "Corporate Peer & Competitor Graph",
+          "Tendata Customs Shipment Records",
+          "1688 Wholesale Search",
+          "Web Technology Stack Detection",
+          "GLEIF Global LEI Ownership Graph API (direct & ultimate parent traversal)",
+          "Local BIS/OFAC/UFLPA Sanctions & Entity-List Screening Engine",
+          "Deterministic Tarjan SCC, Common-Cause Min-Cut, Leontief (I-A)^(-1), and Hill Diversity kernels"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "suppliers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 2,
+                          "maxLength": 120,
+                          "description": "Supplier legal or trade name (e.g. \"Foxconn Industrial Internet\", \"Luxshare Precision\")."
+                        },
+                        "domain": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 120,
+                          "description": "Optional supplier corporate domain (e.g. \"luxshare-ict.com\")."
+                        },
+                        "country": {
+                          "type": "string",
+                          "minLength": 2,
+                          "maxLength": 40,
+                          "description": "Optional manufacturing country or ISO code (e.g. \"CN\", \"VN\", \"MX\")."
+                        },
+                        "spend_share_pct": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 100,
+                          "description": "Optional share of total procurement spend allocated to this supplier (0-100)."
+                        },
+                        "lei": {
+                          "type": "string",
+                          "pattern": "^[A-Z0-9]{20}$",
+                          "description": "Optional 20-character GLEIF Legal Entity Identifier (LEI) to trace parent/ultimate ownership."
+                        },
+                        "port_or_hub": {
+                          "type": "string",
+                          "minLength": 2,
+                          "maxLength": 80,
+                          "description": "Optional primary export port or manufacturing hub (e.g. \"Shenzhen Yantian\", \"Haiphong\")."
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "description": "List of 1 to 6 candidate or active suppliers to audit for hidden shared parents, ports, regions, and sanctions."
+                  },
+                  "product_keyword_cn": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80,
+                    "description": "Optional Chinese wholesale product keyword to audit factory industrial-belt concentration."
+                  },
+                  "primary_domain": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 120,
+                    "description": "Optional primary supplier domain for corporate enrichment and infrastructure technology-stack lookup."
+                  },
+                  "include_peers_expansion": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Optional flag to query corporate peer-competitor expansion for indirect ecosystem contagion mapping."
+                  }
+                },
+                "required": [
+                  "suppliers"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "suppliers": [
+                  {
+                    "name": "Foxconn Technology Group",
+                    "domain": "foxconn.com",
+                    "country": "CN",
+                    "spend_share_pct": 55,
+                    "port_or_hub": "Shenzhen"
+                  },
+                  {
+                    "name": "Luxshare Precision",
+                    "domain": "luxshare-ict.com",
+                    "country": "CN",
+                    "spend_share_pct": 45,
+                    "port_or_hub": "Shenzhen"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "SANCTIONED_PARENT_CONTAGION_VETO",
+                        "HIDDEN_COMMON_CAUSE_SPOF",
+                        "ELEVATED_GEO_OR_HUB_CONCENTRATION",
+                        "RESILIENT_MULTI_SOURCE_GRAPH",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "supplier_diversity_illusion": {
+                      "type": "object",
+                      "properties": {
+                        "nominal_supplier_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "nominal_hill_d1": {
+                          "type": "number"
+                        },
+                        "effective_parent_hill_d1": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "effective_region_hill_d1": {
+                          "type": "number"
+                        },
+                        "diversity_collapse_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "verified_parent_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "verified_parent_spend_pct": {
+                          "type": "number"
+                        },
+                        "unverified_parent_spend_pct": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "nominal_supplier_count",
+                        "nominal_hill_d1",
+                        "effective_parent_hill_d1",
+                        "effective_region_hill_d1",
+                        "diversity_collapse_pct",
+                        "verified_parent_count",
+                        "verified_parent_spend_pct",
+                        "unverified_parent_spend_pct"
+                      ]
+                    },
+                    "common_cause_graph": {
+                      "type": "object",
+                      "properties": {
+                        "total_nodes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "total_edges": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "min_cut_cardinality_to_sever_80pct": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "single_point_failure_detected": {
+                          "type": "boolean"
+                        },
+                        "circular_ownership_cycles": {
+                          "type": "array",
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "maxItems": 8
+                          },
+                          "maxItems": 4
+                        },
+                        "sanctioned_reachable_nodes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 6
+                        },
+                        "top_spofs": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "node_id": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "sanctioned": {
+                                "type": "boolean"
+                              },
+                              "affected_suppliers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "maxItems": 6
+                              },
+                              "blast_radius_weight_pct": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "node_id",
+                              "label",
+                              "kind",
+                              "sanctioned",
+                              "affected_suppliers",
+                              "blast_radius_weight_pct"
+                            ]
+                          },
+                          "maxItems": 5
+                        }
+                      },
+                      "required": [
+                        "total_nodes",
+                        "total_edges",
+                        "min_cut_cardinality_to_sever_80pct",
+                        "single_point_failure_detected",
+                        "circular_ownership_cycles",
+                        "sanctioned_reachable_nodes",
+                        "top_spofs"
+                      ]
+                    },
+                    "leontief_shock_amplification": {
+                      "type": "object",
+                      "properties": {
+                        "convergent": {
+                          "type": "boolean"
+                        },
+                        "system_amplification_multiplier": {
+                          "type": "number"
+                        },
+                        "highest_exposure_entity": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "highest_total_exposure": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "convergent",
+                        "system_amplification_multiplier",
+                        "highest_exposure_entity",
+                        "highest_total_exposure"
+                      ]
+                    },
+                    "supplier_evidence": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "lei": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "ultimate_parent": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "country": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "customs_export_rows_12m": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0
+                          },
+                          "sanctions_hits": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "lei",
+                          "ultimate_parent",
+                          "country",
+                          "customs_export_rows_12m",
+                          "sanctions_hits"
+                        ]
+                      },
+                      "maxItems": 6
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "summary",
+                    "supplier_diversity_illusion",
+                    "common_cause_graph",
+                    "leontief_shock_amplification",
+                    "supplier_evidence",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "SANCTIONED_PARENT_CONTAGION_VETO",
+                  "summary": "Illustrative sanitized R69 (Supply Chain SPOF Graph) sample report. Call /v1/recipes/supply-chain-common-cause-failure-graph for live data.",
+                  "supplier_diversity_illusion": {
+                    "nominal_supplier_count": 12,
+                    "nominal_hill_d1": 15,
+                    "effective_parent_hill_d1": 15,
+                    "effective_region_hill_d1": 15,
+                    "diversity_collapse_pct": 24.5,
+                    "verified_parent_count": 12,
+                    "verified_parent_spend_pct": 24.5,
+                    "unverified_parent_spend_pct": 24.5
+                  },
+                  "common_cause_graph": {
+                    "total_nodes": 12,
+                    "total_edges": 12,
+                    "min_cut_cardinality_to_sever_80pct": 12,
+                    "single_point_failure_detected": false,
+                    "circular_ownership_cycles": [
+                      [
+                        "sample_circular_ownership_cycle"
+                      ]
+                    ],
+                    "sanctioned_reachable_nodes": [
+                      "sample_sanctioned_reachable_nod"
+                    ],
+                    "top_spofs": [
+                      {
+                        "node_id": "sample_node_id",
+                        "label": "sample_label",
+                        "kind": "sample_kind",
+                        "sanctioned": false,
+                        "affected_suppliers": [
+                          "sample_affected_suppliers_0"
+                        ],
+                        "blast_radius_weight_pct": 24.5
+                      }
+                    ]
+                  },
+                  "leontief_shock_amplification": {
+                    "convergent": false,
+                    "system_amplification_multiplier": 15,
+                    "highest_exposure_entity": "sample_highest_exposure_entity",
+                    "highest_total_exposure": 15
+                  },
+                  "supplier_evidence": [
+                    {
+                      "name": "sample_name",
+                      "lei": "sample_lei",
+                      "ultimate_parent": "sample_ultimate_parent",
+                      "country": "us",
+                      "customs_export_rows_12m": 12,
+                      "sanctions_hits": 12
+                    }
+                  ],
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Corporate Firmographic & Subsidiary Registry",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Tendata Global Trade Directory",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "GLEIF Global LEI Ownership Graph API (direct & ultimate parent traversal)",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R69",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R69-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

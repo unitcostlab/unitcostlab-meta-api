@@ -1,0 +1,79 @@
+{
+  "info": {
+    "_postman_id": "unitcostlab-container-vessel-milestone-vs-paper-bl-fraud-v1",
+    "name": "UnitCostLab — Pre-Wire Ocean Container Live Milestone vs Fake/Unloaded B/L Shield",
+    "description": "Use before wiring a balance payment on a Bill of Lading to verify the container actually loaded on the vessel and departed. Requires container_number, origin_port, and destination_port. Runs ISO 6346 check-digit math, live carrier container milestones, origin-port match, and port disruption risk. $0.50/call ($0 on errors). Container milestone and B/L fraud verification only; not customs clearance.\n\n- **Endpoint**: `POST https://api.unitcostlab.com/v1/recipes/container-vessel-milestone-vs-paper-bl-fraud`\n- **Dedicated Remote MCP**: `https://api.unitcostlab.com/mcp/recipes/container-vessel-milestone-vs-paper-bl-fraud`\n- **Tool Landing Page**: https://api.unitcostlab.com/recipes/container-vessel-milestone-vs-paper-bl-fraud\n- **Pricing**: 50 credits ($0.50 per HTTP 200 result; $0 on 400/401/402/409/429/503 errors).\n- **Get Prepaid Key**: https://api.unitcostlab.com/pricing (or pay per call via x402 Base Mainnet USDC).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "unitcostlab_api_key",
+      "value": "ama_live_REPLACE_ME",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Container B/L Fraud Shield (Primary Example)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{unitcostlab_api_key}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "container-vessel-milestone-vs-paper-bl-fraud-{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"container_number\": \"MSCU1234566\",\n  \"origin_port\": \"CNYTN\",\n  \"destination_port\": \"USLAX\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/container-vessel-milestone-vs-paper-bl-fraud",
+        "description": "Primary example payload for Pre-Wire Ocean Container Live Milestone vs Fake/Unloaded B/L Shield."
+      }
+    },
+    {
+      "name": "Zero-Charge Validation Check (HTTP 400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-UnitCostLab-Source",
+            "value": "postman"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://api.unitcostlab.com/v1/recipes/container-vessel-milestone-vs-paper-bl-fraud",
+        "description": "Verifies pre-billing Zod validation returns HTTP 400 with zero charge."
+      }
+    }
+  ]
+}

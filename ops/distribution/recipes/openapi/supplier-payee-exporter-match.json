@@ -1,0 +1,697 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Supplier, Payee, Customs Exporter & Manufacturer 4-Role Match Pack | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before wiring a deposit or paying an overseas supplier invoice to verify contracting entity, wire payee, customs exporter, and factory match. Requires supplier_name and declared_payee_name (optional aliases, USCC, domain). Returns 4-role pairwise links, customs export proof, GLEIF LEI, USCC/UFLPA/OFAC holds, and bank verification checklist. $0.95/call ($0 on errors). OSINT and registry match only; never replaces bank-to-bank callback payment authorization.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/supplier-payee-exporter-match": {
+      "post": {
+        "operationId": "verify_supplier_payee_exporter_match",
+        "summary": "Supplier, Payee, Customs Exporter & Manufacturer 4-Role Match Pack",
+        "description": "Use before wiring a deposit or paying an overseas supplier invoice to verify contracting entity, wire payee, customs exporter, and factory match. Requires supplier_name and declared_payee_name (optional aliases, USCC, domain). Returns 4-role pairwise links, customs export proof, GLEIF LEI, USCC/UFLPA/OFAC holds, and bank verification checklist. $0.95/call ($0 on errors). OSINT and registry match only; never replaces bank-to-bank callback payment authorization.",
+        "tags": [
+          "recipes",
+          "executive",
+          "supplier-kyb",
+          "payee-verification",
+          "wire-fraud",
+          "customs",
+          "gleif",
+          "uflpa"
+        ],
+        "x-unitcostlab-recipe-id": "R51",
+        "x-unitcostlab-credits": 95,
+        "x-unitcostlab-price-usd": 0.95,
+        "x-unitcostlab-data-sources": [
+          "Tendata Global Trade Directory",
+          "Tendata Customs Shipment Records",
+          "LinkedIn Company Profiles",
+          "1688 Wholesale Search",
+          "1688 Wholesale Product Catalog",
+          "OFAC / BIS / UFLPA Sanctions Store",
+          "GB 32100-2015 USCC Checksum Verifier",
+          "GLEIF Global LEI Registry",
+          "DNS / RDAP Entity-Domain Consistency"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "supplier_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 160,
+                    "description": "Contracting supplier legal name on the PO or contract (e.g. \"Shenzhen Anker Innovations Co., Ltd.\")."
+                  },
+                  "declared_payee_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 160,
+                    "description": "Bank beneficiary / wire payee name on the proforma invoice to reconcile against the contracting entity."
+                  },
+                  "supplier_name_cn": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 160,
+                    "description": "Optional Chinese legal name or 1688 storefront name for bilingual legal-alias and factory matching."
+                  },
+                  "supplier_aliases": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 2,
+                      "maxLength": 160
+                    },
+                    "maxItems": 6,
+                    "description": "Optional known legal aliases or verified transliterations belonging to the same contracting legal entity."
+                  },
+                  "declared_manufacturer_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 160,
+                    "description": "Optional claimed physical manufacturer name when different from the contracting or exporting supplier."
+                  },
+                  "product_keyword_cn": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "Optional Chinese product keyword to cross-check 1688 factory manufacturing capability (e.g. \"氮化镓充电器\")."
+                  },
+                  "uscc": {
+                    "type": "string",
+                    "pattern": "^[0-9A-Z]{18}$",
+                    "description": "Optional 18-character China Unified Social Credit Code (USCC) for checksum and province industrial-belt validation."
+                  },
+                  "website_domain": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 160,
+                    "description": "Optional supplier corporate domain (e.g. \"anker.com\") for DNS/RDAP entity-domain consistency verification."
+                  },
+                  "alibaba_1688_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Optional specific 1688 listing URL to verify storefront factory credentials and MOQ."
+                  },
+                  "linkedin_slug": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 100,
+                    "description": "Optional LinkedIn company slug override when different from supplier_name."
+                  },
+                  "country_codes": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}(?:,[A-Z]{3}){0,5}$",
+                    "default": "CHN,HKG",
+                    "description": "Comma-separated ISO-3 country codes for customs directory matching (default \"CHN,HKG\")."
+                  }
+                },
+                "required": [
+                  "supplier_name",
+                  "declared_payee_name"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "supplier_name": "Shenzhen Anker Innovations Co., Ltd.",
+                "declared_payee_name": "Shenzhen Anker Innovations Co., Ltd.",
+                "supplier_name_cn": "安克创新科技股份有限公司",
+                "product_keyword_cn": "氮化镓充电器",
+                "uscc": "914403005879045692",
+                "website_domain": "anker.com"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "FOUR_ROLE_VERIFIED",
+                        "EXPORTER_VERIFIED_FACTORY_UNCONFIRMED",
+                        "UNVERIFIED_THIN_FOOTPRINT",
+                        "PAYEE_OR_IDENTITY_CONFLICT_HOLD",
+                        "SANCTIONS_OR_UFLPA_HOLD",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "supplier_name": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "not_payment_authorization": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "role_reconciliation": {
+                      "type": "object",
+                      "properties": {
+                        "contracting_entity": {
+                          "type": "string"
+                        },
+                        "declared_payee": {
+                          "type": "string"
+                        },
+                        "declared_manufacturer": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "contracting_to_payee": {
+                          "type": "string",
+                          "enum": [
+                            "MATCHED",
+                            "CONFLICT",
+                            "UNVERIFIED",
+                            "NOT_PROVIDED"
+                          ]
+                        },
+                        "contracting_to_exporter": {
+                          "type": "string",
+                          "enum": [
+                            "MATCHED",
+                            "CONFLICT",
+                            "UNVERIFIED",
+                            "NOT_PROVIDED"
+                          ]
+                        },
+                        "exporter_to_manufacturer": {
+                          "type": "string",
+                          "enum": [
+                            "MATCHED",
+                            "CONFLICT",
+                            "UNVERIFIED",
+                            "NOT_PROVIDED"
+                          ]
+                        },
+                        "contracting_to_domain": {
+                          "type": "string",
+                          "enum": [
+                            "MATCHED",
+                            "CONFLICT",
+                            "UNVERIFIED",
+                            "NOT_PROVIDED"
+                          ]
+                        },
+                        "broken_links": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 6
+                        },
+                        "conflict_veto": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "contracting_entity",
+                        "declared_payee",
+                        "declared_manufacturer",
+                        "contracting_to_payee",
+                        "contracting_to_exporter",
+                        "exporter_to_manufacturer",
+                        "contracting_to_domain",
+                        "broken_links",
+                        "conflict_veto"
+                      ]
+                    },
+                    "registry_and_customs": {
+                      "type": "object",
+                      "properties": {
+                        "customs_entity_matches": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "verified_export_rows_12m": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "raw_export_rows_12m": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "export_rows_linked_to_entity": {
+                          "type": "boolean"
+                        },
+                        "gleif_lei_matched": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "gleif_lei_code": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "uscc_valid_checksum": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "uscc_province_belt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "entity_type_signal": {
+                          "type": "string",
+                          "enum": [
+                            "factory_indicator",
+                            "trading_company_indicator",
+                            "mixed_or_unclear"
+                          ]
+                        },
+                        "linkedin_matched": {
+                          "type": "boolean"
+                        },
+                        "linkedin_employees": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "domain_consistency_verdict": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "customs_entity_matches",
+                        "verified_export_rows_12m",
+                        "raw_export_rows_12m",
+                        "export_rows_linked_to_entity",
+                        "gleif_lei_matched",
+                        "gleif_lei_code",
+                        "uscc_valid_checksum",
+                        "uscc_province_belt",
+                        "entity_type_signal",
+                        "linkedin_matched",
+                        "linkedin_employees",
+                        "domain_consistency_verdict"
+                      ]
+                    },
+                    "manufacturer_evidence": {
+                      "type": "object",
+                      "properties": {
+                        "manufacturer_independently_verified": {
+                          "type": "boolean"
+                        },
+                        "offers_1688_found": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "median_1688_price_cny": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "product_capability_verified": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "product_capability_mismatch": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "manufacturer_independently_verified",
+                        "offers_1688_found",
+                        "median_1688_price_cny",
+                        "product_capability_verified",
+                        "product_capability_mismatch"
+                      ]
+                    },
+                    "compliance_screening": {
+                      "type": "object",
+                      "properties": {
+                        "sanctions_hit": {
+                          "type": "boolean"
+                        },
+                        "matched_lists": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 8
+                        },
+                        "uflpa_region_flag": {
+                          "type": "boolean"
+                        },
+                        "screened_role_names_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "sanctions_hit",
+                        "matched_lists",
+                        "uflpa_region_flag",
+                        "screened_role_names_count"
+                      ]
+                    },
+                    "required_verification_documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "supplier_name",
+                    "summary",
+                    "not_payment_authorization",
+                    "role_reconciliation",
+                    "registry_and_customs",
+                    "manufacturer_evidence",
+                    "compliance_screening",
+                    "required_verification_documents",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "FOUR_ROLE_VERIFIED",
+                  "supplier_name": "Shenzhen Anker Innovations Co., Ltd.",
+                  "summary": "Illustrative sanitized R51 (Supplier 4-Role Payee Match) sample report. Call /v1/recipes/supplier-payee-exporter-match for live data.",
+                  "not_payment_authorization": true,
+                  "role_reconciliation": {
+                    "contracting_entity": "sample_contracting_entity",
+                    "declared_payee": "sample_declared_payee",
+                    "declared_manufacturer": "sample_declared_manufacturer",
+                    "contracting_to_payee": "MATCHED",
+                    "contracting_to_exporter": "MATCHED",
+                    "exporter_to_manufacturer": "MATCHED",
+                    "contracting_to_domain": "MATCHED",
+                    "broken_links": [
+                      "sample_broken_links_0"
+                    ],
+                    "conflict_veto": false
+                  },
+                  "registry_and_customs": {
+                    "customs_entity_matches": 12,
+                    "verified_export_rows_12m": 12,
+                    "raw_export_rows_12m": 12,
+                    "export_rows_linked_to_entity": false,
+                    "gleif_lei_matched": false,
+                    "gleif_lei_code": "sample_gleif_lei_code",
+                    "uscc_valid_checksum": false,
+                    "uscc_province_belt": "sample_uscc_province_belt",
+                    "entity_type_signal": "factory_indicator",
+                    "linkedin_matched": false,
+                    "linkedin_employees": 12,
+                    "domain_consistency_verdict": "example.com"
+                  },
+                  "manufacturer_evidence": {
+                    "manufacturer_independently_verified": false,
+                    "offers_1688_found": 12,
+                    "median_1688_price_cny": 49.99,
+                    "product_capability_verified": false,
+                    "product_capability_mismatch": false
+                  },
+                  "compliance_screening": {
+                    "sanctions_hit": false,
+                    "matched_lists": [
+                      "sample_matched_lists_0"
+                    ],
+                    "uflpa_region_flag": false,
+                    "screened_role_names_count": 12
+                  },
+                  "required_verification_documents": [
+                    "sample_required_verification_do"
+                  ],
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Tendata Global Trade Directory",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Tendata Customs Shipment Records",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "OFAC / BIS / UFLPA Sanctions Store",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R51",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R51-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — Creator Economy IP Monetization Funnel Conservation & Multi-Platform Moat Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-creator-ip-funnel-conservation-audit",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/creator-ip-funnel-conservation-audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"creator-ip-funnel-conservation-audit-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"creator_name\": \"Kurzgesagt\",\n  \"handle\": \"kurzgesagt\",\n  \"primary_platform\": \"youtube\",\n  \"patreon_username\": \"kurzgesagt\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-creator-ip-funnel-conservation-audit",
+      "name": "Creator IP Funnel Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Creator Economy IP Monetization Funnel Conservation & Multi-Platform Moat Audit\n\nUse when valuing a creator media IP to measure single-platform deplatforming risk, owned-IP moats, and Patreon/Substack conversion. Requires creator_name and handle (optional patreon_username, substack_publication, domain). Returns Hill effective platform count (1D), single-platform risk, funnel conservation, and Manski bounds for hidden paid counts. $0.50/call ($0 on errors). Creator IP durability and funnel audit only; not legal valuation or ad placement.\n\n- **Pricing**: $0.50 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/creator-ip-funnel-conservation-audit",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-creator-ip-funnel-conservation-audit",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Creator IP Funnel Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "creator-ip-funnel-conservation-audit",
+    "unitcostlab_mcp_tool": "audit_creator_ip_funnel_conservation",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/creator-ip-funnel-conservation-audit"
+  }
+}

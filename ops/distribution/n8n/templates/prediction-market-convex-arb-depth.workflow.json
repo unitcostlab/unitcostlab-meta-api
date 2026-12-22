@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — Prediction Market Cross-Venue No-Arbitrage Convex Hull & CLOB Depth Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-prediction-market-convex-arb-depth",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/prediction-market-convex-arb-depth",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"prediction-market-convex-arb-depth-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"query\": \"Fed rate cut\",\n  \"target_stake_usd\": 2500,\n  \"category\": \"macro\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-prediction-market-convex-arb-depth",
+      "name": "Prediction Convex Arb",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Prediction Market Cross-Venue No-Arbitrage Convex Hull & CLOB Depth Audit\n\nUse before executing Polymarket–Kalshi arbitrage to walk live CLOB depth, check UMA disputes, and hard-veto resolution traps. Requires query (optional target_stake_usd, kalshi_market_ticker, category). Returns executable net edge in bps, max fill depth, resolution equivalence veto, and tolerance-stack drag. $0.75/call ($0 on errors). Cross-venue arbitrage execution audit only; not forecasting or investment advice.\n\n- **Pricing**: $0.75 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/prediction-market-convex-arb-depth",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-prediction-market-convex-arb-depth",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prediction Convex Arb",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "prediction-market-convex-arb-depth",
+    "unitcostlab_mcp_tool": "audit_prediction_market_convex_arb",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/prediction-market-convex-arb-depth"
+  }
+}

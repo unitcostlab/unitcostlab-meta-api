@@ -1,0 +1,603 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Biotech Clinical Trial, FDA Safety, SEC Cash Runway & Options Catalyst Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use before a biotech FDA PDUFA or clinical trial readout to audit ClinicalTrials.gov status, openFDA recalls, SEC cash runway, and options/short risk. Requires ticker (optional drug_name, nct_id, sponsor_name, issuer_cik). Returns trial phase/readout date, openFDA FAERS/recall flags, SEC XBRL cash runway dilution veto, and options/short positioning. $0.99/call ($0 on errors). Clinical catalyst and dilution risk intelligence only; not medical or investment advice.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/biotech-fda-clinical-catalyst-audit": {
+      "post": {
+        "operationId": "audit_biotech_fda_clinical_catalyst",
+        "summary": "Biotech Clinical Trial, FDA Safety, SEC Cash Runway & Options Catalyst Audit",
+        "description": "Use before a biotech FDA PDUFA or clinical trial readout to audit ClinicalTrials.gov status, openFDA recalls, SEC cash runway, and options/short risk. Requires ticker (optional drug_name, nct_id, sponsor_name, issuer_cik). Returns trial phase/readout date, openFDA FAERS/recall flags, SEC XBRL cash runway dilution veto, and options/short positioning. $0.99/call ($0 on errors). Clinical catalyst and dilution risk intelligence only; not medical or investment advice.",
+        "tags": [
+          "recipes",
+          "executive",
+          "biotech",
+          "fda",
+          "clinical-trials",
+          "pdufa",
+          "cash-runway",
+          "options",
+          "short-interest"
+        ],
+        "x-unitcostlab-recipe-id": "R54",
+        "x-unitcostlab-credits": 99,
+        "x-unitcostlab-price-usd": 0.99,
+        "x-unitcostlab-data-sources": [
+          "Nasdaq Live Option Chain",
+          "Nasdaq Bi-Monthly Short Interest",
+          "MarketBeat Analyst Consensus",
+          "Google Scholar Scientific Literature",
+          "ClinicalTrials.gov API v2",
+          "openFDA Drugs@FDA / FAERS / Enforcement",
+          "SEC EDGAR XBRL CompanyFacts"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ticker": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{1,6}(?:[.-][A-Z])?$",
+                    "description": "US listed biotech or pharma ticker symbol (e.g. \"MRNA\", \"VRTX\", \"VKTX\")."
+                  },
+                  "drug_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "Optional brand, generic, or investigational drug name (e.g. \"semaglutide\", \"VK2735\") for ClinicalTrials & openFDA lookup."
+                  },
+                  "nct_id": {
+                    "type": "string",
+                    "pattern": "^NCT\\d{8}$",
+                    "description": "Optional exact ClinicalTrials.gov NCT identifier (e.g. \"NCT05254314\") to pin the specific pivotal trial."
+                  },
+                  "sponsor_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 140,
+                    "description": "Optional expected sponsor company name to verify ClinicalTrials.gov lead-sponsor alignment."
+                  },
+                  "issuer_cik": {
+                    "type": "string",
+                    "pattern": "^\\d{1,10}$",
+                    "description": "Optional numeric SEC EDGAR CIK override for XBRL cash-runway extraction."
+                  },
+                  "cash_and_equivalents_usd": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 500000000000,
+                    "description": "Optional caller-supplied cash & marketable securities (USD) override when SEC XBRL cash is missing."
+                  },
+                  "quarterly_cash_burn_usd": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 50000000000,
+                    "description": "Optional caller-supplied quarterly operating cash burn (positive USD number) override."
+                  }
+                },
+                "required": [
+                  "ticker"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "ticker": "VRTX",
+                "drug_name": "suzetrigine",
+                "sponsor_name": "Vertex Pharmaceuticals"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "HIGH_CONVICTION_FUNDED_CATALYST",
+                        "CONSTRUCTIVE_MONITOR_EXECUTION",
+                        "PRE_READOUT_DILUTION_VETO",
+                        "CLINICAL_OR_SAFETY_RED_FLAG",
+                        "SPONSOR_MISMATCH_UNVERIFIED",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "ticker": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "clinical_trial_audit": {
+                      "type": "object",
+                      "properties": {
+                        "nct_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "study_title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lead_sponsor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sponsor_aligned": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "overall_status": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "phases": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "enrollment_count": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "primary_completion_date": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "months_to_primary_completion": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "nct_id",
+                        "study_title",
+                        "lead_sponsor",
+                        "sponsor_aligned",
+                        "overall_status",
+                        "phases",
+                        "enrollment_count",
+                        "primary_completion_date",
+                        "months_to_primary_completion"
+                      ]
+                    },
+                    "fda_regulatory_and_safety": {
+                      "type": "object",
+                      "properties": {
+                        "approved_applications_found": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "faers_serious_reports": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "enforcement_recalls_found": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "class_i_recall_detected": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "approved_applications_found",
+                        "faers_serious_reports",
+                        "enforcement_recalls_found",
+                        "class_i_recall_detected"
+                      ]
+                    },
+                    "cash_runway_vs_readout": {
+                      "type": "object",
+                      "properties": {
+                        "cash_and_short_term_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "quarterly_operating_burn_usd": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "cash_runway_months": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "runway_buffer_months": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "pre_readout_dilution_veto": {
+                          "type": "boolean"
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "sec_xbrl",
+                            "caller_override",
+                            "unavailable"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "cash_and_short_term_usd",
+                        "quarterly_operating_burn_usd",
+                        "cash_runway_months",
+                        "runway_buffer_months",
+                        "pre_readout_dilution_veto",
+                        "source"
+                      ]
+                    },
+                    "market_positioning": {
+                      "type": "object",
+                      "properties": {
+                        "options_implied_move_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "short_interest_shares": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "days_to_cover": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "wall_street_consensus": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "recent_scholar_papers_found": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "options_implied_move_pct",
+                        "short_interest_shares",
+                        "days_to_cover",
+                        "wall_street_consensus",
+                        "recent_scholar_papers_found"
+                      ]
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "ticker",
+                    "summary",
+                    "clinical_trial_audit",
+                    "fda_regulatory_and_safety",
+                    "cash_runway_vs_readout",
+                    "market_positioning",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "HIGH_CONVICTION_FUNDED_CATALYST",
+                  "ticker": "VRTX",
+                  "summary": "Illustrative sanitized R54 (Biotech FDA Catalyst Audit) sample report. Call /v1/recipes/biotech-fda-clinical-catalyst-audit for live data.",
+                  "clinical_trial_audit": {
+                    "nct_id": "sample_nct_id",
+                    "study_title": "sample_study_title",
+                    "lead_sponsor": "sample_lead_sponsor",
+                    "sponsor_aligned": false,
+                    "overall_status": "sample_overall_status",
+                    "phases": [
+                      "sample_phases_0"
+                    ],
+                    "enrollment_count": 12,
+                    "primary_completion_date": "2026-12-20",
+                    "months_to_primary_completion": 15
+                  },
+                  "fda_regulatory_and_safety": {
+                    "approved_applications_found": 12,
+                    "faers_serious_reports": 12,
+                    "enforcement_recalls_found": 12,
+                    "class_i_recall_detected": false
+                  },
+                  "cash_runway_vs_readout": {
+                    "cash_and_short_term_usd": 49.99,
+                    "quarterly_operating_burn_usd": 4.4,
+                    "cash_runway_months": 15,
+                    "runway_buffer_months": 15,
+                    "pre_readout_dilution_veto": false,
+                    "source": "sec_xbrl"
+                  },
+                  "market_positioning": {
+                    "options_implied_move_pct": 24.5,
+                    "short_interest_shares": 15,
+                    "days_to_cover": 15,
+                    "wall_street_consensus": "sample_wall_street_consensus",
+                    "recent_scholar_papers_found": 12
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Nasdaq Live Option Chain",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Nasdaq Bi-Monthly Short Interest",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "ClinicalTrials.gov API v2",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R54",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R54-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

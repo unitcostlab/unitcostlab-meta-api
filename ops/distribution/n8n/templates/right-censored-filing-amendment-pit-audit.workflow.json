@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — SEC Late-Filing (NT 10-K/Q), Restatement & Right-Censoring Risk Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-right-censored-filing-amendment-pit-audit",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/right-censored-filing-amendment-pit-audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"right-censored-filing-amendment-pit-audit-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"ticker_or_cik\": \"CELH\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-right-censored-filing-amendment-pit-audit",
+      "name": "Late Filing & Restatement",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## SEC Late-Filing (NT 10-K/Q), Restatement & Right-Censoring Risk Audit\n\nUse before trusting low multiples on a US stock to verify delayed NT 10-K/Q filings, 10-K/A restatements, or auditor exits. Requires ticker_or_cik (US ticker or SEC CIK). Returns NT late filings, /A amendments, Item 4.02 non-reliance, auditor turnover, delisting alerts, and accounting veto. $0.50/call ($0 on errors). SEC filing timeliness and restatement audit only; not legal or trading advice.\n\n- **Pricing**: $0.50 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/right-censored-filing-amendment-pit-audit",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-right-censored-filing-amendment-pit-audit",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Late Filing & Restatement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "right-censored-filing-amendment-pit-audit",
+    "unitcostlab_mcp_tool": "audit_sec_late_filing_and_restatement_pit",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/right-censored-filing-amendment-pit-audit"
+  }
+}

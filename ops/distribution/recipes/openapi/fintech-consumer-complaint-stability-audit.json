@@ -1,0 +1,520 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Fintech & Financial Institution CFPB Complaint Stability & Enforcement Audit | UnitCostLab",
+    "version": "2.0.0",
+    "description": "Use when vetting a US fintech, neobank, or lender for CFPB complaint surges, account-freeze defects, and federal enforcement exposure. Requires company_name (optional domain, app_store_id, google_play_id). Returns CFPB CUSUM surge, Hill defect concentration, enforcement hits, and Holm-Bonferroni risk verdict. $0.55/call ($0 on errors). Consumer finance complaint-stability diagnostics only; not legal counsel.",
+    "contact": {
+      "name": "UnitCostLab",
+      "url": "https://api.unitcostlab.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.unitcostlab.com",
+      "description": "UnitCostLab Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "ama_live_...",
+        "description": "UnitCostLab prepaid API key (`Authorization: Bearer ama_live_...`), or pay per call via x402 Base Mainnet USDC."
+      }
+    }
+  },
+  "paths": {
+    "/v1/recipes/fintech-consumer-complaint-stability-audit": {
+      "post": {
+        "operationId": "audit_fintech_complaint_stability",
+        "summary": "Fintech & Financial Institution CFPB Complaint Stability & Enforcement Audit",
+        "description": "Use when vetting a US fintech, neobank, or lender for CFPB complaint surges, account-freeze defects, and federal enforcement exposure. Requires company_name (optional domain, app_store_id, google_play_id). Returns CFPB CUSUM surge, Hill defect concentration, enforcement hits, and Holm-Bonferroni risk verdict. $0.55/call ($0 on errors). Consumer finance complaint-stability diagnostics only; not legal counsel.",
+        "tags": [
+          "recipes",
+          "pro",
+          "fintech",
+          "cfpb",
+          "enforcement",
+          "compliance",
+          "cusum",
+          "holm-bonferroni",
+          "hill-diversity"
+        ],
+        "x-unitcostlab-recipe-id": "R71",
+        "x-unitcostlab-credits": 55,
+        "x-unitcostlab-price-usd": 0.55,
+        "x-unitcostlab-data-sources": [
+          "Semantic Web Research Index",
+          "Reddit Discussions",
+          "US Regulatory Statutes & Enforcement Actions",
+          "Trustpilot Business Review Summary",
+          "Apple App Store Reviews",
+          "Google Play Store Reviews",
+          "CFPB Consumer Complaint Database Official API v1",
+          "Deterministic CUSUM surge drift, Hill defect-diversity, and Holm-Bonferroni FWER kernels"
+        ],
+        "security": [
+          {
+            "BearerApiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "company_name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120,
+                    "description": "US fintech, bank, lender, or consumer financial institution name (e.g. \"Chime\", \"Robinhood\", \"SoFi\", \"PayPal\")."
+                  },
+                  "domain": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 120,
+                    "description": "Optional primary consumer domain for Trustpilot review sentiment cross-check (e.g. \"chime.com\")."
+                  },
+                  "app_store_id": {
+                    "type": "string",
+                    "pattern": "^\\d{5,15}$",
+                    "description": "Optional Apple App Store numeric product ID for iOS 1-star outage/freeze monitoring."
+                  },
+                  "google_play_id": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 120,
+                    "description": "Optional Google Play package ID (e.g. \"com.onedebit.chime\") for Android review cross-check."
+                  },
+                  "include_federal_enforcement": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Whether to query federal CFPB/FTC/FDIC/OCC enforcement & supervisory action records (default true)."
+                  }
+                },
+                "required": [
+                  "company_name"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "company_name": "Chime",
+                "domain": "chime.com",
+                "include_federal_enforcement": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compact multi-source decision report with source provenance and audit metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "verdict": {
+                      "type": "string",
+                      "enum": [
+                        "REGULATORY_ENFORCEMENT_AND_SURGE_ALERT",
+                        "SYSTEMIC_DEFECT_CONCENTRATION",
+                        "ELEVATED_COMPLAINT_WATCH",
+                        "STABLE_CONSUMER_OPERATIONS",
+                        "LIMITED_EVIDENCE"
+                      ]
+                    },
+                    "company_name": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "cfpb_complaint_telemetry": {
+                      "type": "object",
+                      "properties": {
+                        "total_matched_complaints": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0
+                        },
+                        "sampled_recent_complaints": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "untimely_response_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "monetary_relief_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "monthly_cusum_surge_triggered": {
+                          "type": "boolean"
+                        },
+                        "monthly_cusum_normalized_peak": {
+                          "type": "number"
+                        },
+                        "issue_effective_diversity_d1": {
+                          "type": "number"
+                        },
+                        "top_issue_category": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "top_issue_share_pct": {
+                          "type": "number"
+                        },
+                        "issue_concentration_band": {
+                          "type": "string",
+                          "enum": [
+                            "CRITICAL_SINGLE_POINT",
+                            "HIGH_CONCENTRATION",
+                            "MODERATE",
+                            "DIVERSIFIED",
+                            "UNOBSERVED"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "total_matched_complaints",
+                        "sampled_recent_complaints",
+                        "untimely_response_pct",
+                        "monetary_relief_pct",
+                        "monthly_cusum_surge_triggered",
+                        "monthly_cusum_normalized_peak",
+                        "issue_effective_diversity_d1",
+                        "top_issue_category",
+                        "top_issue_share_pct",
+                        "issue_concentration_band"
+                      ]
+                    },
+                    "regulatory_and_consumer_channels": {
+                      "type": "object",
+                      "properties": {
+                        "federal_enforcement_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "enforcement_web_press_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "trustpilot_rating": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "app_1star_share_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "reddit_freeze_chatter_pct": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "federal_enforcement_hits",
+                        "enforcement_web_press_hits",
+                        "trustpilot_rating",
+                        "app_1star_share_pct",
+                        "reddit_freeze_chatter_pct"
+                      ]
+                    },
+                    "holm_bonferroni_gate": {
+                      "type": "object",
+                      "properties": {
+                        "tested_channels": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "raw_adverse_p05_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "holm_adverse_significant_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "tested_channels",
+                        "raw_adverse_p05_count",
+                        "holm_adverse_significant_count"
+                      ]
+                    },
+                    "risk_flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 6
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "live_market_data",
+                              "official_live",
+                              "local_rules",
+                              "public_web"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OK",
+                              "CACHED",
+                              "UNAVAILABLE",
+                              "SKIPPED"
+                            ]
+                          },
+                          "fetched_at": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "kind",
+                          "status"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "recipe_id": {
+                          "type": "string"
+                        },
+                        "schema_version": {
+                          "type": "string",
+                          "const": "1.0"
+                        },
+                        "generated_at": {
+                          "type": "string"
+                        },
+                        "latency_ms": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "cache_hits": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sources_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_providers_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "distinct_platforms_succeeded": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "evidence_grade": {
+                          "type": "string",
+                          "enum": [
+                            "MULTI_SOURCE_FULL",
+                            "MULTI_SOURCE_PARTIAL",
+                            "SINGLE_SOURCE_DEGRADED"
+                          ]
+                        },
+                        "compacted": {
+                          "type": "boolean"
+                        },
+                        "report_id": {
+                          "type": "string"
+                        },
+                        "evidence_anchors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "maxItems": 4
+                        },
+                        "decision_thresholds": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": [
+                              "number",
+                              "string"
+                            ]
+                          }
+                        },
+                        "flip_conditions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 4
+                        },
+                        "excluded_noise_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "delta_diff": {
+                          "type": "object"
+                        },
+                        "entity_history": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "recipe_id",
+                        "schema_version",
+                        "generated_at",
+                        "latency_ms",
+                        "cache_hits",
+                        "sources_succeeded",
+                        "sources_total"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "verdict",
+                    "company_name",
+                    "summary",
+                    "cfpb_complaint_telemetry",
+                    "regulatory_and_consumer_channels",
+                    "holm_bonferroni_gate",
+                    "risk_flags",
+                    "limitations",
+                    "sources",
+                    "meta"
+                  ]
+                },
+                "example": {
+                  "verdict": "REGULATORY_ENFORCEMENT_AND_SURGE_ALERT",
+                  "company_name": "Chime",
+                  "summary": "Illustrative sanitized R71 (Fintech Complaint Audit) sample report. Call /v1/recipes/fintech-consumer-complaint-stability-audit for live data.",
+                  "cfpb_complaint_telemetry": {
+                    "total_matched_complaints": 12,
+                    "sampled_recent_complaints": 12,
+                    "untimely_response_pct": 24.5,
+                    "monetary_relief_pct": 24.5,
+                    "monthly_cusum_surge_triggered": false,
+                    "monthly_cusum_normalized_peak": 15,
+                    "issue_effective_diversity_d1": 15,
+                    "top_issue_category": "sample_top_issue_category",
+                    "top_issue_share_pct": 24.5,
+                    "issue_concentration_band": "CRITICAL_SINGLE_POINT"
+                  },
+                  "regulatory_and_consumer_channels": {
+                    "federal_enforcement_hits": 12,
+                    "enforcement_web_press_hits": 12,
+                    "trustpilot_rating": 4.4,
+                    "app_1star_share_pct": 24.5,
+                    "reddit_freeze_chatter_pct": 24.5
+                  },
+                  "holm_bonferroni_gate": {
+                    "tested_channels": 12,
+                    "raw_adverse_p05_count": 12,
+                    "holm_adverse_significant_count": 12
+                  },
+                  "risk_flags": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "limitations": [
+                    "Illustrative sanitized sample output. Execute a live call for real-time market values."
+                  ],
+                  "sources": [
+                    {
+                      "source": "Semantic Web Research Index",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "Reddit Discussions",
+                      "kind": "live_market_data",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    },
+                    {
+                      "source": "CFPB Consumer Complaint Database Official API v1",
+                      "kind": "official_live",
+                      "status": "OK",
+                      "fetched_at": "2026-12-20T12:00:00.000Z"
+                    }
+                  ],
+                  "meta": {
+                    "recipe_id": "R71",
+                    "schema_version": "1.0",
+                    "generated_at": "2026-12-20T12:00:00.000Z",
+                    "latency_ms": 2180,
+                    "cache_hits": 0,
+                    "sources_succeeded": 4,
+                    "sources_total": 4,
+                    "distinct_providers_succeeded": 2,
+                    "evidence_grade": "MULTI_SOURCE_FULL",
+                    "report_id": "R71-sample-001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input ($0.00 charged)."
+          },
+          "401": {
+            "description": "Missing or invalid credentials ($0.00 charged)."
+          },
+          "402": {
+            "description": "Payment required (x402 USDC quote or insufficient prepaid credits; $0.00 charged)."
+          },
+          "409": {
+            "description": "Idempotency-Key conflict ($0.00 charged)."
+          },
+          "429": {
+            "description": "Rate limit exceeded ($0.00 charged)."
+          },
+          "503": {
+            "description": "Required live data source unavailable ($0.00 charged)."
+          }
+        }
+      }
+    }
+  }
+}

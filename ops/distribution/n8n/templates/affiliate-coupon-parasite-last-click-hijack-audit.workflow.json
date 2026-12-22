@@ -1,0 +1,92 @@
+{
+  "name": "UnitCostLab — DTC Affiliate Coupon-Site & Browser-Extension Last-Click Hijack Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-affiliate-coupon-parasite-last-click-hijack-audit",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.unitcostlab.com/v1/recipes/affiliate-coupon-parasite-last-click-hijack-audit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-UnitCostLab-Source",
+              "value": "n8n"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"affiliate-coupon-parasite-last-click-hijack-audit-\" + $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"brand_name\": \"FableHush\",\n  \"brand_domain\": \"fablehush.com\",\n  \"tracked_creator_codes\": [\n    \"SARAH20\",\n    \"VIP15\"\n  ],\n  \"affiliate_commission_rate_pct\": 12,\n  \"monthly_affiliate_gmv_usd\": 150000\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-affiliate-coupon-parasite-last-click-hijack-audit",
+      "name": "Affiliate Coupon Hijack Audit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## DTC Affiliate Coupon-Site & Browser-Extension Last-Click Hijack Audit\n\nUse when DTC affiliate payouts spike without incremental revenue to detect coupon-extension last-click hijacking and leaked codes. Requires brand_name and brand_domain (optional tracked_creator_codes). Returns coupon-parasite SERP share, leaked creator codes, margin bleed USD, and checkout hardening steps. $0.35/call ($0 on errors). Coupon-parasite attribution leak audit only; no private Shopify admin access.\n\n- **Pricing**: $0.35 per HTTP 200 result ($0 on errors)\n- **Auth**: Create an HTTP Header Auth credential with Name `Authorization` and Value `Bearer ama_live_...`\n- **Get Key / Docs**: https://api.unitcostlab.com/recipes/affiliate-coupon-parasite-last-click-hijack-audit",
+        "height": 260,
+        "width": 440
+      },
+      "id": "note-affiliate-coupon-parasite-last-click-hijack-audit",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        200,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Affiliate Coupon Hijack Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "unitcostlab_slug": "affiliate-coupon-parasite-last-click-hijack-audit",
+    "unitcostlab_mcp_tool": "audit_affiliate_coupon_extension_last_click_hijack",
+    "unitcostlab_tool_page": "https://api.unitcostlab.com/recipes/affiliate-coupon-parasite-last-click-hijack-audit"
+  }
+}
